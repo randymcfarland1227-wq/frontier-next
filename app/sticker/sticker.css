@@ -4990,3 +4990,14 @@ button.ob-line-name { text-align: left; }
 .sk-app .lw-empty { margin: 0; font-size: 13px; opacity: .7; }
 .sk-app .sk-fd-ws { grid-column: 1 / -1; display: grid; gap: 8px; }
 .sk-app .sk-fd-ws > .sk-fd-sideh { margin: 0; }
+
+/* Combine: fold projects, Action List lists and tasks into one new project */
+.sk-fd-combine { display: grid; gap: 10px; margin-bottom: 14px; }
+.sk-fd-combine h3 { margin: 0; font-size: 1rem; }
+.sk-fd-combine .sk-sec { margin: 0; }
+.sk-fd-combine-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sk-fd-combine-list li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--sk-soft, rgba(127,127,127,.1)); min-width: 0; }
+.sk-fd-combine-list li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-fd-combine-list li small { opacity: .7; white-space: nowrap; }
+.sk-fd-combine-list li.is-base { font-weight: 600; }
+.sk-fd-combine .sk-form-actions { display: flex; gap: 8px; flex-wrap: wrap; }

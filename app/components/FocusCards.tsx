@@ -19,7 +19,8 @@ import { MenuRow, useRowMenu, type RowMenuItem } from "./RowMenu";
 import { useFold } from "./Collapsible";
 import { Icon } from "../sticker/Icon";
 import { deleteRemote, docTag, downloadRef, fetchRefBlob, formatSize, linkLabel, normalizeUrl, openRef, sortRefs, uploadRef, type FocusRef } from "../../lib/focusRefs";
-import { DECK, PLAN, openTaskPanel, pinKey, placePin, unpin, usePriorityPins } from "../../lib/priorityPins";
+import { DECK, PLAN, mixKey, openTaskPanel, pinKey, placePin, unpin, usePriorityPins } from "../../lib/priorityPins";
+import { combineIntoProject, dissolveProject, releaseMixes, type CombinePick } from "../../lib/combineProjects";
 import { openDebtPop } from "./DebtPop";
 import { FindingPop, type FindingTarget } from "./FindingPop";
 import { addOwnItem, findingOf, ownItems, planLine, planShort, setFinding, useFindings, type FindingStore, type PlanState } from "../../lib/finFindings";
@@ -1027,6 +1028,8 @@ function Detail({
     if (!item.done) {
       const keys = [...(item.fin || []), ...(item.lists || []).flatMap((l) => l.tasks.flatMap((x) => (x.fin ? [x.fin] : [])))].map((f) => f.key);
       for (const k of keys) if (settable(k)) settleLink(k, true, ctx);
+      // A held Action List list (Combine) goes back to the Action List once the project is done.
+      releaseMixes(item.lists);
     }
     update({ done: !item.done });
   };
@@ -1037,10 +1040,72 @@ function Detail({
   const pinIds = new Set(focusPinItems().map((x) => x.id));
   const stepPin = (l: SubList, t: SubTask) => (t.fin || t.done ? undefined : focusTaskPinKey(item.id, l.id, t.id, pinIds));
   const doingKey = ["n", "w", "o"].map((c) => `self:fcard:${c}:${item.id}`).find((k) => doingLanes[k]?.lane);
+  // A held Action List list (Items to ship) keeps taking new rows that join it while it's in this project.
+  useEffect(() => {
+    let changed = false;
+    const next = lists.map((l) => {
+      if (!l.mix) return l;
+      const have = new Set(l.tasks.map((t) => t.pin));
+      const add = Object.entries(doingLanes).filter(([k, e]) => e?.mix === l.mix && !have.has(k));
+      if (!add.length) return l;
+      changed = true;
+      return { ...l, tasks: [...l.tasks, ...add.map(([k, e]) => ({ id: uid(), text: e.doneTitle || e.title || linkedTask(k, ctx)?.task.title || "Task", done: Boolean(e.doneTitle), pin: k }))] };
+    });
+    if (changed) setLists(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doingLanes, lists]);
   const deleteCard = () => {
-    if (!window.confirm(`Delete the card “${item.title}” and every list and task on it?\n\nThis can't be undone.${doingKey ? " To only take it off Doing Now, use “Take off Doing Now” instead." : ""}`)) return;
+    if (!window.confirm(`Delete “${item.title}”?\n\nNothing open is lost: lists that came from another project go back to it, linked tasks stay on their sites (and go back to Doing Now if they came from there), and its other open tasks move to Self.${doingKey ? " To only take it off Doing Now, use “Take off Doing Now” instead." : ""}`)) return;
     remove();
     close();
+    dissolveProject(item);
+  };
+  // Combine: fold other projects, Action List lists and tasks into one new project.
+  const [combining, setCombining] = useState(false);
+  const [combineName, setCombineName] = useState("");
+  const [combinePicks, setCombinePicks] = useState<Array<{ pick: CombinePick; okey: string; label: string; sub?: string }>>([]);
+  const pinTitle = (k: string) => doingLanes[k]?.title || linkedTask(k, ctx)?.task.title || focusPinItems().find((x) => `self:${x.id}` === k)?.title || "Task";
+  const combineOpts: Opt[] = (() => {
+    if (!combining) return [];
+    const fItems = focusPinItems();
+    const fTitle = new Map(fItems.map((x) => [x.id, x.title]));
+    const out: Opt[] = [];
+    const seen = new Set<string>([...combinePicks.map((p) => p.okey), `card:${item.id}`]);
+    const push = (o: Opt) => { if (!seen.has(o.key)) { seen.add(o.key); out.push(o); } };
+    const onList = Object.entries(doingLanes)
+      .filter(([, e]) => e?.lane)
+      .sort(([, a], [, b]) => (a.lane === b.lane ? a.order - b.order : a.lane === PLAN ? -1 : 1));
+    for (const [k, e] of onList) {
+      const group = e.lane === PLAN ? "On your Action List" : "On Deck";
+      const card = /^self:fcard:[nwo]:(.+)$/.exec(k);
+      if (card) { push({ key: `card:${card[1]}`, label: fTitle.get(k.slice(5)) || "Project", sub: "Project", group }); continue; }
+      if (e.mix) {
+        const mx = doingLanes[mixKey(e.mix)];
+        if (mx && !mx.gone && !mx.heldBy) push({ key: `mix:${e.mix}`, label: mx.name || "List", sub: "Action List list", group });
+        continue;
+      }
+      if (/^self:(flist|ftask):/.test(k)) continue;
+      push({ key: `pin:${k}`, label: pinTitle(k), sub: "Task", group });
+    }
+    for (const x of fItems) if (x.id.startsWith("fcard:") && x.meta === "Project") push({ key: `card:${x.id.split(":")[2]}`, label: x.title, sub: "Project", group: "Projects" });
+    for (const l of Object.values(ctx.sl?.store || {})) if (l && !l.gone && !(item.siteLists || []).includes(l.id)) push({ key: `list:${l.id}`, label: l.name, sub: sourceById[l.site]?.shortName, group: "Site lists" });
+    for (const o of taskOpts) push(o);
+    return out;
+  })();
+  const pickCombine = (o: Opt) => {
+    const at = o.key.indexOf(":");
+    const kind = o.key.slice(0, at);
+    const v = o.key.slice(at + 1);
+    const pick: CombinePick = kind === "card" ? { type: "card", id: v } : kind === "mix" ? { type: "mix", id: v, name: o.label } : kind === "list" ? { type: "sitelist", id: v } : { type: "pin", key: v, title: o.label };
+    setCombinePicks([...combinePicks, { pick, okey: o.key, label: o.label, sub: o.sub }]);
+  };
+  const startCombine = () => { setCombineName(item.title); setCombinePicks([]); setCombining(true); };
+  const doCombine = () => {
+    if (!combinePicks.length) return;
+    const name = combineName.trim() || item.title;
+    const picks = combinePicks.map((p) => p.pick);
+    close();
+    combineIntoProject(name, item.id, picks, pinTitle);
   };
   const [continuing, setContinuing] = useState(false);
   const [nextTitle, setNextTitle] = useState(`${item.title} · ${dayKey(new Date())}`);
@@ -1094,6 +1159,7 @@ function Detail({
       { label: item.ongoing ? "Make it a goal again" : "Make it a short-term focus", hidden: item.kind !== "project" || item.site === "self", onSelect: () => update({ kind: undefined }) },
       { label: item.done ? "Marked done — undo" : "Mark the whole focus done", on: Boolean(item.done), onSelect: markDone },
       { label: "Mark done and create new project with open tasks", hidden: Boolean(item.done), onSelect: () => setContinuing(true) },
+      { label: "Combine with other projects, lists and tasks…", hidden: Boolean(item.done), onSelect: startCombine },
       { label: "Add to On Deck", hidden: Boolean(item.done || doingKey || !availableDoingKey), onSelect: () => { if (availableDoingKey) placePin(availableDoingKey, DECK); } },
       { label: "Add to Action List", hidden: Boolean(item.done || !availableDoingKey || (doingKey && doingLanes[doingKey]?.lane === PLAN)), onSelect: () => { if (availableDoingKey) placePin(doingKey || availableDoingKey, PLAN); } },
       { label: "Take off Doing Now (stays here)", hidden: !doingKey, onSelect: () => { if (doingKey) unpin(doingKey); } },
@@ -1148,6 +1214,7 @@ function Detail({
             <span>{w.linked ? <Icon name="calendar" size={11} /> : null}{w.num}</span>
           </div>
           <div className="sk-fd-hbtns">
+            {item.done ? null : <button type="button" className="sk-btn is-small sk-fd-combinebtn" title="Combine projects, Action List lists and tasks into one new project" onClick={startCombine}>Combine</button>}
             <button type="button" className="sk-btn is-small is-icon" aria-label="More for this focus" title="More: plan, short-term focus, done, remove" onClick={(e) => cardMenu.open(e.currentTarget)}>
               <Icon name="more" size={16} />
             </button>
@@ -1158,6 +1225,30 @@ function Detail({
           {cardMenu.menu}
         </header>
 
+        {combining ? (
+          <section className="sk-fd-box sk-fd-combine" aria-label="Combine into one new project">
+            <h3>Combine into one new project</h3>
+            <p className="sk-sec">Pick projects, Action List lists (like Items to ship) and tasks to fold in with this one. Whatever is on the Action List comes off it, and the new project takes its place there.</p>
+            <label className="sk-field"><span>New project name</span><input value={combineName} onChange={(e) => setCombineName(e.target.value)} maxLength={120} /></label>
+            <SearchPick options={combineOpts} label="Add to combine" placeholder="Search projects, lists and tasks…" onPick={pickCombine} />
+            <ul className="sk-fd-combine-list">
+              <li className="is-base"><span>{item.title}</span><small>This project</small></li>
+              {combinePicks.map((p) => (
+                <li key={p.okey}>
+                  <span>{p.label}</span>
+                  <small>{p.sub}</small>
+                  <button type="button" className="sk-fd-notex" aria-label={`Take ${p.label} out`} title="Take out" onClick={() => setCombinePicks(combinePicks.filter((x) => x.okey !== p.okey))}>
+                    <Icon name="close" size={12} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="sk-form-actions">
+              <button type="button" className="sk-btn is-small" disabled={!combinePicks.length} onClick={doCombine}>Combine into new project</button>
+              <button type="button" className="sk-btn is-small is-quiet" onClick={() => setCombining(false)}>Cancel</button>
+            </div>
+          </section>
+        ) : null}
         <div className="sk-fd-grid">
         <div className="sk-fd-main">
         <div className="sk-fd-three">

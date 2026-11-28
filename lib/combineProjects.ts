@@ -1,0 +1,204 @@
+/**
+ * Combine (2026-11-28): fold projects, Action List lists (e.g. Items to ship), single tasks from any site
+ * and site lists into one new project. What was on the Action List leaves it and the new project takes
+ * its place there.
+ *
+ * Deleting a project never loses open work (dissolveProject): lists that came in from another project
+ * go back to it, linked tasks go back to the lane they came from, a held Action List list returns to the
+ * Action List, and the project's own open tasks become Self tasks.
+ */
+import { readSaved, writeSaved } from './storage';
+import { FOCUS_LIST_EVENT } from './ongoingGoals';
+import { stampChanges } from './focusSync';
+import { FOCUS_PIN_LISTS, focusCardId } from './focusPins';
+import { DECK, PLAN, loadLanes, mixKey, placePin, saveLanes, type Lane } from './priorityPins';
+import { addSelfItem } from './adapters/self';
+import { addSelfProject } from './selfProjects';
+import type { Entry, SubList, SubTask } from '../app/components/FocusSection';
+
+type Saved = { scope: string; items: Entry[] };
+const load = (key: string) => readSaved<Saved>(key, { scope: '', items: [] });
+function save(key: string, next: Entry[]) {
+  const saved = load(key);
+  writeSaved(key, { ...saved, items: stampChanges(key, saved.items || [], next) });
+  window.dispatchEvent(new CustomEvent(FOCUS_LIST_EVENT, { detail: key }));
+}
+const uid = () => crypto.randomUUID().slice(0, 12);
+
+/** A focus card / project by id, in whichever focus list holds it. */
+export function findCard(id: string): { code: string; key: string; card: Entry } | null {
+  for (const { code, key } of FOCUS_PIN_LISTS) {
+    const card = (load(key).items || []).find((c) => c?.id === id);
+    if (card) return { code, key, card };
+  }
+  return null;
+}
+function patchCard(id: string, fn: (c: Entry) => Entry) {
+  const hit = findCard(id);
+  if (!hit) return;
+  save(hit.key, (load(hit.key).items || []).map((c) => (c.id === id ? fn(c) : c)));
+}
+/** Doing Now keys a whole card may be pinned under. */
+const cardKeys = (id: string) => FOCUS_PIN_LISTS.map(({ code }) => `self:${focusCardId(code, id)}`);
+
+export type CombinePick =
+  | { type: 'card'; id: string }
+  | { type: 'pin'; key: string; title: string }
+  | { type: 'mix'; id: string; name: string }
+  | { type: 'sitelist'; id: string };
+
+/** Make the combined project; returns its id. `title(key)` names a pinned task for its row. */
+export function combineIntoProject(name: string, baseId: string, picks: CombinePick[], title: (key: string) => string): string {
+  const lanes = loadLanes();
+  const cardIds = [baseId, ...picks.flatMap((p) => (p.type === 'card' && p.id !== baseId ? [p.id] : []))];
+  const cards = cardIds.map(findCard).filter((x): x is NonNullable<ReturnType<typeof findCard>> => Boolean(x));
+  const base = cards[0]?.card;
+  // Everything that leaves Doing Now, so the new project can take the first one's place.
+  const moved: string[] = [];
+  const lists: SubList[] = [];
+  const names = new Set<string>();
+  const ids = new Set<string>();
+  const addList = (l: SubList, prefix: string) => {
+    // Keep list ids (so Doing Now pins of its steps can follow it), unless two projects share one.
+    if (ids.has(l.id)) l = { ...l, id: uid() };
+    ids.add(l.id);
+    const nm = names.has(l.name.trim().toLowerCase()) ? `${prefix} · ${l.name}` : l.name;
+    names.add(nm.trim().toLowerCase());
+    lists.push({ ...l, name: nm });
+  };
+  const siteLists = new Set<string>();
+  const siteTasks = new Set<string>();
+  const fin: NonNullable<Entry['fin']> = [];
+  const refs: NonNullable<Entry['refs']> = [];
+  const notes: string[] = [];
+  let worksheet: string | undefined;
+  for (const { code, card } of cards) {
+    for (const l of card.lists || []) addList({ ...l, from: l.from || { code, card: card.id, title: card.title } }, card.title);
+    (card.siteLists || []).forEach((x) => siteLists.add(x));
+    (card.siteTasks || []).forEach((x) => siteTasks.add(x));
+    for (const f of card.fin || []) if (!fin.some((x) => x.key === f.key)) fin.push(f);
+    refs.push(...(card.refs || []));
+    if (card.note?.trim()) notes.push(cards.length > 1 ? `${card.title}: ${card.note.trim()}` : card.note.trim());
+    worksheet ||= card.worksheet;
+    for (const k of cardKeys(card.id)) if (lanes[k]?.lane) moved.push(k);
+  }
+  const steps: SubTask[] = [];
+  for (const p of picks) {
+    if (p.type === 'pin') {
+      const lane = lanes[p.key]?.lane || undefined;
+      if (lane) moved.push(p.key);
+      steps.push({ id: uid(), text: lanes[p.key]?.title || p.title, done: false, pin: p.key, ...(lane === PLAN || lane === DECK ? { wasLane: lane as 'now' | 'next' } : {}) });
+    } else if (p.type === 'mix') {
+      const members = Object.entries(lanes).filter(([, e]) => e?.mix === p.id);
+      members.forEach(([k, e]) => { if (e.lane) moved.push(k); });
+      addList({ id: uid(), name: p.name, kind: 'tasks', mix: p.id, tasks: members.map(([k, e]) => ({ id: uid(), text: e.doneTitle || e.title || title(k), done: Boolean(e.doneTitle), pin: k })) }, 'Action List');
+    } else if (p.type === 'sitelist') siteLists.add(p.id);
+  }
+  if (steps.length) addList({ id: uid(), name: 'Tasks', kind: 'tasks', tasks: steps }, 'Combined');
+
+  // Where the new project goes: the Action List if anything came off it (at the first one's spot), else On Deck.
+  const order = (k: string) => lanes[k]?.order ?? 0;
+  const inPlan = moved.filter((k) => lanes[k]?.lane === PLAN).sort((a, b) => order(a) - order(b));
+  const lane: Lane | null = inPlan.length ? PLAN : moved.some((k) => lanes[k]?.lane === DECK) ? DECK : null;
+  const gone = new Set(moved);
+  const after = inPlan.length
+    ? Object.entries(lanes).filter(([k, e]) => e?.lane === PLAN && !gone.has(k) && e.order > order(inPlan[0])).sort(([, a], [, b]) => a.order - b.order)[0]?.[0]
+    : undefined;
+
+  const id = addSelfProject(name, notes.join('\n\n'), base?.why || '', '', base?.site || 'self', {
+    kind: 'project', lists, siteLists: [...siteLists], siteTasks: [...siteTasks], fin, refs, worksheet,
+    combinedFrom: cards.map((c) => c.card.id),
+  });
+
+  // The old projects are emptied and marked done (continued as the new one); their lists can come back on delete.
+  for (const { card } of cards) {
+    const was = cardKeys(card.id).map((k) => lanes[k]?.lane).find(Boolean);
+    patchCard(card.id, (c) => ({ ...c, lists: [], siteLists: [], siteTasks: [], fin: [], refs: [], done: true, continuedAs: id, combinedLane: was === PLAN || was === DECK ? (was as 'now' | 'next') : undefined }));
+  }
+
+  const map = loadLanes();
+  const at = new Date().toISOString();
+  for (const k of moved) if (map[k]) map[k] = { ...map[k], lane: null, at };
+  // Steps / lists of the old projects pinned on Doing Now follow them into the new project.
+  remapFocusPins(map, new Map(cards.map(({ code, card }) => [`${code}:${card.id}`, `n:${id}`])), new Set(lists.map((l) => l.id)), at);
+  for (const p of picks) if (p.type === 'mix' && map[mixKey(p.id)]) map[mixKey(p.id)] = { ...map[mixKey(p.id)], heldBy: id, at };
+  saveLanes(map);
+  if (lane) placePin(`self:${focusCardId('n', id)}`, lane, after);
+  return id;
+}
+
+/** Move `self:flist|ftask:<code>:<card>:<list>…` pins from one card to another (lists in `keep` only). */
+function remapFocusPins(map: ReturnType<typeof loadLanes>, cards: Map<string, string>, keep: Set<string>, at: string) {
+  for (const [k, e] of Object.entries(map)) {
+    const m = /^self:(flist|ftask):([nwo]):([^:]+):([^:]+)(.*)$/.exec(k);
+    const to = m && cards.get(`${m[2]}:${m[3]}`);
+    if (!m || !to || !keep.has(m[4]) || !e?.lane) continue;
+    const nk = `self:${m[1]}:${to}:${m[4]}${m[5]}`;
+    map[nk] = { ...e, at };
+    map[k] = { ...e, lane: null, at };
+  }
+}
+
+/** A held Action List list goes back to the Action List (project done or deleted). */
+export function releaseMixes(lists: SubList[] | undefined) {
+  const ids = (lists || []).flatMap((l) => (l.mix ? [l.mix] : []));
+  if (!ids.length) return;
+  const map = loadLanes();
+  const at = new Date().toISOString();
+  const back: string[] = [];
+  for (const id of ids) {
+    if (map[mixKey(id)]) map[mixKey(id)] = { ...map[mixKey(id)], heldBy: undefined, at };
+    for (const [k, e] of Object.entries(map)) if (e?.mix === id && !e.doneTitle && !e.lane) back.push(k);
+  }
+  saveLanes(map);
+  for (const k of back) placePin(k, PLAN);
+}
+
+/**
+ * Run after a project is deleted: nothing open is lost. Lists from a combined project go back to it
+ * (reopened), held lists back to the Action List, linked tasks back to their lane, and the rest of its
+ * open tasks (and any notes) become Self tasks. Returns how many Self tasks it made.
+ */
+export function dissolveProject(item: Entry): number {
+  releaseMixes(item.lists);
+  const homeless: Array<{ l: SubList; t: SubTask }> = [];
+  const notes: string[] = [];
+  const back = new Map<string, SubList[]>();
+  for (const l of item.lists || []) {
+    if (l.mix) continue;
+    if (l.from && findCard(l.from.card)) {
+      back.set(l.from.card, [...(back.get(l.from.card) || []), { ...l, from: undefined }]);
+      continue;
+    }
+    if (l.kind === 'habits') continue;
+    if (l.kind === 'notes') { notes.push(...l.tasks.map((t) => t.text).filter(Boolean)); continue; }
+    for (const t of l.tasks) {
+      if (t.done || t.fin) continue;
+      if (t.pin) { if (t.wasLane) placePin(t.pin, t.wasLane); continue; }
+      homeless.push({ l, t });
+    }
+  }
+  const hereCode = findCard(item.id)?.code || 'n';
+  for (const [cardId, lists] of back) {
+    const home = findCard(cardId);
+    if (home) {
+      const map = loadLanes();
+      remapFocusPins(map, new Map([[`${hereCode}:${item.id}`, `${home.code}:${cardId}`]]), new Set(lists.map((l) => l.id)), new Date().toISOString());
+      saveLanes(map);
+    }
+    patchCard(cardId, (c) => ({ ...c, lists: [...(c.lists || []), ...lists] }));
+  }
+  // Projects folded into this one reopen, back in the Doing Now lane they had (if any).
+  for (const id of new Set([...(item.combinedFrom || []), ...back.keys()])) {
+    const hit = findCard(id);
+    if (!hit || hit.card.continuedAs !== item.id) continue;
+    const was = hit.card.combinedLane;
+    patchCard(id, (c) => ({ ...c, done: false, continuedAs: undefined, combinedLane: undefined }));
+    if (was) placePin(`self:${focusCardId(hit.code, id)}`, was);
+  }
+  for (const { l, t } of homeless) {
+    addSelfItem(t.text, [t.note, `From the project “${item.title}” · ${l.name}`].filter(Boolean).join('\n'), t.due ? { due: t.due } : undefined);
+  }
+  if (notes.length) addSelfItem(`Notes from “${item.title}”`, notes.join('\n'));
+  return homeless.length + (notes.length ? 1 : 0);
+}

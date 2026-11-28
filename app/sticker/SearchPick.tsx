@@ -34,7 +34,7 @@ export function SearchPick({
         type="search"
         value={q}
         disabled={disabled}
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => { setQ(e.target.value); setFocus(true); }}
         onFocus={() => setFocus(true)}
         onBlur={() => window.setTimeout(() => setFocus(false), 150)}
         onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), setFocus(false))}

@@ -305,6 +305,11 @@ function taskDone(task: SubTask, ctx: FinCtx) {
 
 /** % done across the hand-made sub-tasks and every linked finance item. */
 /** A single site task linked into a focus by its pin key (`source:id`). */
+/** List order on a focus card: habits first, open lists next, lists with every item checked off last (like a done task). */
+function listRank(l: SubList, ctx: FinCtx) {
+  if (l.kind === "habits") return 0;
+  return l.tasks.length > 0 && l.tasks.every((t) => taskDone(t, ctx)) ? 2 : 1;
+}
 function linkedTask(key: string, ctx: FinCtx) {
   const at = key.indexOf(":");
   if (at < 0) return null;
@@ -1156,7 +1161,7 @@ function Detail({
         <div className="sk-fd-grid">
         <div className="sk-fd-main">
         <div className="sk-fd-three">
-          {[...lists].filter((l) => l.kind !== "notes").sort((x, y) => (y.kind === "habits" ? 1 : 0) - (x.kind === "habits" ? 1 : 0)).map((l) => l.kind === "habits" ? (
+          {[...lists].filter((l) => l.kind !== "notes").sort((x, y) => listRank(x, ctx) - listRank(y, ctx)).map((l) => l.kind === "habits" ? (
             <KindList key={l.id} l={l} ctx={ctx} patch={(p) => patchList(l.id, p)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} />
           ) : (
             <section key={l.id} className={`sk-fd-box sk-fd-list is-${l.kind || "tasks"}${l.id === wideId ? " is-wide" : ""}`}>

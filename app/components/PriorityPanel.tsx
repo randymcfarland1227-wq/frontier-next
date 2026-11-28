@@ -378,6 +378,20 @@ export function PriorityPanel({
           </div>
         </section>
 
+        <section className="plan-panel-sec plan-panel-property plan-panel-note">
+          <h3>
+            <label htmlFor="plan-note">Notes</label>
+          </h3>
+          <textarea
+            ref={noteRef}
+            id="plan-note"
+            value={note}
+            onChange={e => setNote(e.target.value)}
+            rows={2}
+            placeholder="Notes, details, how you'll go about it…"
+          />
+        </section>
+
         <section className="plan-panel-sec plan-panel-subtasks" aria-labelledby="plan-subs">
           <h3 id="plan-subs">
             Subtasks
@@ -508,19 +522,6 @@ export function PriorityPanel({
           <LinkedWorksheet id={entry?.worksheet} title={item.title} onLink={(id) => updatePinDetails(item.key, { worksheet: id })} />
         </section>
 
-        <section className="plan-panel-sec plan-panel-property plan-panel-note">
-          <h3>
-            <label htmlFor="plan-note">Plan</label>
-          </h3>
-          <textarea
-            ref={noteRef}
-            id="plan-note"
-            value={note}
-            onChange={e => setNote(e.target.value)}
-            rows={1}
-            placeholder="How you'll go about it…"
-          />
-        </section>
         </div>
 
         <div className="plan-panel-actions">

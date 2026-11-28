@@ -101,6 +101,8 @@ export type LaneEntry = {
   auto?: string;
   /** A worksheet (lib/worksheets.ts id) kept inside this task */
   worksheet?: string;
+  /** On a `mix:<id>` entry: held inside a project (its focus card id) until that project is done; its rows stay off the Action List */
+  heldBy?: string;
 };
 export type LaneMap = Record<string, LaneEntry>;
 
@@ -324,6 +326,7 @@ export function groupSteps<T extends { key: string }>(plan: T[], lanes: LaneMap)
   const seen = new Map<string, Extract<PlanStep<T>, { kind: 'mix' }>>();
   for (const item of plan) {
     const id = lanes[item.key]?.mix;
+    if (id && lanes[mixKey(id)]?.heldBy) continue; // Lives inside a project for now
     const name = id ? names.get(id) : undefined;
     if (!id || !name) {
       out.push({ kind: 'one', item });
@@ -400,7 +403,9 @@ export function autoShipMix(items: Array<{ key: string; title: string; tag?: str
     const map = lanes;
     const id = existing[0].slice(4);
     const at = new Date().toISOString();
-    for (const i of loose) map[i.key] = { ...(map[i.key] || { lane: PLAN, order: 9999, at }), mix: id, at };
+    // Held inside a project (Combine): new rows join it there and leave the Action List.
+    const held = Boolean(existing[1].heldBy);
+    for (const i of loose) map[i.key] = { ...(map[i.key] || { lane: PLAN, order: 9999, at }), mix: id, at, ...(held ? { lane: null } : {}) };
     saveLanes(map);
     return;
   }

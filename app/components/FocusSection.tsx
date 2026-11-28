@@ -77,6 +77,8 @@ export type SubTask = {
   fin?: { key: string; label: string };
   /** A task from any site linked into this list (pin key `site:id`); it stays on its site, and checking it here checks it there */
   pin?: string;
+  /** Doing Now lane it sat in before a Combine pulled it in: it goes back there if the project is deleted */
+  wasLane?: 'now' | 'next';
   /** A research task that fills in a Finance item (its amount / payment plan): checking it off asks for what you found. */
   fills?: { key: string; label: string };
   /** Habits lists: the TickTick habit this row shows today's state of (bare id, no "habit-") */
@@ -86,7 +88,9 @@ export type SubTask = {
 };
 /** tasks (default): checkable steps + finance rows · notes: plain bullet details · habits: today's TickTick habits. Only tasks count toward %. */
 export type SubListKind = "tasks" | "pay" | "buy" | "notes" | "habits";
-export type SubList = { id: string; name: string; tasks: SubTask[]; kind?: SubListKind; /** Fills itself with bills (lib/autoLists.ts) */ auto?: AutoRule; /** Bills taken off this auto list: not added back */ autoSkip?: string[] };
+export type SubList = { id: string; name: string; tasks: SubTask[]; kind?: SubListKind; /** Fills itself with bills (lib/autoLists.ts) */ auto?: AutoRule; /** Bills taken off this auto list: not added back */ autoSkip?: string[];
+  /** An Action List list (e.g. Items to ship) held inside this project until it's done; new matching rows keep joining it */ mix?: string;
+  /** Came from another project when they were combined: goes back there if this project is deleted */ from?: { code: string; card: string; title: string } };
 export const isTaskList = (l: SubList) => l.kind !== "notes" && l.kind !== "habits";
 
 export type Entry = {
@@ -142,6 +146,10 @@ export type Entry = {
   refs?: FocusRef[];
   /** A worksheet (lib/worksheets.ts id) kept inside this card */
   worksheet?: string;
+  /** Projects merged into this one by Combine (lib/combineProjects.ts) */
+  combinedFrom?: string[];
+  /** Doing Now lane this card sat in before Combine folded it into another project (restored if that one is deleted) */
+  combinedLane?: 'now' | 'next';
   /** Ongoing goals: TickTick habits / recurring tasks that move it forward (lib/goalLinks.ts) */
   links?: GoalLink[];
 };

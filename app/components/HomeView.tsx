@@ -622,6 +622,7 @@ export function HomeView({
         openFocus={openFocus}
         enter={enter}
         focusCount={shortTerm.open}
+        onCompleteTask={onCompleteTask}
         onFocusPress={() => {
           pickTodayTab("focus");
           reveal("brief");

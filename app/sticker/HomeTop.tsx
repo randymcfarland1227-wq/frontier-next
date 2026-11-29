@@ -2,7 +2,7 @@
 
 import { describe, useWeather } from "../../lib/weather";
 import { useEffect, useState } from "react";
-import type { SourceId, SourceSnapshot, SpaceId } from "../../lib/types";
+import type { SourceId, SourceSnapshot, SpaceId, TaskItem } from "../../lib/types";
 import type { CompletionLedger, CompletionStats } from "../../lib/completions";
 import {
   eventEnd,
@@ -52,23 +52,35 @@ function useNow() {
   return now;
 }
 
-/** One sticker, two halves: habits and tasks, each with how much of today is marked or done. */
+/**
+ * One sticker, two halves: habits and tasks, each with how much of today is marked or done.
+ * Hovering a half shows what's still open; each row has its own check, so an item can be
+ * completed right there without leaving Home. Anywhere else on the sticker opens TickTick.
+ */
 function SplitReadout({
   icon,
   parts,
   onPress,
+  onComplete,
   hint,
 }: {
   icon: IconName;
-  parts: { label: string; done: number; total: number; open: string[] }[];
+  parts: { label: string; done: number; total: number; open: TaskItem[] }[];
   onPress: () => void;
+  onComplete?: (task: TaskItem) => void;
   hint: string;
 }) {
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       className="sk-ro sk-ro-split tone-habit"
       onClick={onPress}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        onPress();
+      }}
       aria-label={hint}
     >
       <span className="sk-ro-top">
@@ -81,6 +93,7 @@ function SplitReadout({
       <span className="sk-ro-halves">
         {parts.map((p) => {
           const pc = p.total ? Math.round((p.done / p.total) * 100) : 0;
+          const habit = p.label === "Habits";
           return (
             <span key={p.label} className="sk-ro-half">
               <span className="sk-pie-row">
@@ -95,15 +108,37 @@ function SplitReadout({
               <small className="sk-pie-count">
                 {p.label} · {p.done}/{p.total}
               </small>
-              {/* Hover / focus: what's still open in this half. */}
-              <span className="sk-ro-openpop" aria-hidden="true">
+              {/* Hover / focus: what's still open in this half, each with its own check. Clicks
+                  inside never open TickTick. */}
+              <span
+                className="sk-ro-openpop"
+                role="group"
+                aria-label={`Open ${p.label.toLowerCase()}`}
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
                 <b>
                   {p.open.length ? `${p.open.length} open ${p.label.toLowerCase()}` : `All ${p.label.toLowerCase()} done`}
                 </b>
                 {p.open.length ? (
                   <span className="sk-ro-openlist">
-                    {p.open.slice(0, 12).map((t, i) => (
-                      <span key={i}>{t}</span>
+                    {p.open.slice(0, 12).map((t) => (
+                      <span key={t.id} className="sk-ro-openrow">
+                        {onComplete ? (
+                          <button
+                            type="button"
+                            className="sk-ro-check"
+                            onClick={() => onComplete(t)}
+                            aria-label={`${habit ? "Check in" : "Complete"}: ${t.title}`}
+                            title={habit ? "Check in" : "Complete"}
+                          >
+                            <Icon name="check" size={10} />
+                          </button>
+                        ) : (
+                          <i className="sk-ro-dot" aria-hidden="true" />
+                        )}
+                        <span>{t.title}</span>
+                      </span>
                     ))}
                     {p.open.length > 12 ? <i>+{p.open.length - 12} more</i> : null}
                   </span>
@@ -113,7 +148,7 @@ function SplitReadout({
           );
         })}
       </span>
-    </button>
+    </div>
   );
 }
 
@@ -336,6 +371,7 @@ export function HomeTop({
   enter,
   focusCount,
   onFocusPress,
+  onCompleteTask,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
   bills: BillDue[];
@@ -350,6 +386,8 @@ export function HomeTop({
   /** Open items in Today's Short-term focus tab */
   focusCount: number;
   onFocusPress: () => void;
+  /** Completes a task or checks in a habit (same path as Home's other TickTick checks). */
+  onCompleteTask?: (source: SourceId, task: TaskItem) => void;
 }) {
   const now = useNow();
   const brief = useBrief(snapshots, bills);
@@ -363,15 +401,13 @@ export function HomeTop({
     : Math.max(0, (Number(tt?.metrics?.habits) || 0) - day.skippedHabits);
   const habitsLogged = day.habitsDone + day.skippedHabits;
   const habitsTotal = habitsLogged + openHabits;
-  const openHabitTitles = habitTasks.filter((t) => !day.offIds.has(t.id)).map((t) => t.title);
+  const openHabitItems = habitTasks.filter((t) => !day.offIds.has(t.id));
   const openTaskItems = (tt?.tasks || []).filter(
     (t) =>
       t.status !== "done" && t.kind !== "habit" && !t.id.startsWith("habit-"),
   );
   const openTasks = openTaskItems.length;
-  const openTaskTitles = [...openTaskItems]
-    .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"))
-    .map((t) => t.title);
+  const openTaskSorted = [...openTaskItems].sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
   const tasksLogged = day.tasksDone + day.wontDoTasks;
   const tasksTotal = tasksLogged + openTasks;
   const overdue = Number(tt?.metrics?.overdue) || 0;
@@ -466,10 +502,11 @@ export function HomeTop({
         <SplitReadout
           icon="repeat"
           onPress={() => enter("ticktick")}
+          onComplete={onCompleteTask ? (t) => onCompleteTask("ticktick", t) : undefined}
           hint={`TickTick today — habits: ${day.habitsDone} done · ${day.skippedHabits} skipped · ${openHabits} open. Tasks: ${day.tasksDone} done · ${day.wontDoTasks} won't do · ${openTasks} open — opens TickTick`}
           parts={[
-            { label: "Habits", done: habitsLogged, total: habitsTotal, open: openHabitTitles },
-            { label: "Tasks", done: tasksLogged, total: tasksTotal, open: openTaskTitles },
+            { label: "Habits", done: habitsLogged, total: habitsTotal, open: openHabitItems },
+            { label: "Tasks", done: tasksLogged, total: tasksTotal, open: openTaskSorted },
           ]}
         />
       </section>

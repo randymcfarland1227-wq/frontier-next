@@ -68,7 +68,7 @@ export const SITE_ROWS: {
     icon: "briefcase",
   },
   {
-    ids: ["income", "resale", "candle"],
+    ids: ["income", "resale", "candle", "music"],
     title: "Ventures",
     tone: "vent",
     icon: "rocket",

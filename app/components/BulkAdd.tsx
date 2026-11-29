@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { addSelfItems, type SelfItem } from "../../lib/adapters/self";
 import { MOVE_TARGETS } from "../../lib/siteMoves";
+import { addMusicTasks } from "../../lib/musicHub";
 import { parseBulkLine } from "../../lib/bulkAdd";
 
 /**
@@ -19,7 +20,11 @@ export function BulkAdd({ onDone }: { onDone: (items: SelfItem[], summary: strin
   const add = () => {
     if (!lines.length) return;
     const list = lines.map((l) => ({ title: l.title, home: homeOf(l) }));
-    const items = addSelfItems(list);
+    // Music lines go straight into the Music Hub's own task list; the rest become Self tasks.
+    const music = list.filter((x) => x.home === "music");
+    if (music.length) void addMusicTasks(music).catch(() => window.alert("Couldn't reach the Music Hub; those music lines weren't saved."));
+    const rest = list.filter((x) => x.home !== "music");
+    const items = rest.length ? addSelfItems(rest) : [];
     const counts = new Map<string, number>();
     for (const x of list) counts.set(x.home, (counts.get(x.home) || 0) + 1);
     const summary = [...counts].map(([h, n]) => `${n} → ${MOVE_TARGETS.find(([id]) => id === h)?.[1] || h}`).join(" · ");

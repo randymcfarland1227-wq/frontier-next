@@ -9,6 +9,7 @@ const SITE_WORDS: Array<[RegExp, string]> = [
   [/^(move|moveos|move-os)$/i, "move"],
   [/^(venture|income|venturelab|venture-lab)$/i, "income"],
   [/^(candle|peculiar)$/i, "candle"],
+  [/^music$/i, "music"],
   [/^self$/i, "self"],
 ];
 const siteOfWord = (w: string) => SITE_WORDS.find(([re]) => re.test(w.replace(/\s+/g, "")))?.[1];

@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { readSaved, writeSaved, STORAGE_KEYS } from './storage';
 import { addSelfItem, setSelfHome, SELF_ITEMS_EVENT } from './adapters/self';
 import type { SourceId } from './types';
+import { addMusicTasks } from './musicHub';
 
 export const HIDDEN_EVENT = 'lifehub:hidden-items';
 export type HiddenItems = Record<string, { mark: string | null; at: string }>;
@@ -28,6 +29,7 @@ export const MOVE_TARGETS: Array<[string, string]> = [
   ['income', 'Venture Lab'],
   ['resale', 'Resale Hub'],
   ['candle', 'Peculiar Candle'],
+  ['music', 'Music Hub'],
 ];
 
 /** Key for the hidden list: a moved Self task is keyed by its Self id wherever it lives. */
@@ -80,6 +82,13 @@ export function moveItem(
   to: string,
 ) {
   if (to === source) return;
+  // Music Hub keeps its own tasks: create it there, and only take it off Life Hub once the hub saved it.
+  if (to === 'music') {
+    void addMusicTasks([{ title: item.title, detail: [item.detail, item.originUrl].filter(Boolean).join('\n') }])
+      .then(() => removeItem(source, item.id))
+      .catch(() => window.alert(`Couldn't reach the Music Hub, so “${item.title}” stayed here. Try again in a moment.`));
+    return;
+  }
   const home = to === 'self' ? undefined : to;
   if (item.id.startsWith('self:')) {
     setSelfHome(item.id.slice(5), home);

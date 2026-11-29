@@ -8,6 +8,7 @@ export const SOURCE_IDS: SourceId[] = [
   'resale',
   'role',
   'candle',
+  'music',
   'income',
   'move',
   'repair',
@@ -175,6 +176,27 @@ export const sources: SourceDefinition[] = [
     ],
   },
   {
+    id: 'music',
+    number: '07b',
+    name: 'My Music Hub',
+    shortName: 'Music',
+    label: 'Music tasks · research',
+    description: 'Tasks and things to research from My Music Hub.',
+    action: 'Open Music Hub',
+    marker: '♪',
+    eyebrow: 'Guitar, songwriting, production',
+    intro: 'Open tasks and research from My Music Hub, read live. Done here marks it done in the hub.',
+    feature: 'Starred music items',
+    empty: 'Add a task on the Music Hub (or move one there) to show it here.',
+    url: 'https://my-music-hub.randymcfarland1227.workers.dev/',
+    bridge: 'none',
+    metrics: [
+      { key: 'open', label: 'Open tasks' },
+      { key: 'questions', label: 'Open questions' },
+      { key: 'goals', label: 'Goals' },
+    ],
+  },
+  {
     id: 'income',
     number: '08',
     name: 'Income & Venture Lab',
@@ -280,5 +302,5 @@ export function normalizeSourceId(raw: string): SourceId | null {
 }
 
 /** Music Hub: music tasks link here so a session can be opened right from Life Hub. */
-export const MUSIC_HUB_URL = 'https://my-music-hub.randymcfarland1227.workers.dev/';
+export { MUSIC_HUB_URL } from './musicHub';
 export const isMusicTask = (title?: string) => /\b(music|vocal|vocals|guitar|serum|production|singing|song)/i.test(title || '');

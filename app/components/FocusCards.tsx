@@ -36,6 +36,8 @@ import { openSiteList, renameSiteList, useSiteLists, viewOfList, type SiteListsC
 import { Dialog } from "../sticker/Dialog";
 import { SearchPick, type Opt } from "../sticker/SearchPick";
 import { sourceById } from "../../lib/sources";
+import { moveListToSite } from "../../lib/listToSite";
+import { MOVE_TARGETS } from "../../lib/siteMoves";
 import type { SourceId } from "../../lib/types";
 import {
   dayKey,
@@ -1004,6 +1006,11 @@ function Detail({
     setLists(lists.filter((x) => x.id !== l.id));
     sendListToProject(item.id, code, l, to, name);
   };
+  const home = (MOVE_TARGETS.some(([id]) => id === item.site) ? item.site : "self") as SourceId;
+  const toSite = (l: SubList, site: SourceId) => {
+    setLists(lists.filter((x) => x.id !== l.id));
+    moveListToSite(l, site);
+  };
   const moveListMenu = (l: SubList): RowMenuItem[] => {
     const others = openProjects(item.id);
     return [
@@ -1018,6 +1025,15 @@ function Detail({
         label: "Move to another project",
         hidden: !others.length,
         items: others.map((p) => ({ label: p.title, onSelect: () => moveListTo(l, p.id) })),
+      },
+      // Out of the project and onto a site as one of its lists (open rows become that site's tasks).
+      {
+        label: `Move to ${MOVE_TARGETS.find(([id]) => id === home)?.[1] || "Self"} (this project's site)`,
+        onSelect: () => toSite(l, home),
+      },
+      {
+        label: "Move to another site",
+        items: MOVE_TARGETS.filter(([id]) => id !== home).map(([id, name]) => ({ label: name, onSelect: () => toSite(l, id as SourceId) })),
       },
     ];
   };

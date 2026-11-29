@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { briefBuckets, buildBrief, type BriefSection, type BucketRow, type BucketTag } from '../../lib/dailyBrief';
 import { focusPinItems } from '../../lib/focusPins';
 import { REFRESH_EVENT } from '../../lib/syncNow';
@@ -17,7 +17,7 @@ import { Icon } from '../sticker/Icon';
 import { useDayKey } from '../../lib/dayKey';
 import { FOCUS_PRIORITY_LABEL, type FocusPriority } from '../../lib/focusPriority';
 import { withoutActionListRows } from '../../lib/dailyBrief';
-import { FocusEntryDialog, type LinkItem, type OpenFinance } from './FocusCards';
+import { FocusEntryDialog, useFocusProgress, type LinkItem, type OpenFinance } from './FocusCards';
 import type { Entry, useShortTermFocus } from './FocusSection';
 import { sourceById } from '../../lib/sources';
 import { focusCollections } from '../../lib/focusRouting';
@@ -100,7 +100,7 @@ export function BriefSummary({ snapshots, bills }: { snapshots: Record<SourceId,
 }
 
 const WEEKS_AHEAD = 1;
-type BRow = { id: string; title: string; note: string; tone?: string; pin?: string; go?: SpaceId; mix?: string; focusId?: string; priority?: FocusPriority; marker?: string; when?: string; finish?: () => void; off?: string };
+type BRow = { id: string; title: string; note: string; tone?: string; pin?: string; go?: SpaceId; mix?: string; focusId?: string; priority?: FocusPriority; marker?: string; when?: string; finish?: () => void; off?: string; pct?: number | null };
 type BCol = { id: string; title: string; rows: BRow[]; compact?: boolean; keepAll?: boolean; empty: string };
 
 export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, openFinance, complete }: {
@@ -164,9 +164,16 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
   const soon = (schedule?.events || [])
     .filter(e => (e.myStatus === 'owner' || e.myStatus === 'yes') && eventEnd(e).getTime() > nowMs && eventStart(e).getTime() < nowMs + WEEKS_AHEAD * 7 * 86400000)
     .sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime());
+  // % done for projects on the Action List (same number as the ring on the project).
+  const progress = useFocusProgress([focus.now, focus.weeks, focus.ongoing], bills, events);
+  const cardPct = (key: string) => {
+    const m = /^self:fcard:[nwo]:(.+)$/.exec(key);
+    const card = m && [...focus.now[0], ...focus.weeks[0], ...focus.ongoing[0]].find(c => c.id === m[1]);
+    return card ? progress(card).pct : undefined;
+  };
   const cols: BCol[] = [
     { id: 'doing', title: 'Action List', keepAll: true, empty: 'Nothing selected in your Action List yet.', rows: groupSteps(plan, lanes).map((st): BRow => st.kind === 'one'
-      ? { id: `plan:${st.item.key}`, title: st.item.title, note: sourceById[st.item.source].shortName, pin: st.item.key, finish: complete && st.item.completable !== false ? () => finishPlan(st.item) : undefined }
+      ? { id: `plan:${st.item.key}`, title: st.item.title, note: sourceById[st.item.source].shortName, pin: st.item.key, pct: cardPct(st.item.key), finish: complete && st.item.completable !== false ? () => finishPlan(st.item) : undefined }
       : { id: `mix:${st.id}`, title: st.name, mix: st.id, note: [st.done.length ? `${st.done.length} of ${st.items.length + st.done.length} done` : `${st.items.length} items`, [...new Set(st.items.map(i => sourceById[i.source].shortName))].join(' · ')].join(' · ') }) },
   ];
   const focusCards = useMemo(() => [...focus.now[0], ...focus.weeks[0]].filter(c => c.date || c.eventId).map(c => ({ id: c.id, title: c.title, date: c.date, eventId: c.eventId })), [focus.now, focus.weeks]);
@@ -249,6 +256,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
                   <span className="sk-brief-title">{isNew && !s.compact ? <Dot tone="needs" hint="New since you last looked" /> : null}{r.marker ? <span className="sk-brief-kind">{r.marker}</span> : null}{r.title}{r.when ? <em className="sk-brief-when">{r.when}</em> : null}</span>
                   {r.note || r.off ? <small>{[r.off, r.note].filter(Boolean).join(' · ')}</small> : null}
                 </button> : <span className="sk-brief-open"><span className="sk-brief-title">{r.title}{r.when ? <em className="sk-brief-when">{r.when}</em> : null}</span><small>{r.note}</small></span>}
+                {r.pct != null ? <span className="sk-brief-pct" style={{ '--p': `${r.pct}%` } as CSSProperties} title={`${r.pct}% done`} aria-label={`${r.pct}% done`}><b>{r.pct}</b></span> : null}
                 {r.finish && !r.off ? <span className="sk-brief-done"><Circle onDone={r.finish} label={`Done: ${r.title}`} /></span> : null}
                 {s.keepAll ? null : <button type="button" className="sk-brief-clear" aria-label={`Clear ${r.title} from today’s brief`} title="Clear from today’s brief (it can come back tomorrow)" onClick={() => dismissIds([r.id])}><Icon name="close" size={12} /></button>}
               </li>;

@@ -14,6 +14,8 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
+  type PointerEvent as ReactPointerEvent,
+  type DragEvent as ReactDragEvent,
 } from "react";
 import { MenuRow, useRowMenu, type RowMenuItem } from "./RowMenu";
 import { useFold } from "./Collapsible";
@@ -602,6 +604,16 @@ function ListHead({ l, ctx, patch, remove, children }: { l: SubList; ctx: FinCtx
   return (
     <>
       <header className="sk-fd-lhead" {...bind}>
+        <button
+          type="button"
+          className="sk-fd-lfold"
+          aria-expanded={!l.collapsed}
+          aria-label={l.collapsed ? `Expand ${l.name}` : `Collapse ${l.name}`}
+          title={l.collapsed ? "Expand" : "Collapse"}
+          onClick={() => patch({ collapsed: l.collapsed ? undefined : true })}
+        >
+          <Icon name="chevron" size={11} />
+        </button>
         <i className={`sk-fd-dot is-${kind}`} />
         {children}
         {l.auto ? <span className="sk-fd-lauto" title={AUTO_RULES.find((r) => r.rule === l.auto)?.hint}>Auto</span> : <span className={`sk-fd-ltype is-${kind}`}>{KIND_LABELS.find(([k]) => k === kind)?.[1]}</span>}
@@ -879,6 +891,10 @@ function Detail({
   const [ownName, setOwnName] = useState<Record<string, string>>({});
   const lists = item.lists || [];
   const setLists = (next: SubList[]) => update({ lists: next });
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dragOrder, setDragOrder] = useState<string[] | null>(null);
+  const [armed, setArmed] = useState<string | null>(null);
+  const overRef = useRef<string | null>(null);
   const patchList = (id: string, patch: Partial<SubList>) =>
     setLists(lists.map((l) => (l.id === id ? { ...l, ...patch } : l)));
   // Auto lists (Overdue / Due today / Before next pay) keep themselves filled from the bills.
@@ -970,10 +986,49 @@ function Detail({
     moved.finish();
   };
   const planRef = useRef<HTMLDetailsElement>(null);
-  // An odd last list card takes the full width (no empty half beside it).
-  const cardLists = lists.filter((x) => x.kind !== "notes" && x.kind !== "habits");
-  const linkedLists = (item.siteLists || []).filter((id) => ctx.sl?.store[id] && !ctx.sl.store[id].gone).length;
-  const wideId = !linkedLists && !isProject(item) && cardLists.length % 2 ? cardLists[cardLists.length - 1].id : "";
+  // Lists in view order: habits first, done lists last; while dragging, the order being dragged into.
+  const ranked = lists.filter((l) => l.kind !== "notes").sort((x, y) => listRank(x, ctx) - listRank(y, ctx));
+  const shownLists = dragOrder ? dragOrder.flatMap((id) => ranked.filter((l) => l.id === id)) : ranked;
+  // Click and drag a list's header to move it; the others shuffle around it as you go.
+  const dragProps = (id: string) => ({
+    draggable: armed === id,
+    onPointerDown: (e: ReactPointerEvent) => {
+      const el = e.target as HTMLElement;
+      setArmed(el.closest(".sk-fd-lhead") && !el.closest("input, button, select, textarea") ? id : null);
+    },
+    onDragStart: (e: ReactDragEvent) => {
+      if (armed !== id) return;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", id);
+      overRef.current = id;
+      setDragId(id);
+      setDragOrder(ranked.map((l) => l.id));
+    },
+    onDragEnter: (e: ReactDragEvent) => {
+      if (!dragId || !dragOrder) return;
+      e.preventDefault();
+      if (id === dragId) { overRef.current = id; return; }
+      if (overRef.current === id) return;
+      overRef.current = id;
+      const from = dragOrder.indexOf(dragId);
+      const to = dragOrder.indexOf(id);
+      if (from < 0 || to < 0) return;
+      const next = dragOrder.filter((x) => x !== dragId);
+      next.splice(to, 0, dragId);
+      setDragOrder(next);
+    },
+    onDragOver: (e: ReactDragEvent) => { if (dragId) e.preventDefault(); },
+    onDrop: (e: ReactDragEvent) => { if (dragId) e.preventDefault(); },
+    onDragEnd: () => {
+      if (dragOrder) {
+        const moved = dragOrder.flatMap((x) => lists.filter((l) => l.id === x));
+        setLists([...moved, ...lists.filter((l) => !dragOrder.includes(l.id))]);
+      }
+      setDragId(null);
+      setDragOrder(null);
+      setArmed(null);
+    },
+  });
   const lede = (item.note || item.why || "").split(/(?<=[.!?])\s/)[0].slice(0, 160);
   // Money across this card's lists: paid · still to pay · to buy (task purchases)
   // The same ticket can sit in two lists (a "MD tickets · City" group and its own flag row): count each once.
@@ -1280,10 +1335,14 @@ function Detail({
         <div className="sk-fd-grid">
         <div className="sk-fd-main">
         <div className="sk-fd-three">
-          {[...lists].filter((l) => l.kind !== "notes").sort((x, y) => listRank(x, ctx) - listRank(y, ctx)).map((l) => l.kind === "habits" ? (
+          {shownLists.map((l) => l.kind === "habits" ? (
             <KindList key={l.id} l={l} ctx={ctx} patch={(p) => patchList(l.id, p)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} />
           ) : (
-            <section key={l.id} className={`sk-fd-box sk-fd-list is-${l.kind || "tasks"}${l.id === wideId ? " is-wide" : ""}`}>
+            <section
+              key={l.id}
+              className={`sk-fd-box sk-fd-list is-${l.kind || "tasks"}${l.collapsed ? " is-collapsed" : ""}${dragId === l.id ? " is-dragging" : ""}`}
+              {...dragProps(l.id)}
+            >
               <ListHead l={l} ctx={ctx} patch={(q) => patchList(l.id, q)} remove={() => setLists(lists.filter((x) => x.id !== l.id))}>
                 <input
                   value={l.name}

@@ -5344,3 +5344,46 @@ button.ob-line-name { text-align: left; }
 /* Marvel: This or That is the hero */
 .sk-app #sk-board .hb-tot { gap: 10px; }
 .sk-app #sk-board .hb-tot .sk-mv { padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--acc) 10%, transparent); }
+
+/* ═══ Dashboard v4 (2026-11-29): no fixed grid rows, so short boxes never leave holes.
+   Summary strip → top row (clock | focus + goals | money) → three stacked columns → week strip. ═══ */
+.sk-app #sk-board.hb-v4 { display: flex; flex-direction: column; gap: 14px; grid-template-areas: none; }
+.sk-app #sk-board.hb-v4 .hb-top { display: grid; grid-template-columns: minmax(270px, .8fr) minmax(0, 1.7fr) minmax(300px, 1fr); gap: 14px; align-items: stretch; }
+.sk-app #sk-board.hb-v4 .hb-cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .8fr); gap: 14px; align-items: start; }
+.sk-app #sk-board.hb-v4 .hb-stack-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sk-app #sk-board.hb-v4 .hb-top > .hb-stack-col > .hb-panel { flex: 1 1 auto; }
+.sk-app #sk-board.hb-v4 .hb-panel, .sk-app #sk-board.hb-v4 .hb-sky { grid-area: auto; }
+.sk-app #sk-board.hb-v4 .hb-cards { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+@media (max-width: 1300px) {
+  .sk-app #sk-board.hb-v4 .hb-top { grid-template-columns: minmax(260px, .9fr) minmax(0, 1.6fr); }
+  .sk-app #sk-board.hb-v4 .hb-top > .hb-money { grid-column: 1 / -1; }
+  .sk-app #sk-board.hb-v4 .hb-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sk-app #sk-board.hb-v4 .hb-cols > .hb-stack-col:last-child { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+}
+@media (max-width: 760px) {
+  .sk-app #sk-board.hb-v4 .hb-top, .sk-app #sk-board.hb-v4 .hb-cols, .sk-app #sk-board.hb-v4 .hb-cols > .hb-stack-col:last-child { grid-template-columns: minmax(0, 1fr); }
+}
+/* Week strip: 7 days in one row */
+.sk-app #sk-board.hb-v4 .hb-week .hb-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+
+/* Marvel: This or That tiles across the top, tasks below */
+.sk-app #sk-board .hb-mvl-v4 { display: flex; flex-direction: column; gap: 12px; }
+.sk-app #sk-board .hb-tot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@container (max-width: 420px) { .sk-app #sk-board .hb-tot-grid { grid-template-columns: minmax(0, 1fr); } }
+.sk-app #sk-board .hb-tot-card { display: flex; flex-direction: column; gap: 5px; padding: 9px; border-radius: 14px; background: color-mix(in srgb, var(--acc) 12%, transparent); border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent); }
+.sk-app #sk-board .hb-tot-card.is-picked { border-color: color-mix(in srgb, var(--acc) 70%, transparent); }
+.sk-app #sk-board .hb-tot-card.is-done { background: color-mix(in srgb, var(--ok) 16%, transparent); border-color: color-mix(in srgb, var(--ok) 60%, transparent); }
+.sk-app #sk-board .hb-tot-head { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
+.sk-app #sk-board .hb-tot-head b { flex: 1; }
+.sk-app #sk-board .hb-tot-check { padding: 2px 8px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--acc) 50%, transparent); background: transparent; color: var(--mute); font: inherit; font-size: 11px; cursor: pointer; }
+.sk-app #sk-board .hb-tot-check:disabled { opacity: .45; cursor: default; }
+.sk-app #sk-board .hb-tot-check.is-on { background: var(--ok); border-color: var(--ok); color: #10241a; font-weight: 700; }
+.sk-app #sk-board .hb-tot-opt { display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; border-radius: 10px; text-align: left; border: 1px solid #ffffff1f; background: #ffffff0d; color: var(--ink); font: inherit; cursor: pointer; transition: background .15s, opacity .15s; }
+.sk-app #sk-board .hb-tot-opt b { font-size: 13px; }
+.sk-app #sk-board .hb-tot-opt small { font-size: 11px; color: var(--mute); line-height: 1.3; }
+.sk-app #sk-board .hb-tot-opt:hover { background: color-mix(in srgb, var(--acc) 20%, transparent); }
+.sk-app #sk-board .hb-tot-opt.is-on { background: color-mix(in srgb, var(--acc) 45%, transparent); border-color: var(--acc); }
+.sk-app #sk-board .hb-tot-opt.is-other { opacity: .45; }
+.sk-app #sk-board .hb-tot-or { align-self: center; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-tot-opt { background: #ffffff8c; border-color: #2a23501f; }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-tot-opt.is-on { background: color-mix(in srgb, var(--acc) 40%, #fff); }

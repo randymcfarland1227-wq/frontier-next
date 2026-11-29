@@ -21,7 +21,7 @@ import { MenuRow, useRowMenu, type RowMenuItem } from "./RowMenu";
 import { useFold } from "./Collapsible";
 import { Icon } from "../sticker/Icon";
 import { deleteRemote, docTag, downloadRef, fetchRefBlob, formatSize, linkLabel, normalizeUrl, openRef, sortRefs, uploadRef, type FocusRef } from "../../lib/focusRefs";
-import { DECK, PLAN, mixKey, openTaskPanel, pinKey, placePin, unpin, usePriorityPins } from "../../lib/priorityPins";
+import { DECK, PLAN, mixKey, retireFromMix, openTaskPanel, pinKey, placePin, unpin, usePriorityPins } from "../../lib/priorityPins";
 import { combineIntoProject, dissolveProject, findCard, openProjects, sendListToProject, mixIntoProject, moveListIntoProject, projectLists, releaseMixes, takeOffActionList, type CombinePick } from "../../lib/combineProjects";
 import { openDebtPop } from "./DebtPop";
 import { FindingPop, type FindingTarget } from "./FindingPop";
@@ -1162,14 +1162,24 @@ function Detail({
   // A held Action List list (Items to ship) keeps taking new rows that join it while it's in this project.
   useEffect(() => {
     let changed = false;
+    const gone: string[] = [];
     const next = lists.map((l) => {
       if (!l.mix) return l;
-      const have = new Set(l.tasks.map((t) => t.pin));
-      const add = Object.entries(doingLanes).filter(([k, e]) => e?.mix === l.mix && !have.has(k));
-      if (!add.length) return l;
+      // A batch that was all done before the newest open rows joined drops out (it was a finished list).
+      // Rows done after the open ones joined stay, crossed out, until the rest of their batch is done.
+      const when = (k?: string) => (k ? doingLanes[k]?.joined || doingLanes[k]?.at || "" : "");
+      const openJoined = l.tasks.filter((t) => t.pin && !taskDone(t, ctx)).map((t) => when(t.pin)).filter(Boolean).sort()[0];
+      const stale = openJoined ? l.tasks.filter((t) => t.pin && taskDone(t, ctx) && when(t.pin) < openJoined) : [];
+      const staleKeys = new Set(stale.map((t) => t.pin!));
+      const kept = stale.length ? l.tasks.filter((t) => !stale.includes(t)) : l.tasks;
+      gone.push(...staleKeys);
+      const have = new Set(kept.map((t) => t.pin));
+      const add = Object.entries(doingLanes).filter(([k, e]) => e?.mix === l.mix && !have.has(k) && !staleKeys.has(k));
+      if (!add.length && !stale.length) return l;
       changed = true;
-      return { ...l, tasks: [...l.tasks, ...add.map(([k, e]) => ({ id: uid(), text: e.doneTitle || e.title || linkedTask(k, ctx)?.task.title || "Task", done: Boolean(e.doneTitle), pin: k }))] };
+      return { ...l, tasks: [...kept, ...add.map(([k, e]) => ({ id: uid(), text: e.doneTitle || e.title || linkedTask(k, ctx)?.task.title || "Task", done: Boolean(e.doneTitle), pin: k }))] };
     });
+    retireFromMix(gone);
     if (changed) setLists(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doingLanes, lists]);

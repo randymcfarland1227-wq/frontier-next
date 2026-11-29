@@ -388,22 +388,21 @@ function ShopRow({ row, table, cols, onSave, list, tag, extra = [] }: { row: Cel
   );
 }
 
-const NEED_NEXT: Record<string, string> = { '': 'Yes', no: 'Yes', yes: 'Y Low', 'y low': 'Ordered', ordered: 'No' };
 const needSlug = (t: string) => (t.trim() || 'none').toLowerCase().replace(/\s+/g, '-');
 
-/** A re-occurring item as a chip: tap moves Needed? along No → Yes → Y Low → Ordered → No. */
-function RestockChip({ row, table, onSave }: { row: Cell[]; table: Table; onSave: Save }) {
+/** A re-occurring item as a list row: Needed? dropdown first (one tap to change), then item · brand · where · amount. */
+function RestockRow({ row, table, onSave }: { row: Cell[]; table: Table; onSave: Save }) {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const cell = row[0];
   const need = (cell?.text || '').trim();
-  const next = NEED_NEXT[need.toLowerCase()] ?? 'Yes';
   const name = row[1]?.text || '—';
   const blank = (t?: string) => (t && !/^[-–—]$|^n\/?a$/i.test(t) ? t : undefined);
   const use = blank(row[2]?.text?.trim());
   const where = blank(row[5]?.text?.trim());
   const amt = row[4]?.text?.trim() || '';
   const n = amountOf(amt);
+  const options = NEEDED_OPTIONS.includes(cell?.text || '') || !cell?.text ? NEEDED_OPTIONS : [cell.text, ...NEEDED_OPTIONS];
   const setNeed = async (v: string) => {
     if (!cell || cell.formula || busy || v === cell.text) return;
     setBusy(true);
@@ -411,24 +410,22 @@ function RestockChip({ row, table, onSave }: { row: Cell[]; table: Table; onSave
     setBusy(false);
   };
   const { bind, menu, open } = useRowMenu(() => [
-    ...NEEDED_OPTIONS.filter(o => o.toLowerCase() !== need.toLowerCase()).map(o => ({ label: `Mark ${o}`, onSelect: () => void setNeed(o) })),
     { label: 'Details & research', onSelect: () => openResearch(sheetBuyKey(name), name, 'Money › Restock') },
     { label: editing ? 'Close the fields' : 'Edit fields', onSelect: () => setEditing(v => !v) },
     { label: 'Open link ↗', href: isUrl(where) ? where : undefined, hidden: !isUrl(where) },
   ], name);
   return (
-    <li className={`rs-chip is-${needSlug(need)}${busy ? ' is-busy' : ''}${editing ? ' is-editing' : ''}`} {...bind}>
-      <button type="button" className="rs-tap" disabled={busy || !cell || cell.formula} onClick={() => void setNeed(next)} title={`Needed? ${need || '—'} · tap for ${next} · right-click for more`}>
-        <span className="rs-top">
-          <span className="rs-name">{name}</span>
-          {amt ? <span className="rs-amt">{n === undefined ? amt : money(n)}</span> : null}
-        </span>
-        <span className="rs-sub">
-          {/^(yes|y\s*low|ordered)$/i.test(need) ? <em className="rs-need">{need}</em> : null}
-          {[use, isUrl(where) ? '' : where].filter(Boolean).join(' · ')}
-        </span>
-      </button>
-      <button type="button" className="rs-more" aria-label={`More for ${name}`} onClick={e => open(e.currentTarget)}>⋯</button>
+    <li className={`shop-row rs-row is-${needSlug(need)}${busy ? ' is-busy' : ''}`} {...bind}>
+      <select className={`rs-status is-${needSlug(need)}`} value={cell?.text || ''} disabled={busy || !cell || cell.formula} aria-label={`Needed? ${name}`} title="Needed? — writes to the sheet" onChange={e => void setNeed(e.target.value)}>
+        {!cell?.text ? <option value="">—</option> : null}
+        {options.map(o => <option key={o} value={o}>{o}</option>)}
+      </select>
+      <div className="shop-main">
+        <span className="shop-name">{name}</span>
+        {use || (where && !isUrl(where)) ? <span className="shop-sub">{[use, isUrl(where) ? '' : where].filter(Boolean).join(' · ')}</span> : null}
+      </div>
+      {amt ? <span className={`shop-amt${n === undefined ? ' is-rough' : ''}`}>{n === undefined ? amt : money(n)}</span> : <span />}
+      <button type="button" className="shop-more" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
       {editing ? <ShopFields row={row} table={table} cols={[0, 1, 2, 3, 4, 5, 6].filter(i => row[i])} onSave={onSave} onDone={() => setEditing(false)} /> : null}
       {menu}
     </li>
@@ -449,13 +446,13 @@ function RestockBoard({ table, onSave }: { table: Table; onSave: Save }) {
   return (
     <div className="rs-board">
       <div className="rs-now">
-        <div className="shop-subhead"><b>Needed now</b><span>{now.length ? `${now.length} · tap a chip to move it along` : 'Nothing marked — tap an item below when you run low'}</span></div>
-        {now.length ? <ul className="rs-grid">{now.map(r => <RestockChip key={r[0].r} row={r} table={table} onSave={onSave} />)}</ul> : null}
+        <div className="shop-subhead"><b>Needed now</b><span>{now.length ? `${now.length}` : 'Nothing marked — set Yes or Y Low below when you run low'}</span></div>
+        {now.length ? <ul className="shop-list rs-list">{now.map(r => <RestockRow key={r[0].r} row={r} table={table} onSave={onSave} />)}</ul> : null}
       </div>
       {order.map(([g, rows]) => (
         <div key={g} className="rs-group">
           <div className="shop-subhead"><b>{g}</b><span>{rows.length}</span></div>
-          <ul className="rs-grid">{rows.map(r => <RestockChip key={r[0].r} row={r} table={table} onSave={onSave} />)}</ul>
+          <ul className="shop-list rs-list">{rows.map(r => <RestockRow key={r[0].r} row={r} table={table} onSave={onSave} />)}</ul>
         </div>
       ))}
     </div>
@@ -4771,7 +4768,7 @@ export function MoneyPage({
               </div>
               <div className="shop-lanes">
                 <div id="shop-restock" className="shop-lane-wrap">
-                  <Section tone="shop" className="shop-lane is-restock" title="Restock" hint="Tap an item when you run low: No → Yes → Y Low → Ordered." figure={model.upcomingSpend.rows.find(r => /resupply/i.test(r[0].text))?.[1]?.text} figureLabel="resupply">
+                  <Section tone="shop" className="shop-lane is-restock" title="Restock" hint="Set Needed? when you run low — Yes and Y Low rise to the top." figure={model.upcomingSpend.rows.find(r => /resupply/i.test(r[0].text))?.[1]?.text} figureLabel="resupply">
                     {model.recurring ? (
                       <>
                         <RecurringAdd table={model.recurring} onSave={save} />

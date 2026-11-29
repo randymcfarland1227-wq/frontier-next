@@ -20,7 +20,7 @@ import { useFold } from "./Collapsible";
 import { Icon } from "../sticker/Icon";
 import { deleteRemote, docTag, downloadRef, fetchRefBlob, formatSize, linkLabel, normalizeUrl, openRef, sortRefs, uploadRef, type FocusRef } from "../../lib/focusRefs";
 import { DECK, PLAN, mixKey, openTaskPanel, pinKey, placePin, unpin, usePriorityPins } from "../../lib/priorityPins";
-import { combineIntoProject, dissolveProject, releaseMixes, type CombinePick } from "../../lib/combineProjects";
+import { combineIntoProject, dissolveProject, mixIntoProject, moveListIntoProject, projectLists, releaseMixes, takeOffActionList, type CombinePick } from "../../lib/combineProjects";
 import { openDebtPop } from "./DebtPop";
 import { FindingPop, type FindingTarget } from "./FindingPop";
 import { addOwnItem, findingOf, ownItems, planLine, planShort, setFinding, useFindings, type FindingStore, type PlanState } from "../../lib/finFindings";
@@ -940,6 +940,35 @@ function Detail({
       .filter((t) => t.status !== "done" && t.kind !== "list" && t.kind !== "habit" && !t.id.startsWith("habit-") && !pinned.has(pinKey(site as SourceId, t.id)))
       .map((t) => ({ key: `pin:${pinKey(site as SourceId, t.id)}`, label: t.title, sub: sourceById[site as SourceId]?.shortName, group: `Tasks · ${sourceById[site as SourceId]?.name || site}` })),
   );
+  const { lanes: doingLanes } = usePriorityPins();
+  // Lists that can come into this project: Action List lists (e.g. Items to ship), other projects' lists, site lists.
+  const heldMixes = new Set(lists.flatMap((l) => (l.mix ? [l.mix] : [])));
+  const listOpts: Opt[] = [
+    ...Object.entries(doingLanes)
+      .filter(([k, e]) => k.startsWith("mix:") && e && !e.gone && !e.heldBy && !heldMixes.has(k.slice(4)))
+      .map(([k, e]) => ({ key: `list:mix:${k.slice(4)}`, label: e.name || "List", sub: "Action List", group: "Action List lists" })),
+    ...projectLists(item.id).map((x) => ({ key: `list:p:${x.card}:${x.list.id}`, label: x.list.name, sub: x.title, group: "Lists in other projects" })),
+    ...Object.values(ctx.sl?.store || {})
+      .filter((x) => x && !x.gone && !(item.siteLists || []).includes(x.id))
+      .map((x) => ({ key: `list:s:${x.id}`, label: x.name, sub: `${sourceById[x.site].shortName} · ${viewOfList(x, ctx.sl!.snapshots, ctx.sl!.doneOf).open.length} left`, group: "Site lists" })),
+  ];
+  // Anything linked into a project leaves the Action List / On Deck (back only by hand, or if the project is deleted).
+  const linkPin = (l: SubList, key: string, text: string) => {
+    const wasLane = takeOffActionList(key);
+    patchList(l.id, { tasks: [...l.tasks, { id: uid(), text, done: false, pin: key, ...(wasLane ? { wasLane } : {}) }] });
+  };
+  const linkList = (v: string) => {
+    const [kind, a, b] = v.split(":");
+    if (kind === "s") { update({ siteLists: [...(item.siteLists || []), a] }); return; }
+    if (kind === "mix") {
+      setLists([...lists, mixIntoProject(item.id, a, doingLanes[`mix:${a}`]?.name || "List", pinTitle)]);
+      return;
+    }
+    const moved = moveListIntoProject(a, b);
+    if (!moved) return;
+    setLists([...lists.filter((x) => x.id !== moved.list.id), moved.list]);
+    moved.finish();
+  };
   const planRef = useRef<HTMLDetailsElement>(null);
   // An odd last list card takes the full width (no empty half beside it).
   const cardLists = lists.filter((x) => x.kind !== "notes" && x.kind !== "habits");
@@ -1034,7 +1063,6 @@ function Detail({
     update({ done: !item.done });
   };
   // Doing Now pins a whole card as `self:fcard:<code>:<id>`; taking it off there must never delete the card.
-  const { lanes: doingLanes } = usePriorityPins();
   const availableDoingKey = focusCardPinKey(item.id);
   // One open step on this card → its own Doing Now item (On Deck or the Action List).
   const pinIds = new Set(focusPinItems().map((x) => x.id));
@@ -1465,15 +1493,17 @@ function Detail({
                 </button>
               </form>
               <SearchPick
-                options={[...autoOpts(l), ...(l.kind === "pay" ? [...finOpts, ...taskOpts] : [...taskOpts, ...finOpts])]}
-                label={`Link a task or money item to ${l.name}`}
-                placeholder="+ Link a task or bill from any site"
+                options={[...autoOpts(l), ...(l.kind === "pay" ? [...finOpts, ...taskOpts, ...listOpts] : [...taskOpts, ...listOpts, ...finOpts])]}
+                label={`Link a task, list or money item to ${l.name}`}
+                placeholder="+ Link a task, list or bill"
                 disabled={!finOpts.length && !taskOpts.length}
                 onPick={(o) =>
                   o.key.startsWith("auto:")
                     ? addAuto(l, o.key.slice(5) as AutoRule)
                     : o.key.startsWith("pin:")
-                    ? patchList(l.id, { tasks: [...l.tasks, { id: uid(), text: o.label, done: false, pin: o.key.slice(4) }] })
+                    ? linkPin(l, o.key.slice(4), o.label)
+                    : o.key.startsWith("list:")
+                    ? linkList(o.key.slice(5))
                     : addFinance(l, { key: o.key, label: o.label })
                 }
               />
@@ -1882,24 +1912,17 @@ function Detail({
               )}
               label="Link a single task"
               placeholder="Search tasks on any site…"
-              onPick={(o) => update({ siteTasks: [...(item.siteTasks || []), o.key] })}
+              onPick={(o) => { takeOffActionList(o.key); update({ siteTasks: [...(item.siteTasks || []), o.key] }); }}
             />
           </div>
           <div>
-            <span className="sk-cap">Site list</span>
+            <span className="sk-cap">List</span>
             <SearchPick
-              options={Object.values(ctx.sl?.store || {})
-                .filter((l) => l && !l.gone && !(item.siteLists || []).includes(l.id))
-                .map((l) => ({
-                  key: l.id,
-                  label: l.name,
-                  sub: `${sourceById[l.site].shortName} · ${viewOfList(l, ctx.sl!.snapshots, ctx.sl!.doneOf).open.length} left`,
-                  group: sourceById[l.site].name,
-                }))}
-              label="Add a site list"
-              placeholder={Object.values(ctx.sl?.store || {}).some((l) => l && !l.gone) ? "Search your site lists…" : "No site lists yet (make one from a site task’s menu)"}
-              disabled={!Object.values(ctx.sl?.store || {}).some((l) => l && !l.gone)}
-              onPick={(o) => update({ siteLists: [...(item.siteLists || []), o.key] })}
+              options={listOpts}
+              label="Add a list"
+              placeholder={listOpts.length ? "Search Action List, project and site lists…" : "No lists to add yet"}
+              disabled={!listOpts.length}
+              onPick={(o) => linkList(o.key.slice(5))}
             />
           </div>
           <div className="sk-fd-finpick">

@@ -202,3 +202,61 @@ export function dissolveProject(item: Entry): number {
   if (notes.length) addSelfItem(`Notes from “${item.title}”`, notes.join('\n'));
   return homeless.length + (notes.length ? 1 : 0);
 }
+
+/**
+ * Link into an existing project (2026-11-28): whatever goes into a project leaves the Action List / On Deck.
+ * It only goes back there if it is added back by hand (or the project is deleted, see dissolveProject).
+ */
+
+/** Take one Doing Now key off its lane; returns the lane it was in (for the task's `wasLane`). */
+export function takeOffActionList(key: string): 'now' | 'next' | undefined {
+  const map = loadLanes();
+  const was = map[key]?.lane;
+  if (!was) return undefined;
+  map[key] = { ...map[key], lane: null, at: new Date().toISOString() };
+  saveLanes(map);
+  return was === PLAN || was === DECK ? (was as 'now' | 'next') : undefined;
+}
+
+/** Lists in other open projects that can be moved into `exceptId`. */
+export function projectLists(exceptId: string): Array<{ card: string; code: string; title: string; list: SubList }> {
+  const out: Array<{ card: string; code: string; title: string; list: SubList }> = [];
+  for (const { code, key } of FOCUS_PIN_LISTS) {
+    for (const c of load(key).items || []) {
+      if (!c || c.id === exceptId || c.done) continue;
+      for (const l of c.lists || []) if (l.kind !== 'habits') out.push({ card: c.id, code, title: c.title, list: l });
+    }
+  }
+  return out;
+}
+
+/** An Action List list (e.g. Items to ship) becomes a list in project `targetId`; its rows leave the lanes. */
+export function mixIntoProject(targetId: string, mixId: string, name: string, title: (key: string) => string): SubList {
+  const map = loadLanes();
+  const at = new Date().toISOString();
+  const members = Object.entries(map).filter(([, e]) => e?.mix === mixId);
+  for (const [k, e] of members) if (e.lane) map[k] = { ...e, lane: null, at };
+  if (map[mixKey(mixId)]) map[mixKey(mixId)] = { ...map[mixKey(mixId)], heldBy: targetId, at };
+  saveLanes(map);
+  return { id: uid(), name, kind: 'tasks', mix: mixId, tasks: members.map(([k, e]) => ({ id: uid(), text: e.doneTitle || e.title || title(k), done: Boolean(e.doneTitle), pin: k })) };
+}
+
+/**
+ * Move one list out of another project (it can go back there if the target is deleted). Save the target
+ * first, then call `finish()`: both projects can sit in the same saved list, so the order matters.
+ */
+export function moveListIntoProject(fromCard: string, listId: string): { list: SubList; finish: () => void } | null {
+  const src = findCard(fromCard);
+  const l = src?.card.lists?.find((x) => x.id === listId);
+  if (!src || !l) return null;
+  const finish = () => {
+    patchCard(fromCard, (c) => ({ ...c, lists: (c.lists || []).filter((x) => x.id !== listId) }));
+    // Its Doing Now pins (the list or its steps) come off the lanes.
+    const map = loadLanes();
+    const at = new Date().toISOString();
+    const pre = [`self:flist:${src.code}:${fromCard}:${listId}`, `self:ftask:${src.code}:${fromCard}:${listId}:`];
+    for (const [k, e] of Object.entries(map)) if (e?.lane && (k === pre[0] || k.startsWith(pre[1]))) map[k] = { ...e, lane: null, at };
+    saveLanes(map);
+  };
+  return { list: { ...l, from: l.from || { code: src.code, card: fromCard, title: src.card.title } }, finish };
+}

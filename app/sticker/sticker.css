@@ -1798,7 +1798,9 @@
 .frontier-shell[data-color-mode="dark"] .sk-app[data-page="home"] .sk-top :is(.sk-greet, .sk-large) { color: #fbf9ff; }
 
 /* ── Collapsed sidebar: smaller icons with a tiny name underneath ── */
-.sk-app[data-side="slim"] .sk-navi { flex-direction: column; gap: 2px; padding: 5px 2px 4px; min-height: 0; border-radius: 10px; }
+.sk-app[data-side="slim"] .sk-navi { flex-direction: column; gap: 2px; padding: 5px 2px 4px; min-height: 0; border-radius: 10px; min-width: 0; }
+/* A long page name must never widen the slim rail (that pushed every icon off its edge). */
+.sk-app[data-side="slim"] .sk-nav { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .sk-app[data-side="slim"] .sk-siteico { width: 16px; height: 16px; }
 .sk-app[data-side="slim"] .sk-siteico .sk-icon, .sk-app[data-side="slim"] .sk-navi > .sk-icon { width: 14px; height: 14px; }
 .sk-app[data-side="slim"] .sk-navi .sk-navl, .sk-app[data-side="slim"] .sk-navi .sk-navs {

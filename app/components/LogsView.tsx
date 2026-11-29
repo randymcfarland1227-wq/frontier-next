@@ -14,7 +14,7 @@ type LogSite = {
 };
 
 const SITES: Record<LogSpaceId, LogSite> = {
-  body: { id: 'body', label: 'Nutrition & movement', name: 'Daylight Matrix', url: 'https://randymcfarland1227-wq.github.io/', embed: true },
+  body: { id: 'body', label: 'Body', name: 'Daylight Matrix', url: 'https://randymcfarland1227-wq.github.io/', embed: true },
   music: { id: 'music', label: 'Music', name: 'My Music Hub', url: MUSIC_HUB_URL, embed: true },
   marvel: {
     id: 'marvel',

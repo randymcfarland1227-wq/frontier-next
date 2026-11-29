@@ -60,7 +60,7 @@ const PAGES: { id: SpaceId; label: string; icon: IconName; hint: string; tab?: f
   },
   {
     id: "body",
-    label: "Nutrition & movement",
+    label: "Body",
     icon: "apple",
     hint: "Daylight Matrix: food and movement logs",
     tab: false,

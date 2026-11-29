@@ -121,6 +121,15 @@ type FinRow = {
 };
 
 /** "City 1000 · $95 ($40 ticket + $25 flag fee + $30 MVA)" → main line + the breakdown underneath. */
+
+/** A linked calendar event's day (and time unless all day): "Tue Dec 2 · 2:00 PM". */
+function calWhen(c: { start: string; allDay?: boolean }) {
+  const all = c.allDay || c.start.length <= 10;
+  const d = all ? new Date(`${c.start.slice(0, 10)}T12:00`) : new Date(c.start);
+  const day = d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  return all ? day : `${day} · ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+}
+
 function splitFinText(text: string): [string, string] {
   const due = /^(.*?)\s*·\s*\$[\d.,]+\s+by\s+(\d\d\/\d\d)$/.exec(text);
   if (due) return [due[1], `Due ${due[2]}`];
@@ -1559,7 +1568,11 @@ function Detail({
                     {t.fin && splitFinText(t.text)[1] ? <small className="sk-fd-rowsub">{splitFinText(t.text)[1]}</small> : null}
                     {t.group ? <small className="sk-fd-rowsub">{t.group.length} pay later{t.group.length === 1 ? "" : "s"} · tap to see them</small> : null}
                     {lockOf(t) ? <small className="sk-fd-lock" title={`Waits for “${lockOf(t)}”`}>🔒 after {lockOf(t)}</small> : null}
-                    {!t.fin && t.due ? <small className="sk-fd-due">{shortDate(new Date(`${t.due}T12:00`))}</small> : null}
+                    {t.cal ? (
+                      <small className="sk-fd-due sk-fd-cal" title="Linked from your calendar">
+                        📅 {calWhen(t.cal)}
+                      </small>
+                    ) : !t.fin && t.due ? <small className="sk-fd-due">{shortDate(new Date(`${t.due}T12:00`))}</small> : null}
                     {t.fills ? (() => {
                       const rows = finRows(t.fills, ctx);
                       const pl = planOf(t.fills, ctx);

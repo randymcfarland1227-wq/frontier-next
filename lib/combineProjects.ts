@@ -290,3 +290,42 @@ export function sendListToProject(fromId: string, fromCode: string, list: SubLis
   saveLanes(map);
   return id;
 }
+
+/** Open projects and their task lists, for picking where a calendar event goes. */
+export function eventTargetLists(): Array<{ id: string; title: string; lists: Array<{ id: string; name: string }> }> {
+  const out: Array<{ id: string; title: string; lists: Array<{ id: string; name: string }> }> = [];
+  for (const { key } of FOCUS_PIN_LISTS) {
+    for (const c of load(key).items || []) {
+      if (!c || c.done || !c.title) continue;
+      const lists = (c.lists || []).filter((l) => l.kind !== 'notes' && l.kind !== 'habits' && !l.auto).map((l) => ({ id: l.id, name: l.name }));
+      if (lists.length) out.push({ id: c.id, title: c.title, lists });
+    }
+  }
+  return out;
+}
+
+/** Where a calendar event is linked: "Project › List" for each list holding it. */
+export function eventListLinks(eventId: string): Array<{ card: string; list: string; label: string }> {
+  const out: Array<{ card: string; list: string; label: string }> = [];
+  for (const { key } of FOCUS_PIN_LISTS) {
+    for (const c of load(key).items || []) {
+      for (const l of c?.lists || []) if (l.tasks?.some((t) => t.cal?.id === eventId)) out.push({ card: c.id, list: l.id, label: `${c.title} › ${l.name}` });
+    }
+  }
+  return out;
+}
+
+/** Put a calendar event into a project's list as a step (dated the event's day). Already there: no change. */
+export function linkEventToList(cardId: string, listId: string, ev: { id: string; title: string; start: string; allDay?: boolean }): boolean {
+  const hit = findCard(cardId);
+  const list = hit?.card.lists?.find((l) => l.id === listId);
+  if (!hit || !list || list.tasks.some((t) => t.cal?.id === ev.id)) return false;
+  const row: SubTask = { id: uid(), text: ev.title, done: false, due: ev.start.slice(0, 10), cal: { id: ev.id, start: ev.start, ...(ev.allDay ? { allDay: true } : {}) } };
+  patchCard(cardId, (c) => ({ ...c, lists: (c.lists || []).map((l) => (l.id === listId ? { ...l, tasks: [...l.tasks, row] } : l)) }));
+  return true;
+}
+
+/** Take a calendar event back out of one list. */
+export function unlinkEventFromList(cardId: string, listId: string, eventId: string) {
+  patchCard(cardId, (c) => ({ ...c, lists: (c.lists || []).map((l) => (l.id === listId ? { ...l, tasks: l.tasks.filter((t) => t.cal?.id !== eventId) } : l)) }));
+}

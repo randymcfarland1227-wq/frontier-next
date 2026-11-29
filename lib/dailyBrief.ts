@@ -217,8 +217,19 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
     note: [d.bill.amount ? money(d.bill.amount) : '', d.days < 0 ? `${-d.days}d overdue` : 'due today'].filter(Boolean).join(' · '),
     pins: [`radall:${d.key}`], ids: [`bill:${d.key}`], billKey: d.key, go: 'money' });
   const open = bills.filter(d => live.has(`bill:${d.key}`)).sort((a, b) => a.due.localeCompare(b.due));
-  const late = open.filter(d => d.days < 0).map(billRow);
-  const due = open.filter(d => d.days === 0).map(billRow);
+  // Pay laters fold into one "Pay laters" line (total + the individual ones inside), in the spot of the first one.
+  const fold = (ds: BillDue[], key: string): BucketRow[] => {
+    const pl = ds.filter(d => d.bill.kind === 'paylater').map(billRow);
+    if (pl.length < 2) return ds.map(billRow);
+    const total = sum(pl);
+    const row: BucketRow = { id: `g:pl:${key}`, tag: '$', tone: pl[0].tone, title: 'Pay laters', pinTitle: 'Pay laters', amount: total,
+      note: [`${pl.length} · ${names(pl)}`, total ? money(total) : ''].filter(Boolean).join(' · '), pins: pl.flatMap(r => r.pins), ids: pl.flatMap(r => r.ids), children: pl };
+    const at = ds.findIndex(d => d.bill.kind === 'paylater');
+    const rest = ds.filter(d => d.bill.kind !== 'paylater').map(billRow);
+    return [...rest.slice(0, at), row, ...rest.slice(at)];
+  };
+  const late = fold(open.filter(d => d.days < 0), 'late');
+  const due = fold(open.filter(d => d.days === 0), 'due');
   const tasks: BucketRow[] = rows('tasks').map(r => ({ id: r.id, tag: 'task', tone: 'today', title: r.title, note: r.note, pins: r.pin ? [r.pin] : [], ids: [r.id], openPin: r.pin, go: r.go, off: r.off }));
   const replies: BucketRow[] = rows('roles').map(r => ({ id: r.id, tag: 'reply', tone: 'today', title: r.title, note: r.note, pins: r.pin ? [r.pin] : [], ids: [r.id], openPin: r.pin, go: r.go }));
   // This week: events in the next 7 days; a "visit on 11/20" email folds into its appointment.

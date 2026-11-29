@@ -85,6 +85,8 @@ export type SubTask = {
   habitId?: string;
   /** Waits for another step in the same card (its id): locked until that one is done */
   after?: string;
+  /** A grouped "Pay laters" row (fin key plg:…): the bill keys it stands for */
+  group?: string[];
 };
 /** tasks (default): checkable steps + finance rows · notes: plain bullet details · habits: today's TickTick habits. Only tasks count toward %. */
 export type SubListKind = "tasks" | "pay" | "buy" | "notes" | "habits";

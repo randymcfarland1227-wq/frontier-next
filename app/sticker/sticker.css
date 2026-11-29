@@ -5182,3 +5182,112 @@ button.ob-line-name { text-align: left; }
 /* Habit Skip / Uncompleted buttons show on hover / focus only, so habit names keep the narrow column */
 .sk-app #sk-board .hb-area .sk-daytasks li:not(:hover):not(:focus-within) > .sk-habit-act { display: none; }
 @media (hover: none) { .sk-app #sk-board .hb-area .sk-daytasks li > .sk-habit-act { display: inline-flex; } }
+
+/* ---------------------------------------------------------------------------
+   Money › Outgoing › Shopping (2026-11-29): summary strip → Restock / To buy / Wants
+   lanes → Bought fold. Lane colors: restock green, to buy amber, wants lilac.
+   --------------------------------------------------------------------------- */
+.sk-app .shop-page { display: grid; gap: var(--sk-s3); min-width: 0; }
+.sk-app .shop-lane.is-restock, .sk-app .shop-stat.is-restock { --skf: #bfeac0; }
+.sk-app .shop-lane.is-buy, .sk-app .shop-stat.is-buy { --skf: #ffd98a; }
+.sk-app .shop-lane.is-want, .sk-app .shop-stat.is-want { --skf: #e2d2ff; }
+.sk-app .shop-stat.is-done { --skf: var(--sk-shop); }
+.sk-app .shop-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: var(--sk-s2); align-items: stretch; }
+.sk-app .shop-stat {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: baseline; text-align: left;
+  padding: 8px 12px; border: 2px solid var(--sk-edge); border-radius: 12px; cursor: pointer; color: var(--sk-ink);
+  background: color-mix(in srgb, var(--skf) 70%, #fdfbf6); box-shadow: 2px 2px 0 var(--sk-edge);
+}
+.sk-app .shop-stat:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--sk-edge); }
+.sk-app .shop-stat b { grid-row: 1 / 3; font: var(--sk-figure); font-size: 22px; letter-spacing: -.03em; }
+.sk-app .shop-stat span { font-size: 12.5px; font-weight: 600; }
+.sk-app .shop-stat small { font-size: 11.5px; color: var(--sk-ink-2); }
+.sk-app .shop-sheet { align-self: center; }
+.frontier-shell[data-color-mode="dark"] .sk-app .shop-stat { background: color-mix(in srgb, var(--skf) 34%, #211e2b); }
+
+.sk-app .shop-lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sk-s3); align-items: start; }
+@media (min-width: 900px) { .sk-app .shop-lanes { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .sk-app #shop-restock { grid-row: span 2; } }
+@media (min-width: 1300px) { .sk-app .shop-lanes { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); } .sk-app #shop-restock { grid-row: auto; } }
+.sk-app .shop-lane-wrap { min-width: 0; scroll-margin-top: 12px; }
+.sk-app .shop-lane .skm-body { gap: var(--sk-s2); }
+
+/* Quick add */
+.sk-app .shop-quick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sk-app .shop-quick input {
+  flex: 1 1 180px; min-width: 0; font: inherit; font-size: 13px; padding: 6px 10px; color: var(--sk-ink);
+  border: 1.5px dashed color-mix(in srgb, var(--sk-edge) 45%, transparent); border-radius: 9px; background: var(--sk-wash);
+}
+.sk-app .shop-quick input:focus { outline: none; border-style: solid; border-color: var(--sk-edge); background: var(--sk-paper); }
+.sk-app .shop-err { flex-basis: 100%; margin: 0; font-size: 12px; color: #b42318; }
+
+/* Sub-headings inside a lane */
+.sk-app .shop-subhead { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 4px; font-size: 12px; }
+.sk-app .shop-subhead b { font-size: 12.5px; font-weight: 700; }
+.sk-app .shop-subhead span { color: var(--sk-ink-2); }
+.sk-app .shop-sub-block { border-top: 1.5px solid var(--sk-line); padding-top: 6px; }
+.sk-app .shop-sub-block .tp-add { margin: 4px 0 0; }
+
+/* Rows */
+.sk-app .shop-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.sk-app .shop-row {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 22px; align-items: start; gap: 2px 8px;
+  padding: 6px 2px; border-bottom: 1px solid var(--sk-line);
+}
+.sk-app .shop-row:last-child { border-bottom: 0; }
+.sk-app .shop-row:hover { background: var(--sk-hover); }
+.sk-app .shop-check {
+  width: 16px; height: 16px; margin-top: 2px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1.75px solid var(--sk-edge); background: transparent;
+}
+.sk-app .shop-check:hover { background: color-mix(in srgb, #16a34a 25%, transparent); }
+.sk-app .shop-row.is-struck .shop-check { background: #16a34a; border-color: #16a34a; box-shadow: inset 0 0 0 2.5px var(--sk-paper); }
+.sk-app .shop-main { min-width: 0; display: grid; gap: 1px; }
+.sk-app .shop-name { font-size: 13.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sk-app .shop-sub { font-size: 11.5px; color: var(--sk-ink-2); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sk-app .shop-tag { font-style: normal; font-size: 10.5px; font-weight: 600; padding: 0 5px; margin-right: 5px; border-radius: 5px; background: color-mix(in srgb, var(--skf) 75%, transparent); }
+.sk-app .shop-amt { font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; padding-top: 1px; }
+.sk-app .shop-amt.is-rough { font-weight: 400; font-size: 12px; color: var(--sk-ink-2); max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+.sk-app .shop-more, .sk-app .rs-more {
+  width: 22px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--sk-ink-2);
+  cursor: pointer; font-size: 15px; line-height: 1; opacity: .55;
+}
+.sk-app :is(.shop-row, .rs-chip):hover :is(.shop-more, .rs-more), .sk-app :is(.shop-more, .rs-more):focus-visible { opacity: 1; background: var(--sk-hover); }
+.sk-app .shop-row.is-struck :is(.shop-name, .shop-amt) { text-decoration: line-through; color: var(--sk-ink-2); }
+.sk-app .shop-edit {
+  grid-column: 2 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 10px; align-items: end;
+  padding: 6px 8px; margin-top: 4px; border: 1.5px solid var(--sk-line); border-radius: 9px; background: var(--sk-paper);
+}
+.sk-app .shop-edit label { display: grid; gap: 2px; min-width: 0; font-size: 11px; color: var(--sk-ink-2); }
+.sk-app .shop-edit .mcell { font-size: 12.5px; color: var(--sk-ink); text-align: left; }
+
+/* Restock chips */
+.sk-app .rs-board { display: grid; gap: 6px; }
+.sk-app .rs-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.sk-app .rs-chip {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0;
+  border: 1.5px solid color-mix(in srgb, var(--sk-edge) 30%, transparent); border-radius: 10px; background: var(--sk-wash);
+}
+.sk-app .rs-chip.is-editing { grid-column: 1 / -1; }
+.sk-app .rs-tap { display: grid; gap: 1px; width: 100%; min-width: 0; padding: 5px 24px 5px 8px; border: 0; background: transparent; color: var(--sk-ink); text-align: left; cursor: pointer; border-radius: 9px; font: inherit; }
+.sk-app .rs-tap:hover { background: var(--sk-hover); }
+.sk-app .rs-tap:disabled { cursor: progress; }
+.sk-app .rs-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.sk-app .rs-name { flex: 1; min-width: 0; font-size: 13px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sk-app .rs-amt { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--sk-ink-2); white-space: nowrap; max-width: 40%; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.sk-app .rs-sub { font-size: 11px; color: var(--sk-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-app .rs-need { font-style: normal; font-weight: 700; font-size: 10.5px; padding: 0 5px; margin-right: 5px; border-radius: 5px; color: #fff; background: #15803d; }
+.sk-app .rs-more { position: absolute; top: 3px; right: 2px; }
+.sk-app .rs-chip.is-yes { border: 2px solid #15803d; background: color-mix(in srgb, #22c55e 22%, var(--sk-paper)); }
+.sk-app .rs-chip.is-y-low { border: 2px solid #ca8a04; background: color-mix(in srgb, #facc15 22%, var(--sk-paper)); }
+.sk-app .rs-chip.is-y-low .rs-need { background: #a16207; }
+.sk-app .rs-chip.is-ordered { border: 2px dashed #2563eb; background: color-mix(in srgb, #60a5fa 16%, var(--sk-paper)); }
+.sk-app .rs-chip.is-ordered .rs-need { background: #1d4ed8; }
+.sk-app .rs-chip.is-busy { opacity: .6; }
+.sk-app .rs-chip .shop-edit { grid-column: 1; margin: 0 6px 6px; }
+.sk-app .rs-now { padding: 6px 8px 8px; border-radius: 10px; background: color-mix(in srgb, var(--skf) 35%, transparent); }
+
+@media (max-width: 700px) {
+  .sk-app .shop-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sk-app .shop-sheet { grid-column: 1 / -1; justify-self: end; }
+  .sk-app .rs-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
+}

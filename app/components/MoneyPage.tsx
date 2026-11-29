@@ -5,8 +5,8 @@ import { LinkDevicePrompt } from './LinkDevicePrompt';
 import { FinanceDrawer as Modal, FinanceLabel, FinanceName, FinanceType, useFinanceLabel } from './FinanceDrawer';
 import { MoneyZoom } from './MoneyZoom';
 import { TaskPurchaseList, WishList, useTaskPurchases, useWishItems } from './TaskPurchases';
-import { ResearchButton } from './ResearchPanel';
-import { sheetBuyKey } from '../../lib/research';
+import { openResearch, sheetBuyKey } from '../../lib/research';
+import { useRowMenu, type RowMenuItem } from './RowMenu';
 import { createPortal } from 'react-dom';
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PayPlanner } from './PayPlanner';
@@ -252,81 +252,9 @@ function BalancingAdd({ table, onSave }: { table: Table; onSave: Save }) {
   );
 }
 
-/** The sheet's To purchase list: open items on top, bought (crossed-out) ones folded below; add and delete write to the sheet. */
-function ToPurchase({ table, onSave }: { table: Table; onSave: Save }) {
-  const [adding, setAdding] = useState(false);
-  const [f, setF] = useState({ item: '', why: '', cost: '', where: '', priority: '' });
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const isStruck = (r: Cell[]) => r.some(c => c.struck);
-  const open = table.rows.filter(r => !isStruck(r));
-  const bought = table.rows.filter(isStruck);
-  const run = async (edits: CellEdit[]) => {
-    if (!edits.length) return false;
-    setBusy(true);
-    setErr('');
-    const res = await onSave(edits);
-    setBusy(false);
-    const bad = !res.ok || res.results.some(x => !x.ok);
-    if (bad) setErr(`The sheet didn’t take all of it (${res.error || res.results.find(x => !x.ok)?.error || 'error'}). Refresh and check the sheet.`);
-    return !bad;
-  };
-  const del = (row: Cell[]) => {
-    const name = row.find(c => c.text && amountOf(c.text) === undefined)?.text || 'this item';
-    if (!window.confirm(`Delete ${name} from To purchase? It’s removed from the sheet and the items under it move up.`)) return;
-    void run(purchaseDeleteEdits(table, table.rows.indexOf(row)));
-  };
-  const actions = (row: Cell[]) => {
-    const name = row.find(c => c.text && amountOf(c.text) === undefined)?.text || '';
-    return (
-      <>
-        {name ? <ResearchButton rkey={sheetBuyKey(name)} title={name} sub="To purchase" /> : null}
-        <button type="button" className="row-action ghost" disabled={busy} onClick={() => del(row)} aria-label="Delete item" title="Delete from the sheet">✕</button>
-      </>
-    );
-  };
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
-  return (
-    <Fold title="To purchase" meta={`${open.length} open`} open>
-      {open.length ? <SheetTable table={{ ...table, rows: open }} onSave={onSave} opts={{ check: 'Bought', actions }} /> : <p className="mny-empty">Nothing left to buy.</p>}
-      {adding ? (
-        <form
-          className="sub-form"
-          onSubmit={async e => {
-            e.preventDefault();
-            if (await run(purchaseAddEdits(table, f))) {
-              setF({ item: '', why: '', cost: '', where: '', priority: '' });
-              setAdding(false);
-            }
-          }}
-          onKeyDown={e => e.key === 'Escape' && setAdding(false)}
-        >
-          <label className="sub-form-wide"><span>Item</span><input autoFocus value={f.item} onChange={set('item')} required /></label>
-          <label className="sub-form-wide"><span>Why</span><input value={f.why} onChange={set('why')} placeholder="Optional" /></label>
-          <label><span>Cost</span><input inputMode="decimal" value={f.cost} onChange={set('cost')} placeholder="$" /></label>
-          <label><span>Where / note</span><input value={f.where} onChange={set('where')} /></label>
-          <label><span>Priority</span><input value={f.priority} onChange={set('priority')} /></label>
-          <div className="sub-form-actions">
-            <button type="submit" className="sk-btn is-small is-prominent" disabled={busy}>{busy ? 'Adding…' : 'Add to sheet'}</button>
-            <button type="button" className="sk-btn is-small" onClick={() => setAdding(false)}>Cancel</button>
-          </div>
-        </form>
-      ) : (
-        <div className="tp-add">
-          <button type="button" className="sk-btn is-small is-prominent" onClick={() => setAdding(true)}>+ Add item</button>
-        </div>
-      )}
-      {err ? <p className="mb-late">{err}</p> : null}
-      {bought.length ? (
-        <Fold title="Bought" meta={`${bought.length} crossed off`}>
-          <SheetTable table={{ ...table, rows: bought }} onSave={onSave} opts={{ check: 'Bought', actions }} />
-        </Fold>
-      ) : null}
-    </Fold>
-  );
-}
-
 /** Add an item to the sheet's re-occurring list. It lands under the last item, above the "Sum of Yes and Low" row. */
+const recurringAddEdit = (table: Table, vals: string[]): CellEdit => ({ tab: table.tab, addRows: true, title: 'Needed Re-Occurring/Restock', width: 7, moveWidth: 8, rows: [vals] });
+
 function RecurringAdd({ table, onSave }: { table: Table; onSave: Save }) {
   const blank = { needed: 'No', item: '', use: '', routine: '', amount: '', where: '', category: '' };
   const [open, setOpen] = useState(false);
@@ -336,7 +264,16 @@ function RecurringAdd({ table, onSave }: { table: Table; onSave: Save }) {
   const categories = [...new Set(table.rows.map(r => r[6]?.text.trim()).filter(Boolean))];
   const set = (k: keyof typeof blank) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const cancel = () => { if (!busy) { setOpen(false); setF(blank); setErr(''); } };
-  if (!open) return <div className="tp-add"><button type="button" className="sk-btn is-small is-prominent" onClick={() => setOpen(true)}>+ Add item</button></div>;
+  if (!open) {
+    return (
+      <QuickAdd
+        label="Add a re-occurring item"
+        placeholder="Add a re-occurring item — e.g. Peanut Butter 4.99"
+        onAdd={async (item, amount) => sheetResult(onSave([recurringAddEdit(table, ['No', item, '', '', amount, '', ''])]), 'it')}
+        onMore={(item, amount) => { setF({ ...blank, item, amount }); setOpen(true); }}
+      />
+    );
+  }
   return (
     <form
       className="sub-form"
@@ -354,7 +291,7 @@ function RecurringAdd({ table, onSave }: { table: Table; onSave: Save }) {
         }
         setBusy(true); setErr('');
         try {
-          const res = await onSave([{ tab: table.tab, addRows: true, title: 'Needed Re-Occurring/Restock', width: 7, moveWidth: 8, rows: [vals] }]);
+          const res = await onSave([recurringAddEdit(table, vals)]);
           const bad = res.results.find(x => !x.ok);
           if (!res.ok || bad) setErr(`The sheet didn’t take it (${bad?.error || res.error || 'error'}). Your entries are kept so you can try again.`);
           else { setOpen(false); setF(blank); }
@@ -372,6 +309,231 @@ function RecurringAdd({ table, onSave }: { table: Table; onSave: Save }) {
       <datalist id="recur-cats">{categories.map(c => <option key={c} value={c} />)}</datalist>
       {err ? <p role="alert" className="sub-form-wide">{err}</p> : null}
       <div className="sub-form-actions"><button type="submit" className="sk-btn is-small is-prominent" disabled={busy}>{busy ? 'Adding…' : 'Add to sheet'}</button><button type="button" className="sk-btn is-small" disabled={busy} onClick={cancel}>Cancel</button></div>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Shopping (Money › Outgoing › Shopping): Restock chips → To buy → Wants → Bought.
+// Rows show the item first; tools live in the right-click / long-press menu (or ⋯).
+// Every write is the same sheet edit the old tables made (cell value, strike, moveAfter,
+// addRows, purchaseAddEdits / purchaseDeleteEdits).
+// ---------------------------------------------------------------------------
+
+type ShopCols = { name: number; amt: number; subs: number[]; edit: number[] };
+
+/** Which column is the item, which is the amount, and which make up the small detail line. */
+function shopCols(table: Table, hide: number[]): ShopCols {
+  const h = table.header;
+  const idx = h.map((_, i) => i);
+  const has = (i: number) => table.rows.some(r => r[i]?.text);
+  const name = idx.find(i => !hide.includes(i) && /item|focus|name/i.test(h[i] || '')) ?? idx.find(i => !hide.includes(i) && has(i)) ?? 0;
+  const amt = idx.find(i => i !== name && !hide.includes(i) && /cost|amount|price/i.test(h[i] || '')) ?? -1;
+  const subs = idx.filter(i => i !== name && i !== amt && !hide.includes(i) && has(i));
+  const edit = idx.filter(i => !hide.includes(i) && (Boolean(h[i]) || has(i)));
+  return { name, amt, subs, edit };
+}
+
+const isUrl = (t?: string) => /^https?:\/\//i.test((t || '').trim());
+const shopAmount = (row: Cell[], col: number) => (col >= 0 ? amountOf(row[col]?.text || '') || 0 : 0);
+
+/** The row's editable fields, labelled with the sheet's own headers (same cell edits as the old table). */
+function ShopFields({ row, table, cols, onSave, onDone }: { row: Cell[]; table: Table; cols: number[]; onSave: Save; onDone: () => void }) {
+  return (
+    <div className="shop-edit" onContextMenu={e => e.stopPropagation()}>
+      {cols.map(i => (row[i] ? (
+        <label key={i}>
+          <span>{table.header[i] || `Column ${i + 1}`}</span>
+          <EditCell cell={row[i]} onSave={onSave} placeholder="—" />
+        </label>
+      ) : null))}
+      <button type="button" className="sk-btn is-small" onClick={onDone}>Done</button>
+    </div>
+  );
+}
+
+/** One sheet shopping row: Bought circle · item (2 lines max) + detail line · amount · ⋯ menu. */
+function ShopRow({ row, table, cols, onSave, list, tag, extra = [] }: { row: Cell[]; table: Table; cols: ShopCols; onSave: Save; list: string; tag?: string; extra?: RowMenuItem[] }) {
+  const [editing, setEditing] = useState(false);
+  const struck = row.some(c => c.struck);
+  const name = row[cols.name]?.text || row.find(c => c.text && amountOf(c.text) === undefined)?.text || '—';
+  const sub = cols.subs.map(i => row[i]?.text?.trim()).filter(t => t && !isUrl(t)).join(' · ');
+  const url = row.find(c => isUrl(c.text))?.text.trim();
+  const amt = cols.amt >= 0 ? row[cols.amt]?.text || '' : '';
+  const toggle = () => void onSave([strikeEdit(row, !struck)]);
+  const { bind, menu, open } = useRowMenu(() => [
+    { label: struck ? 'Not bought — un-cross it' : 'Bought — cross it out', onSelect: toggle },
+    { label: 'Details & research', onSelect: () => openResearch(sheetBuyKey(name), name, `Money › Purchases › ${list}`) },
+    { label: editing ? 'Close the fields' : 'Edit fields', onSelect: () => setEditing(v => !v) },
+    { label: 'Open link ↗', href: url, hidden: !url },
+    ...extra,
+  ], name);
+  return (
+    <li className={`shop-row${struck ? ' is-struck' : ''}`} {...bind}>
+      <button type="button" className="shop-check" role="checkbox" aria-checked={struck} aria-label={`Bought: ${name}`} title={struck ? 'Un-cross it in the sheet' : 'Bought — crosses it out in the sheet'} onClick={toggle} />
+      <div className="shop-main">
+        <span className="shop-name">{name}</span>
+        {sub || tag ? (
+          <span className="shop-sub">
+            {tag ? <em className="shop-tag">{tag}</em> : null}
+            {sub}
+          </span>
+        ) : null}
+      </div>
+      {amt ? <span className={`shop-amt${amountOf(amt) === undefined ? ' is-rough' : ''}`}>{amountOf(amt) === undefined ? amt : money(amountOf(amt))}</span> : null}
+      <button type="button" className="shop-more" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
+      {editing ? <ShopFields row={row} table={table} cols={cols.edit} onSave={onSave} onDone={() => setEditing(false)} /> : null}
+      {menu}
+    </li>
+  );
+}
+
+const NEED_NEXT: Record<string, string> = { '': 'Yes', no: 'Yes', yes: 'Y Low', 'y low': 'Ordered', ordered: 'No' };
+const needSlug = (t: string) => (t.trim() || 'none').toLowerCase().replace(/\s+/g, '-');
+
+/** A re-occurring item as a chip: tap moves Needed? along No → Yes → Y Low → Ordered → No. */
+function RestockChip({ row, table, onSave }: { row: Cell[]; table: Table; onSave: Save }) {
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const cell = row[0];
+  const need = (cell?.text || '').trim();
+  const next = NEED_NEXT[need.toLowerCase()] ?? 'Yes';
+  const name = row[1]?.text || '—';
+  const blank = (t?: string) => (t && !/^[-–—]$|^n\/?a$/i.test(t) ? t : undefined);
+  const use = blank(row[2]?.text?.trim());
+  const where = blank(row[5]?.text?.trim());
+  const amt = row[4]?.text?.trim() || '';
+  const n = amountOf(amt);
+  const setNeed = async (v: string) => {
+    if (!cell || cell.formula || busy || v === cell.text) return;
+    setBusy(true);
+    await onSave([{ tab: cell.tab, r: cell.r, c: cell.c, expect: cell.text, value: v }]);
+    setBusy(false);
+  };
+  const { bind, menu, open } = useRowMenu(() => [
+    ...NEEDED_OPTIONS.filter(o => o.toLowerCase() !== need.toLowerCase()).map(o => ({ label: `Mark ${o}`, onSelect: () => void setNeed(o) })),
+    { label: 'Details & research', onSelect: () => openResearch(sheetBuyKey(name), name, 'Money › Restock') },
+    { label: editing ? 'Close the fields' : 'Edit fields', onSelect: () => setEditing(v => !v) },
+    { label: 'Open link ↗', href: isUrl(where) ? where : undefined, hidden: !isUrl(where) },
+  ], name);
+  return (
+    <li className={`rs-chip is-${needSlug(need)}${busy ? ' is-busy' : ''}${editing ? ' is-editing' : ''}`} {...bind}>
+      <button type="button" className="rs-tap" disabled={busy || !cell || cell.formula} onClick={() => void setNeed(next)} title={`Needed? ${need || '—'} · tap for ${next} · right-click for more`}>
+        <span className="rs-top">
+          <span className="rs-name">{name}</span>
+          {amt ? <span className="rs-amt">{n === undefined ? amt : money(n)}</span> : null}
+        </span>
+        <span className="rs-sub">
+          {/^(yes|y\s*low|ordered)$/i.test(need) ? <em className="rs-need">{need}</em> : null}
+          {[use, isUrl(where) ? '' : where].filter(Boolean).join(' · ')}
+        </span>
+      </button>
+      <button type="button" className="rs-more" aria-label={`More for ${name}`} onClick={e => open(e.currentTarget)}>⋯</button>
+      {editing ? <ShopFields row={row} table={table} cols={[0, 1, 2, 3, 4, 5, 6].filter(i => row[i])} onSave={onSave} onDone={() => setEditing(false)} /> : null}
+      {menu}
+    </li>
+  );
+}
+
+/** Restock lane body: Needed now on top, then every item grouped by its category. */
+function RestockBoard({ table, onSave }: { table: Table; onSave: Save }) {
+  const lit = (r: Cell[]) => /^(yes|y\s*low|ordered)$/i.test(r[0]?.text.trim() || '');
+  const now = table.rows.filter(lit).sort((a, b) => NEEDED_OPTIONS.indexOf(a[0].text.trim()) - NEEDED_OPTIONS.indexOf(b[0].text.trim()));
+  const groups = new Map<string, Cell[][]>();
+  table.rows.forEach((r, i) => {
+    if (lit(r)) return;
+    const g = r[6]?.text.trim() || table.groups?.[i]?.trim() || 'Everything else';
+    groups.set(g, [...(groups.get(g) || []), r]);
+  });
+  const order = [...groups].sort((a, b) => Number(a[0] === 'Everything else') - Number(b[0] === 'Everything else'));
+  return (
+    <div className="rs-board">
+      <div className="rs-now">
+        <div className="shop-subhead"><b>Needed now</b><span>{now.length ? `${now.length} · tap a chip to move it along` : 'Nothing marked — tap an item below when you run low'}</span></div>
+        {now.length ? <ul className="rs-grid">{now.map(r => <RestockChip key={r[0].r} row={r} table={table} onSave={onSave} />)}</ul> : null}
+      </div>
+      {order.map(([g, rows]) => (
+        <div key={g} className="rs-group">
+          <div className="shop-subhead"><b>{g}</b><span>{rows.length}</span></div>
+          <ul className="rs-grid">{rows.map(r => <RestockChip key={r[0].r} row={r} table={table} onSave={onSave} />)}</ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** "Peanut Butter 4.99" → item + amount. */
+function splitQuick(text: string) {
+  const m = text.trim().match(/^(.*?)\s+\$?(\d+(?:\.\d{1,2})?)$/);
+  return m && m[1].trim() ? { item: m[1].trim(), amount: m[2] } : { item: text.trim(), amount: '' };
+}
+
+/** One-line add: type the item (and a price at the end), Enter writes it. "More" opens the full form. */
+function QuickAdd({ placeholder, onAdd, onMore, label }: { placeholder: string; label: string; onAdd: (item: string, amount: string) => Promise<string | null>; onMore?: (item: string, amount: string) => void }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  return (
+    <form
+      className="shop-quick"
+      onSubmit={async e => {
+        e.preventDefault();
+        const { item, amount } = splitQuick(text);
+        if (!item || busy) return;
+        if (/^[=+@]/.test(item)) return setErr('Entries can’t start with =, + or @.');
+        setBusy(true); setErr('');
+        const bad = await onAdd(item, amount).catch(() => 'Couldn’t add it. Try again.');
+        setBusy(false);
+        if (bad) setErr(bad);
+        else setText('');
+      }}
+    >
+      <input value={text} disabled={busy} maxLength={200} onChange={e => setText(e.target.value)} placeholder={placeholder} aria-label={label} />
+      <button type="submit" className="sk-btn is-small is-prominent" disabled={busy || !text.trim()}>{busy ? 'Adding…' : 'Add'}</button>
+      {onMore ? <button type="button" className="sk-btn is-small" disabled={busy} onClick={() => { const q = splitQuick(text); onMore(q.item, q.amount); setText(''); }}>More…</button> : null}
+      {err ? <p role="alert" className="shop-err">{err}</p> : null}
+    </form>
+  );
+}
+
+/** Turn an onSave result into an error line (or null when every edit landed). */
+async function sheetResult(p: ReturnType<Save>, what: string) {
+  const res = await p;
+  const bad = res.results.find(x => !x.ok);
+  return !res.ok || bad ? `The sheet didn’t take ${what} (${bad?.error || res.error || 'error'}). Refresh and check the sheet.` : null;
+}
+
+/** To purchase: the full form behind the quick add's "More…". */
+function PurchaseForm({ table, onSave, start, onClose }: { table: Table; onSave: Save; start: { item: string; cost: string }; onClose: () => void }) {
+  const [f, setF] = useState({ item: start.item, why: '', cost: start.cost, where: '', priority: '' });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  return (
+    <form
+      className="sub-form"
+      onKeyDown={e => e.key === 'Escape' && !busy && onClose()}
+      onSubmit={async e => {
+        e.preventDefault();
+        const edits = purchaseAddEdits(table, f);
+        if (!edits.length || busy) return;
+        setBusy(true); setErr('');
+        const bad = await sheetResult(onSave(edits), 'all of it');
+        setBusy(false);
+        if (bad) setErr(bad);
+        else onClose();
+      }}
+    >
+      <label className="sub-form-wide"><span>Item</span><input autoFocus value={f.item} onChange={set('item')} required /></label>
+      <label className="sub-form-wide"><span>Why</span><input value={f.why} onChange={set('why')} placeholder="Optional" /></label>
+      <label><span>Cost</span><input inputMode="decimal" value={f.cost} onChange={set('cost')} placeholder="$" /></label>
+      <label><span>Where / note</span><input value={f.where} onChange={set('where')} /></label>
+      <label><span>Priority</span><input value={f.priority} onChange={set('priority')} /></label>
+      {err ? <p role="alert" className="sub-form-wide">{err}</p> : null}
+      <div className="sub-form-actions">
+        <button type="submit" className="sk-btn is-small is-prominent" disabled={busy}>{busy ? 'Adding…' : 'Add to sheet'}</button>
+        <button type="button" className="sk-btn is-small" disabled={busy} onClick={onClose}>Cancel</button>
+      </div>
     </form>
   );
 }
@@ -4029,6 +4191,7 @@ export function MoneyPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardSigs, model?.refreshedAt]);
   const taskBuys = useTaskPurchases();
+  const [buyForm, setBuyForm] = useState<{ item: string; cost: string } | null>(null);
   const wishes = useWishItems();
   if (!model) {
     return (
@@ -4072,25 +4235,6 @@ export function MoneyPage({
   const boughtRows = [...(struckOf(model.restockNeeded, true)?.rows || []), ...(struckOf(model.wants, true)?.rows || [])];
   const bought = model.wants && boughtRows.length ? { ...model.wants, key: 'bought', groups: undefined, rows: boughtRows } : null;
   const lastRow = (t: Table | null) => (t && t.rows.length ? t.rows[t.rows.length - 1][0].r : undefined);
-  // Research pop-out on a sheet Needed / Wants row (keyed by its name — sheet rows have no id).
-  const sheetResearch = (row: Cell[], list: string) => {
-    const name = row[1]?.text || row.find((c, i) => i > 0 && c.text && amountOf(c.text) === undefined)?.text || '';
-    return name ? <ResearchButton rkey={sheetBuyKey(name)} title={name} sub={`Money › Purchases › ${list}`} label="Details" /> : null;
-  };
-  const moveTo = (row: Cell[], target: Table | null, label: string) => {
-    const after = lastRow(target);
-    if (after === undefined) return null;
-    return (
-      <button
-        type="button"
-        className="sk-btn is-small"
-        title={`Move it to ${label} in the sheet`}
-        onClick={() => void save([{ tab: row[0].tab, r: row[0].r, c: row[0].c, c1: row[0].c, c2: row[row.length - 1].c, expect: row[0].text, moveAfter: after }])}
-      >
-        → {label}
-      </button>
-    );
-  };
   const providers = ['All', ...new Set((model.ledger?.rows || []).map(r => r[4]?.text).filter(Boolean))];
   const ledgerAhead = model.ledger
     ? {
@@ -4568,56 +4712,134 @@ export function MoneyPage({
           </div>
         ) : null}
 
-        {tab === 'spend' && spendView === 'shop' ? (
-          <div className="mny-cols">
-            <Section tone="shop" title="Restock" hint="Set Needed? from the dropdown — Yes and Y Low rise to the top list." figure={model.upcomingSpend.rows.find(r => /resupply/i.test(r[0].text))?.[1]?.text} figureLabel="resupply" href={link('Restock/Purchases')}>
-              {model.recurring ? (
-                <>
-                  <Fold title="Needed now" meta={`${neededNow.length} items`} open>
-                    {neededNow.length ? (
-                      <SheetTable table={{ ...model.recurring, rows: neededNow }} onSave={save} opts={{ hide: [3, 6], select: { col: 0, options: NEEDED_OPTIONS } }} />
+        {tab === 'spend' && spendView === 'shop' ? (() => {
+          const tp = model.toPurchase;
+          const tpOpen = tp ? tp.rows.filter(r => !r.some(c => c.struck)) : [];
+          const tpBought = tp ? tp.rows.filter(r => r.some(c => c.struck)) : [];
+          const tpCols = tp ? shopCols(tp, []) : null;
+          const listCols = (t: Table | null) => (t ? shopCols(t, [0, 3, 6]) : null);
+          const needCols = listCols(model.restockNeeded);
+          const wantCols = listCols(model.wants);
+          const wishNeed = wishes.need.filter(f => !f.paid);
+          const wishWant = wishes.want.filter(f => !f.paid);
+          const ordered = model.recurring ? model.recurring.rows.filter(r => /^ordered$/i.test(r[0].text.trim())).length : 0;
+          const buyCount = tpOpen.length + (openNeeded?.rows.length || 0) + wishNeed.length + taskBuys.open.length;
+          const wantCount = (openWants?.rows.length || 0) + wishWant.length;
+          const restockCost = neededNow.reduce((s, r) => s + shopAmount(r, 4), 0);
+          const buyCost =
+            tpOpen.reduce((s, r) => s + (tpCols ? shopAmount(r, tpCols.amt) : 0), 0) +
+            (openNeeded?.rows || []).reduce((s, r) => s + (needCols ? shopAmount(r, needCols.amt) : 0), 0) +
+            [...wishNeed, ...taskBuys.open].reduce((s, f) => s + (f.amount || 0), 0);
+          const wantCost = (openWants?.rows || []).reduce((s, r) => s + (wantCols ? shopAmount(r, wantCols.amt) : 0), 0) + wishWant.reduce((s, f) => s + (f.amount || 0), 0);
+          const boughtCount = (bought?.rows.length || 0) + tpBought.length + taskBuys.bought.length;
+          const moveItem = (row: Cell[], target: Table | null, label: string): RowMenuItem => {
+            const after = lastRow(target);
+            return {
+              label: `Move to ${label}`,
+              hidden: after === undefined,
+              onSelect: () => void save([{ tab: row[0].tab, r: row[0].r, c: row[0].c, c1: row[0].c, c2: row[row.length - 1].c, expect: row[0].text, moveAfter: after! }]),
+            };
+          };
+          const delItem = (row: Cell[]): RowMenuItem => ({
+            label: 'Delete from the sheet',
+            danger: true,
+            onSelect: () => {
+              if (!tp) return;
+              const name = row.find(c => c.text && amountOf(c.text) === undefined)?.text || 'this item';
+              if (!window.confirm(`Delete ${name} from To purchase? It’s removed from the sheet and the items under it move up.`)) return;
+              void sheetResult(save(purchaseDeleteEdits(tp, tp.rows.indexOf(row))), 'the delete').then(bad => bad && window.alert(bad));
+            },
+          });
+          const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const stats = [
+            { id: 'shop-restock', tone: 'is-restock', n: String(neededNow.length), label: 'restock needed', sub: ordered ? `${ordered} ordered` : money(restockCost) || 'nothing low' },
+            { id: 'shop-buy', tone: 'is-buy', n: String(buyCount), label: 'to buy', sub: money(buyCost) || '—' },
+            { id: 'shop-want', tone: 'is-want', n: String(wantCount), label: 'wants', sub: money(wantCost) ? `${money(wantCost)}+` : '—' },
+            { id: 'shop-bought', tone: 'is-done', n: money(restockCost + buyCost) || '$0', label: 'planned spend', sub: `${boughtCount} bought` },
+          ];
+          return (
+            <div className="shop-page">
+              <div className="shop-sum" role="list">
+                {stats.map(s => (
+                  <button key={s.id} type="button" role="listitem" className={`shop-stat ${s.tone}`} onClick={() => jump(s.id)}>
+                    <b>{s.n}</b>
+                    <span>{s.label}</span>
+                    <small>{s.sub}</small>
+                  </button>
+                ))}
+                <a className="sk-btn is-small shop-sheet" href={link('Restock/Purchases')} target="_blank" rel="noopener noreferrer" title="Open Restock/Purchases in the sheet">Sheet ↗</a>
+              </div>
+              <div className="shop-lanes">
+                <div id="shop-restock" className="shop-lane-wrap">
+                  <Section tone="shop" className="shop-lane is-restock" title="Restock" hint="Tap an item when you run low: No → Yes → Y Low → Ordered." figure={model.upcomingSpend.rows.find(r => /resupply/i.test(r[0].text))?.[1]?.text} figureLabel="resupply">
+                    {model.recurring ? (
+                      <>
+                        <RecurringAdd table={model.recurring} onSave={save} />
+                        <RestockBoard table={model.recurring} onSave={save} />
+                      </>
+                    ) : <p className="mny-empty">The re-occurring list isn’t in the sheet snapshot.</p>}
+                  </Section>
+                </div>
+                <div id="shop-buy" className="shop-lane-wrap">
+                  <Section tone="shop" className="shop-lane is-buy" title="To buy" hint="Tick the circle when it’s bought — it’s crossed out in the sheet." figure={money(buyCost) || undefined} figureLabel="planned">
+                    {tp ? (
+                      buyForm ? (
+                        <PurchaseForm table={tp} onSave={save} start={buyForm} onClose={() => setBuyForm(null)} />
+                      ) : (
+                        <QuickAdd
+                          label="Add to To purchase"
+                          placeholder="Add something to buy — e.g. Drill bits 12.99"
+                          onAdd={(item, cost) => sheetResult(save(purchaseAddEdits(tp, { item, cost })), 'it')}
+                          onMore={(item, cost) => setBuyForm({ item, cost })}
+                        />
+                      )
+                    ) : null}
+                    {tpOpen.length || openNeeded?.rows.length ? (
+                      <ul className="shop-list">
+                        {tp && tpCols ? tpOpen.map(r => <ShopRow key={`tp${r[0].r}`} row={r} table={tp} cols={tpCols} onSave={save} list="To purchase" tag="To purchase" extra={[delItem(r)]} />) : null}
+                        {openNeeded && needCols ? openNeeded.rows.map(r => <ShopRow key={`nd${r[0].r}`} row={r} table={openNeeded} cols={needCols} onSave={save} list="Needed" tag="Needed" extra={[moveItem(r, model.wants, 'Wants')]} />) : null}
+                      </ul>
                     ) : (
-                      <p className="mny-empty">Nothing marked Yes or Y Low.</p>
+                      <p className="mny-empty">Nothing on the list. Add it above, or move a want over.</p>
                     )}
-                  </Fold>
-                  <Fold title="All re-occurring items" meta={`${model.recurring.rows.length}`}>
-                    <SheetTable table={model.recurring} onSave={save} opts={{ hide: [3, 6], select: { col: 0, options: NEEDED_OPTIONS } }} />
-                    <RecurringAdd table={model.recurring} onSave={save} />
-                  </Fold>
-                </>
-              ) : null}
-            </Section>
-            <Section tone="shop" title="Purchases" hint="Tick when bought (crosses it out in the sheet). Move items between lists." href={link('Restock/Purchases')}>
-              {model.toPurchase ? <ToPurchase table={model.toPurchase} onSave={save} /> : null}
-              <Fold title="Needed" meta={`${(openNeeded?.rows.length || 0) + wishes.need.length} open`} open={(openNeeded?.rows.length || 0) + wishes.need.length > 0}>
-                {openNeeded?.rows.length ? (
-                  <SheetTable table={openNeeded} onSave={save} opts={{ check: 'Bought', hide: [0, 3, 6], actions: row => <>{sheetResearch(row, 'Needed')}{moveTo(row, model.wants, 'Wants')}</> }} />
-                ) : null}
-                <WishList kind="need" items={wishes.need} />
-              </Fold>
-              <Fold title="Wants" meta={`${(openWants?.rows.length || 0) + wishes.want.length} open`} open>
-                {openWants?.rows.length ? (
-                  <SheetTable table={openWants} onSave={save} opts={{ check: 'Bought', hide: [0, 3, 6], actions: row => <>{sheetResearch(row, 'Wants')}{moveTo(row, model.restockNeeded, 'Needed')}</> }} />
-                ) : null}
-                <WishList kind="want" items={wishes.want} />
-              </Fold>
-              <Fold title="Task-based" meta={`${taskBuys.open.length} open${taskBuys.open.some((f) => f.amount) ? ` · $${taskBuys.open.reduce((s, f) => s + (f.amount || 0), 0).toLocaleString()}` : ''}`} open={taskBuys.open.length > 0}>
-                <TaskPurchaseList items={taskBuys.open} />
-                {taskBuys.bought.length ? (
-                  <details className="tp-done">
-                    <summary>{taskBuys.bought.length} bought</summary>
-                    <TaskPurchaseList items={taskBuys.bought} />
-                  </details>
-                ) : null}
-              </Fold>
-              {bought ? (
-                <Fold title="Bought" meta={`${bought.rows.length} crossed off`}>
-                  <SheetTable table={bought} onSave={save} opts={{ check: 'Bought', hide: [0, 3, 6] }} />
+                    <div className="shop-sub-block">
+                      <div className="shop-subhead"><b>On Life Hub</b><span>needs typed here, not in the sheet</span></div>
+                      <WishList kind="need" items={wishes.need} />
+                    </div>
+                    {taskBuys.open.length ? (
+                      <div className="shop-sub-block">
+                        <div className="shop-subhead"><b>For tasks</b><span>{taskBuys.open.length} open</span></div>
+                        <TaskPurchaseList items={taskBuys.open} />
+                      </div>
+                    ) : null}
+                  </Section>
+                </div>
+                <div id="shop-want" className="shop-lane-wrap">
+                  <Section tone="shop" className="shop-lane is-want" title="Wants" hint="Not urgent. Move one to To buy when it’s time." figure={String(wantCount)} figureLabel="open">
+                    {openWants && wantCols && openWants.rows.length ? (
+                      <ul className="shop-list">
+                        {openWants.rows.map(r => <ShopRow key={`wn${r[0].r}`} row={r} table={openWants} cols={wantCols} onSave={save} list="Wants" extra={[moveItem(r, model.restockNeeded, 'To buy (Needed)')]} />)}
+                      </ul>
+                    ) : null}
+                    <div className="shop-sub-block">
+                      <div className="shop-subhead"><b>On Life Hub</b><span>wants typed here</span></div>
+                      <WishList kind="want" items={wishes.want} />
+                    </div>
+                  </Section>
+                </div>
+              </div>
+              <div id="shop-bought">
+                <Fold title="Bought" meta={`${boughtCount} crossed off · tap a circle to un-cross`}>
+                  <ul className="shop-list is-bought">
+                    {tp && tpCols ? tpBought.map(r => <ShopRow key={`tpb${r[0].r}`} row={r} table={tp} cols={tpCols} onSave={save} list="To purchase" tag="To purchase" extra={[delItem(r)]} />) : null}
+                    {bought && wantCols ? bought.rows.map(r => <ShopRow key={`b${r[0].r}`} row={r} table={bought} cols={wantCols} onSave={save} list="Bought" />) : null}
+                  </ul>
+                  {taskBuys.bought.length ? <TaskPurchaseList items={taskBuys.bought} /> : null}
                 </Fold>
-              ) : null}
-            </Section>
-          </div>
-        ) : null}
+              </div>
+            </div>
+          );
+        })() : null}
 
         {tab === 'save' ? (
           <div className="mny-cols">

@@ -5001,3 +5001,25 @@ button.ob-line-name { text-align: left; }
 .sk-fd-combine-list li small { opacity: .7; white-space: nowrap; }
 .sk-fd-combine-list li.is-base { font-weight: 600; }
 .sk-fd-combine .sk-form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Project lists (2026-11-28): flow in columns with no gaps, collapse each list, drag a header to reorder. */
+.sk-app .sk-fdetail .sk-fd-main .sk-fd-three { display: block; columns: 2; column-gap: 12px; }
+.sk-app .sk-fdetail .sk-fd-main .sk-fd-three > * { break-inside: avoid; margin: 0 0 12px; width: 100%; }
+.sk-app .sk-fdetail .sk-fd-main .sk-fd-three > .sk-fd-kind.is-habits,
+.sk-app .sk-fdetail .sk-fd-main .sk-fd-three > .sk-fd-newlist,
+.sk-app .sk-fdetail .sk-fd-main .sk-fd-three > .sk-fd-refs { column-span: all; }
+@media (max-width: 600px) { .sk-app .sk-fdetail .sk-fd-main .sk-fd-three { columns: 1; } }
+.sk-app .sk-fd-list > .sk-fd-lhead { cursor: grab; }
+.sk-app .sk-fd-list > .sk-fd-lhead input { cursor: text; }
+.sk-app .sk-fd-list.is-dragging { opacity: .45; outline: 2px dashed var(--sk-accent, #8b7cf6); outline-offset: 2px; }
+.sk-app .sk-fd-lfold { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; opacity: .7; cursor: pointer; flex: none; }
+.sk-app .sk-fd-lfold:hover { opacity: 1; background: rgba(255, 255, 255, .08); }
+.sk-app .sk-fd-lfold svg { transition: transform .15s; }
+.sk-app .sk-fd-lfold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.sk-app .sk-fd-list.is-collapsed > :not(.sk-fd-lhead):not(.sk-fd-lbar) { display: none; }
+
+/* % done on Action List projects */
+.sk-app .sk-brief-entry:has(> .sk-brief-pct) { grid-template-columns: minmax(0, 1fr) auto; }
+.sk-app .sk-brief-entry:has(> .sk-brief-pct):has(> .sk-brief-done) { grid-template-columns: minmax(0, 1fr) auto auto; }
+.sk-app .sk-brief-pct { align-self: center; display: grid; place-items: center; width: 30px; height: 30px; margin: 0 6px; border-radius: 50%; background: conic-gradient(var(--sk-accent, #a78bfa) var(--p), rgba(255, 255, 255, .14) 0); }
+.sk-app .sk-brief-pct b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--sk-surface, #2a2233); font-size: 9.5px; font-weight: 700; font-variant-numeric: tabular-nums; }

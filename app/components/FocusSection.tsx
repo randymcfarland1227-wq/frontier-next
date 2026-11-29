@@ -90,7 +90,7 @@ export type SubTask = {
 export type SubListKind = "tasks" | "pay" | "buy" | "notes" | "habits";
 export type SubList = { id: string; name: string; tasks: SubTask[]; kind?: SubListKind; /** Fills itself with bills (lib/autoLists.ts) */ auto?: AutoRule; /** Bills taken off this auto list: not added back */ autoSkip?: string[];
   /** An Action List list (e.g. Items to ship) held inside this project until it's done; new matching rows keep joining it */ mix?: string;
-  /** Came from another project when they were combined: goes back there if this project is deleted */ from?: { code: string; card: string; title: string } };
+  /** Came from another project when they were combined: goes back there if this project is deleted */ from?: { code: string; card: string; title: string }; /** Folded shut on the project (just its header shows) */ collapsed?: boolean };
 export const isTaskList = (l: SubList) => l.kind !== "notes" && l.kind !== "habits";
 
 export type Entry = {

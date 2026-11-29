@@ -1,13 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { readSaved, writeSaved } from '../../lib/storage';
+import type { LogSpaceId } from '../../lib/types';
 import { MUSIC_HUB_URL } from '../../lib/sources';
 
-const TAB_KEY = 'lifehub-logs-tab';
-
 type LogSite = {
-  id: 'body' | 'marvel' | 'music';
+  id: LogSpaceId;
   label: string;
   name: string;
   url: string;
@@ -16,45 +13,30 @@ type LogSite = {
   note?: string;
 };
 
-const SITES: LogSite[] = [
-  { id: 'body', label: 'Nutrition & movement', name: 'Daylight Matrix', url: 'https://randymcfarland1227-wq.github.io/', embed: true },
-  {
+const SITES: Record<LogSpaceId, LogSite> = {
+  body: { id: 'body', label: 'Nutrition & movement', name: 'Daylight Matrix', url: 'https://randymcfarland1227-wq.github.io/', embed: true },
+  music: { id: 'music', label: 'Music', name: 'My Music Hub', url: MUSIC_HUB_URL, embed: true },
+  marvel: {
     id: 'marvel',
     label: 'Marvel',
     name: "Marvel's Den",
     url: 'https://marvels-den.randymcfarland1227.workers.dev/',
     embed: false,
     note:
-      "Marvel's logs are saved in your browser for the Den's own address. Shown inside Life Hub, a browser keeps that storage separate, so the Den would look empty here — open it in its own window to log.",
+      "Marvel's logs are saved in your browser for the Den's own address, behind its own sign-in. Shown inside Life Hub, a browser keeps that storage and sign-in separate, so the Den would look empty here — open it in its own window to log.",
   },
-  { id: 'music', label: 'Music', name: 'My Music Hub', url: MUSIC_HUB_URL, embed: true },
-];
+};
 
 /**
- * Logs: the sites where Randy records things (food + movement, Marvel's behavior, music
- * sessions), switchable in one place. Sites that can run inside Life Hub with their real data are
- * embedded; the rest open in their own window.
+ * One log site (food + movement, music sessions, Marvel), each its own sidebar page. Sites that
+ * can run inside Life Hub with their real data are embedded; the rest open in their own window.
  */
-export function LogsView() {
-  const [tab, setTab] = useState<LogSite['id']>(() => {
-    const saved = readSaved<string>(TAB_KEY, 'body');
-    return SITES.some(s => s.id === saved) ? (saved as LogSite['id']) : 'body';
-  });
-  const site = SITES.find(s => s.id === tab) || SITES[0];
-  const pick = (id: LogSite['id']) => {
-    setTab(id);
-    writeSaved(TAB_KEY, id);
-  };
+export function LogsView({ id }: { id: LogSpaceId }) {
+  const site = SITES[id];
   return (
     <div className="settings-view logs-view">
       <div className="why-tabs">
-        <div className="seg" role="tablist" aria-label="Logs">
-          {SITES.map(s => (
-            <button key={s.id} type="button" role="tab" aria-selected={s.id === tab} className={s.id === tab ? 'active' : ''} onClick={() => pick(s.id)}>
-              {s.label}
-            </button>
-          ))}
-        </div>
+        <h1 className="sk-title logs-title">{site.label}</h1>
         <a className="row-action ghost" href={site.url} target="_blank" rel="noopener noreferrer">
           Open {site.name} ↗
         </a>
@@ -63,7 +45,6 @@ export function LogsView() {
         <iframe key={site.id} className="why-flow-frame" src={site.url} title={site.name} loading="lazy" allow="clipboard-write; microphone" />
       ) : (
         <div className="logs-card glass-panel">
-          <p className="section-label">{site.label}</p>
           <h2>{site.name}</h2>
           <p className="review-lede">{site.note}</p>
           <a className="row-action" href={site.url} target="_blank" rel="noopener noreferrer">

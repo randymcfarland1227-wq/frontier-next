@@ -43,8 +43,8 @@ export function Header({
         </button>
         <button
           type="button"
-          className={`nav-pill${active === 'logs' ? ' active' : ''}`}
-          onClick={() => enter(active === 'logs' ? 'home' : 'logs')}
+          className={`nav-pill${active === 'body' ? ' active' : ''}`}
+          onClick={() => enter(active === 'body' ? 'home' : 'body')}
           title="Logs: nutrition & movement, Marvel, music"
         >
           <span aria-hidden="true">✎</span> Logs

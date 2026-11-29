@@ -1341,10 +1341,10 @@ function GoalTiles({ items, progress, empty }: { items: Entry[]; progress: (e: E
           <div key={e.id} className="hb-gtile" title={p.total ? `${p.done} of ${p.total} steps` : "No steps yet"}>
             <div className="hb-gtile-top">
               <b>{e.title}</b>
-              <span>{p.pct == null ? "—" : `${p.pct}%`}</span>
+              {p.total ? <span>{p.pct ?? 0}%</span> : null}
             </div>
-            <i className="hb-minibar"><b style={{ width: `${p.pct ?? 0}%` }} /></i>
-            <small>{next ? `Next: ${next}` : p.total ? `${p.done} of ${p.total} steps` : "No steps yet"}</small>
+            {p.total ? <i className="hb-minibar"><b style={{ width: `${p.pct ?? 0}%` }} /></i> : null}
+            {next ? <small>Next: {next}</small> : e.why ? <small>{e.why}</small> : null}
           </div>
         );
       })}
@@ -1352,16 +1352,17 @@ function GoalTiles({ items, progress, empty }: { items: Entry[]; progress: (e: E
   );
 }
 
-/** A macro as a ring: so far vs. target. */
+/** A macro, compact: label, so far / target, a thin bar. */
 function MacroRing({ label, got, target, unit, color }: { label: string; got: number; target: number; unit: string; color: string }) {
   const pct = Math.min(100, Math.round((got / target) * 100));
   return (
-    <div className={`hb-mring${got >= target ? " is-hit" : ""}`} style={{ "--p": pct, "--c": color } as CSSProperties} title={`${label}: ${got.toLocaleString()} of ${target.toLocaleString()}${unit}`}>
-      <div className="hb-mring-dial">
-        <b>{got.toLocaleString()}</b>
-        <small>/ {target.toLocaleString()}{unit}</small>
-      </div>
+    <div className={`hb-mstat${got >= target ? " is-hit" : ""}`} style={{ "--c": color } as CSSProperties}>
       <span>{label}</span>
+      <b>
+        {got.toLocaleString()}
+        <small> / {target.toLocaleString()}{unit}</small>
+      </b>
+      <i className="hb-minibar"><b style={{ width: `${pct}%` }} /></i>
     </div>
   );
 }
@@ -1404,6 +1405,7 @@ function TotGrid({ st, setSt }: { st: MarvelPicks; setSt: (v: MarvelPicks) => vo
                 <button
                   type="button"
                   className={`hb-tot-opt${cur.pick === o.id ? " is-on" : cur.pick ? " is-other" : ""}`}
+                  title={o.d}
                   aria-pressed={cur.pick === o.id}
                   onClick={() => setSt({ ...st, [g.id]: { pick: cur.pick === o.id ? undefined : o.id } })}
                 >
@@ -1488,16 +1490,15 @@ export function DashRhythm({
     ),
     nut: (
       <Panel title="Nutrition" icon="🍎" accent="#7be0a6" meta={`${eaten.p} of ${CUT_MACROS.p}g protein · ${r.water} of ${BOTTLES} bottles`} onOpen={openRhythm} className="hb-area hb-nut">
-        <div className="hb-nut-grid">
-          <div className="hb-col">
-            <h4 className="hb-sub">Fuel today</h4>
-            <div className="hb-mrings">
-              {MACRO_ROWS.map((m) => (
-                <MacroRing key={m.id} label={m.label} got={eaten[m.id]} target={m.target} unit={m.unit} color={MACRO_COLOR[m.id]} />
-              ))}
-            </div>
+        <div className="hb-fuel">
+          {MACRO_ROWS.map((m) => (
+            <MacroRing key={m.id} label={m.label} got={eaten[m.id]} target={m.target} unit={m.unit} color={MACRO_COLOR[m.id]} />
+          ))}
+          <div className="hb-water">
             <Water water={r.water} setWater={r.setWaterAndLog} />
           </div>
+        </div>
+        <div className="hb-two">
           <div className="hb-col">
             <h4 className="hb-sub">Meals · {meals.length}</h4>
             <MealLog meals={meals} setMeals={setMeals} day={r.day} />

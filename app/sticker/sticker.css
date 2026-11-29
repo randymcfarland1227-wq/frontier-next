@@ -5393,6 +5393,68 @@ button.ob-line-name { text-align: left; }
 .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-tot-opt { background: #ffffff8c; border-color: #2a23501f; }
 .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-tot-opt.is-on { background: color-mix(in srgb, var(--acc) 40%, #fff); }
 
+/* ═══ Dashboard v5 (2026-11-29): pairs — Nutrition beside Marvel + Fitness; Tasks | Habits beside Countdown + Packages.
+   Compact macro strip with water on the same line; This or That tiles across; goals without steps show no %. ═══ */
+.sk-app #sk-board.hb-v5 .hb-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.sk-app #sk-board.hb-v5 .hb-pair-rest { grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); }
+@media (max-width: 1100px) { .sk-app #sk-board.hb-v5 .hb-pair, .sk-app #sk-board.hb-v5 .hb-pair-rest { grid-template-columns: minmax(0, 1fr); } }
+
+/* Fuel strip: four macros + water on one line */
+.sk-app #sk-board .hb-fuel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(150px, 1.3fr); gap: 8px; margin-bottom: 6px; }
+@container (max-width: 520px) { .sk-app #sk-board .hb-fuel { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sk-app #sk-board .hb-water { grid-column: 1 / -1; } }
+.sk-app #sk-board .hb-mstat { display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; border-radius: 10px; background: color-mix(in srgb, var(--c) 12%, transparent); }
+.sk-app #sk-board .hb-mstat > span { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); }
+.sk-app #sk-board .hb-mstat > b { font-size: 15px; line-height: 1.1; }
+.sk-app #sk-board .hb-mstat > b small { font-size: 11px; font-weight: 500; color: var(--mute); }
+.sk-app #sk-board .hb-mstat .hb-minibar { flex: none; width: 100%; height: 4px; }
+.sk-app #sk-board .hb-mstat .hb-minibar b { background: var(--c); }
+.sk-app #sk-board .hb-mstat.is-hit > span { color: var(--ok); }
+.sk-app #sk-board .hb-water { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 7px 9px; border-radius: 10px; background: color-mix(in srgb, #5fd4e6 12%, transparent); }
+.sk-app #sk-board .hb-water .sk-water-name { margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); }
+.sk-app #sk-board .hb-water .sk-bottles { display: flex; gap: 4px; flex-wrap: nowrap; }
+.sk-app #sk-board .hb-water .sk-bottles button { width: 18px; height: 26px; min-width: 0; min-height: 0; padding: 0; }
+
+/* Marvel: three tiles across, options side by side when there's room */
+.sk-app #sk-board.hb-v5 .hb-tot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sk-app #sk-board .hb-tot-card { padding: 8px; }
+.sk-app #sk-board .hb-tot-opt { padding: 6px 8px; }
+
+/* Tasks | Habits T-chart: habits take two columns of their own */
+.sk-app #sk-board.hb-v5 .hb-rest .hb-tchart { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.sk-app #sk-board.hb-v5 .hb-rest .sk-habits { columns: 2; column-gap: 16px; }
+.sk-app #sk-board.hb-v5 .hb-rest .sk-habit-group { break-inside: avoid; margin-bottom: 8px; }
+@container (max-width: 640px) { .sk-app #sk-board.hb-v5 .hb-rest .hb-tchart { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .sk-app #sk-board.hb-v5 .hb-rest .sk-habits { columns: 1; } }
+
+/* Goal / focus cards without steps: a dot, no % */
+.sk-app #sk-board .hb-card-dot { flex: none; width: 10px; height: 10px; margin: 0 4px; border-radius: 50%; }
+
+/* Money: cash on hand, then what's coming up by date */
+.sk-app #sk-board .hb-cash { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sk-app #sk-board .hb-cash small { font-size: 12px; color: var(--mute); }
+.sk-app #sk-board .hb-cash b { font-size: 28px; line-height: 1.1; }
+.sk-app #sk-board .hb-upcoming time { flex: 0 0 92px; font-size: 12px; color: var(--mute); }
+.sk-app #sk-board .hb-upcoming li.is-late time { color: var(--late); font-weight: 700; }
+.sk-app #sk-board .hb-upcoming li > b { flex: none; font-size: 13.5px; }
+/* v5b: Nutrition | Marvel | Fitness as one row of three, equal heights */
+.sk-app #sk-board.hb-v5 .hb-trio { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+@media (max-width: 1300px) { .sk-app #sk-board.hb-v5 .hb-trio { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .sk-app #sk-board.hb-v5 .hb-trio > .hb-nut { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .sk-app #sk-board.hb-v5 .hb-trio { grid-template-columns: minmax(0, 1fr); } }
+/* This or That: one line per need — label | choice or choice | done */
+.sk-app #sk-board.hb-v5 .hb-tot-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.sk-app #sk-board.hb-v5 .hb-tot-card { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; padding: 6px 8px; }
+.sk-app #sk-board.hb-v5 .hb-tot-head { flex-direction: column; align-items: flex-start; gap: 3px; font-size: 12.5px; }
+.sk-app #sk-board.hb-v5 .hb-tot-head > span { display: none; }
+.sk-app #sk-board.hb-v5 .hb-tot-check { padding: 1px 6px; font-size: 10px; }
+.sk-app #sk-board.hb-v5 .hb-tot-opt { padding: 6px 8px; min-height: 34px; justify-content: center; }
+.sk-app #sk-board.hb-v5 .hb-tot-opt small { display: none; }
+.sk-app #sk-board.hb-v5 .hb-tot-or { font-size: 9px; }
+/* Habits split into two columns inside each time-of-day group */
+.sk-app #sk-board.hb-v5 .hb-rest .sk-habits { columns: auto; }
+.sk-app #sk-board.hb-v5 .hb-rest .sk-habit-group .sk-daytasks { display: block; columns: 2; column-gap: 16px; }
+.sk-app #sk-board.hb-v5 .hb-rest .sk-habit-group .sk-daytasks > li { break-inside: avoid; }
+@container (max-width: 640px) { .sk-app #sk-board.hb-v5 .hb-rest .sk-habit-group .sk-daytasks { columns: 1; } }
+.sk-app #sk-board.hb-v5 .hb-pair-rest { align-items: stretch; }
+
 /* ═══ Daily Rhythm v2 (2026-11-29): habits band on top (Pre-gym · Daytime · Optional · Night, from TickTick's habit
    sections), a labelled dividing line, then Nutrition | Fitness | Marvel. Each area: a tinted "Today" zone of inputs
    first, a quieter "Goals" zone under a dashed rule. ═══ */

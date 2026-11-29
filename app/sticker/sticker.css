@@ -5392,3 +5392,48 @@ button.ob-line-name { text-align: left; }
 .sk-app #sk-board .hb-tot-or { align-self: center; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
 .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-tot-opt { background: #ffffff8c; border-color: #2a23501f; }
 .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-tot-opt.is-on { background: color-mix(in srgb, var(--acc) 40%, #fff); }
+
+/* ═══ Daily Rhythm v2 (2026-11-29): habits band on top (Pre-gym · Daytime · Optional · Night, from TickTick's habit
+   sections), a labelled dividing line, then Nutrition | Fitness | Marvel. Each area: a tinted "Today" zone of inputs
+   first, a quieter "Goals" zone under a dashed rule. ═══ */
+#sk-rhythm.sk-rhythm-v2 { display: flex; flex-direction: column; gap: 12px; }
+#sk-rhythm.sk-rhythm-v2 > .sk-group.is-habits { --bk: #7c5cff; }
+#sk-rhythm .sk-rhythm-areas { display: grid; grid-template-columns: var(--rhythm-cols, repeat(3, minmax(0, 1fr))) !important; gap: 10px; align-items: start; }
+/* The dividing line: a hairline with the three area names riding on it */
+#sk-rhythm .sk-rhythm-rule { display: flex; align-items: center; gap: 10px; margin: 2px 6px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--sk-ink-2); }
+#sk-rhythm .sk-rhythm-rule::before, #sk-rhythm .sk-rhythm-rule::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--sk-ink-2) 35%, transparent) 20%, color-mix(in srgb, var(--sk-ink-2) 35%, transparent) 80%, transparent); }
+#sk-rhythm .sk-rhythm-rule span { flex: none; white-space: nowrap; }
+
+/* Habits band: the four times of day side by side, each its own tinted card with a progress bar */
+#sk-rhythm .sk-habits.is-band { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start; }
+#sk-rhythm .sk-habits.is-band .sk-habit-group { --tz: #e2a100; margin: 0; padding: 4px 6px 6px; border-radius: 16px; background: color-mix(in srgb, var(--tz) 10%, #ffffff80); border: 1px solid color-mix(in srgb, var(--tz) 22%, #ffffffa0); min-width: 0; }
+#sk-rhythm .sk-habits.is-band .sk-habit-group + .sk-habit-group { margin-top: 0; }
+#sk-rhythm .sk-habits.is-band .sk-habit-group.is-pregym { --tz: #f2784b; }
+#sk-rhythm .sk-habits.is-band .sk-habit-group.is-day { --tz: #e2a100; }
+#sk-rhythm .sk-habits.is-band .sk-habit-group.is-optional { --tz: #a77bff; }
+#sk-rhythm .sk-habits.is-band .sk-habit-group.is-night { --tz: #4255c4; }
+#sk-rhythm .sk-habits.is-band .sk-habit-head { padding: 3px 2px 4px; font-size: 11.5px; }
+#sk-rhythm .sk-habits.is-band .sk-habit-head strong { color: color-mix(in srgb, var(--tz) 75%, var(--sk-ink)); text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; font-weight: 800; }
+#sk-rhythm .sk-habits.is-band .sk-habit-head .sk-icon { color: var(--tz); }
+#sk-rhythm .sk-habits.is-band .sk-habit-head em { font-size: 10.5px; font-weight: 700; }
+#sk-rhythm .sk-habit-bar { display: block; height: 4px; margin: 0 2px 5px; border-radius: 4px; background: color-mix(in srgb, var(--tz) 16%, transparent); overflow: hidden; }
+#sk-rhythm .sk-habit-bar i { display: block; height: 100%; border-radius: inherit; background: var(--tz); transition: width .3s ease; }
+#sk-rhythm .sk-habits.is-band .sk-habit-group:not(:has(li)) { opacity: .7; }
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-habits.is-band .sk-habit-group { background: color-mix(in srgb, var(--tz) 12%, #ffffff08); border-color: color-mix(in srgb, var(--tz) 25%, #ffffff12); }
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-habits.is-band .sk-habit-head strong { color: color-mix(in srgb, var(--tz) 70%, #fff); }
+
+/* Area zones: Today (inputs) on a light tint, Goals below a dashed rule */
+#sk-rhythm .sk-rz { position: relative; display: grid; gap: 5px; min-width: 0; }
+#sk-rhythm .sk-rz.is-today { padding: 6px 6px 7px; border-radius: 16px; background: color-mix(in srgb, var(--bk) 9%, #ffffff70); border: 1px solid color-mix(in srgb, var(--bk) 18%, #ffffff90); }
+#sk-rhythm .sk-rz.is-goals { margin-top: 4px; padding: 10px 2px 0; border-top: 2px dashed color-mix(in srgb, var(--bk) 30%, transparent); }
+#sk-rhythm .sk-rz-tag { justify-self: start; padding: 1px 8px; border-radius: 999px; font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--bk); background: color-mix(in srgb, var(--bk) 14%, #ffffffb0); }
+#sk-rhythm .sk-rz.is-goals .sk-rz-tag { position: absolute; top: -10px; left: 8px; background: var(--sk-paper, #fff); border: 1px solid color-mix(in srgb, var(--bk) 25%, transparent); }
+#sk-rhythm .sk-rz .sk-listh:first-of-type { margin-top: 0; }
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-rz.is-today { background: color-mix(in srgb, var(--bk) 12%, #ffffff08); border-color: color-mix(in srgb, var(--bk) 22%, #ffffff12); }
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-rz-tag { background: color-mix(in srgb, var(--bk) 25%, #1d1b26); }
+
+/* Narrower: habits two by two, areas two then one; phone: everything stacks */
+@media (max-width: 1100px) { #sk-rhythm .sk-habits.is-band { grid-template-columns: repeat(2, minmax(0, 1fr)); } #sk-rhythm .sk-rhythm-areas { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+.sk-app .sk-splitcol #sk-rhythm .sk-habits.is-band, .sk-app .sk-splitcol #sk-rhythm .sk-rhythm-areas { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+@container today-pane (max-width: 520px) { #sk-rhythm .sk-habits.is-band, #sk-rhythm .sk-rhythm-areas { grid-template-columns: 1fr !important; } }
+@media (max-width: 620px) { #sk-rhythm .sk-habits.is-band, #sk-rhythm .sk-rhythm-areas { grid-template-columns: 1fr !important; } }

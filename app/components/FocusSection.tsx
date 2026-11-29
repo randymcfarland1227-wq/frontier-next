@@ -423,12 +423,15 @@ function TickTickHabits({
   day,
   complete,
   menu,
+  exclude,
 }: {
   ticktick?: SourceSnapshot;
   ledger?: CompletionLedger;
   day: string;
   complete?: (t: TaskItem) => void;
   menu?: TickMenu;
+  /** Leave out habits shown elsewhere (the Dashboard's area boxes) */
+  exclude?: (id: string, title: string) => boolean;
 }) {
   const { reopen } = useSiteLists();
   const logged = useLoggedToday();
@@ -442,11 +445,11 @@ function TickTickHabits({
   const [msg, setMsg] = useState("");
   const skippedIds = new Set([...Object.keys(logged), ...dayLog.skippedHabits, ...(dayLog.notDoneHabits || [])]);
   const offLabel = (id: string) => (logged[id] ? logged[id] === 'notdone' : (dayLog.notDoneHabits || []).includes(id) && !dayLog.skippedHabits.includes(id)) ? 'uncompleted' : 'skipped';
-  const all = (ticktick?.tasks || []).filter((t) => isHabit(t) && t.status !== "done");
+  const all = (ticktick?.tasks || []).filter((t) => isHabit(t) && t.status !== "done" && !exclude?.(t.id, t.title));
   const open = all.filter((t) => !skippedIds.has(t.id));
   const titleOf = (id: string) => all.find((t) => t.id === id)?.title || habitTitle(id) || "Habit";
   const skipped = [...skippedIds]
-    .filter((id) => Boolean(habitTitle(id)) || all.some((t) => t.id === id))
+    .filter((id) => (Boolean(habitTitle(id)) || all.some((t) => t.id === id)) && !exclude?.(id, titleOf(id)))
     .map((id) => ({ id, title: titleOf(id) }));
   const openIds = new Set(all.map((t) => t.id));
   const done = Object.entries(ledger?.entries || {})
@@ -456,6 +459,7 @@ function TickTickHabits({
         !isReopened(e) &&
         (k.split("::").length === 3 || e.taskId.startsWith("habit-")) &&
         !openIds.has(e.taskId) &&
+        !exclude?.(e.taskId.split("::")[0], e.title || "") &&
         localDayKey(new Date(e.completedAt)) === day,
     )
     .map(([k, e]) => ({ key: k, id: e.taskId, title: e.title || "Habit" }));
@@ -732,39 +736,14 @@ export function ShortTermFocus({
   );
 }
 
-export function FocusSection({
-  snapshots,
-  ledger,
-  enter,
-  focus,
-  events = [],
-  bills = [],
-  openFinance,
-  completeHabit,
-  bare,
-}: {
-  /** Inside a Today tab: no Section box or title row of its own */
-  bare?: boolean;
-  /** Check in a TickTick habit (same path as the TickTick tab used) */
-  completeHabit?: (t: TaskItem) => void;
-  focus: ReturnType<typeof useShortTermFocus>;
-  events?: LinkItem[];
-  bills?: BillDue[];
-  openFinance?: OpenFinance;
-  snapshots?: Snaps;
-  ledger?: CompletionLedger;
-  enter: (id: SpaceId) => void;
-}) {
+/** Daily Rhythm's data for today (water, Marvel picks, each area's TickTick rows, the row menu): shared by the Daily Rhythm tab and the Dashboard. */
+function useRhythm({ snapshots, ledger, completeHabit, focus }: { snapshots?: Snaps; ledger?: CompletionLedger; completeHabit?: (t: TaskItem) => void; focus: ReturnType<typeof useShortTermFocus> }) {
   const day = useDayKey();
-  const nutritionLists = assignedFocusLists(focus, "nutrition");
-  const fitnessLists = assignedFocusLists(focus, "fitness");
-  const marvelLists = assignedFocusLists(focus, "marvel");
   const [water, setWater] = useDayState<number>("lifehub-focus-water", 0);
   const [picks, setPicks] = useDayState<MarvelPicks>(
     "lifehub-focus-marvel-pick",
     {},
   );
-  const [daysShut, toggleDays] = useShut("focus-fit-today");
   // Skipped / uncompleted today (here or in the TickTick app) shows struck through in every group, not just Habits.
   const off = useTickTickOff();
   const habitName = habitTitle;
@@ -823,6 +802,38 @@ export function FocusSection({
   // Goals typed for this area (Goals page group "Nutrition", "Fitness", "Marvel") that aren't already in its focus list.
   const areaGoals = (sec: FocusSectionId) =>
     focusListView(focus.ongoing, (i) => !i.done && !isProject(i) && i.section !== sec && goalGroupOf(i).toLowerCase().includes(sec === "fitness" ? "fit" : sec));
+  return { day, water, setWaterAndLog, picks, setPicks, off, inList, nutToday, fitToday, marvelToday, completeId, reopenId, tickMenu, areaGoals };
+}
+
+export function FocusSection({
+  snapshots,
+  ledger,
+  enter,
+  focus,
+  events = [],
+  bills = [],
+  openFinance,
+  completeHabit,
+  bare,
+}: {
+  /** Inside a Today tab: no Section box or title row of its own */
+  bare?: boolean;
+  /** Check in a TickTick habit (same path as the TickTick tab used) */
+  completeHabit?: (t: TaskItem) => void;
+  focus: ReturnType<typeof useShortTermFocus>;
+  events?: LinkItem[];
+  bills?: BillDue[];
+  openFinance?: OpenFinance;
+  snapshots?: Snaps;
+  ledger?: CompletionLedger;
+  enter: (id: SpaceId) => void;
+}) {
+  const day = useDayKey();
+  const nutritionLists = assignedFocusLists(focus, "nutrition");
+  const fitnessLists = assignedFocusLists(focus, "fitness");
+  const marvelLists = assignedFocusLists(focus, "marvel");
+  const [daysShut, toggleDays] = useShut("focus-fit-today");
+  const { water, setWaterAndLog, picks, setPicks, nutToday, fitToday, marvelToday, completeId, reopenId, tickMenu, areaGoals } = useRhythm({ snapshots, ledger, completeHabit, focus });
   const goalsBlock = (sec: FocusSectionId) => {
     const g = areaGoals(sec);
     return g[0].length ? (
@@ -1185,4 +1196,232 @@ export function SelfProjectHost({ bills, events, openFinance }: { bills: BillDue
     update={patch => collection[1](collection[0].map(current => current.id === item.id ? { ...current, ...patch } : current))}
     remove={() => { collection[1](collection[0].filter(current => current.id !== item.id)); setSelectedId(null); }}
     close={() => setSelectedId(null)} />;
+}
+
+/* ---------- Today › Dashboard: Daily Rhythm as area lists ---------- */
+
+type Meal = { id: string; name: string; p: number; c: number; f: number; kcal: number; at: string; day: string; gone?: boolean };
+const MEAL_KEY = "lifehub-meal-log";
+const MEAL_EVENT = "lifehub:meal-log";
+/** Today's meals: one record per meal in a cloud-synced map (newest wins per id; removing marks it gone). */
+function useMeals(day: string): [Meal[], (next: Meal[]) => void] {
+  const [all, setAll] = useState<Record<string, Meal>>(() => readSaved<Record<string, Meal>>(MEAL_KEY, {}));
+  useEffect(() => {
+    const on = () => setAll(readSaved<Record<string, Meal>>(MEAL_KEY, {}));
+    window.addEventListener(MEAL_EVENT, on);
+    window.addEventListener("lifehub:synced", on);
+    return () => {
+      window.removeEventListener(MEAL_EVENT, on);
+      window.removeEventListener("lifehub:synced", on);
+    };
+  }, []);
+  const today = Object.values(all).filter((m) => m.day === day && !m.gone).sort((a, b) => a.id.localeCompare(b.id));
+  const save = (next: Meal[]) => {
+    const at = new Date().toISOString();
+    const out = { ...all };
+    const keep = new Set(next.map((m) => m.id));
+    for (const m of today) if (!keep.has(m.id)) out[m.id] = { ...m, gone: true, at };
+    for (const m of next) if (!all[m.id]) out[m.id] = m;
+    writeSaved(MEAL_KEY, out);
+    setAll(out);
+    window.dispatchEvent(new Event(MEAL_EVENT));
+  };
+  return [today, save];
+}
+const MACRO_ROWS = [
+  { id: "kcal", label: "Calories", unit: "", target: 2450 },
+  { id: "p", label: "Protein", unit: "g", target: CUT_MACROS.p },
+  { id: "c", label: "Carbs", unit: "g", target: CUT_MACROS.c },
+  { id: "f", label: "Fat", unit: "g", target: CUT_MACROS.f },
+] as const;
+const num = (v: string) => Math.max(0, Number(v.replace(/[^\d.]/g, "")) || 0);
+
+/** Log a meal (name + P / C / F, calories worked out if left blank); today's meals add up into "so far". */
+function MealLog({ meals, setMeals, day }: { meals: Meal[]; setMeals: (m: Meal[]) => void; day: string }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ name: "", p: "", c: "", fat: "", kcal: "" });
+  const add = () => {
+    const p = num(f.p), c = num(f.c), fat = num(f.fat);
+    const kcal = num(f.kcal) || Math.round(p * 4 + c * 4 + fat * 9);
+    if (!f.name.trim() && !kcal) return;
+    setMeals([...meals, { id: `m${Date.now().toString(36)}`, name: f.name.trim() || "Meal", p, c, f: fat, kcal, at: new Date().toISOString(), day }]);
+    setF({ name: "", p: "", c: "", fat: "", kcal: "" });
+    setOpen(false);
+  };
+  return (
+    <div className="hb-meals">
+      {meals.length ? (
+        <ul className="hb-rows">
+          {meals.map((m) => (
+            <li key={m.id}>
+              <span className="hb-row-t">{m.name}</span>
+              <small>{m.kcal} kcal · P{m.p} C{m.c} F{m.f}</small>
+              <button type="button" className="hb-x" onClick={() => setMeals(meals.filter((x) => x.id !== m.id))} aria-label={`Remove ${m.name}`} title="Remove this meal">
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {open ? (
+        <form className="hb-mealform" onSubmit={(e) => { e.preventDefault(); add(); }}>
+          <input autoFocus placeholder="What did you eat?" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label="Meal" />
+          <input inputMode="decimal" placeholder="P g" value={f.p} onChange={(e) => setF({ ...f, p: e.target.value })} aria-label="Protein grams" />
+          <input inputMode="decimal" placeholder="C g" value={f.c} onChange={(e) => setF({ ...f, c: e.target.value })} aria-label="Carb grams" />
+          <input inputMode="decimal" placeholder="F g" value={f.fat} onChange={(e) => setF({ ...f, fat: e.target.value })} aria-label="Fat grams" />
+          <input inputMode="decimal" placeholder="kcal" value={f.kcal} onChange={(e) => setF({ ...f, kcal: e.target.value })} aria-label="Calories (blank = worked out)" title="Leave blank to work it out from P / C / F" />
+          <button type="submit" className="sk-btn is-small is-prominent">Log</button>
+          <button type="button" className="sk-link" onClick={() => setOpen(false)}>Cancel</button>
+        </form>
+      ) : (
+        <button type="button" className="hb-addrow" onClick={() => setOpen(true)}>
+          + Log a meal
+        </button>
+      )}
+    </div>
+  );
+}
+
+type DashProg = { pct: number | null; done: number; total: number };
+type DashPanel = (p: { title: string; icon: string; accent: string; meta?: ReactNode; onOpen?: () => void; className?: string; children: ReactNode }) => ReactNode;
+
+/** Goals and focus for one area as list rows: title, a thin bar, % done. */
+function GoalRows({ items, progress }: { items: Entry[]; progress: (e: Entry) => DashProg }) {
+  if (!items.length) return null;
+  return (
+    <ul className="hb-rows hb-goalrows">
+      {items.map((e) => {
+        const p = progress(e);
+        return (
+          <li key={e.id} title={p.total ? `${p.done} of ${p.total} steps` : "No steps yet"}>
+            <span className="hb-row-t">{e.title}</span>
+            <i className="hb-minibar"><b style={{ width: `${p.pct ?? 0}%` }} /></i>
+            <small>{p.pct == null ? "—" : `${p.pct}%`}</small>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * The Dashboard's area sections, built from the same data as Daily Rhythm: Nutrition (water, macros vs. today's
+ * meals, goals, habits, log a meal), Fitness (goals + habits), Marvel (This or That + his tasks) and everything else
+ * from TickTick. Rendered as dashboard boxes through the board's own Panel (zoom / collapse per box).
+ */
+export function DashRhythm({
+  Panel,
+  snapshots,
+  ledger,
+  completeHabit,
+  focus,
+  progress,
+  openRhythm,
+  focusLine,
+}: {
+  Panel: DashPanel;
+  snapshots: Snaps;
+  ledger: CompletionLedger;
+  completeHabit: (t: TaskItem) => void;
+  focus: ReturnType<typeof useShortTermFocus>;
+  progress: (e: Entry) => DashProg;
+  openRhythm: () => void;
+  /** "3 focus open · 42% avg", from the board */
+  focusLine?: string;
+}) {
+  const r = useRhythm({ snapshots, ledger, completeHabit, focus });
+  const [meals, setMeals] = useMeals(r.day);
+  const eaten = { kcal: 0, p: 0, c: 0, f: 0 };
+  for (const m of meals) {
+    eaten.kcal += m.kcal;
+    eaten.p += m.p;
+    eaten.c += m.c;
+    eaten.f += m.f;
+  }
+  const areaItems = (sec: FocusSectionId) => {
+    const seen = new Set<string>();
+    return [...r.areaGoals(sec)[0], ...assignedFocusLists(focus, sec).flatMap((l) => l[0])].filter((e) => !e.done && !isProject(e) && !seen.has(e.id) && Boolean(seen.add(e.id)));
+  };
+  const inAny = (id: string, title: string) => (["nutrition", "fitness", "marvel"] as FocusSectionId[]).some((sec) => r.inList(sec)(id, title));
+  // Everything else: today's TickTick tasks (not habits) outside the three areas; habits come from TickTickHabits below.
+  const restTasks = tickTickToday((id, t) => !inAny(id, t), snapshots.ticktick, ledger, r.day, r.off, habitTitle).filter((t) => !t.habit && !(t.id || "").startsWith("habit-"));
+  const restHabits = (snapshots.ticktick?.tasks || []).filter((t) => isHabit(t) && t.status !== "done" && !inAny(t.id, t.title)).length;
+  const marvelDone = MARVEL_MENU.filter((g) => r.picks[g.id]?.done).length;
+  const doneOf = (l: DayTask[]) => `${l.filter((t) => t.done).length} of ${l.length}`;
+  const sum: Array<[string, string, string]> = [
+    ["💧", "Water", `${r.water} of ${BOTTLES}`],
+    ["🍗", "Protein", `${eaten.p} of ${CUT_MACROS.p}g`],
+    ["🔥", "Calories", `${eaten.kcal.toLocaleString()} of ${CUT_MACROS.kcal}`],
+    ["🏋️", "Fitness", doneOf(r.fitToday)],
+    ["🐾", "Marvel", `${marvelDone} of ${MARVEL_MENU.length}`],
+    ["🔁", "Other habits", `${restHabits} left`],
+  ];
+  return (
+    <>
+      <div className="hb-sum" role="group" aria-label="Today at a glance">
+        {sum.map(([icon, label, v]) => (
+          <span key={label} className="hb-chip">
+            <i aria-hidden="true">{icon}</i>
+            {label} <b>{v}</b>
+          </span>
+        ))}
+        {focusLine ? (
+          <span className="hb-chip">
+            <i aria-hidden="true">🎯</i>
+            <b>{focusLine}</b>
+          </span>
+        ) : null}
+      </div>
+
+      <Panel title="Nutrition" icon="🍎" accent="#7be0a6" meta={`${r.water} of ${BOTTLES} bottles`} onOpen={openRhythm} className="hb-area hb-nut">
+        <h4 className="hb-sub">Water</h4>
+        <Water water={r.water} setWater={r.setWaterAndLog} />
+        <h4 className="hb-sub">Macros · so far vs. target</h4>
+        <ul className="hb-rows hb-macros">
+          {MACRO_ROWS.map((m) => {
+            const got = eaten[m.id];
+            const pct = Math.min(100, Math.round((got / m.target) * 100));
+            return (
+              <li key={m.id} className={`is-${m.id}${got >= m.target ? " is-hit" : ""}`}>
+                <span className="hb-row-t">{m.label}</span>
+                <i className="hb-minibar"><b style={{ width: `${pct}%` }} /></i>
+                <small>
+                  <b>{got.toLocaleString()}</b> / {m.target.toLocaleString()}
+                  {m.unit}
+                </small>
+              </li>
+            );
+          })}
+        </ul>
+        <MealLog meals={meals} setMeals={setMeals} day={r.day} />
+        {areaItems("nutrition").length ? <h4 className="hb-sub">Goals</h4> : null}
+        <GoalRows items={areaItems("nutrition")} progress={progress} />
+        <h4 className="hb-sub">Today · {doneOf(r.nutToday)}</h4>
+        <DayTasks tasks={r.nutToday} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} here="nutrition" />
+      </Panel>
+
+      <Panel title="Fitness" icon="🏋️" accent="#7aa7ff" meta={`${doneOf(r.fitToday)} done`} onOpen={openRhythm} className="hb-area hb-fit">
+        {areaItems("fitness").length ? <h4 className="hb-sub">Goals</h4> : null}
+        <GoalRows items={areaItems("fitness")} progress={progress} />
+        <h4 className="hb-sub">Today · {doneOf(r.fitToday)}</h4>
+        <DayTasks tasks={r.fitToday} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} here="fitness" />
+      </Panel>
+
+      <Panel title="Marvel" icon="🐾" accent="#ff8fb1" meta={`${marvelDone} of ${MARVEL_MENU.length} picks done`} onOpen={openRhythm} className="hb-area hb-mvl">
+        <h4 className="hb-sub">This or that</h4>
+        <MarvelMenu st={r.picks} setSt={r.setPicks} />
+        {areaItems("marvel").length ? <h4 className="hb-sub">Goals</h4> : null}
+        <GoalRows items={areaItems("marvel")} progress={progress} />
+        <h4 className="hb-sub">Marvel&apos;s tasks · {doneOf(r.marvelToday)}</h4>
+        <DayTasks tasks={r.marvelToday} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} here="marvel" />
+      </Panel>
+
+      <Panel title="Habits & tasks" icon="🔁" accent="#b48cff" meta={`${restHabits} habits left`} onOpen={openRhythm} className="hb-area hb-rest">
+        <h4 className="hb-sub">Tasks today</h4>
+        <DayTasks tasks={restTasks} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} />
+        <h4 className="hb-sub">Habits</h4>
+        <TickTickHabits ticktick={snapshots.ticktick} ledger={ledger} day={r.day} complete={completeHabit} menu={r.tickMenu} exclude={inAny} />
+      </Panel>
+    </>
+  );
 }

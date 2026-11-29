@@ -1330,6 +1330,51 @@ const MACRO_COLOR: Record<string, string> = { kcal: "#f5b942", p: "#ff8fb1", c: 
  * habits; Marvel = This or That first; Habits & tasks = a T-chart (tasks left, habits right).
  * Rendered through the board's own Panel (zoom / collapse per box).
  */
+/** Marvel's This or That for the dashboard: one tile per need (Sniff / Move / Think), two choices with an "or" between,
+ * the pick lit up, and a check once it's done. Same picks record as Daily Rhythm. */
+const TOT_ICON: Record<string, string> = { sniff: "👃", move: "🏃", think: "🧠" };
+function TotGrid({ st, setSt }: { st: MarvelPicks; setSt: (v: MarvelPicks) => void }) {
+  return (
+    <div className="hb-tot-grid">
+      {MARVEL_MENU.map((g) => {
+        const cur = st[g.id] || {};
+        return (
+          <div key={g.id} className={`hb-tot-card${cur.done ? " is-done" : cur.pick ? " is-picked" : ""}`}>
+            <div className="hb-tot-head">
+              <span aria-hidden="true">{TOT_ICON[g.id] || "🐾"}</span>
+              <b>{g.label}</b>
+              <button
+                type="button"
+                className={`hb-tot-check${cur.done ? " is-on" : ""}`}
+                disabled={!cur.pick}
+                aria-pressed={!!cur.done}
+                onClick={() => setSt({ ...st, [g.id]: { ...cur, done: !cur.done } })}
+                title={cur.pick ? (cur.done ? "Done today (tap to undo)" : "Mark done") : "Pick one first"}
+              >
+                {cur.done ? "✓ Done" : "Done?"}
+              </button>
+            </div>
+            {g.options.map((o, i) => (
+              <Fragment key={o.id}>
+                {i === 1 ? <span className="hb-tot-or">or</span> : null}
+                <button
+                  type="button"
+                  className={`hb-tot-opt${cur.pick === o.id ? " is-on" : cur.pick ? " is-other" : ""}`}
+                  aria-pressed={cur.pick === o.id}
+                  onClick={() => setSt({ ...st, [g.id]: { pick: cur.pick === o.id ? undefined : o.id } })}
+                >
+                  <b>{o.t}</b>
+                  <small>{o.d}</small>
+                </button>
+              </Fragment>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function DashRhythm({
   Panel,
   snapshots,
@@ -1338,6 +1383,7 @@ export function DashRhythm({
   focus,
   progress,
   openRhythm,
+  children,
 }: {
   Panel: DashPanel;
   snapshots: Snaps;
@@ -1346,6 +1392,8 @@ export function DashRhythm({
   focus: ReturnType<typeof useShortTermFocus>;
   progress: (e: Entry) => DashProg;
   openRhythm: () => void;
+  /** Places each box: the board decides the layout */
+  children: (parts: { sum: ReactNode; nut: ReactNode; fit: ReactNode; mvl: ReactNode; rest: ReactNode }) => ReactNode;
 }) {
   const r = useRhythm({ snapshots, ledger, completeHabit, focus });
   const [meals, setMeals] = useMeals(r.day);
@@ -1375,8 +1423,8 @@ export function DashRhythm({
         <DayTasks tasks={l} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} here={here} />
       </div>
     ) : null;
-  return (
-    <>
+  return children({
+    sum: (
       <div className="hb-sum" role="group" aria-label="Today at a glance">
         {([
           ["💧", "Water", `${r.water} of ${BOTTLES}`],
@@ -1393,7 +1441,8 @@ export function DashRhythm({
           </span>
         ))}
       </div>
-
+    ),
+    nut: (
       <Panel title="Nutrition" icon="🍎" accent="#7be0a6" meta={`${eaten.p} of ${CUT_MACROS.p}g protein · ${r.water} of ${BOTTLES} bottles`} onOpen={openRhythm} className="hb-area hb-nut">
         <div className="hb-nut-grid">
           <div className="hb-col">
@@ -1417,7 +1466,8 @@ export function DashRhythm({
           </div>
         </div>
       </Panel>
-
+    ),
+    fit: (
       <Panel title="Fitness" icon="🏋️" accent="#7aa7ff" meta={`${doneOf(r.fitToday)} done today`} onOpen={openRhythm} className="hb-area hb-fit">
         <div className="hb-two">
           <div className="hb-col">
@@ -1431,12 +1481,11 @@ export function DashRhythm({
           </div>
         </div>
       </Panel>
-
+    ),
+    mvl: (
       <Panel title="Marvel · This or That" icon="🐾" accent="#ff8fb1" meta={`${marvelDone} of ${MARVEL_MENU.length} done`} onOpen={openRhythm} className="hb-area hb-mvl">
-        <div className="hb-mvl-grid">
-          <div className="hb-col hb-tot">
-            <MarvelMenu st={r.picks} setSt={r.setPicks} />
-          </div>
+        <div className="hb-mvl-v4">
+          <div className="hb-col"><TotGrid st={r.picks} setSt={r.setPicks} /></div>
           <div className="hb-col">
             {day("Marvel's tasks", r.marvelToday, "marvel")}
             {areaItems("marvel").length ? (
@@ -1448,7 +1497,8 @@ export function DashRhythm({
           </div>
         </div>
       </Panel>
-
+    ),
+    rest: (
       <Panel title="Tasks & habits" icon="🔁" accent="#b48cff" meta={`${restTasks.filter((t) => !t.done).length} tasks · ${restHabits} habits left`} onOpen={openRhythm} className="hb-area hb-rest">
         <div className="hb-tchart">
           <div className="hb-col">
@@ -1461,6 +1511,6 @@ export function DashRhythm({
           </div>
         </div>
       </Panel>
-    </>
-  );
+    ),
+  });
 }

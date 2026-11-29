@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { SourceId, SourceSnapshot, TaskItem } from "../../lib/types";
 import type { CompletionLedger } from "../../lib/completions";
 import { addDays, eventStart, onDay, type BillDue, type CalEvent, type ScheduleSnapshot } from "../../lib/schedule";
+import { isOverdue } from "../../lib/billEdits";
+import { loadCachedMoney, parseMoney } from "../../lib/money";
+import { countdowns, useEventMarks } from "../../lib/events";
+import { PackagesPanel } from "./PackagesPanel";
 import { describe, useWeather } from "../../lib/weather";
 import { sunTimes, towsonTime } from "../../lib/sun";
 import { readSaved, writeSaved } from "../../lib/storage";
@@ -20,6 +24,7 @@ import { DashRhythm, type Entry, type useShortTermFocus } from "./FocusSection";
 type Tab = "calendar" | "money" | "focus" | "brief" | "rhythm" | "goals";
 
 const H = 3600000;
+const usd = (n: number) => `$${Math.round(n).toLocaleString()}`;
 const hm = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(":00", "");
 const going = (e: CalEvent) => e.myStatus === "owner" || e.myStatus === "yes";
 const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60;
@@ -254,6 +259,152 @@ function SkyClock({ now, events }: { now: Date; events: CalEvent[] }) {
   );
 }
 
+/* ── Countdowns ── */
+function holidays(now: Date) {
+  const y = now.getFullYear();
+  const thanks = (yr: number) => {
+    const d = new Date(yr, 10, 1);
+    const first = (11 - d.getDay()) % 7; // first Thursday offset
+    return new Date(yr, 10, 1 + first + 21);
+  };
+  const out: Array<{ title: string; date: Date; icon: string }> = [];
+  for (const yr of [y, y + 1]) {
+    out.push({ title: "Thanksgiving", date: thanks(yr), icon: "🦃" });
+    out.push({ title: "Christmas", date: new Date(yr, 11, 25), icon: "🎄" });
+    out.push({ title: "New Year's Day", date: new Date(yr, 0, 1), icon: "🎆" });
+  }
+  return out;
+}
+const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+function Countdowns({ now, onOpen }: { now: Date; onOpen: () => void }) {
+  const marks = useEventMarks();
+  const today = dayStart(now).getTime();
+  const mine = countdowns(marks).map((c) => ({ key: c.id, title: c.title, date: new Date(`${c.date}T00:00:00`), icon: "⏳", from: new Date(c.at).getTime() }));
+  const hol = holidays(now)
+    .filter((h) => !mine.some((m) => m.title.toLowerCase().includes(h.title.toLowerCase().split(" ")[0])))
+    .map((h) => ({ key: h.title + h.date.getFullYear(), title: h.title, date: h.date, icon: h.icon, from: 0 }));
+  const items = [...mine, ...hol]
+    .map((x) => ({ ...x, days: Math.round((dayStart(x.date).getTime() - today) / (24 * H)) }))
+    .filter((x) => x.days >= 0 && (x.from || x.days <= 75))
+    .sort((a, b) => a.days - b.days)
+    .slice(0, 6);
+  return (
+    <Panel title="Countdown" icon="⏳" accent="#ff8fb1" meta="⏳ any calendar event to add it" onOpen={onOpen} className="hb-count">
+      <ul className="hb-cdlist">
+        {items.map((x) => {
+          const span = x.from ? Math.max(1, dayStart(x.date).getTime() - x.from) : 60 * 24 * H;
+          const pct = clamp(100 - ((dayStart(x.date).getTime() - today) / span) * 100);
+          return (
+            <li key={x.key} className={x.days <= 7 ? "is-near" : x.days <= 21 ? "is-mid" : ""}>
+              <Ring pct={pct} color={x.days <= 7 ? "#ff8fb1" : x.days <= 21 ? "#f5b942" : "#7aa7ff"} size={56} stroke={6}>
+                <b className="hb-cd-n">{x.days === 0 ? "🎉" : x.days}</b>
+              </Ring>
+              <div>
+                <b>
+                  {x.icon} {x.title}
+                </b>
+                <small>
+                  {x.days === 0 ? "Today!" : x.days === 1 ? "Tomorrow" : `${x.days} days`} · {x.date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
+                </small>
+              </div>
+            </li>
+          );
+        })}
+        {!items.length ? <li className="hb-allclear">Tap ⏳ on any calendar event to count down to it.</li> : null}
+      </ul>
+    </Panel>
+  );
+}
+
+
+
+function useCash() {
+  return useMemo(() => {
+    try {
+      const snap = loadCachedMoney();
+      const text = snap ? parseMoney(snap).cashOnHand?.text : undefined;
+      const n = text ? Number(text.replace(/[^0-9.-]/g, "")) : NaN;
+      return { text: text || null, n: Number.isFinite(n) ? n : null };
+    } catch {
+      return { text: null, n: null };
+    }
+  }, []);
+}
+
+/** Money: what's late or due within a week vs. cash on hand, the next 14 days as bars, the biggest bills. */
+function MoneyBox({ bills, now, onOpen }: { bills: BillDue[]; now: Date; onOpen: () => void }) {
+  const cash = useCash();
+  const live = bills.filter((b) => !b.skipped && b.bill.kind !== "plan");
+  const late = live.filter(isOverdue);
+  const wk = live.filter((b) => !isOverdue(b) && b.days >= 0 && b.days <= 7);
+  const nx = live.filter((b) => !isOverdue(b) && b.days > 7 && b.days <= 14);
+  const sum = (l: BillDue[]) => l.reduce((s, b) => s + (b.bill.amount || 0), 0);
+  const lateSum = sum(late);
+  const wkSum = sum(wk);
+  const nxSum = sum(nx);
+  const total = lateSum + wkSum + nxSum || 1;
+  const need = lateSum + wkSum;
+  const cover = cash.n != null && need ? clamp((cash.n / need) * 100) : null;
+  const days14 = Array.from({ length: 14 }, (_, i) => {
+    const l = live.filter((b) => !isOverdue(b) && b.days === i);
+    return { i, amt: sum(l), n: l.length };
+  });
+  const maxDay = Math.max(lateSum, ...days14.map((d) => d.amt), 1);
+  const biggest = [...late, ...wk].sort((a, b) => (b.bill.amount || 0) - (a.bill.amount || 0)).slice(0, 5);
+  const maxBill = Math.max(1, ...biggest.map((b) => b.bill.amount || 0));
+  return (
+      <Panel title="Money" icon="💰" accent="#f5b942" meta={cash.text ? `${cash.text} on hand` : undefined} onOpen={onOpen} className="hb-money">
+        <div className="hb-money-top">
+          <div>
+            <small>Late + due in 7 days</small>
+            <b>{usd(need)}</b>
+            <span>{late.length + wk.length} bills</span>
+          </div>
+          {cover != null ? (
+            <Ring pct={cover} color={cover >= 100 ? "#7be0a6" : cover >= 50 ? "#f5b942" : "#ff6b6b"} size={80} stroke={9}>
+              <b className="hb-ring-sm">{Math.round(cover)}%</b>
+              <small>covered</small>
+            </Ring>
+          ) : null}
+        </div>
+        <div className="hb-stack" title="Late · this week · next week">
+          <span className="is-late" style={{ width: `${(lateSum / total) * 100}%` }} />
+          <span className="is-week" style={{ width: `${(wkSum / total) * 100}%` }} />
+          <span className="is-next" style={{ width: `${(nxSum / total) * 100}%` }} />
+        </div>
+        <div className="hb-legend">
+          <span className="is-late">Late {usd(lateSum)}</span>
+          <span className="is-week">This week {usd(wkSum)}</span>
+          <span className="is-next">Next week {usd(nxSum)}</span>
+        </div>
+        <div className="hb-bars14" aria-label="Bills by day, next two weeks">
+          <div className="hb-bar14 is-late" title={`Late · ${usd(lateSum)}`}>
+            <span style={{ height: `${(lateSum / maxDay) * 100}%` }} />
+            <small>Late</small>
+          </div>
+          {days14.map((d) => (
+            <div key={d.i} className={`hb-bar14${d.i === 0 ? " is-today" : ""}`} title={d.amt ? `${usd(d.amt)} · ${d.n} due` : "Nothing due"}>
+              <span style={{ height: `${(d.amt / maxDay) * 100}%` }} />
+              <small>{d.i === 0 ? "T" : addDays(now, d.i).toLocaleDateString([], { weekday: "narrow" })}</small>
+            </div>
+          ))}
+        </div>
+        <ul className="hb-biggest">
+          {biggest.map((b) => (
+            <li key={b.key} className={isOverdue(b) ? "is-late" : ""}>
+              <span className="hb-bn">{b.bill.name}</span>
+              <span className="hb-bb">
+                <i style={{ width: `${((b.bill.amount || 0) / maxBill) * 100}%` }} />
+              </span>
+              <b>{usd(b.bill.amount || 0)}</b>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+  );
+}
+
 type Prog = { pct: number | null; done: number; total: number; added: Date | null; target: { date: Date } | null };
 
 /** Short-term focus / goals as cards: % ring, title, the next open step, days left. Tap a card to open its tab. */
@@ -328,17 +479,7 @@ export function HubBoard({
   };
 
   return (
-    <div id="sk-board" className="hb hb-v2">
-      <SkyClock now={now} events={today} />
-
-      <Panel title="Short-term focus" icon="🎯" accent="#b48cff" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
-        <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#b48cff" onOpen={() => openTab("focus")} />
-      </Panel>
-
-      <Panel title="Goals" icon="🏔️" accent="#7be0a6" meta={goalItems.length ? `${goalItems.length} ongoing · ${goalAvg}% avg` : undefined} onOpen={() => openTab("goals")} className="hb-goals">
-        <CardGrid items={goalItems} now={now} empty="No ongoing goals yet." color="#7be0a6" onOpen={() => openTab("goals")} />
-      </Panel>
-
+    <div id="sk-board" className="hb hb-v4">
       <DashRhythm
         Panel={Panel}
         snapshots={snapshots}
@@ -347,31 +488,62 @@ export function HubBoard({
         focus={focus}
         progress={progress}
         openRhythm={() => openTab("rhythm")}
-      />
-
-      <Panel title="Next 7 days" icon="🗓️" accent="#5fd4e6" meta={`${week.reduce((s, d) => s + d.items.length, 0)} events`} onOpen={() => openTab("calendar")} className="hb-week">
-        <div className="hb-days">
-          {week.map(({ day, items, i }) => (
-            <div key={i} className={`hb-day${i === 0 ? " is-today" : ""}${items.length ? "" : " is-free"}`}>
-              <div className="hb-day-h">
-                <small>{i === 0 ? "Today" : day.toLocaleDateString([], { weekday: "short" })}</small>
-                <b>{day.getDate()}</b>
+      >
+        {(part) => (
+          <>
+            {part.sum}
+            <div className="hb-top">
+              <SkyClock now={now} events={today} />
+              <div className="hb-stack-col">
+                <Panel title="Short-term focus" icon="🎯" accent="#b48cff" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
+                  <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#b48cff" onOpen={() => openTab("focus")} />
+                </Panel>
+                <Panel title="Goals" icon="🏔️" accent="#7be0a6" meta={goalItems.length ? `${goalItems.length} ongoing · ${goalAvg}% avg` : undefined} onOpen={() => openTab("goals")} className="hb-goals">
+                  <CardGrid items={goalItems} now={now} empty="No ongoing goals yet." color="#7be0a6" onOpen={() => openTab("goals")} />
+                </Panel>
               </div>
-              <div className="hb-load" title={`${items.length} events`}>
-                <i style={{ width: `${(items.length / maxLoad) * 100}%` }} />
-              </div>
-              {items.slice(0, 3).map((e, k) => (
-                <div key={e.id} className={`hb-day-ev${going(e) ? "" : " is-maybe"}`} style={{ "--c": colorOf(e, k) } as CSSProperties}>
-                  <time>{e.allDay ? "All day" : hm(eventStart(e))}</time>
-                  <span>{e.title}</span>
-                </div>
-              ))}
-              {items.length > 3 ? <div className="hb-day-more">+{items.length - 3} more</div> : null}
-              {!items.length ? <div className="hb-day-free">Free ✨</div> : null}
+              <MoneyBox bills={bills} now={now} onOpen={() => openTab("money")} />
             </div>
-          ))}
-        </div>
-      </Panel>
+            <div className="hb-cols">
+              <div className="hb-stack-col">
+                {part.nut}
+                {part.rest}
+              </div>
+              <div className="hb-stack-col">
+                {part.mvl}
+                {part.fit}
+              </div>
+              <div className="hb-stack-col">
+                <Countdowns now={now} onOpen={() => openTab("calendar")} />
+                <PackagesPanel Panel={Panel} />
+              </div>
+            </div>
+            <Panel title="Next 7 days" icon="🗓️" accent="#5fd4e6" meta={`${week.reduce((s, d) => s + d.items.length, 0)} events`} onOpen={() => openTab("calendar")} className="hb-week">
+              <div className="hb-days">
+                {week.map(({ day, items, i }) => (
+                  <div key={i} className={`hb-day${i === 0 ? " is-today" : ""}${items.length ? "" : " is-free"}`}>
+                    <div className="hb-day-h">
+                      <small>{i === 0 ? "Today" : day.toLocaleDateString([], { weekday: "short" })}</small>
+                      <b>{day.getDate()}</b>
+                    </div>
+                    <div className="hb-load" title={`${items.length} events`}>
+                      <i style={{ width: `${(items.length / maxLoad) * 100}%` }} />
+                    </div>
+                    {items.slice(0, 3).map((e, k) => (
+                      <div key={e.id} className={`hb-day-ev${going(e) ? "" : " is-maybe"}`} style={{ "--c": colorOf(e, k) } as CSSProperties}>
+                        <time>{e.allDay ? "All day" : hm(eventStart(e))}</time>
+                        <span>{e.title}</span>
+                      </div>
+                    ))}
+                    {items.length > 3 ? <div className="hb-day-more">+{items.length - 3} more</div> : null}
+                    {!items.length ? <div className="hb-day-free">Free ✨</div> : null}
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          </>
+        )}
+      </DashRhythm>
 
       <button type="button" className="hb-fs" onClick={fullscreen} title="Fill the whole screen (Esc to leave)">
         ⤢ Full screen

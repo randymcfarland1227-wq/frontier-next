@@ -169,6 +169,8 @@ export type BucketRow = {
   off?: string;
   /** Grouped line: tap to unfold */
   children?: BucketRow[];
+  /** Grouped Pay laters line: tap opens its list pop-out (these bill keys) instead of unfolding */
+  plKeys?: string[];
 };
 export type Bucket = { id: 'today' | 'week' | 'focus'; title: string; hint: string; rows: BucketRow[] };
 export type BucketEvent = { id: string; title: string; start: Date; allDay?: boolean };
@@ -223,7 +225,7 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
     if (pl.length < 2) return ds.map(billRow);
     const total = sum(pl);
     const row: BucketRow = { id: `g:pl:${key}`, tag: '$', tone: pl[0].tone, title: 'Pay laters', pinTitle: 'Pay laters', amount: total,
-      note: [`${pl.length} · ${names(pl)}`, total ? money(total) : ''].filter(Boolean).join(' · '), pins: pl.flatMap(r => r.pins), ids: pl.flatMap(r => r.ids), children: pl };
+      note: [`${pl.length} · ${names(pl)}`, total ? money(total) : ''].filter(Boolean).join(' · '), pins: pl.flatMap(r => r.pins), ids: pl.flatMap(r => r.ids), children: pl, plKeys: pl.map(r => r.billKey!) };
     const at = ds.findIndex(d => d.bill.kind === 'paylater');
     const rest = ds.filter(d => d.bill.kind !== 'paylater').map(billRow);
     return [...rest.slice(0, at), row, ...rest.slice(at)];

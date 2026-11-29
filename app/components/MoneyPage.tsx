@@ -325,6 +325,56 @@ function ToPurchase({ table, onSave }: { table: Table; onSave: Save }) {
   );
 }
 
+/** Add an item to the sheet's re-occurring list. It lands under the last item, above the "Sum of Yes and Low" row. */
+function RecurringAdd({ table, onSave }: { table: Table; onSave: Save }) {
+  const blank = { needed: 'No', item: '', use: '', routine: '', amount: '', where: '', category: '' };
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState(blank);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const categories = [...new Set(table.rows.map(r => r[6]?.text.trim()).filter(Boolean))];
+  const set = (k: keyof typeof blank) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  const cancel = () => { if (!busy) { setOpen(false); setF(blank); setErr(''); } };
+  if (!open) return <div className="tp-add"><button type="button" className="sk-btn is-small is-prominent" onClick={() => setOpen(true)}>+ Add item</button></div>;
+  return (
+    <form
+      className="sub-form"
+      onKeyDown={e => { if (e.key === 'Escape') cancel(); }}
+      onSubmit={async e => {
+        e.preventDefault();
+        if (busy) return;
+        const vals = [f.needed, f.item, f.use, f.routine, f.amount, f.where, f.category].map(v => v.trim());
+        if (!vals[1]) return setErr('Enter the item.');
+        if (vals.some(v => /^[=+@]/.test(v))) return setErr('Entries can’t start with =, + or @.');
+        if (vals[4]) {
+          const n = amountOf(vals[4]);
+          if (n === undefined) return setErr('Enter a valid amount, such as 4.99.');
+          vals[4] = String(n);
+        }
+        setBusy(true); setErr('');
+        try {
+          const res = await onSave([{ tab: table.tab, addRows: true, title: 'Needed Re-Occurring/Restock', width: 7, moveWidth: 8, rows: [vals] }]);
+          const bad = res.results.find(x => !x.ok);
+          if (!res.ok || bad) setErr(`The sheet didn’t take it (${bad?.error || res.error || 'error'}). Your entries are kept so you can try again.`);
+          else { setOpen(false); setF(blank); }
+        } catch { setErr('Couldn’t add the item. Try again.'); }
+        finally { setBusy(false); }
+      }}
+    >
+      <label><span>Needed?</span><select value={f.needed} disabled={busy} onChange={set('needed')}>{NEEDED_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></label>
+      <label className="sub-form-wide"><span>Item</span><input autoFocus required maxLength={200} disabled={busy} value={f.item} onChange={set('item')} placeholder="e.g. Peanut Butter" /></label>
+      <label className="sub-form-wide"><span>What do I use</span><input maxLength={200} disabled={busy} value={f.use} onChange={set('use')} placeholder="Brand, optional" /></label>
+      <label className="sub-form-wide"><span>Allows routine</span><input maxLength={200} disabled={busy} value={f.routine} onChange={set('routine')} placeholder="Optional" /></label>
+      <label><span>Amount</span><input inputMode="decimal" disabled={busy} value={f.amount} onChange={set('amount')} placeholder="$" /></label>
+      <label><span>Where</span><input maxLength={200} disabled={busy} value={f.where} onChange={set('where')} placeholder="e.g. Amazon" /></label>
+      <label><span>Category</span><input list="recur-cats" maxLength={200} disabled={busy} value={f.category} onChange={set('category')} /></label>
+      <datalist id="recur-cats">{categories.map(c => <option key={c} value={c} />)}</datalist>
+      {err ? <p role="alert" className="sub-form-wide">{err}</p> : null}
+      <div className="sub-form-actions"><button type="submit" className="sk-btn is-small is-prominent" disabled={busy}>{busy ? 'Adding…' : 'Add to sheet'}</button><button type="button" className="sk-btn is-small" disabled={busy} onClick={cancel}>Cancel</button></div>
+    </form>
+  );
+}
+
 function SheetTable({ table, onSave, opts = {} }: { table: Table; onSave: Save; opts?: TableOpts }) {
   const width = table.header.length;
   const cols = Array.from({ length: width }, (_, i) => i).filter(
@@ -4318,6 +4368,7 @@ export function MoneyPage({
                   </Fold>
                   <Fold title="All re-occurring items" meta={`${model.recurring.rows.length}`}>
                     <SheetTable table={model.recurring} onSave={save} opts={{ hide: [3, 6], select: { col: 0, options: NEEDED_OPTIONS } }} />
+                    <RecurringAdd table={model.recurring} onSave={save} />
                   </Fold>
                 </>
               ) : null}

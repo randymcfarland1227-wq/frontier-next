@@ -1,6 +1,8 @@
 import { addSelfItems, setSelfHome } from './adapters/self';
 import { createSiteList, openSiteList } from './siteLists';
 import type { SourceId } from './types';
+import { addMusicTasks } from './musicHub';
+import { removeItem } from './siteMoves';
 
 type Task = { text: string; done: boolean; note?: string; due?: string; pin?: string; fin?: { key: string; label: string } };
 
@@ -40,4 +42,21 @@ export function moveListToSite(list: { name: string; tasks: Task[] }, site: Sour
   const id = createSiteList(site, list.name, ids);
   if (open) window.setTimeout(() => openSiteList(id), 0);
   return id;
+}
+
+/**
+ * Music Hub keeps its own tasks (no Life Hub site lists there): each open row becomes a task in the
+ * hub's Unsorted inbox, the list name riding along in the details. A linked Self task is taken off
+ * Life Hub once the hub has it. Rejects (and changes nothing) if the hub saved none of them.
+ */
+export async function moveListToMusic(list: { name: string; tasks: Task[] }): Promise<number> {
+  const open = list.tasks.filter((t) => !t.done);
+  const saved = await addMusicTasks(
+    open.map((t) => ({ title: t.fin?.label || t.text, detail: [list.name && `From the list “${list.name}”`, t.note].filter(Boolean).join('\n') })),
+  );
+  for (const t of open.slice(0, saved)) {
+    const pin = t.pin?.match(/^self:(?:self:)?(.+)$/);
+    if (pin) removeItem('self', `self:${pin[1]}`);
+  }
+  return saved;
 }

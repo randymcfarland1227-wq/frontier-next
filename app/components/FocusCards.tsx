@@ -36,7 +36,8 @@ import { openSiteList, renameSiteList, useSiteLists, viewOfList, type SiteListsC
 import { Dialog } from "../sticker/Dialog";
 import { SearchPick, type Opt } from "../sticker/SearchPick";
 import { sourceById } from "../../lib/sources";
-import { moveListToSite } from "../../lib/listToSite";
+import { moveListToMusic, moveListToSite } from "../../lib/listToSite";
+import { addMusicTasks } from "../../lib/musicHub";
 import { MOVE_TARGETS } from "../../lib/siteMoves";
 import type { SourceId } from "../../lib/types";
 import {
@@ -909,6 +910,11 @@ function Detail({
   const [ownName, setOwnName] = useState<Record<string, string>>({});
   const lists = item.lists || [];
   const setLists = (next: SubList[]) => update({ lists: next });
+  // Latest lists for edits that land after a network round trip (Music Hub moves).
+  const listsNow = useRef(lists);
+  useEffect(() => {
+    listsNow.current = lists;
+  });
   const [dragId, setDragId] = useState<string | null>(null);
   const [dragOrder, setDragOrder] = useState<string[] | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
@@ -1011,6 +1017,18 @@ function Detail({
   };
   const home = (MOVE_TARGETS.some(([id]) => id === item.site) ? item.site : "self") as SourceId;
   const toSite = (l: SubList, site: SourceId) => {
+    // Music Hub: rows become hub tasks; the list only leaves the card for what the hub saved.
+    if (site === "music") {
+      const open = l.tasks.filter((t) => !t.done);
+      void moveListToMusic(l)
+        .then((n) => {
+          const left = new Set(open.slice(n).map((t) => t.id));
+          setLists(left.size ? listsNow.current.map((x) => (x.id === l.id ? { ...x, tasks: x.tasks.filter((t) => left.has(t.id)) } : x)) : listsNow.current.filter((x) => x.id !== l.id));
+          if (left.size) window.alert(`${n} moved to the Music Hub; ${left.size} couldn't be sent and stayed in “${l.name}”.`);
+        })
+        .catch(() => window.alert(`Couldn't reach the Music Hub, so “${l.name}” stayed here. Try again in a moment.`));
+      return;
+    }
     setLists(lists.filter((x) => x.id !== l.id));
     moveListToSite(l, site);
   };
@@ -1145,10 +1163,19 @@ function Detail({
         patchTask(l, t.id, { fin: { key, label: t.text } });
       },
     },
+    {
+      // Out of the project and into the Music Hub's own task list (Unsorted on its Home).
+      label: "Move to Music Hub (the site)",
+      hidden: Boolean(t.fin),
+      onSelect: () =>
+        void addMusicTasks([{ title: t.text, detail: [item.title && `From “${item.title}” › ${l.name}`, t.note].filter(Boolean).join("\n") }])
+          .then(() => setLists(listsNow.current.map((y) => (y.id === l.id ? { ...y, tasks: y.tasks.filter((z) => z.id !== t.id) } : y))))
+          .catch(() => window.alert(`Couldn't reach the Music Hub, so “${t.text}” stayed here.`)),
+    },
     ...lists
       .filter((x) => x.id !== l.id && isTaskList(x))
       .map((x) => ({
-        label: `Move to ${x.name || "list"}`,
+        label: `Move to list: ${x.name || "list"}`,
         onSelect: () => setLists(lists.map((y) => (y.id === l.id ? { ...y, tasks: y.tasks.filter((z) => z.id !== t.id) } : y.id === x.id ? { ...y, tasks: [...y.tasks, t] } : y))),
       })),
     ...(() => {

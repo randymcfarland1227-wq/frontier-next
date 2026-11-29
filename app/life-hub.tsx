@@ -92,6 +92,7 @@ import {
 } from '../lib/energy';
 import { BalanceStrip } from './components/BalanceStrip';
 import { completeRoleTask, pullRoleSnapshot, starRoleItem } from '../lib/roleFeed';
+import { MUSIC_CHANGED_EVENT, MUSIC_HUB_URL, pullMusicSnapshot, setMusicTaskDone } from '../lib/musicHub';
 import { pullGmailSnapshot, unstarGmail } from '../lib/gmailFeed';
 import { pullRadallSnapshot } from '../lib/radallFeed';
 import { buildTickTickToday, fetchOpenTickTick } from '../lib/ticktickLive';
@@ -501,8 +502,18 @@ export function LifeHub() {
       void pullMoneySnapshot().then(snap => {
         if (snap) setMoneySnap(current => (current && current.refreshedAt >= snap.refreshedAt ? current : snap));
       });
+    // My Music Hub: read live from its own API (no Worker in between).
+    const pullMusic = () =>
+      void pullMusicSnapshot().then(snap => {
+        if (!snap) return;
+        setSnapshots(current => {
+          setLedger(diffSnapshotCompletions('music', current.music, snap, loadLedger()));
+          return { ...current, music: snap };
+        });
+      });
     const pull = () => {
       pullRole();
+      pullMusic();
       pullGmail();
       pullRadall();
       pullSchedule();
@@ -512,10 +523,12 @@ export function LifeHub() {
     const onVisible = () => document.visibilityState === 'visible' && pull();
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener(REFRESH_EVENT, pull);
+    window.addEventListener(MUSIC_CHANGED_EVENT, pullMusic);
     const timer = window.setInterval(pull, 10 * 60 * 1000);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener(REFRESH_EVENT, pull);
+      window.removeEventListener(MUSIC_CHANGED_EVENT, pullMusic);
       window.clearInterval(timer);
     };
   }, [setLedger, ready, setSnapshots]);
@@ -1007,6 +1020,11 @@ export function LifeHub() {
   }, [selfItems, priorityLanes, visibleSnapshots]);
 
   const enter = (id: SpaceId) => {
+    // Music is its own site: the sidebar link (and the Music tab's header) open the hub itself.
+    if (id === 'music') {
+      window.open(MUSIC_HUB_URL, 'randys-music-hub');
+      return;
+    }
     setActive(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1055,6 +1073,11 @@ export function LifeHub() {
     // A TickTick habit: undo only today's check-in, here and on TickTick, then pull it back in.
     if (habit) {
       void unmarkTickTickHabit(id).then(() => window.dispatchEvent(new Event(REFRESH_EVENT)));
+      return;
+    }
+    // Music Hub entries reopen in the hub itself before the re-read.
+    if (source === 'music') {
+      void setMusicTaskDone(id, false).then(() => window.dispatchEvent(new Event(REFRESH_EVENT)));
       return;
     }
     if (source !== 'self') window.dispatchEvent(new Event(REFRESH_EVENT));
@@ -1139,6 +1162,7 @@ export function LifeHub() {
     });
 
     if (source === 'role') completeRoleTask(id);
+    if (source === 'music') void setMusicTaskDone(id);
     if (source === 'gmail') unstarGmail(id);
 
     if (source === 'ticktick') {
@@ -1318,7 +1342,7 @@ goalsData ? (
   );
   return (
     <SiteListsContext.Provider value={{ store: displaySiteLists, snapshots: taskPools, complete: (site, taskId) => completeOnHub(site, taskId), reopen: (site, taskId) => reopenOnHub(site, taskId), doneOf: (site, taskId) => { const e = ledger.entries[`${site}::${taskId}`]; return e?.title ? { title: e.title, at: e.completedAt } : undefined; } }}>
-    <main className={`frontier-shell sk-on theme-${active === 'home' || active === 'settings' || active === 'why' || active === 'money' || active === 'body' || active === 'music' || active === 'marvel' || active === 'map' ? 'home' : active}`} data-color-mode={theme}>
+    <main className={`frontier-shell sk-on theme-${active === 'home' || active === 'settings' || active === 'why' || active === 'money' || active === 'body' || active === 'marvel' || active === 'map' ? 'home' : active}`} data-color-mode={theme}>
       <StickerShell
         active={active}
         enter={enter}
@@ -1397,7 +1421,7 @@ goalsData ? (
         moneyPage
       ) : active === 'map' ? (
         <MapView snapshots={visibleSnapshots} enter={enter} />
-      ) : active === 'body' || active === 'music' || active === 'marvel' ? (
+      ) : active === 'body' || active === 'marvel' ? (
         <LogsView id={active} />
       ) : active === 'why' ? (
         <WhyView goalsPanel={whyPanel} goals={goalsData} />

@@ -4879,8 +4879,9 @@ button.ob-line-name { text-align: left; }
 .sk-app .map-island-blurb { font: var(--sk-caption); color: var(--sk-ink-2); }
 .sk-app .map-island-count { margin-left: auto; min-width: 24px; padding: 2px 8px; border-radius: 99px; text-align: center; font: 700 12px/1.4 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); background: color-mix(in srgb, var(--map-c) 22%, transparent); }
 .sk-app .map-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
-.sk-app .map-card { display: grid; gap: 2px; align-content: start; min-width: 0; padding: 6px 8px; border-radius: 12px; background: var(--sk-paper); border: 1px solid var(--sk-line); }
-.sk-app .map-card-top { display: flex; align-items: center; gap: 6px; }
+/* minmax(0, 1fr): a long unbroken name (peculiarcandle.com) must shrink to the card, not stretch its track past the edge. */
+.sk-app .map-card { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; gap: 2px; align-content: start; min-width: 0; padding: 6px 8px; border-radius: 12px; background: var(--sk-paper); border: 1px solid var(--sk-line); }
+.sk-app .map-card-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .sk-app .map-card-name { min-width: 0; font: 700 12.5px/1.25 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sk-app .map-card-name span { opacity: .45; font-size: 11px; }
 .sk-app .map-card-name:hover { text-decoration: underline; }

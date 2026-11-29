@@ -29,7 +29,7 @@ import { addOwnItem, findingOf, ownItems, planLine, planShort, setFinding, useFi
 import { setOwedDone, useOwedDone } from "../../lib/owedComplete";
 import { loadCachedMoney, parseMoney } from "../../lib/money";
 import { paidBillKeys } from "../../lib/schedule";
-import { AUTO_RULES, syncAutoLists, type AutoRule } from "../../lib/autoLists";
+import { AUTO_RULES, PL_PREFIX, syncAutoLists, type AutoRule } from "../../lib/autoLists";
 import { incomingDues, useIncoming } from "../../lib/incoming";
 import { latestLine, useGroupLog } from "../../lib/groupLog";
 import { openSiteList, renameSiteList, useSiteLists, viewOfList, type SiteListsContextValue } from "../../lib/siteLists";
@@ -151,6 +151,9 @@ function finRows(
   link: { key: string; label: string },
   ctx: FinCtx,
 ): FinRow[] {
+  // A grouped Pay laters row: one bill row per member.
+  if (link.key.startsWith(PL_PREFIX))
+    return link.key.slice(PL_PREFIX.length).split(",").filter(Boolean).flatMap((k) => finRows({ key: `bill:${k}`, label: ctx.bills.find((b) => b.key === k)?.bill.name || k }, ctx));
   if (link.key.startsWith("bill:")) {
     const paid = confirmedProjectBillPayment(link.key.slice(5), ctx.ledger);
     const b = ctx.bills.find((x) => x.key === link.key.slice(5));
@@ -901,6 +904,7 @@ function Detail({
   const [taskText, setTaskText] = useState<Record<string, string>>({});
   // Checklist task whose pop-out (notes + due day) is open
   const [subOpen, setSubOpen] = useState<{ list: string; task: string } | null>(null);
+  const [plOpen, setPlOpen] = useState<Record<string, boolean>>({});
   // Finding pop-out: log an amount / payment plan; `task` = a research task that gets checked off on save
   const [findOpen, setFindOpen] = useState<{ link: { key: string; label: string }; task?: { list: string; task: string } } | null>(null);
   const [ownName, setOwnName] = useState<Record<string, string>>({});
@@ -916,7 +920,7 @@ function Detail({
   const incoming = useIncoming();
   const payday = incomingDues(incoming, new Date(), 0, 30).filter((d) => (d.item.amount || 0) > 0 && d.days > 0).map((d) => d.due).sort()[0] ?? null;
   useEffect(() => {
-    const next = syncAutoLists(lists, ctx.bills, payday, uid);
+    const next = syncAutoLists(lists, ctx.bills, payday, uid, (k) => confirmedProjectBillPayment(k, ctx.ledger));
     if (next) setLists(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lists, ctx.bills, payday]);
@@ -934,7 +938,7 @@ function Detail({
   const dropFrom = (l: SubList, t: SubTask) =>
     patchList(l.id, {
       tasks: l.tasks.filter((x) => x.id !== t.id),
-      ...(l.auto && t.fin ? { autoSkip: [...new Set([...(l.autoSkip || []), t.fin.key])] } : {}),
+      ...(l.auto && t.fin ? { autoSkip: [...new Set([...(l.autoSkip || []), ...(t.group ? t.group.map((k) => `bill:${k}`) : [t.fin.key])])] } : {}),
     });
   const addList = (e: FormEvent) => {
     e.preventDefault();
@@ -1101,7 +1105,7 @@ function Detail({
       else if (ctx.findings?.[t.fin!.key]?.buy) money.buy += amt;
       else {
         money.pay += amt;
-        const st = t.fin!.key.startsWith("bill:") ? "none" : planOf(t.fin!, ctx).state;
+        const st = /^(bill:|plg:)/.test(t.fin!.key) ? "none" : planOf(t.fin!, ctx).state;
         if (st === "yes" || st === "ask") {
           plans.can += amt;
           plans.canN += 1;
@@ -1425,7 +1429,7 @@ function Detail({
               <ul>
                 {/* Open rows first; done ones stay on, crossed out, below them (order otherwise kept). */}
                 {[...l.tasks].sort((a, b) => Number(taskDone(a, ctx)) - Number(taskDone(b, ctx))).map((t) => (
-                  <MenuRow as="li" key={t.id} title={t.text} items={() => rowMenu(l, t)} className={`${taskDone(t, ctx) ? "is-done" : ""}${t.fin ? " sk-fd-finrow" : ""}${lockOf(t) ? " is-locked" : ""}${t.fin && !t.fin.key.startsWith("bill:") && !taskDone(t, ctx) && ["yes", "ask"].includes(planOf(t.fin, ctx).state) ? " is-planable" : ""}`}>
+                  <MenuRow as="li" key={t.id} title={t.text} items={() => rowMenu(l, t)} className={`${taskDone(t, ctx) ? "is-done" : ""}${t.fin ? " sk-fd-finrow" : ""}${lockOf(t) ? " is-locked" : ""}${t.fin && !/^(bill:|plg:)/.test(t.fin.key) && !taskDone(t, ctx) && ["yes", "ask"].includes(planOf(t.fin, ctx).state) ? " is-planable" : ""}`}>
                     {t.fin && t.fin.key.startsWith("bill:") && !taskDone(t, ctx) ? (
                       <button
                         type="button"
@@ -1496,8 +1500,11 @@ function Detail({
                         type="button"
                         className="sk-fin-name"
                         title={`${t.text} · Open in Finance`}
+                        aria-expanded={t.group ? Boolean(plOpen[t.id]) : undefined}
                         onClick={() =>
-                          t.fin!.key.startsWith("bill:")
+                          t.group
+                            ? setPlOpen((o) => ({ ...o, [t.id]: !o[t.id] }))
+                            : t.fin!.key.startsWith("bill:")
                             ? openBillPop(t.fin!.key.slice(5))
                             : t.fin!.key.startsWith("owed:")
                               ? openFinance?.(undefined, "owed")
@@ -1525,6 +1532,27 @@ function Detail({
                       </button>
                     )}
                     {t.fin && splitFinText(t.text)[1] ? <small className="sk-fd-rowsub">{splitFinText(t.text)[1]}</small> : null}
+                    {t.group ? <small className="sk-fd-rowsub">{t.group.length} pay later{t.group.length === 1 ? "" : "s"} · tap to {plOpen[t.id] ? "hide" : "see"} them</small> : null}
+                    {t.group && plOpen[t.id] ? (
+                      <ul className="sk-fd-plkids">
+                        {t.group.map((k) => {
+                          const r = finRows({ key: `bill:${k}`, label: k }, ctx)[0];
+                          const due = ctx.bills.find((b) => b.key === k);
+                          return (
+                            <li key={k} className={r?.settled ? "is-done" : ""}>
+                              {r && !r.settled && due ? (
+                                <button type="button" className="sk-circle" aria-label={`Mark ${due.bill.name} paid`} title="Marks it paid in Money too (crosses it off the sheet)"
+                                  onClick={() => { const amt = due.bill.amount != null ? ` (${usd(due.bill.amount)})` : ""; if (window.confirm(`Mark ${due.bill.name}${amt} paid? It's crossed off in Money too.`)) requestPayBill(due.key); }}>
+                                  <Icon name="check" size={12} />
+                                </button>
+                              ) : <span className={`sk-fin-dot${r?.settled ? " is-on" : ""}`} />}
+                              <button type="button" className="sk-fin-name" onClick={() => openBillPop(k)}>{r?.name || k}</button>
+                              <small>{r?.settled ? "Paid" : [r?.amount != null ? usd(r.amount) : "", r?.status].filter(Boolean).join(" · ")}</small>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : null}
                     {lockOf(t) ? <small className="sk-fd-lock" title={`Waits for “${lockOf(t)}”`}>🔒 after {lockOf(t)}</small> : null}
                     {!t.fin && t.due ? <small className="sk-fd-due">{shortDate(new Date(`${t.due}T12:00`))}</small> : null}
                     {t.fills ? (() => {
@@ -1570,7 +1598,7 @@ function Detail({
                       if (rows.some((r) => !r.settled && r.amount == null)) return "Amount unknown";
                       return usd(finStats(rows).owed);
                     })()}</small> : null}
-                    {t.fin && !t.fin.key.startsWith("bill:") && !ctx.findings?.[t.fin.key]?.buy ? (() => {
+                    {t.fin && !/^(bill:|plg:)/.test(t.fin.key) && !ctx.findings?.[t.fin.key]?.buy ? (() => {
                       const pl = planOf(t.fin, ctx);
                       return (
                         <button
@@ -2135,7 +2163,7 @@ function Detail({
         if (!sl || !st) return null;
         const patch = (p: Partial<SubTask>) =>
           patchList(sl.id, { tasks: sl.tasks.map((x) => (x.id === st.id ? { ...x, ...p } : x)) });
-        const fillOpts = lists.flatMap((x) => x.tasks.flatMap((y) => (y.fin && !y.fin.key.startsWith("bill:") ? [y.fin] : [])));
+        const fillOpts = lists.flatMap((x) => x.tasks.flatMap((y) => (y.fin && !/^(bill:|plg:)/.test(y.fin.key) ? [y.fin] : [])));
         return <SubTaskPop task={st} listName={sl.name} patch={patch} fillOpts={fillOpts} close={() => setSubOpen(null)} />;
       })()}
       {findOpen ? (() => {

@@ -46,6 +46,7 @@ import {
   type Cell,
   type CellEdit,
   type EditResult,
+  type MoneyItem,
   type MoneyModel,
   type Table,
 } from '../../lib/money';
@@ -3005,49 +3006,261 @@ function LoanPlan({ l, apr, paidThisMonth }: { l: LoanRow; apr?: number; paidThi
   );
 }
 
-/** A pay-later provider's hub: what's owed, purchasing power left, and each active plan with its next payment. */
-function PayLaterPanel({ provider, model, paidAt, onBack, onClose }: { provider: string; model: MoneyModel; paidAt: Record<string, string>; onBack?: () => void; onClose: () => void }) {
+// Pay later providers (Klarna, Afterpay, Affirm, Zip): one card each on Money › Outgoing › Pay Later, and the provider pop-out.
+const PL_PROVIDERS = ['Klarna', 'Afterpay', 'Affirm', 'Zip'];
+const PL_TINT: Record<string, string> = { klarna: '#ffc2d4', afterpay: '#b6f5df', affirm: '#cdd0ff', zip: '#e2cdff' };
+/** Spending power is typed by Randy on Life Hub (it changes often): money meta `plpower:<provider>` { amount }, cloud-synced. The sheet's Available cell is the fallback. */
+const plPowerKey = (provider: string) => `plpower:${metaName(provider)}`;
+const plNum = (t?: string) => {
+  const n = Number(String(t || '').replace(/[^0-9.-]/g, ''));
+  return t && /\d/.test(t) && Number.isFinite(n) ? n : undefined;
+};
+const plShort = (d?: string) => (d ? fromDayKey(d).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'no date');
+
+type PlPlan = { key: string; name: string; rows: MoneyItem[]; open: MoneyItem[]; count?: number; each: number; total: number; left: number; paid: number; next?: MoneyItem };
+type PlView = { provider: string; plans: PlPlan[]; done: PlPlan[]; balance: number; balanceFrom: 'sheet' | 'ledger'; power?: number; powerFrom?: 'hub' | 'sheet'; powerAt?: string; next?: MoneyItem; late: MoneyItem[] };
+
+function payLaterView(provider: string, model: MoneyModel, paidAt: Record<string, string>, get: (key: string) => MetaEntry | undefined, today: string): PlView {
   const k = metaName(provider);
   const sum = (model.paylaterSums?.rows || []).find(r => metaName(r[0]?.text.replace(/\s*sum$/i, '') || '') === k);
+  const isOpen = (i: MoneyItem) => !i.skipped && !paidAt[i.id];
+  const groups = new Map<string, MoneyItem[]>();
+  for (const i of model.items) {
+    if (i.kind !== 'paylater' || i.projected || metaName(i.provider || '') !== k) continue;
+    const n = /\bof\s*(\d+)/i.exec(i.installment || '')?.[1] || '';
+    const key = `${metaName(i.name)}|${n}|${(i.amount || 0).toFixed(2)}`;
+    groups.set(key, [...(groups.get(key) || []), i]);
+  }
+  const all: PlPlan[] = [...groups].map(([key, rows]) => {
+    rows.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const open = rows.filter(isOpen);
+    const count = Number(key.split('|')[1]) || undefined;
+    const each = rows[0].amount || 0;
+    const left = open.reduce((s, i) => s + (i.amount || 0), 0);
+    const total = count ? each * count : rows.reduce((s, i) => s + (i.amount || 0), 0);
+    return { key, name: rows[0].name, rows, open, count, each, total, left, paid: Math.max(0, total - left), next: open[0] };
+  });
+  const plans = all.filter(p => p.open.length).sort((a, b) => (a.next?.date || '').localeCompare(b.next?.date || ''));
+  const done = all.filter(p => !p.open.length).sort((a, b) => (b.rows[b.rows.length - 1].date || '').localeCompare(a.rows[a.rows.length - 1].date || ''));
+  const open = plans.flatMap(p => p.open);
+  const sheetOwed = plNum(sum?.[1]?.text);
+  const m = get(plPowerKey(provider));
+  const sheetPower = plNum(sum?.[3]?.text);
+  return {
+    provider,
+    plans,
+    done,
+    balance: sheetOwed ?? open.reduce((s, i) => s + (i.amount || 0), 0),
+    balanceFrom: sheetOwed !== undefined ? 'sheet' : 'ledger',
+    power: m?.amount ?? sheetPower,
+    powerFrom: m?.amount !== undefined ? 'hub' : sheetPower !== undefined ? 'sheet' : undefined,
+    powerAt: m?.amount !== undefined ? m.at : undefined,
+    next: [...open].sort((a, b) => (a.date || '').localeCompare(b.date || ''))[0],
+    late: open.filter(i => i.date && i.date < today),
+  };
+}
+
+function usePayLaterViews(model: MoneyModel, paidAt: Record<string, string>) {
+  const { meta, get } = useMoneyMeta();
   const today = dayKey(new Date());
-  const open = model.items
-    .filter(i => i.kind === 'paylater' && metaName(i.provider || '') === k && !i.skipped && !paidAt[i.id])
-    .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-  const plans = new Map<string, typeof open>();
-  for (const i of open) plans.set(i.name, [...(plans.get(i.name) || []), i]);
-  const left = open.reduce((s2, i) => s2 + (i.amount || 0), 0);
-  const late = open.filter(i => i.date && i.date < today);
-  const short = (d?: string) => (d ? fromDayKey(d).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'no date');
+  return useMemo(() => {
+    const names = new Map<string, string>();
+    for (const p of PL_PROVIDERS) names.set(metaName(p), p);
+    for (const r of model.paylaterSums?.rows || []) {
+      const p = r[0]?.text.replace(/\s*sum$/i, '').trim();
+      if (p && !/^(grand\s+)?totals?$/i.test(p) && !names.has(metaName(p))) names.set(metaName(p), p);
+    }
+    for (const i of model.items) if (i.kind === 'paylater' && i.provider && !names.has(metaName(i.provider))) names.set(metaName(i.provider), i.provider.trim());
+    return [...names.values()].map(p => payLaterView(p, model, paidAt, get, today));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model, paidAt, meta, today]);
+}
+
+/** Used share of a provider's limit: balance ÷ (balance + spending power). */
+function PlMeter({ v }: { v: PlView }) {
+  if (v.power === undefined) return <span className="pl-meter is-unknown" aria-hidden="true" />;
+  const room = v.balance + v.power;
+  const pct = room > 0 ? Math.round((v.balance / room) * 100) : 0;
+  return (
+    <span className="pl-meter" role="img" aria-label={`${pct}% of the limit in use`}>
+      <i style={{ width: `${pct}%` }} />
+    </span>
+  );
+}
+
+/** One card per provider, above + Add pay later. Busy providers come first and big; clear ones sit small at the end. */
+function PayLaterCards({ model, paidAt }: { model: MoneyModel; paidAt: Record<string, string> }) {
+  const views = usePayLaterViews(model, paidAt);
+  const busy = views.filter(v => v.plans.length || v.balance > 0).sort((a, b) => b.balance - a.balance);
+  const clear = views.filter(v => !busy.includes(v));
+  const card = (v: PlView) => {
+    const isBusy = busy.includes(v);
+    return (
+      <button
+        key={v.provider}
+        type="button"
+        role="listitem"
+        className={`pl-card${isBusy ? '' : ' is-clear'}${v.late.length ? ' is-late' : ''}`}
+        style={{ ['--pl-tint' as string]: PL_TINT[metaName(v.provider)] || '#e6e1d4' }}
+        onClick={() => openPayLater(v.provider)}
+        title={`Open ${v.provider}: balance, spending power, plans and purchases`}
+      >
+        <span className="pl-card-top">
+          <BrandLogo name={v.provider} size={18} />
+          <b>{v.provider}</b>
+          {v.late.length ? <em>{v.late.length} past due</em> : null}
+        </span>
+        {isBusy ? (
+          <>
+            <span className="pl-card-bal">
+              <strong>{money(v.balance)}</strong>
+              <small>balance</small>
+            </span>
+            <PlMeter v={v} />
+            <span className="pl-card-power">{v.power !== undefined ? <><b>{money(v.power)}</b> spending power</> : <i>Tap to set spending power</i>}</span>
+            <span className="pl-card-foot">
+              {v.plans.length} plan{v.plans.length === 1 ? '' : 's'}
+              {v.next ? ` · next ${plShort(v.next.date)} ${money(v.next.amount || 0)}` : ''}
+            </span>
+          </>
+        ) : (
+          <span className="pl-card-power">{v.power !== undefined ? <><b>{money(v.power)}</b> to spend · nothing owed</> : 'Nothing owed'}</span>
+        )}
+      </button>
+    );
+  };
+  return (
+    <div className="pl-cards" role="list" aria-label="Pay later providers">
+      {busy.map(card)}
+      {clear.map(card)}
+    </div>
+  );
+}
+
+/** Spending power, typed on Life Hub. Blank = go back to the sheet's Available figure. */
+function PlPowerField({ v }: { v: PlView }) {
+  const commit = (raw: string) => {
+    const t = raw.trim();
+    const n = t ? plNum(t) : undefined;
+    if (t && n === undefined) return;
+    if (n === (v.powerFrom === 'hub' ? v.power : undefined)) return;
+    setMeta(plPowerKey(v.provider), { amount: n });
+  };
+  return (
+    <label className="pl-power">
+      <small>spending power</small>
+      <span className="pl-power-in">
+        $
+        <input
+          key={`${v.power ?? ''}-${v.powerAt ?? ''}`}
+          inputMode="decimal"
+          defaultValue={v.powerFrom === 'hub' && v.power !== undefined ? String(v.power) : ''}
+          placeholder={v.powerFrom === 'sheet' && v.power !== undefined ? `${v.power} (sheet)` : 'type it'}
+          aria-label={`${v.provider} spending power`}
+          onBlur={e => commit(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+        />
+      </span>
+      <em>{v.powerFrom === 'hub' && v.powerAt ? `you set it ${plShort(dayKey(new Date(v.powerAt)))}` : v.powerFrom === 'sheet' ? 'from the sheet · type to change' : 'check the app, then type it'}</em>
+    </label>
+  );
+}
+
+/** A pay-later provider's hub: balance, editable spending power, each open plan (its installments) and the purchases behind them. */
+function PayLaterPanel({ provider, model, paidAt, onBack, onClose }: { provider: string; model: MoneyModel; paidAt: Record<string, string>; onBack?: () => void; onClose: () => void }) {
+  const views = usePayLaterViews(model, paidAt);
+  const v = views.find(x => metaName(x.provider) === metaName(provider)) || views[0];
+  const today = dayKey(new Date());
+  const [showDone, setShowDone] = useState(false);
+  if (!v) return null;
+  const purchases = [...v.plans, ...(showDone ? v.done : [])];
   return (
     <Modal label={provider} onClose={onClose} onBack={onBack}>
-      <div className="bal-drw-head">
+      <div className="bal-drw-head pl-head" style={{ ['--pl-tint' as string]: PL_TINT[metaName(v.provider)] || '#e6e1d4' }}>
         <FinanceType>Pay later</FinanceType>
-        <h3>{provider}</h3>
-        {late.length ? <p className="bal-drw-chips"><span className="is-short">{late.length} past due · {money(late.reduce((s2, i) => s2 + (i.amount || 0), 0))}</span></p> : null}
+        <h3>
+          <BrandLogo name={v.provider} size={22} /> {v.provider}
+        </h3>
+        {v.late.length ? <p className="bal-drw-chips"><span className="is-short">{v.late.length} past due · {money(v.late.reduce((s, i) => s + (i.amount || 0), 0))}</span></p> : null}
       </div>
-      <div className="mb-cp-figs">
-        <span><small>owed (sheet)</small><b>{sum?.[1]?.text || '—'}</b></span>
-        <span><small>purchasing power</small><b>{sum?.[3]?.text || '—'}</b></span>
-        <span><small>active plans</small><b>{plans.size}</b></span>
-        <span><small>payments left</small><b>{open.length} · {money(left)}</b></span>
+      <div className="pl-hero">
+        <div className="pl-hero-bal">
+          <small>current balance</small>
+          <strong>{money(v.balance)}</strong>
+          <em>{v.balanceFrom === 'sheet' ? 'sheet total' : 'open payments in the ledger'}</em>
+        </div>
+        <PlPowerField v={v} />
+        <div className="pl-hero-next">
+          <small>next payment</small>
+          <strong>{v.next ? money(v.next.amount || 0) : '—'}</strong>
+          <em>{v.next ? `${plShort(v.next.date)} · ${v.next.name}` : 'nothing due'}</em>
+        </div>
       </div>
+      <PlMeter v={v} />
       <section className="bal-drw-sec">
-        <h4>Active plans</h4>
-        {plans.size ? (
-          <ul className="mb-plplans">
-            {[...plans].map(([name, rows]) => (
-              <li key={name} className={rows[0].date && rows[0].date < today ? 'is-late' : ''}>
-                <b>{name}</b>
-                <span>next {short(rows[0].date)} · {money(rows[0].amount || 0)}{rows[0].installment ? ` · ${rows[0].installment}` : ''}</span>
-                <small>{rows.length} left · {money(rows.reduce((s2, i) => s2 + (i.amount || 0), 0))} · last {short(rows[rows.length - 1].date)}</small>
-              </li>
-            ))}
+        <h4>Payment plans · {v.plans.length}</h4>
+        {v.plans.length ? (
+          <ul className="pl-plans">
+            {v.plans.map(p => {
+              const n = Math.max(p.count || 0, p.rows.length);
+              const firstOpen = n - p.open.length;
+              return (
+                <li key={p.key} className={p.next?.date && p.next.date < today ? 'is-late' : ''}>
+                  <div className="pl-plan-top">
+                    <b>{p.name}</b>
+                    <span>
+                      {money(p.total)} <small>purchase</small>
+                    </span>
+                  </div>
+                  <ol className="pl-dots" aria-label={`${firstOpen} of ${n} paid`}>
+                    {Array.from({ length: n }, (_, i) => {
+                      const row = i >= firstOpen ? p.open[i - firstOpen] : undefined;
+                      const late = row?.date && row.date < today;
+                      return (
+                        <li key={i} className={row ? (late ? 'is-late' : 'is-open') : 'is-paid'} title={row ? `${i + 1} of ${n} · ${plShort(row.date)} · ${money(row.amount || 0)}` : `${i + 1} of ${n} · paid`}>
+                          <i />
+                          <small>{row ? plShort(row.date) : 'paid'}</small>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <p className="pl-plan-foot">
+                    next {plShort(p.next?.date)} · {money(p.next?.amount || 0)} · <b>{money(p.paid)}</b> paid · <b>{money(p.left)}</b> left
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         ) : (
-          <p className="mny-empty">No open payments for {provider} in the sheet’s Full Ledger.</p>
+          <p className="mny-empty">No open payments for {v.provider} in the sheet’s Full Ledger.</p>
         )}
       </section>
-      <p className="mb-dim">From the sheet’s Pay later sums and Full Ledger. Paid rows (ticked on Life Hub or crossed out in the sheet) are left out.</p>
+      {v.plans.length || v.done.length ? (
+        <section className="bal-drw-sec">
+          <h4>Purchases</h4>
+          <table className="pl-buys">
+            <thead>
+              <tr><th>Purchase</th><th>Amount</th><th>Plan</th><th>Left</th></tr>
+            </thead>
+            <tbody>
+              {purchases.map(p => (
+                <tr key={p.key} className={p.open.length ? '' : 'is-done'}>
+                  <td>{p.name}<small>from {plShort(p.rows[0].date)}</small></td>
+                  <td>{money(p.total)}</td>
+                  <td>{p.count ? `${p.count} × ${money(p.each)}` : `${p.rows.length} payments`}</td>
+                  <td>{p.open.length ? money(p.left) : 'paid off'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {v.done.length ? (
+            <button type="button" className="sk-btn is-small" onClick={() => setShowDone(x => !x)}>
+              {showDone ? 'Hide paid-off purchases' : `Show ${v.done.length} paid-off purchase${v.done.length === 1 ? '' : 's'}`}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
+      <p className="mb-dim">Balance from the sheet’s Pay later sums; plans and purchases from the Full Ledger (purchase = each payment × number of payments). Spending power is what you type here; it syncs to your other devices.</p>
     </Modal>
   );
 }
@@ -4106,6 +4319,7 @@ export function MoneyPage({
         {tab === 'spend' && spendView === 'paylater' ? (
           <div className="mny-stack">
             <Section tone="due" title={`Pay later · ${monthName}`} hint="Affirm, Afterpay, Klarna, Zip. Nothing counts as paid until you tap Paid." figure={money(weekLeft(['paylater']))} figureLabel="left this week" href={link('Randy')}>
+              <PayLaterCards model={model} paidAt={paidAt} />
               <PayLaterAdd onSave={save} />
               <MonthView dues={monthDues} paidAt={paidAt} model={model} onPaid={onPaid} kinds={['paylater']} foldPaid />
             </Section>

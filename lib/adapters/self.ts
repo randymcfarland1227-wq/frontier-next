@@ -95,7 +95,7 @@ export function addSelfItem(
  * Several tasks at once (Self › Bulk add). Each may go straight to another site's card (`home`, the same
  * move as the row menu's Move to…). Ids get a counter so a batch made in one millisecond can't collide.
  */
-export function addSelfItems(list: Array<{ title: string; home?: string }>): SelfItem[] {
+export function addSelfItems(list: Array<{ title: string; home?: string; detail?: string; due?: string }>): SelfItem[] {
   const items = loadSelfItems();
   const base = Date.now();
   const at = new Date().toISOString();
@@ -109,6 +109,8 @@ export function addSelfItems(list: Array<{ title: string; home?: string }>): Sel
       createdAt: at,
       updatedAt: at,
       ...(x.home && x.home !== 'self' ? { home: x.home } : {}),
+      ...(x.detail?.trim() ? { detail: x.detail.trim() } : {}),
+      ...(x.due ? { due: x.due } : {}),
     }));
   const updated = [...made, ...items];
   saveSelfItems(updated);

@@ -220,7 +220,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
     const kids = r.plKeys ? undefined : r.children;
     const isOpen = Boolean(unfold[r.id]);
     const isNew = r.ids.some(id => !seen.includes(id));
-    const open = r.plKeys ? () => openPayLaterGroup(r.plKeys!) : kids ? () => setUnfold(u => ({ ...u, [r.id]: !u[r.id] })) : r.billKey ? () => openMoneyDue(r.billKey!) : r.openPin ? () => openTaskPanel(r.openPin!) : r.go && r.go !== 'money' ? () => enter(r.go as SpaceId) : undefined;
+    const open = r.plKeys ? () => openPayLaterGroup(r.plKeys!, r.plTitle) : kids ? () => setUnfold(u => ({ ...u, [r.id]: !u[r.id] })) : r.billKey ? () => openMoneyDue(r.billKey!) : r.openPin ? () => openTaskPanel(r.openPin!) : r.go && r.go !== 'money' ? () => enter(r.go as SpaceId) : undefined;
     const pinned = onList(r);
     return <li key={r.id} className={`sk-brow${r.tone ? ` is-${r.tone}` : ''}${kids ? ' is-group' : ''}${isOpen ? ' is-open' : ''}${r.off ? ' is-off' : ''}`}>
       <div className="sk-brow-line">

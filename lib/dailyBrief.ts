@@ -169,8 +169,10 @@ export type BucketRow = {
   off?: string;
   /** Grouped line: tap to unfold */
   children?: BucketRow[];
-  /** Grouped Pay laters line: tap opens its list pop-out (these bill keys) instead of unfolding */
+  /** Grouped bill line (Pay laters, N overdue, N due today): tap opens the bill list pop-out (these bill keys) instead of unfolding */
   plKeys?: string[];
+  /** That pop-out's title */
+  plTitle?: string;
 };
 export type Bucket = { id: 'today' | 'week' | 'focus'; title: string; hint: string; rows: BucketRow[] };
 export type BucketEvent = { id: string; title: string; start: Date; allDay?: boolean };
@@ -191,6 +193,7 @@ function group(id: string, label: string, tag: BucketTag, tone: BucketRow['tone'
   return [{
     id, tag, tone, title: label, pinTitle: `${label} ${tag === '$' ? 'bills' : 'mail'}`.replace(' mail mail', ' mail'), note: [names(rows), total ? money(total) : ''].filter(Boolean).join(' · '),
     pins: rows.flatMap(r => r.pins), ids: rows.flatMap(r => r.ids), children: rows,
+    ...(tag === '$' ? { plKeys: rows.flatMap(r => r.plKeys || (r.billKey ? [r.billKey] : [])), plTitle: tone === 'late' ? 'Overdue' : 'Due today' } : {}),
   }];
 }
 

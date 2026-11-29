@@ -22,7 +22,7 @@ import { useFold } from "./Collapsible";
 import { Icon } from "../sticker/Icon";
 import { deleteRemote, docTag, downloadRef, fetchRefBlob, formatSize, linkLabel, normalizeUrl, openRef, sortRefs, uploadRef, type FocusRef } from "../../lib/focusRefs";
 import { DECK, PLAN, mixKey, retireFromMix, openTaskPanel, pinKey, placePin, unpin, usePriorityPins } from "../../lib/priorityPins";
-import { combineIntoProject, dissolveProject, mixIntoProject, moveListIntoProject, projectLists, releaseMixes, takeOffActionList, type CombinePick } from "../../lib/combineProjects";
+import { combineIntoProject, dissolveProject, findCard, openProjects, sendListToProject, mixIntoProject, moveListIntoProject, projectLists, releaseMixes, takeOffActionList, type CombinePick } from "../../lib/combineProjects";
 import { openDebtPop } from "./DebtPop";
 import { FindingPop, type FindingTarget } from "./FindingPop";
 import { addOwnItem, findingOf, ownItems, planLine, planShort, setFinding, useFindings, type FindingStore, type PlanState } from "../../lib/finFindings";
@@ -577,7 +577,7 @@ const KIND_HINT: Record<SubListKind, string> = {
   habits: "TickTick habits with today's state (not counted)",
 };
 /** A list card's header: name, type tag, progress; right-click to change its type or delete it. */
-function ListHead({ l, ctx, patch, remove, children }: { l: SubList; ctx: FinCtx; patch: (p: Partial<SubList>) => void; remove: () => void; children: ReactNode }) {
+function ListHead({ l, ctx, patch, remove, move, children }: { l: SubList; ctx: FinCtx; patch: (p: Partial<SubList>) => void; remove: () => void; move?: () => RowMenuItem[]; children: ReactNode }) {
   const kind = l.kind || "tasks";
   const rows = l.tasks;
   const done = rows.filter((t) => taskDone(t, ctx)).length;
@@ -601,6 +601,8 @@ function ListHead({ l, ctx, patch, remove, children }: { l: SubList; ctx: FinCtx
     ],
     l.name,
   );
+  // The colored dot: move this list to a new or another project.
+  const moveMenu = useRowMenu(move || [], `Move “${l.name}”`);
   return (
     <>
       <header className="sk-fd-lhead" {...bind}>
@@ -614,13 +616,24 @@ function ListHead({ l, ctx, patch, remove, children }: { l: SubList; ctx: FinCtx
         >
           <Icon name="chevron" size={11} />
         </button>
-        <i className={`sk-fd-dot is-${kind}`} />
+        {move ? (
+          <button
+            type="button"
+            className={`sk-fd-dot sk-fd-dotbtn is-${kind}`}
+            aria-label={`Move ${l.name} to a project`}
+            title="Move this list to a new or another project"
+            onClick={(e) => moveMenu.open(e.currentTarget)}
+          />
+        ) : (
+          <i className={`sk-fd-dot is-${kind}`} />
+        )}
         {children}
         {l.auto ? <span className="sk-fd-lauto" title={AUTO_RULES.find((r) => r.rule === l.auto)?.hint}>Auto</span> : <span className={`sk-fd-ltype is-${kind}`}>{KIND_LABELS.find(([k]) => k === kind)?.[1]}</span>}
         <span className="sk-fd-lmeta">{meta}</span>
       </header>
       <div className="sk-fd-lbar"><i className={`is-${kind}`} style={{ width: `${rows.length ? (done / rows.length) * 100 : 0}%` }} /></div>
       {menu}
+      {moveMenu.menu}
     </>
   );
 }
@@ -984,6 +997,29 @@ function Detail({
     if (!moved) return;
     setLists([...lists.filter((x) => x.id !== moved.list.id), moved.list]);
     moved.finish();
+  };
+  // Move a whole list out of this project (its dot): to a new project, or to another open one.
+  const moveListTo = (l: SubList, to: string | null, name = "") => {
+    const code = findCard(item.id)?.code || "n";
+    setLists(lists.filter((x) => x.id !== l.id));
+    sendListToProject(item.id, code, l, to, name);
+  };
+  const moveListMenu = (l: SubList): RowMenuItem[] => {
+    const others = openProjects(item.id);
+    return [
+      {
+        label: "Move to a new project…",
+        onSelect: () => {
+          const name = window.prompt("Name for the new project", l.name);
+          if (name != null) moveListTo(l, null, name);
+        },
+      },
+      {
+        label: "Move to another project",
+        hidden: !others.length,
+        items: others.map((p) => ({ label: p.title, onSelect: () => moveListTo(l, p.id) })),
+      },
+    ];
   };
   const planRef = useRef<HTMLDetailsElement>(null);
   // Lists in view order: habits first, done lists last; while dragging, the order being dragged into.
@@ -1353,7 +1389,7 @@ function Detail({
               className={`sk-fd-box sk-fd-list is-${l.kind || "tasks"}${l.collapsed ? " is-collapsed" : ""}${dragId === l.id ? " is-dragging" : ""}`}
               {...dragProps(l.id)}
             >
-              <ListHead l={l} ctx={ctx} patch={(q) => patchList(l.id, q)} remove={() => setLists(lists.filter((x) => x.id !== l.id))}>
+              <ListHead l={l} ctx={ctx} patch={(q) => patchList(l.id, q)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} move={() => moveListMenu(l)}>
                 <input
                   value={l.name}
                   aria-label="List name"

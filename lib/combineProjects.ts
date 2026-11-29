@@ -260,3 +260,33 @@ export function moveListIntoProject(fromCard: string, listId: string): { list: S
   };
   return { list: { ...l, from: l.from || { code: src.code, card: fromCard, title: src.card.title } }, finish };
 }
+
+/** Open projects a list can be moved to (not `exceptId`). */
+export function openProjects(exceptId: string): Array<{ id: string; code: string; title: string }> {
+  const out: Array<{ id: string; code: string; title: string }> = [];
+  for (const { code, key } of FOCUS_PIN_LISTS) {
+    for (const c of load(key).items || []) if (c && c.id !== exceptId && !c.done && c.title) out.push({ id: c.id, code, title: c.title });
+  }
+  return out;
+}
+
+/**
+ * Move a list to another project, or to a new one (`to` null + `name`). Take it off the source project
+ * first (the caller saves that), then call this. Doing Now pins of the list and its steps follow it.
+ * Returns the project it landed in.
+ */
+export function sendListToProject(fromId: string, fromCode: string, list: SubList, to: string | null, name = ''): string | null {
+  let target = to ? findCard(to) : null;
+  if (to && !target) return null;
+  const moved: SubList = { ...list, from: undefined };
+  let id = to || '';
+  if (target) patchCard(target.card.id, (c) => ({ ...c, lists: [...(c.lists || []), moved] }));
+  else {
+    id = addSelfProject(name.trim() || list.name, '', '', '', 'self', { kind: 'project', lists: [moved] });
+    target = findCard(id);
+  }
+  const map = loadLanes();
+  remapFocusPins(map, new Map([[`${fromCode}:${fromId}`, `${target?.code || 'n'}:${id}`]]), new Set([list.id]), new Date().toISOString());
+  saveLanes(map);
+  return id;
+}

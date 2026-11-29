@@ -1285,29 +1285,50 @@ function MealLog({ meals, setMeals, day }: { meals: Meal[]; setMeals: (m: Meal[]
 type DashProg = { pct: number | null; done: number; total: number };
 type DashPanel = (p: { title: string; icon: string; accent: string; meta?: ReactNode; onOpen?: () => void; className?: string; children: ReactNode }) => ReactNode;
 
-/** Goals and focus for one area as list rows: title, a thin bar, % done. */
-function GoalRows({ items, progress }: { items: Entry[]; progress: (e: Entry) => DashProg }) {
-  if (!items.length) return null;
+/** An area's goals as small tiles: title, % bar, the next open step. Tells "what am I working on" at a glance. */
+function GoalTiles({ items, progress, empty }: { items: Entry[]; progress: (e: Entry) => DashProg; empty: string }) {
+  if (!items.length) return <p className="hb-empty">{empty}</p>;
   return (
-    <ul className="hb-rows hb-goalrows">
+    <div className="hb-gtiles">
       {items.map((e) => {
         const p = progress(e);
+        const next = (e.lists || []).flatMap((l) => (l.kind === "notes" ? [] : l.tasks)).find((t) => !t.done)?.text;
         return (
-          <li key={e.id} title={p.total ? `${p.done} of ${p.total} steps` : "No steps yet"}>
-            <span className="hb-row-t">{e.title}</span>
+          <div key={e.id} className="hb-gtile" title={p.total ? `${p.done} of ${p.total} steps` : "No steps yet"}>
+            <div className="hb-gtile-top">
+              <b>{e.title}</b>
+              <span>{p.pct == null ? "—" : `${p.pct}%`}</span>
+            </div>
             <i className="hb-minibar"><b style={{ width: `${p.pct ?? 0}%` }} /></i>
-            <small>{p.pct == null ? "—" : `${p.pct}%`}</small>
-          </li>
+            <small>{next ? `Next: ${next}` : p.total ? `${p.done} of ${p.total} steps` : "No steps yet"}</small>
+          </div>
         );
       })}
-    </ul>
+    </div>
   );
 }
 
+/** A macro as a ring: so far vs. target. */
+function MacroRing({ label, got, target, unit, color }: { label: string; got: number; target: number; unit: string; color: string }) {
+  const pct = Math.min(100, Math.round((got / target) * 100));
+  return (
+    <div className={`hb-mring${got >= target ? " is-hit" : ""}`} style={{ "--p": pct, "--c": color } as CSSProperties} title={`${label}: ${got.toLocaleString()} of ${target.toLocaleString()}${unit}`}>
+      <div className="hb-mring-dial">
+        <b>{got.toLocaleString()}</b>
+        <small>/ {target.toLocaleString()}{unit}</small>
+      </div>
+      <span>{label}</span>
+    </div>
+  );
+}
+
+const MACRO_COLOR: Record<string, string> = { kcal: "#f5b942", p: "#ff8fb1", c: "#7aa7ff", f: "#b48cff" };
+
 /**
- * The Dashboard's area sections, built from the same data as Daily Rhythm: Nutrition (water, macros vs. today's
- * meals, goals, habits, log a meal), Fitness (goals + habits), Marvel (This or That + his tasks) and everything else
- * from TickTick. Rendered as dashboard boxes through the board's own Panel (zoom / collapse per box).
+ * The Dashboard's area boxes, from the same data as Daily Rhythm (useRhythm), each laid out around what the area
+ * is about: Nutrition = water + macro rings, goals, meals; Fitness = goals I'm working on, then today's tasks /
+ * habits; Marvel = This or That first; Habits & tasks = a T-chart (tasks left, habits right).
+ * Rendered through the board's own Panel (zoom / collapse per box).
  */
 export function DashRhythm({
   Panel,
@@ -1317,7 +1338,6 @@ export function DashRhythm({
   focus,
   progress,
   openRhythm,
-  focusLine,
 }: {
   Panel: DashPanel;
   snapshots: Snaps;
@@ -1326,8 +1346,6 @@ export function DashRhythm({
   focus: ReturnType<typeof useShortTermFocus>;
   progress: (e: Entry) => DashProg;
   openRhythm: () => void;
-  /** "3 focus open · 42% avg", from the board */
-  focusLine?: string;
 }) {
   const r = useRhythm({ snapshots, ledger, completeHabit, focus });
   const [meals, setMeals] = useMeals(r.day);
@@ -1343,84 +1361,105 @@ export function DashRhythm({
     return [...r.areaGoals(sec)[0], ...assignedFocusLists(focus, sec).flatMap((l) => l[0])].filter((e) => !e.done && !isProject(e) && !seen.has(e.id) && Boolean(seen.add(e.id)));
   };
   const inAny = (id: string, title: string) => (["nutrition", "fitness", "marvel"] as FocusSectionId[]).some((sec) => r.inList(sec)(id, title));
-  // Everything else: today's TickTick tasks (not habits) outside the three areas; habits come from TickTickHabits below.
   const restTasks = tickTickToday((id, t) => !inAny(id, t), snapshots.ticktick, ledger, r.day, r.off, habitTitle).filter((t) => !t.habit && !(t.id || "").startsWith("habit-"));
   const restHabits = (snapshots.ticktick?.tasks || []).filter((t) => isHabit(t) && t.status !== "done" && !inAny(t.id, t.title)).length;
   const marvelDone = MARVEL_MENU.filter((g) => r.picks[g.id]?.done).length;
   const doneOf = (l: DayTask[]) => `${l.filter((t) => t.done).length} of ${l.length}`;
-  const sum: Array<[string, string, string]> = [
-    ["💧", "Water", `${r.water} of ${BOTTLES}`],
-    ["🍗", "Protein", `${eaten.p} of ${CUT_MACROS.p}g`],
-    ["🔥", "Calories", `${eaten.kcal.toLocaleString()} of ${CUT_MACROS.kcal}`],
-    ["🏋️", "Fitness", doneOf(r.fitToday)],
-    ["🐾", "Marvel", `${marvelDone} of ${MARVEL_MENU.length}`],
-    ["🔁", "Other habits", `${restHabits} left`],
-  ];
+  const split = (l: DayTask[]) => [l.filter((t) => !t.habit), l.filter((t) => t.habit)] as const;
+  const [fitTasks, fitHabits] = split(r.fitToday);
+  const [nutTasks, nutHabits] = split(r.nutToday);
+  const day = (title: string, l: DayTask[], here?: FocusSectionId) =>
+    l.length ? (
+      <div className="hb-col">
+        <h4 className="hb-sub">{title} · {doneOf(l)}</h4>
+        <DayTasks tasks={l} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} here={here} />
+      </div>
+    ) : null;
   return (
     <>
       <div className="hb-sum" role="group" aria-label="Today at a glance">
-        {sum.map(([icon, label, v]) => (
+        {([
+          ["💧", "Water", `${r.water} of ${BOTTLES}`],
+          ["🍗", "Protein", `${eaten.p} of ${CUT_MACROS.p}g`],
+          ["🔥", "Calories", `${eaten.kcal.toLocaleString()} of ${CUT_MACROS.kcal}`],
+          ["🏋️", "Fitness", `${doneOf(r.fitToday)} done`],
+          ["🐾", "Marvel", `${marvelDone} of ${MARVEL_MENU.length}`],
+          ["✅", "Tasks", `${restTasks.filter((t) => !t.done).length} left`],
+          ["🔁", "Habits", `${restHabits} left`],
+        ] as const).map(([icon, label, v]) => (
           <span key={label} className="hb-chip">
             <i aria-hidden="true">{icon}</i>
             {label} <b>{v}</b>
           </span>
         ))}
-        {focusLine ? (
-          <span className="hb-chip">
-            <i aria-hidden="true">🎯</i>
-            <b>{focusLine}</b>
-          </span>
-        ) : null}
       </div>
 
-      <Panel title="Nutrition" icon="🍎" accent="#7be0a6" meta={`${r.water} of ${BOTTLES} bottles`} onOpen={openRhythm} className="hb-area hb-nut">
-        <h4 className="hb-sub">Water</h4>
-        <Water water={r.water} setWater={r.setWaterAndLog} />
-        <h4 className="hb-sub">Macros · so far vs. target</h4>
-        <ul className="hb-rows hb-macros">
-          {MACRO_ROWS.map((m) => {
-            const got = eaten[m.id];
-            const pct = Math.min(100, Math.round((got / m.target) * 100));
-            return (
-              <li key={m.id} className={`is-${m.id}${got >= m.target ? " is-hit" : ""}`}>
-                <span className="hb-row-t">{m.label}</span>
-                <i className="hb-minibar"><b style={{ width: `${pct}%` }} /></i>
-                <small>
-                  <b>{got.toLocaleString()}</b> / {m.target.toLocaleString()}
-                  {m.unit}
-                </small>
-              </li>
-            );
-          })}
-        </ul>
-        <MealLog meals={meals} setMeals={setMeals} day={r.day} />
-        {areaItems("nutrition").length ? <h4 className="hb-sub">Goals</h4> : null}
-        <GoalRows items={areaItems("nutrition")} progress={progress} />
-        <h4 className="hb-sub">Today · {doneOf(r.nutToday)}</h4>
-        <DayTasks tasks={r.nutToday} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} here="nutrition" />
+      <Panel title="Nutrition" icon="🍎" accent="#7be0a6" meta={`${eaten.p} of ${CUT_MACROS.p}g protein · ${r.water} of ${BOTTLES} bottles`} onOpen={openRhythm} className="hb-area hb-nut">
+        <div className="hb-nut-grid">
+          <div className="hb-col">
+            <h4 className="hb-sub">Fuel today</h4>
+            <div className="hb-mrings">
+              {MACRO_ROWS.map((m) => (
+                <MacroRing key={m.id} label={m.label} got={eaten[m.id]} target={m.target} unit={m.unit} color={MACRO_COLOR[m.id]} />
+              ))}
+            </div>
+            <Water water={r.water} setWater={r.setWaterAndLog} />
+          </div>
+          <div className="hb-col">
+            <h4 className="hb-sub">Meals · {meals.length}</h4>
+            <MealLog meals={meals} setMeals={setMeals} day={r.day} />
+            {day("Habits", nutHabits, "nutrition")}
+            {day("Tasks", nutTasks, "nutrition")}
+          </div>
+          <div className="hb-col">
+            <h4 className="hb-sub">Working on</h4>
+            <GoalTiles items={areaItems("nutrition")} progress={progress} empty="No nutrition goals yet." />
+          </div>
+        </div>
       </Panel>
 
-      <Panel title="Fitness" icon="🏋️" accent="#7aa7ff" meta={`${doneOf(r.fitToday)} done`} onOpen={openRhythm} className="hb-area hb-fit">
-        {areaItems("fitness").length ? <h4 className="hb-sub">Goals</h4> : null}
-        <GoalRows items={areaItems("fitness")} progress={progress} />
-        <h4 className="hb-sub">Today · {doneOf(r.fitToday)}</h4>
-        <DayTasks tasks={r.fitToday} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} here="fitness" />
+      <Panel title="Fitness" icon="🏋️" accent="#7aa7ff" meta={`${doneOf(r.fitToday)} done today`} onOpen={openRhythm} className="hb-area hb-fit">
+        <div className="hb-two">
+          <div className="hb-col">
+            <h4 className="hb-sub">Goals I&apos;m working on</h4>
+            <GoalTiles items={areaItems("fitness")} progress={progress} empty="No fitness goals yet." />
+          </div>
+          <div className="hb-col">
+            {day("Tasks today", fitTasks, "fitness")}
+            {day("Habits", fitHabits, "fitness")}
+            {!r.fitToday.length ? <p className="hb-empty">Nothing on for fitness today.</p> : null}
+          </div>
+        </div>
       </Panel>
 
-      <Panel title="Marvel" icon="🐾" accent="#ff8fb1" meta={`${marvelDone} of ${MARVEL_MENU.length} picks done`} onOpen={openRhythm} className="hb-area hb-mvl">
-        <h4 className="hb-sub">This or that</h4>
-        <MarvelMenu st={r.picks} setSt={r.setPicks} />
-        {areaItems("marvel").length ? <h4 className="hb-sub">Goals</h4> : null}
-        <GoalRows items={areaItems("marvel")} progress={progress} />
-        <h4 className="hb-sub">Marvel&apos;s tasks · {doneOf(r.marvelToday)}</h4>
-        <DayTasks tasks={r.marvelToday} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} here="marvel" />
+      <Panel title="Marvel · This or That" icon="🐾" accent="#ff8fb1" meta={`${marvelDone} of ${MARVEL_MENU.length} done`} onOpen={openRhythm} className="hb-area hb-mvl">
+        <div className="hb-mvl-grid">
+          <div className="hb-col hb-tot">
+            <MarvelMenu st={r.picks} setSt={r.setPicks} />
+          </div>
+          <div className="hb-col">
+            {day("Marvel's tasks", r.marvelToday, "marvel")}
+            {areaItems("marvel").length ? (
+              <>
+                <h4 className="hb-sub">Working on</h4>
+                <GoalTiles items={areaItems("marvel")} progress={progress} empty="" />
+              </>
+            ) : null}
+          </div>
+        </div>
       </Panel>
 
-      <Panel title="Habits & tasks" icon="🔁" accent="#b48cff" meta={`${restHabits} habits left`} onOpen={openRhythm} className="hb-area hb-rest">
-        <h4 className="hb-sub">Tasks today</h4>
-        <DayTasks tasks={restTasks} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} />
-        <h4 className="hb-sub">Habits</h4>
-        <TickTickHabits ticktick={snapshots.ticktick} ledger={ledger} day={r.day} complete={completeHabit} menu={r.tickMenu} exclude={inAny} />
+      <Panel title="Tasks & habits" icon="🔁" accent="#b48cff" meta={`${restTasks.filter((t) => !t.done).length} tasks · ${restHabits} habits left`} onOpen={openRhythm} className="hb-area hb-rest">
+        <div className="hb-tchart">
+          <div className="hb-col">
+            <h4 className="hb-sub">Tasks · {doneOf(restTasks)}</h4>
+            <DayTasks tasks={restTasks} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} />
+          </div>
+          <div className="hb-col">
+            <h4 className="hb-sub">Habits · {restHabits} left</h4>
+            <TickTickHabits ticktick={snapshots.ticktick} ledger={ledger} day={r.day} complete={completeHabit} menu={r.tickMenu} exclude={inAny} />
+          </div>
+        </div>
       </Panel>
     </>
   );

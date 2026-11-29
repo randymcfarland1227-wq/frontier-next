@@ -8,6 +8,7 @@ import { describe, useWeather } from "../../lib/weather";
 import { sunTimes, towsonTime } from "../../lib/sun";
 import { readSaved, writeSaved } from "../../lib/storage";
 import { useFocusProgress, type LinkItem } from "./FocusCards";
+import { isProject } from "../../lib/selfProjects";
 import { DashRhythm, type Entry, type useShortTermFocus } from "./FocusSection";
 
 /**
@@ -314,9 +315,9 @@ export function HubBoard({
 
   // Focus with % done.
   const focusItems = [...focus.now[0], ...focus.weeks[0], ...focus.ongoing[0].filter((i) => i.inFocus)]
-    .filter((i) => !i.done)
+    .filter((i) => !i.done && !isProject(i))
     .map((e) => ({ e, p: progress(e) }));
-  const goalItems = focus.ongoing[0].filter((i) => !i.done).map((e) => ({ e, p: progress(e) }));
+  const goalItems = focus.ongoing[0].filter((i) => !i.done && !isProject(i)).map((e) => ({ e, p: progress(e) }));
   const goalAvg = goalItems.length ? Math.round(goalItems.reduce((s, x) => s + (x.p.pct ?? 0), 0) / goalItems.length) : 0;
   const focusAvg = focusItems.length ? Math.round(focusItems.reduce((s, x) => s + (x.p.pct ?? 0), 0) / focusItems.length) : 0;
 
@@ -329,6 +330,24 @@ export function HubBoard({
   return (
     <div id="sk-board" className="hb hb-v2">
       <SkyClock now={now} events={today} />
+
+      <Panel title="Short-term focus" icon="🎯" accent="#b48cff" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
+        <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#b48cff" onOpen={() => openTab("focus")} />
+      </Panel>
+
+      <Panel title="Goals" icon="🏔️" accent="#7be0a6" meta={goalItems.length ? `${goalItems.length} ongoing · ${goalAvg}% avg` : undefined} onOpen={() => openTab("goals")} className="hb-goals">
+        <CardGrid items={goalItems} now={now} empty="No ongoing goals yet." color="#7be0a6" onOpen={() => openTab("goals")} />
+      </Panel>
+
+      <DashRhythm
+        Panel={Panel}
+        snapshots={snapshots}
+        ledger={ledger}
+        completeHabit={completeTask}
+        focus={focus}
+        progress={progress}
+        openRhythm={() => openTab("rhythm")}
+      />
 
       <Panel title="Next 7 days" icon="🗓️" accent="#5fd4e6" meta={`${week.reduce((s, d) => s + d.items.length, 0)} events`} onOpen={() => openTab("calendar")} className="hb-week">
         <div className="hb-days">
@@ -353,25 +372,6 @@ export function HubBoard({
           ))}
         </div>
       </Panel>
-
-      <Panel title="Short-term focus" icon="🎯" accent="#b48cff" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
-        <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#b48cff" onOpen={() => openTab("focus")} />
-      </Panel>
-
-      <Panel title="Goals" icon="🏔️" accent="#7be0a6" meta={goalItems.length ? `${goalItems.length} ongoing · ${goalAvg}% avg` : undefined} onOpen={() => openTab("goals")} className="hb-goals">
-        <CardGrid items={goalItems} now={now} empty="No ongoing goals yet." color="#7be0a6" onOpen={() => openTab("goals")} />
-      </Panel>
-
-      <DashRhythm
-        Panel={Panel}
-        snapshots={snapshots}
-        ledger={ledger}
-        completeHabit={completeTask}
-        focus={focus}
-        progress={progress}
-        openRhythm={() => openTab("rhythm")}
-        focusLine={focusItems.length ? `${focusItems.length} focus open · ${focusAvg}% avg` : undefined}
-      />
 
       <button type="button" className="hb-fs" onClick={fullscreen} title="Fill the whole screen (Esc to leave)">
         ⤢ Full screen

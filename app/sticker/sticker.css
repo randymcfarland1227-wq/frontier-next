@@ -5292,3 +5292,66 @@ button.ob-line-name { text-align: left; }
   .sk-app .shop-sheet { grid-column: 1 / -1; justify-self: end; }
   .sk-app .rs-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
 }
+
+/* ═══ Dashboard v3 (2026-11-29, Randy's review): clock + focus + goals on top, areas laid out by what they are,
+   calendar strip at the bottom. ═══ */
+.sk-app #sk-board.hb-v2 {
+  grid-template-areas:
+    "sum sum sum sum sum sum sum sum sum sum sum sum"
+    "sky sky sky focus focus focus focus focus focus focus focus focus"
+    "sky sky sky goals goals goals goals goals goals goals goals goals"
+    "nut nut nut nut nut nut nut fit fit fit fit fit"
+    "mvl mvl mvl mvl mvl rest rest rest rest rest rest rest"
+    "week week week week week week week week week week week week";
+  align-items: stretch;
+}
+.sk-app #sk-board.hb-v2 > .hb-panel { align-self: stretch; }
+@media (max-width: 1300px) {
+  .sk-app #sk-board.hb-v2 { grid-template-areas:
+    "sum sum sum sum sum sum sum sum sum sum sum sum"
+    "sky sky sky sky focus focus focus focus focus focus focus focus"
+    "sky sky sky sky goals goals goals goals goals goals goals goals"
+    "nut nut nut nut nut nut nut nut nut nut nut nut"
+    "fit fit fit fit fit fit mvl mvl mvl mvl mvl mvl"
+    "rest rest rest rest rest rest rest rest rest rest rest rest"
+    "week week week week week week week week week week week week"; }
+}
+@media (max-width: 760px) {
+  .sk-app #sk-board.hb-v2 { grid-template-areas: "sum" "sky" "focus" "goals" "nut" "fit" "mvl" "rest" "week"; }
+}
+.sk-app #sk-board.hb-v2 .hb-sky { align-self: stretch; }
+.sk-app #sk-board .hb-focus .hb-cards, .sk-app #sk-board .hb-goals .hb-cards { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+
+/* Inner layouts */
+.sk-app #sk-board .hb-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sk-app #sk-board .hb-nut-grid { display: grid; grid-template-columns: minmax(230px, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.sk-app #sk-board .hb-two, .sk-app #sk-board .hb-tchart, .sk-app #sk-board .hb-mvl-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.sk-app #sk-board .hb-mvl-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.sk-app #sk-board .hb-tchart > .hb-col + .hb-col, .sk-app #sk-board .hb-two > .hb-col + .hb-col, .sk-app #sk-board .hb-nut-grid > .hb-col + .hb-col, .sk-app #sk-board .hb-mvl-grid > .hb-col + .hb-col { border-left: 1px solid color-mix(in srgb, var(--acc) 30%, transparent); padding-left: 16px; }
+@container (max-width: 560px) { .sk-app #sk-board .hb-nut-grid, .sk-app #sk-board .hb-two, .sk-app #sk-board .hb-tchart, .sk-app #sk-board .hb-mvl-grid { grid-template-columns: minmax(0, 1fr); } .sk-app #sk-board .hb-col + .hb-col { border-left: 0 !important; padding-left: 0 !important; } }
+.sk-app #sk-board .hb-area .hb-body { container-type: inline-size; }
+.sk-app #sk-board .hb-empty { margin: 0; font-size: 13px; color: var(--mute); }
+
+/* Macro rings */
+.sk-app #sk-board .hb-mrings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sk-app #sk-board .hb-mring { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; color: var(--mute); }
+.sk-app #sk-board .hb-mring-dial { width: 100%; max-width: 74px; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center;
+  background: radial-gradient(closest-side, var(--hb-hole, #1a1533) 76%, transparent 78%), conic-gradient(var(--c) calc(var(--p) * 1%), #ffffff1c 0); }
+.sk-app #sk-board .hb-mring-dial b { font-size: 15px; color: var(--ink); line-height: 1; }
+.sk-app #sk-board .hb-mring-dial small { font-size: 9.5px; }
+.sk-app #sk-board .hb-mring.is-hit span { color: var(--ok); font-weight: 700; }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board { --hb-hole: #f6f2ff; }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-mring-dial { background: radial-gradient(closest-side, var(--hb-hole) 76%, transparent 78%), conic-gradient(var(--c) calc(var(--p) * 1%), #2a23501a 0); }
+
+/* Goal tiles */
+.sk-app #sk-board .hb-gtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.sk-app #sk-board .hb-gtile { display: flex; flex-direction: column; gap: 5px; padding: 9px 10px; border-radius: 12px; background: color-mix(in srgb, var(--acc) 13%, transparent); border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent); }
+.sk-app #sk-board .hb-gtile-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.sk-app #sk-board .hb-gtile-top b { font-size: 13.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sk-app #sk-board .hb-gtile-top span { flex: none; font-weight: 700; font-size: 13px; color: color-mix(in srgb, var(--acc) 70%, var(--ink)); }
+.sk-app #sk-board .hb-gtile .hb-minibar { flex: none; width: 100%; }
+.sk-app #sk-board .hb-gtile small { font-size: 11.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Marvel: This or That is the hero */
+.sk-app #sk-board .hb-tot { gap: 10px; }
+.sk-app #sk-board .hb-tot .sk-mv { padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--acc) 10%, transparent); }

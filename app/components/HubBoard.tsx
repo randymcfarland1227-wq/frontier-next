@@ -337,71 +337,41 @@ function MoneyBox({ bills, now, onOpen }: { bills: BillDue[]; now: Date; onOpen:
   const cash = useCash();
   const live = bills.filter((b) => !b.skipped && b.bill.kind !== "plan");
   const late = live.filter(isOverdue);
-  const wk = live.filter((b) => !isOverdue(b) && b.days >= 0 && b.days <= 7);
-  const nx = live.filter((b) => !isOverdue(b) && b.days > 7 && b.days <= 14);
+  const upcoming = live.filter((b) => !isOverdue(b) && b.days >= 0).sort((a, b) => a.days - b.days);
+  const rows = [...late, ...upcoming].slice(0, 8);
   const sum = (l: BillDue[]) => l.reduce((s, b) => s + (b.bill.amount || 0), 0);
-  const lateSum = sum(late);
-  const wkSum = sum(wk);
-  const nxSum = sum(nx);
-  const total = lateSum + wkSum + nxSum || 1;
-  const need = lateSum + wkSum;
-  const cover = cash.n != null && need ? clamp((cash.n / need) * 100) : null;
   const days14 = Array.from({ length: 14 }, (_, i) => {
-    const l = live.filter((b) => !isOverdue(b) && b.days === i);
+    const l = upcoming.filter((b) => b.days === i);
     return { i, amt: sum(l), n: l.length };
   });
-  const maxDay = Math.max(lateSum, ...days14.map((d) => d.amt), 1);
-  const biggest = [...late, ...wk].sort((a, b) => (b.bill.amount || 0) - (a.bill.amount || 0)).slice(0, 5);
-  const maxBill = Math.max(1, ...biggest.map((b) => b.bill.amount || 0));
+  const maxDay = Math.max(...days14.map((d) => d.amt), 1);
+  const when = (b: BillDue) => (isOverdue(b) ? "Late" : b.days === 0 ? "Today" : b.days === 1 ? "Tomorrow" : addDays(now, b.days).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }));
   return (
-      <Panel title="Money" icon="💰" accent="#f5b942" meta={cash.text ? `${cash.text} on hand` : undefined} onOpen={onOpen} className="hb-money">
-        <div className="hb-money-top">
-          <div>
-            <small>Late + due in 7 days</small>
-            <b>{usd(need)}</b>
-            <span>{late.length + wk.length} bills</span>
+    <Panel title="Money" icon="💰" accent="#f5b942" meta={late.length ? `${late.length} late · ${usd(sum(late))}` : "Nothing late"} onOpen={onOpen} className="hb-money">
+      <div className="hb-cash">
+        <small>Cash on hand</small>
+        <b>{cash.text || "—"}</b>
+      </div>
+      <h4 className="hb-sub">Coming up</h4>
+      <ul className="hb-rows hb-upcoming">
+        {rows.map((b) => (
+          <li key={b.key} className={isOverdue(b) ? "is-late" : ""}>
+            <time>{when(b)}</time>
+            <span className="hb-row-t">{b.bill.name}</span>
+            <b>{usd(b.bill.amount || 0)}</b>
+          </li>
+        ))}
+        {!rows.length ? <li className="hb-allclear">No bills coming up.</li> : null}
+      </ul>
+      <div className="hb-bars14" aria-label="Bills by day, next two weeks">
+        {days14.map((d) => (
+          <div key={d.i} className={`hb-bar14${d.i === 0 ? " is-today" : ""}`} title={d.amt ? `${usd(d.amt)} · ${d.n} due` : "Nothing due"}>
+            <span style={{ height: `${(d.amt / maxDay) * 100}%` }} />
+            <small>{d.i === 0 ? "T" : addDays(now, d.i).toLocaleDateString([], { weekday: "narrow" })}</small>
           </div>
-          {cover != null ? (
-            <Ring pct={cover} color={cover >= 100 ? "#7be0a6" : cover >= 50 ? "#f5b942" : "#ff6b6b"} size={80} stroke={9}>
-              <b className="hb-ring-sm">{Math.round(cover)}%</b>
-              <small>covered</small>
-            </Ring>
-          ) : null}
-        </div>
-        <div className="hb-stack" title="Late · this week · next week">
-          <span className="is-late" style={{ width: `${(lateSum / total) * 100}%` }} />
-          <span className="is-week" style={{ width: `${(wkSum / total) * 100}%` }} />
-          <span className="is-next" style={{ width: `${(nxSum / total) * 100}%` }} />
-        </div>
-        <div className="hb-legend">
-          <span className="is-late">Late {usd(lateSum)}</span>
-          <span className="is-week">This week {usd(wkSum)}</span>
-          <span className="is-next">Next week {usd(nxSum)}</span>
-        </div>
-        <div className="hb-bars14" aria-label="Bills by day, next two weeks">
-          <div className="hb-bar14 is-late" title={`Late · ${usd(lateSum)}`}>
-            <span style={{ height: `${(lateSum / maxDay) * 100}%` }} />
-            <small>Late</small>
-          </div>
-          {days14.map((d) => (
-            <div key={d.i} className={`hb-bar14${d.i === 0 ? " is-today" : ""}`} title={d.amt ? `${usd(d.amt)} · ${d.n} due` : "Nothing due"}>
-              <span style={{ height: `${(d.amt / maxDay) * 100}%` }} />
-              <small>{d.i === 0 ? "T" : addDays(now, d.i).toLocaleDateString([], { weekday: "narrow" })}</small>
-            </div>
-          ))}
-        </div>
-        <ul className="hb-biggest">
-          {biggest.map((b) => (
-            <li key={b.key} className={isOverdue(b) ? "is-late" : ""}>
-              <span className="hb-bn">{b.bill.name}</span>
-              <span className="hb-bb">
-                <i style={{ width: `${((b.bill.amount || 0) / maxBill) * 100}%` }} />
-              </span>
-              <b>{usd(b.bill.amount || 0)}</b>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+        ))}
+      </div>
+    </Panel>
   );
 }
 
@@ -417,12 +387,16 @@ function CardGrid({ items, now, empty, color, onOpen }: { items: Array<{ e: Entr
         const next = (e.lists || []).flatMap((l) => (l.kind === "notes" ? [] : l.tasks)).find((t) => !t.done)?.text;
         return (
           <button key={e.id} type="button" className="hb-card" onClick={onOpen} title={`${e.title}${p.total ? ` · ${p.done} of ${p.total} steps` : ""}`}>
-            <Ring pct={p.pct ?? 0} color={p.pct != null && p.pct >= 100 ? "#7be0a6" : color} size={46} stroke={5}>
-              <b>{p.pct == null ? "—" : `${p.pct}%`}</b>
-            </Ring>
+            {p.total ? (
+              <Ring pct={p.pct ?? 0} color={p.pct != null && p.pct >= 100 ? "#7be0a6" : color} size={46} stroke={5}>
+                <b>{`${p.pct ?? 0}%`}</b>
+              </Ring>
+            ) : (
+              <i className="hb-card-dot" style={{ background: color }} aria-hidden="true" />
+            )}
             <span className="hb-card-body">
               <b className="hb-card-t">{e.title}</b>
-              <small>{next ? `Next: ${next}` : p.total ? `${p.done} of ${p.total} steps` : "No steps yet"}</small>
+              {next ? <small>Next: {next}</small> : p.total ? <small>{p.done} of {p.total} steps</small> : e.why ? <small>{e.why}</small> : null}
               {days != null ? <em className={days < 0 ? "is-late" : days <= 3 ? "is-soon" : ""}>{days < 0 ? `${-days}d past` : days === 0 ? "Today" : `${days}d left`}</em> : null}
             </span>
           </button>
@@ -479,7 +453,7 @@ export function HubBoard({
   };
 
   return (
-    <div id="sk-board" className="hb hb-v4">
+    <div id="sk-board" className="hb hb-v4 hb-v5">
       <DashRhythm
         Panel={Panel}
         snapshots={snapshots}
@@ -504,15 +478,13 @@ export function HubBoard({
               </div>
               <MoneyBox bills={bills} now={now} onOpen={() => openTab("money")} />
             </div>
-            <div className="hb-cols">
-              <div className="hb-stack-col">
-                {part.nut}
-                {part.rest}
-              </div>
-              <div className="hb-stack-col">
-                {part.mvl}
-                {part.fit}
-              </div>
+            <div className="hb-trio">
+              {part.nut}
+              {part.mvl}
+              {part.fit}
+            </div>
+            <div className="hb-pair hb-pair-rest">
+              {part.rest}
               <div className="hb-stack-col">
                 <Countdowns now={now} onOpen={() => openTab("calendar")} />
                 <PackagesPanel Panel={Panel} />

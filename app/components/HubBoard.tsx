@@ -1,21 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { SourceId, SourceSnapshot, TaskItem } from "../../lib/types";
 import type { CompletionLedger } from "../../lib/completions";
 import { addDays, eventStart, onDay, type BillDue, type CalEvent, type ScheduleSnapshot } from "../../lib/schedule";
-import { isOverdue } from "../../lib/billEdits";
 import { describe, useWeather } from "../../lib/weather";
 import { sunTimes, towsonTime } from "../../lib/sun";
-import { loadCachedMoney, parseMoney } from "../../lib/money";
 import { readSaved, writeSaved } from "../../lib/storage";
-import { countdowns, useEventMarks } from "../../lib/events";
-import { useDayKey } from "../../lib/dayKey";
-import { useBrief } from "./DailyBrief";
-import { useTickTickDay } from "./TickTickRings";
 import { useFocusProgress, type LinkItem } from "./FocusCards";
-import type { Entry } from "./FocusSection";
-import { PackagesPanel } from "./PackagesPanel";
+import { DashRhythm, type Entry, type useShortTermFocus } from "./FocusSection";
 
 /**
  * Today › Dashboard: the always-on second screen. A living wall, not a list: a sky that follows the
@@ -23,13 +16,10 @@ import { PackagesPanel } from "./PackagesPanel";
  * day's habits / tasks / water, money as bars, focus as progress bars. Panel titles open the owning tab.
  */
 
-type List = readonly [Entry[], (next: Entry[]) => void];
-type Focus = { now: List; weeks: List; ongoing: List };
 type Tab = "calendar" | "money" | "focus" | "brief" | "rhythm" | "goals";
 
 const H = 3600000;
 const hm = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(":00", "");
-const usd = (n: number) => `$${Math.round(n).toLocaleString()}`;
 const going = (e: CalEvent) => e.myStatus === "owner" || e.myStatus === "yes";
 const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60;
 const clamp = (n: number, a = 0, b = 100) => Math.min(b, Math.max(a, n));
@@ -263,228 +253,31 @@ function SkyClock({ now, events }: { now: Date; events: CalEvent[] }) {
   );
 }
 
-/* ── Pulse: habits / tasks / water (tap to log) ── */
-function Pulse({ snapshots, ledger, onOpen, complete }: { snapshots: Record<SourceId, SourceSnapshot>; ledger: CompletionLedger; onOpen: () => void; complete: (t: TaskItem) => void }) {
-  const day = useDayKey();
-  const tt = useTickTickDay(ledger);
-  const [show, setShow] = useState<"habits" | "tasks" | null>(null);
-  const tasks = (snapshots.ticktick?.tasks || []) as TaskItem[];
-  const isHabit = (t: TaskItem) => t.kind === "habit" || t.id.startsWith("habit-");
-  const doneToday = new Set(Object.values(ledger.entries).filter((e) => e.source === "ticktick" && new Date(e.completedAt).toDateString() === new Date().toDateString()).map((e) => e.taskId));
-  const habitsOpen = tasks.filter((t) => t.status !== "done" && isHabit(t) && !tt.offIds.has(t.id) && !doneToday.has(t.id));
-  const tasksOpen = tasks.filter((t) => t.status !== "done" && !isHabit(t) && !doneToday.has(t.id));
-  const hTotal = tt.habitsDone + tt.skippedHabits + habitsOpen.length;
-  const tTotal = tt.tasksDone + tt.wontDoTasks + tasksOpen.length;
-  const hPct = hTotal ? (tt.habitsDone / hTotal) * 100 : 0;
-  const tPct = tTotal ? (tt.tasksDone / tTotal) * 100 : 0;
-  const [water, setWaterState] = useState(() => {
-    const w = readSaved<{ day: string; v: number } | null>("lifehub-focus-water", null);
-    return w && w.day === day ? Number(w.v) || 0 : 0;
-  });
-  const setWater = (v: number) => {
-    setWaterState(v);
-    writeSaved("lifehub-focus-water", { day, v });
-  };
-  const wPct = (water / 5) * 100;
-  const score = Math.round((hPct + tPct + wPct) / 3);
-  const list = show === "habits" ? habitsOpen : show === "tasks" ? tasksOpen : [];
-  const toggle = (k: "habits" | "tasks") => setShow(show === k ? null : k);
-  return (
-    <Panel title="Today's pulse" icon="💓" accent="#7be0a6" meta={`${score}% of the day done`} onOpen={onOpen} className="hb-pulse">
-      <div className="hb-rings3">
-        <button type="button" className={`hb-ringbtn${show === "habits" ? " is-on" : ""}`} onClick={() => toggle("habits")} title="Show today's habits to check off">
-          <Ring pct={hPct} color="#7be0a6">
-            <b>{Math.round(hPct)}%</b>
-          </Ring>
-          <span>Habits ▾</span>
-          <small>
-            {tt.habitsDone} of {hTotal}
-          </small>
-        </button>
-        <button type="button" className={`hb-ringbtn${show === "tasks" ? " is-on" : ""}`} onClick={() => toggle("tasks")} title="Show open tasks to check off">
-          <Ring pct={tPct} color="#b48cff">
-            <b>{Math.round(tPct)}%</b>
-          </Ring>
-          <span>Tasks ▾</span>
-          <small>
-            {tt.tasksDone} of {tTotal}
-          </small>
-        </button>
-        <div className="hb-ringbtn">
-          <Ring pct={wPct} color="#5fd4e6">
-            <b>{water}/5</b>
-          </Ring>
-          <span>Water</span>
-          <span className="hb-bottles" role="group" aria-label="Bottles of water today">
-            {Array.from({ length: 5 }, (_, i) => (
-              <button
-                key={i}
-                type="button"
-                className={i < water ? "is-full" : ""}
-                onClick={() => setWater(water === i + 1 ? i : i + 1)}
-                aria-label={`${i + 1} bottle${i ? "s" : ""}`}
-                title={`Log ${i + 1} of 5`}
-              />
-            ))}
-          </span>
-        </div>
-      </div>
-      {show ? (
-        <ul className="hb-checks">
-          {list.map((t) => (
-            <li key={t.id}>
-              <button type="button" className="hb-check" onClick={() => complete(t)} aria-label={`Check off ${t.title}`} title="Check off (logs it in TickTick)">
-                ✓
-              </button>
-              <span>{t.title}</span>
-            </li>
-          ))}
-          {!list.length ? <li className="hb-allclear">All {show} done 🎉</li> : null}
-        </ul>
-      ) : (
-        <div className="hb-score" title={`${score}% of today's habits, tasks and water`}>
-          <span style={{ width: `${score}%` }} />
-        </div>
-      )}
-    </Panel>
-  );
-}
-
-/* ── Sites: open tasks per site ── */
-function Sites({ sites, open }: { sites: Array<{ id: string; name: string; count: number }>; open: (id: string) => void }) {
-  const max = Math.max(1, ...sites.map((s) => s.count));
-  const total = sites.reduce((s, x) => s + x.count, 0);
-  return (
-    <Panel title="Open by site" icon="🧭" accent="#7aa7ff" meta={`${total} open`} className="hb-sites">
-      <ul className="hb-sitelist">
-        {sites.map((s, i) => (
-          <li key={s.id}>
-            <button type="button" onClick={() => open(s.id)} title={`Open ${s.name}`} style={{ "--c": PALETTE[i % PALETTE.length] } as CSSProperties}>
-              <span className="hb-site-n">{s.name}</span>
-              <span className="hb-site-bar">
-                <i style={{ width: `${(s.count / max) * 100}%` }} />
-              </span>
-              <b className="hb-site-c">{s.count}</b>
-            </button>
-          </li>
-        ))}
-        {!sites.length ? <li className="hb-allclear">Nothing open anywhere 🎉</li> : null}
-      </ul>
-    </Panel>
-  );
-}
-
-/* ── Countdowns ── */
-function holidays(now: Date) {
-  const y = now.getFullYear();
-  const thanks = (yr: number) => {
-    const d = new Date(yr, 10, 1);
-    const first = (11 - d.getDay()) % 7; // first Thursday offset
-    return new Date(yr, 10, 1 + first + 21);
-  };
-  const out: Array<{ title: string; date: Date; icon: string }> = [];
-  for (const yr of [y, y + 1]) {
-    out.push({ title: "Thanksgiving", date: thanks(yr), icon: "🦃" });
-    out.push({ title: "Christmas", date: new Date(yr, 11, 25), icon: "🎄" });
-    out.push({ title: "New Year's Day", date: new Date(yr, 0, 1), icon: "🎆" });
-  }
-  return out;
-}
-const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-
-function Countdowns({ now, onOpen }: { now: Date; onOpen: () => void }) {
-  const marks = useEventMarks();
-  const today = dayStart(now).getTime();
-  const mine = countdowns(marks).map((c) => ({ key: c.id, title: c.title, date: new Date(`${c.date}T00:00:00`), icon: "⏳", from: new Date(c.at).getTime() }));
-  const hol = holidays(now)
-    .filter((h) => !mine.some((m) => m.title.toLowerCase().includes(h.title.toLowerCase().split(" ")[0])))
-    .map((h) => ({ key: h.title + h.date.getFullYear(), title: h.title, date: h.date, icon: h.icon, from: 0 }));
-  const items = [...mine, ...hol]
-    .map((x) => ({ ...x, days: Math.round((dayStart(x.date).getTime() - today) / (24 * H)) }))
-    .filter((x) => x.days >= 0 && (x.from || x.days <= 75))
-    .sort((a, b) => a.days - b.days)
-    .slice(0, 6);
-  return (
-    <Panel title="Countdown" icon="⏳" accent="#ff8fb1" meta="⏳ any calendar event to add it" onOpen={onOpen} className="hb-count">
-      <ul className="hb-cdlist">
-        {items.map((x) => {
-          const span = x.from ? Math.max(1, dayStart(x.date).getTime() - x.from) : 60 * 24 * H;
-          const pct = clamp(100 - ((dayStart(x.date).getTime() - today) / span) * 100);
-          return (
-            <li key={x.key} className={x.days <= 7 ? "is-near" : x.days <= 21 ? "is-mid" : ""}>
-              <Ring pct={pct} color={x.days <= 7 ? "#ff8fb1" : x.days <= 21 ? "#f5b942" : "#7aa7ff"} size={56} stroke={6}>
-                <b className="hb-cd-n">{x.days === 0 ? "🎉" : x.days}</b>
-              </Ring>
-              <div>
-                <b>
-                  {x.icon} {x.title}
-                </b>
-                <small>
-                  {x.days === 0 ? "Today!" : x.days === 1 ? "Tomorrow" : `${x.days} days`} · {x.date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
-                </small>
-              </div>
-            </li>
-          );
-        })}
-        {!items.length ? <li className="hb-allclear">Tap ⏳ on any calendar event to count down to it.</li> : null}
-      </ul>
-    </Panel>
-  );
-}
-
-
 type Prog = { pct: number | null; done: number; total: number; added: Date | null; target: { date: Date } | null };
-function ProgressList({ items, now, empty }: { items: Array<{ e: Entry; p: Prog }>; now: Date; empty: string }) {
+
+/** Short-term focus / goals as cards: % ring, title, the next open step, days left. Tap a card to open its tab. */
+function CardGrid({ items, now, empty, color, onOpen }: { items: Array<{ e: Entry; p: Prog }>; now: Date; empty: string; color: string; onOpen: () => void }) {
+  if (!items.length) return <p className="hb-allclear">{empty}</p>;
   return (
-    <ul className="hb-flist">
-      {items.slice(0, 6).map(({ e, p }) => {
+    <div className="hb-cards">
+      {items.map(({ e, p }) => {
         const days = p.target ? Math.ceil((p.target.date.getTime() - now.getTime()) / (24 * H)) : null;
-        const inFocus = p.added ? Math.max(0, Math.floor((now.getTime() - p.added.getTime()) / (24 * H))) : null;
+        const next = (e.lists || []).flatMap((l) => (l.kind === "notes" ? [] : l.tasks)).find((t) => !t.done)?.text;
         return (
-          <li key={e.id}>
-            <div className="hb-f-row">
-              <b>{e.title}</b>
-              <span className={`hb-f-pct${p.pct == null ? " is-none" : ""}`}>{p.pct == null ? "—" : `${p.pct}%`}</span>
-            </div>
-            <div className="hb-f-bar">
-              <i style={{ width: `${p.pct ?? 0}%` }} />
-            </div>
-            <div className="hb-f-meta">
-              <span>{p.total ? `${p.done} of ${p.total} steps` : "No steps yet"}</span>
-              {days != null ? (
-                <span className={days < 0 ? "is-late" : days <= 3 ? "is-soon" : ""}>{days < 0 ? `${-days}d past` : days === 0 ? "Today" : `${days}d left`}</span>
-              ) : inFocus != null ? (
-                <span>{inFocus}d in</span>
-              ) : null}
-            </div>
-          </li>
+          <button key={e.id} type="button" className="hb-card" onClick={onOpen} title={`${e.title}${p.total ? ` · ${p.done} of ${p.total} steps` : ""}`}>
+            <Ring pct={p.pct ?? 0} color={p.pct != null && p.pct >= 100 ? "#7be0a6" : color} size={46} stroke={5}>
+              <b>{p.pct == null ? "—" : `${p.pct}%`}</b>
+            </Ring>
+            <span className="hb-card-body">
+              <b className="hb-card-t">{e.title}</b>
+              <small>{next ? `Next: ${next}` : p.total ? `${p.done} of ${p.total} steps` : "No steps yet"}</small>
+              {days != null ? <em className={days < 0 ? "is-late" : days <= 3 ? "is-soon" : ""}>{days < 0 ? `${-days}d past` : days === 0 ? "Today" : `${days}d left`}</em> : null}
+            </span>
+          </button>
         );
       })}
-      {items.length > 6 ? <li className="hb-allclear">+{items.length - 6} more</li> : null}
-      {!items.length ? <li className="hb-allclear">{empty}</li> : null}
-    </ul>
+    </div>
   );
-}
-
-const NEED_LOOK: Record<string, { icon: string; color: string }> = {
-  tasks: { icon: "✅", color: "#b48cff" },
-  mail: { icon: "✉️", color: "#7aa7ff" },
-  roles: { icon: "💼", color: "#5fd4e6" },
-  sales: { icon: "🏷️", color: "#7be0a6" },
-  money: { icon: "💳", color: "#ff6b6b" },
-};
-
-function useCash() {
-  return useMemo(() => {
-    try {
-      const snap = loadCachedMoney();
-      const text = snap ? parseMoney(snap).cashOnHand?.text : undefined;
-      const n = text ? Number(text.replace(/[^0-9.-]/g, "")) : NaN;
-      return { text: text || null, n: Number.isFinite(n) ? n : null };
-    } catch {
-      return { text: null, n: null };
-    }
-  }, []);
 }
 
 export function HubBoard({
@@ -495,24 +288,18 @@ export function HubBoard({
   ledger,
   events: linkEvents,
   openTab,
-  sites,
-  openSite,
   completeTask,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
   bills: BillDue[];
   schedule: ScheduleSnapshot | null;
-  focus: Focus;
+  focus: ReturnType<typeof useShortTermFocus>;
   ledger: CompletionLedger;
   events: LinkItem[];
   openTab: (t: Tab) => void;
-  sites: Array<{ id: string; name: string; count: number }>;
-  openSite: (id: string) => void;
   completeTask: (t: TaskItem) => void;
 }) {
   const now = useNow(1000);
-  const brief = useBrief(snapshots, bills);
-  const cash = useCash();
   const progress = useFocusProgress([focus.now, focus.weeks, focus.ongoing], bills, linkEvents, ledger, snapshots.ticktick);
   const all = (schedule?.events || []).filter((e) => e.myStatus !== "no");
   const today = all.filter((e) => onDay(e, now)).sort((a, b) => +eventStart(a) - +eventStart(b));
@@ -525,26 +312,6 @@ export function HubBoard({
   });
   const maxLoad = Math.max(3, ...week.map((d) => d.items.length));
 
-  // Money: late, this week, next week.
-  const live = bills.filter((b) => !b.skipped && b.bill.kind !== "plan");
-  const late = live.filter(isOverdue);
-  const wk = live.filter((b) => !isOverdue(b) && b.days >= 0 && b.days <= 7);
-  const nx = live.filter((b) => !isOverdue(b) && b.days > 7 && b.days <= 14);
-  const sum = (l: BillDue[]) => l.reduce((s, b) => s + (b.bill.amount || 0), 0);
-  const lateSum = sum(late);
-  const wkSum = sum(wk);
-  const nxSum = sum(nx);
-  const total = lateSum + wkSum + nxSum || 1;
-  const need = lateSum + wkSum;
-  const cover = cash.n != null && need ? clamp((cash.n / need) * 100) : null;
-  const days14 = Array.from({ length: 14 }, (_, i) => {
-    const l = live.filter((b) => !isOverdue(b) && b.days === i);
-    return { i, amt: sum(l), n: l.length };
-  });
-  const maxDay = Math.max(lateSum, ...days14.map((d) => d.amt), 1);
-  const biggest = [...late, ...wk].sort((a, b) => (b.bill.amount || 0) - (a.bill.amount || 0)).slice(0, 5);
-  const maxBill = Math.max(1, ...biggest.map((b) => b.bill.amount || 0));
-
   // Focus with % done.
   const focusItems = [...focus.now[0], ...focus.weeks[0], ...focus.ongoing[0].filter((i) => i.inFocus)]
     .filter((i) => !i.done)
@@ -553,9 +320,6 @@ export function HubBoard({
   const goalAvg = goalItems.length ? Math.round(goalItems.reduce((s, x) => s + (x.p.pct ?? 0), 0) / goalItems.length) : 0;
   const focusAvg = focusItems.length ? Math.round(focusItems.reduce((s, x) => s + (x.p.pct ?? 0), 0) / focusItems.length) : 0;
 
-  const needs = brief.filter((s) => s.rows.length && s.id !== "money");
-  const needTotal = needs.reduce((s, x) => s + x.rows.length, 0);
-
   const fullscreen = () => {
     const el = document.getElementById("sk-board");
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -563,94 +327,8 @@ export function HubBoard({
   };
 
   return (
-    <div id="sk-board" className="hb">
+    <div id="sk-board" className="hb hb-v2">
       <SkyClock now={now} events={today} />
-      <Sites sites={sites} open={openSite} />
-      <Countdowns now={now} onOpen={() => openTab("calendar")} />
-      <Pulse snapshots={snapshots} ledger={ledger} onOpen={() => openTab("rhythm")} complete={completeTask} />
-
-      <Panel title="Needs you" icon="🔔" accent="#ff8fb1" meta={needTotal || "All clear"} onOpen={() => openTab("brief")} className="hb-needs">
-        {needs.length ? (
-          <div className="hb-tiles">
-            {needs.map((s) => {
-              const look = NEED_LOOK[s.id] || NEED_LOOK.tasks;
-              const lateN = s.rows.filter((r) => r.tone === "late").length;
-              return (
-                <div key={s.id} className="hb-tile" style={{ "--c": look.color } as CSSProperties}>
-                  <div className="hb-tile-top">
-                    <span aria-hidden="true">{look.icon}</span>
-                    <b>{s.rows.length}</b>
-                  </div>
-                  <div className="hb-tile-lbl">{s.label}</div>
-                  <div className="hb-tile-first">{s.rows[0].title}</div>
-                  {lateN ? <div className="hb-tile-late">{lateN} late</div> : null}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="hb-allclear">🎉 Nothing waiting on you.</p>
-        )}
-      </Panel>
-
-      <PackagesPanel Panel={Panel} />
-
-      <Panel title="Money" icon="💰" accent="#f5b942" meta={cash.text ? `${cash.text} on hand` : undefined} onOpen={() => openTab("money")} className="hb-money">
-        <div className="hb-money-top">
-          <div>
-            <small>Late + due in 7 days</small>
-            <b>{usd(need)}</b>
-            <span>{late.length + wk.length} bills</span>
-          </div>
-          {cover != null ? (
-            <Ring pct={cover} color={cover >= 100 ? "#7be0a6" : cover >= 50 ? "#f5b942" : "#ff6b6b"} size={80} stroke={9}>
-              <b className="hb-ring-sm">{Math.round(cover)}%</b>
-              <small>covered</small>
-            </Ring>
-          ) : null}
-        </div>
-        <div className="hb-stack" title="Late · this week · next week">
-          <span className="is-late" style={{ width: `${(lateSum / total) * 100}%` }} />
-          <span className="is-week" style={{ width: `${(wkSum / total) * 100}%` }} />
-          <span className="is-next" style={{ width: `${(nxSum / total) * 100}%` }} />
-        </div>
-        <div className="hb-legend">
-          <span className="is-late">Late {usd(lateSum)}</span>
-          <span className="is-week">This week {usd(wkSum)}</span>
-          <span className="is-next">Next week {usd(nxSum)}</span>
-        </div>
-        <div className="hb-bars14" aria-label="Bills by day, next two weeks">
-          <div className="hb-bar14 is-late" title={`Late · ${usd(lateSum)}`}>
-            <span style={{ height: `${(lateSum / maxDay) * 100}%` }} />
-            <small>Late</small>
-          </div>
-          {days14.map((d) => (
-            <div key={d.i} className={`hb-bar14${d.i === 0 ? " is-today" : ""}`} title={d.amt ? `${usd(d.amt)} · ${d.n} due` : "Nothing due"}>
-              <span style={{ height: `${(d.amt / maxDay) * 100}%` }} />
-              <small>{d.i === 0 ? "T" : addDays(now, d.i).toLocaleDateString([], { weekday: "narrow" })}</small>
-            </div>
-          ))}
-        </div>
-        <ul className="hb-biggest">
-          {biggest.map((b) => (
-            <li key={b.key} className={isOverdue(b) ? "is-late" : ""}>
-              <span className="hb-bn">{b.bill.name}</span>
-              <span className="hb-bb">
-                <i style={{ width: `${((b.bill.amount || 0) / maxBill) * 100}%` }} />
-              </span>
-              <b>{usd(b.bill.amount || 0)}</b>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-
-      <Panel title="Short-term focus" icon="🎯" accent="#b48cff" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
-        <ProgressList items={focusItems} now={now} empty="Nothing in focus." />
-      </Panel>
-
-      <Panel title="Goals" icon="🏔️" accent="#7be0a6" meta={goalItems.length ? `${goalItems.length} ongoing · ${goalAvg}% avg` : undefined} onOpen={() => openTab("goals")} className="hb-goals">
-        <ProgressList items={goalItems} now={now} empty="No ongoing goals yet." />
-      </Panel>
 
       <Panel title="Next 7 days" icon="🗓️" accent="#5fd4e6" meta={`${week.reduce((s, d) => s + d.items.length, 0)} events`} onOpen={() => openTab("calendar")} className="hb-week">
         <div className="hb-days">
@@ -675,6 +353,25 @@ export function HubBoard({
           ))}
         </div>
       </Panel>
+
+      <Panel title="Short-term focus" icon="🎯" accent="#b48cff" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
+        <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#b48cff" onOpen={() => openTab("focus")} />
+      </Panel>
+
+      <Panel title="Goals" icon="🏔️" accent="#7be0a6" meta={goalItems.length ? `${goalItems.length} ongoing · ${goalAvg}% avg` : undefined} onOpen={() => openTab("goals")} className="hb-goals">
+        <CardGrid items={goalItems} now={now} empty="No ongoing goals yet." color="#7be0a6" onOpen={() => openTab("goals")} />
+      </Panel>
+
+      <DashRhythm
+        Panel={Panel}
+        snapshots={snapshots}
+        ledger={ledger}
+        completeHabit={completeTask}
+        focus={focus}
+        progress={progress}
+        openRhythm={() => openTab("rhythm")}
+        focusLine={focusItems.length ? `${focusItems.length} focus open · ${focusAvg}% avg` : undefined}
+      />
 
       <button type="button" className="hb-fs" onClick={fullscreen} title="Fill the whole screen (Esc to leave)">
         ⤢ Full screen

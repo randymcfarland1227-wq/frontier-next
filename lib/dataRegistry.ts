@@ -58,6 +58,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-focus-ongoing', backup: 'cloud' },
   { key: 'lifehub-focus-tombs', backup: 'cloud' },
   { key: 'lifehub-focus-water', backup: 'device' },
+  { key: 'lifehub-meal-log', backup: 'cloud', note: 'Dashboard › Nutrition: today’s meals (name + P / C / F / kcal) that add up into macros so far — cloud-synced' },
   { key: 'lifehub-focus-weeks2', backup: 'cloud' },
   { key: 'lifehub-goal-links', backup: 'cloud' },
   { key: 'lifehub-goal-modes', backup: 'cloud', note: "Goals marked active / passive — cloud-synced" },

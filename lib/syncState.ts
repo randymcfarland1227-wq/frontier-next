@@ -78,6 +78,8 @@ export type SyncedState = {
   findings: Record<string, { at: string } & Record<string, unknown>>;
   /** Packages coming in / going out, with tracking (lib/packages.ts); newest wins per id */
   packages: Record<string, { at: string } & Record<string, unknown>>;
+  /** Dashboard meal log: one record per meal (day, name, P / C / F / kcal); removing leaves `gone`; newest wins per id */
+  meals: Record<string, { at: string } & Record<string, unknown>>;
   /** Research pop-outs on purchases / to-dos (notes, options, links, prices); newest wins per item (lib/research.ts) */
   research: Record<string, { at: string } & Record<string, unknown>>;
   /** Today › Worksheet documents (title + rich text); newest wins per sheet, deletes are tombstones (lib/worksheets.ts) */
@@ -165,6 +167,7 @@ export function emptyState(): SyncedState {
     groupLog: {},
     findings: {},
     packages: {},
+    meals: {},
     research: {},
     worksheets: {},
     siteMap: {},
@@ -220,6 +223,7 @@ export function normalizeState(raw: unknown): SyncedState {
     groupLog: s.groupLog && typeof s.groupLog === 'object' ? s.groupLog : {},
     findings: s.findings && typeof s.findings === 'object' ? s.findings : {},
     packages: s.packages && typeof s.packages === 'object' ? s.packages : {},
+    meals: s.meals && typeof s.meals === 'object' ? s.meals : {},
     research: s.research && typeof s.research === 'object' ? s.research : {},
     worksheets: s.worksheets && typeof s.worksheets === 'object' ? s.worksheets : {},
     siteMap: s.siteMap && typeof s.siteMap === 'object' ? s.siteMap : {},
@@ -331,6 +335,7 @@ export function mergeState(aRaw: unknown, bRaw: unknown): SyncedState {
     groupLog: mergeLevels(a.groupLog, b.groupLog),
     findings: mergeLevels(a.findings, b.findings),
     packages: mergeLevels(a.packages, b.packages),
+    meals: mergeLevels(a.meals, b.meals),
     research: mergeLevels(a.research, b.research),
     worksheets: mergeLevels(a.worksheets, b.worksheets),
     siteMap: mergeLevels(a.siteMap, b.siteMap),

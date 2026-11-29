@@ -257,7 +257,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
                   {r.note || r.off ? <small>{[r.off, r.note].filter(Boolean).join(' · ')}</small> : null}
                 </button> : <span className="sk-brief-open"><span className="sk-brief-title">{r.title}{r.when ? <em className="sk-brief-when">{r.when}</em> : null}</span><small>{r.note}</small></span>}
                 {r.pct != null ? <span className="sk-brief-pct" style={{ '--p': `${r.pct}%` } as CSSProperties} title={`${r.pct}% done`} aria-label={`${r.pct}% done`}><b>{r.pct}</b></span> : null}
-                {r.finish && !r.off ? <span className="sk-brief-done"><Circle onDone={r.finish} label={`Done: ${r.title}`} /></span> : null}
+                {r.finish && !r.off && r.pct == null ? <span className="sk-brief-done"><Circle onDone={r.finish} label={`Done: ${r.title}`} /></span> : null}
                 {s.keepAll ? null : <button type="button" className="sk-brief-clear" aria-label={`Clear ${r.title} from today’s brief`} title="Clear from today’s brief (it can come back tomorrow)" onClick={() => dismissIds([r.id])}><Icon name="close" size={12} /></button>}
               </li>;
             })}</ul> : <p className="sk-brief-empty">{s.empty}</p>}

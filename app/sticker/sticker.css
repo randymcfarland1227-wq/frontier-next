@@ -5021,5 +5021,5 @@ button.ob-line-name { text-align: left; }
 /* % done on Action List projects */
 .sk-app .sk-brief-entry:has(> .sk-brief-pct) { grid-template-columns: minmax(0, 1fr) auto; }
 .sk-app .sk-brief-entry:has(> .sk-brief-pct):has(> .sk-brief-done) { grid-template-columns: minmax(0, 1fr) auto auto; }
-.sk-app .sk-brief-pct { align-self: center; display: grid; place-items: center; width: 30px; height: 30px; margin: 0 6px; border-radius: 50%; background: conic-gradient(var(--sk-accent, #a78bfa) var(--p), rgba(255, 255, 255, .14) 0); }
-.sk-app .sk-brief-pct b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--sk-surface, #2a2233); font-size: 9.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sk-app .sk-brief-pct { align-self: center; display: grid; place-items: center; width: 22px; height: 22px; margin: 0 6px 0 2px; border-radius: 50%; justify-self: center; background: conic-gradient(var(--sk-accent, #a78bfa) var(--p), rgba(255, 255, 255, .14) 0); }
+.sk-app .sk-brief-pct b { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--sk-surface, #2a2233); font-size: 7.5px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }

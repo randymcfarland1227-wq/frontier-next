@@ -424,6 +424,7 @@ function TickTickHabits({
   complete,
   menu,
   exclude,
+  band,
 }: {
   ticktick?: SourceSnapshot;
   ledger?: CompletionLedger;
@@ -432,6 +433,8 @@ function TickTickHabits({
   menu?: TickMenu;
   /** Leave out habits shown elsewhere (the Dashboard's area boxes) */
   exclude?: (id: string, title: string) => boolean;
+  /** Daily Rhythm's top band: the four times of day side by side, every group shown (open by default) with a progress bar */
+  band?: boolean;
 }) {
   const { reopen } = useSiteLists();
   const logged = useLoggedToday();
@@ -441,7 +444,7 @@ function TickTickHabits({
     window.addEventListener(TICKTICK_DAYLOG_EVENT, on);
     return () => window.removeEventListener(TICKTICK_DAYLOG_EVENT, on);
   }, []);
-  const [shutGroups, setShutGroups] = useState<Record<string, boolean>>({ optional: true, night: true });
+  const [shutGroups, setShutGroups] = useState<Record<string, boolean>>(band ? {} : { optional: true, night: true });
   const [msg, setMsg] = useState("");
   const skippedIds = new Set([...Object.keys(logged), ...dayLog.skippedHabits, ...(dayLog.notDoneHabits || [])]);
   const offLabel = (id: string) => (logged[id] ? logged[id] === 'notdone' : (dayLog.notDoneHabits || []).includes(id) && !dayLog.skippedHabits.includes(id)) ? 'uncompleted' : 'skipped';
@@ -478,16 +481,17 @@ function TickTickHabits({
     if (!(await clearTickTickLog(id))) say("Undo wasn’t saved to TickTick");
   };
   return (
-    <div className="sk-habits" aria-label="TickTick habits today">
+    <div className={`sk-habits${band ? " is-band" : ""}`} aria-label="TickTick habits today">
       {msg ? <p className="sk-cap" role="status">{msg}</p> : null}
       {HABIT_GROUPS.map((g) => {
         const mine = open.filter((t) => habitGroupOf(t.id, t.title) === g.id);
         const fin = done.filter((t) => habitGroupOf(t.id, t.title) === g.id);
         const off = skipped.filter((t) => habitGroupOf(t.id, t.title) === g.id);
-        if (!mine.length && !fin.length && !off.length) return null;
+        const total = mine.length + fin.length + off.length;
+        if (!total && !band) return null;
         const shut = shutGroups[g.id] ?? false;
         return (
-          <div key={g.id} className={`sk-habit-group${shut ? " is-shut" : ""}`}>
+          <div key={g.id} className={`sk-habit-group is-${g.id}${shut ? " is-shut" : ""}`}>
             <button
               type="button"
               className="sk-habit-head"
@@ -496,9 +500,14 @@ function TickTickHabits({
             >
               <Icon name={shut ? "chevron" : "chevronDown"} size={12} />
               <strong>{g.label}</strong>
-              <em>{mine.length ? `${mine.length} left` : "all logged"}</em>
+              <em>{!total ? "none today" : band ? `${fin.length} of ${total}` : mine.length ? `${mine.length} left` : "all logged"}</em>
             </button>
-            {shut ? null : (
+            {band && total ? (
+              <span className="sk-habit-bar" aria-hidden="true">
+                <i style={{ width: `${Math.round((fin.length / total) * 100)}%` }} />
+              </span>
+            ) : null}
+            {shut || !total ? null : (
               <ul className="sk-daytasks">
                 {mine.map((t) => (
                   <MenuLi key={t.id} label={t.title} items={menu ? () => menu({ id: t.id, title: t.title, habit: true }) : undefined}>
@@ -850,8 +859,15 @@ export function FocusSection({
   const marvelDone = MARVEL_MENU.filter((g) => picks[g.id]?.done).length;
   const habitsOpen = (snapshots?.ticktick?.tasks || []).filter((t) => isHabit(t) && t.status !== "done").length;
   const summary = `${water} of ${BOTTLES} bottles · Marvel ${marvelDone} of ${MARVEL_MENU.length}`;
-  // Each group folds to its header (remembered). Folded groups stack in one column, at the spot of the first
-  // folded one; open groups take a column each and stretch to the bottom of the row.
+  // Layout (2026-11-29, Randy): habits on top, split by time of day (TickTick's own sections), then a dividing line,
+  // then Nutrition | Fitness | Marvel side by side. Inside each area: today's inputs first, its goals at the bottom.
+  // Each group folds to its header (remembered). Folded areas stack in one narrow column; open ones take a column each.
+  const zone = (kind: "today" | "goals", label: string, kids: ReactNode) => (
+    <div className={`sk-rz is-${kind}`}>
+      <span className="sk-rz-tag">{label}</span>
+      {kids}
+    </div>
+  );
   const groups: Array<{ id: string; shut: boolean; weight: number; el: ReactNode }> = [
     { id: "nutrition", shut: nfShut, weight: 1, el: (
     <Group
@@ -863,42 +879,50 @@ export function FocusSection({
       title="Nutrition"
       meta={`${water} of ${BOTTLES} bottles`}
     >
-      {goalsBlock("nutrition")}
-      <div className="sk-macros" aria-label="Daily macro target">
-        <div className="sk-macros-top">
-          <b>{CUT_MACROS.kcal} kcal</b>
-          <small>daily target · cut toward 209–214 lb</small>
-        </div>
-        <div className="sk-macros-row">
-          <span className="is-p"><b>P{CUT_MACROS.p}</b>g</span>
-          <span className="is-c"><b>C{CUT_MACROS.c}</b>g</span>
-          <span className="is-f"><b>F{CUT_MACROS.f}</b>g</span>
-          <a href={BODY_FOOD_URL} target="_blank" rel="noopener noreferrer" title="An example day of eating on the Body site: an example, not a prescription">
-            Example day ↗
-          </a>
-        </div>
-      </div>
-      <ListHead title="Nutrition focus" />
-      <FocusCards list={nutritionLists[3]} extra={nutritionLists.filter((_, i) => i !== 3)} events={events} bills={bills} openFinance={openFinance} defaults={{ section: 'nutrition', ongoing: true }} label="Add a nutrition focus" empty="Add what you’re working on with nutrition." />
-      <div className="sk-mv-today sk-day-panel">
-        <ListHead
-          title="Nutrition today"
-          meta={`${nutToday.filter((t) => t.done).length} of ${nutToday.length} done`}
-          shut={daysShut}
-          onToggle={toggleDays}
-        />
-        {daysShut ? null : <DayTasks tasks={nutToday} complete={completeId} reopen={reopenId} menu={tickMenu} here="nutrition" />}
-      </div>
-      <ListHead title="Drink tracker" />
-      <Water water={water} setWater={setWaterAndLog} />
-      <button
-        type="button"
-        className="sk-link sk-fc-log"
-        onClick={() => enter("body")}
-      >
-        Log in the tracker
-        <Icon name="chevron" size={14} />
-      </button>
+      {zone("today", "Today", (
+        <>
+          <ListHead title="Drink tracker" />
+          <Water water={water} setWater={setWaterAndLog} />
+          <button
+            type="button"
+            className="sk-link sk-fc-log"
+            onClick={() => enter("body")}
+          >
+            Log in the tracker
+            <Icon name="chevron" size={14} />
+          </button>
+          <div className="sk-mv-today sk-day-panel">
+            <ListHead
+              title="Nutrition today"
+              meta={`${nutToday.filter((t) => t.done).length} of ${nutToday.length} done`}
+              shut={daysShut}
+              onToggle={toggleDays}
+            />
+            {daysShut ? null : <DayTasks tasks={nutToday} complete={completeId} reopen={reopenId} menu={tickMenu} here="nutrition" />}
+          </div>
+        </>
+      ))}
+      {zone("goals", "Goals", (
+        <>
+          <div className="sk-macros" aria-label="Daily macro target">
+            <div className="sk-macros-top">
+              <b>{CUT_MACROS.kcal} kcal</b>
+              <small>daily target · cut toward 209–214 lb</small>
+            </div>
+            <div className="sk-macros-row">
+              <span className="is-p"><b>P{CUT_MACROS.p}</b>g</span>
+              <span className="is-c"><b>C{CUT_MACROS.c}</b>g</span>
+              <span className="is-f"><b>F{CUT_MACROS.f}</b>g</span>
+              <a href={BODY_FOOD_URL} target="_blank" rel="noopener noreferrer" title="An example day of eating on the Body site: an example, not a prescription">
+                Example day ↗
+              </a>
+            </div>
+          </div>
+          {goalsBlock("nutrition")}
+          <ListHead title="Nutrition focus" />
+          <FocusCards list={nutritionLists[3]} extra={nutritionLists.filter((_, i) => i !== 3)} events={events} bills={bills} openFinance={openFinance} defaults={{ section: 'nutrition', ongoing: true }} label="Add a nutrition focus" empty="Add what you’re working on with nutrition." />
+        </>
+      ))}
     </Group>
     ) },
     { id: "fitness", shut: ftShut, weight: 1, el: (
@@ -911,18 +935,24 @@ export function FocusSection({
       title="Fitness"
       meta={`${fitToday.filter((t) => t.done).length} of ${fitToday.length} done`}
     >
-      {goalsBlock("fitness")}
-      <ListHead title="Fitness focus" />
-      <FocusCards list={fitnessLists[4]} extra={fitnessLists.filter((_, i) => i !== 4)} events={events} bills={bills} openFinance={openFinance} defaults={{ section: 'fitness', ongoing: true, push: 2, since: localDayKey() }} label="Add a fitness focus" empty="Add what you’re working on with fitness." />
-      <div className="sk-mv-today sk-day-panel">
-        <ListHead
-          title="Fitness today"
-          meta={fitToday.some((t) => !t.done && t.off) ? `${fitToday.filter((t) => !t.done && t.off).length} skipped` : undefined}
-          shut={daysShut}
-          onToggle={toggleDays}
-        />
-        {daysShut ? null : <DayTasks tasks={fitToday} complete={completeId} reopen={reopenId} menu={tickMenu} here="fitness" />}
-      </div>
+      {zone("today", "Today", (
+        <div className="sk-mv-today sk-day-panel">
+          <ListHead
+            title="Fitness today"
+            meta={fitToday.some((t) => !t.done && t.off) ? `${fitToday.filter((t) => !t.done && t.off).length} skipped` : undefined}
+            shut={daysShut}
+            onToggle={toggleDays}
+          />
+          {daysShut ? null : <DayTasks tasks={fitToday} complete={completeId} reopen={reopenId} menu={tickMenu} here="fitness" />}
+        </div>
+      ))}
+      {zone("goals", "Goals", (
+        <>
+          {goalsBlock("fitness")}
+          <ListHead title="Fitness focus" />
+          <FocusCards list={fitnessLists[4]} extra={fitnessLists.filter((_, i) => i !== 4)} events={events} bills={bills} openFinance={openFinance} defaults={{ section: 'fitness', ongoing: true, push: 2, since: localDayKey() }} label="Add a fitness focus" empty="Add what you’re working on with fitness." />
+        </>
+      ))}
     </Group>
     ) },
     { id: "marvel", shut: mvShut, weight: 1, el: (
@@ -932,31 +962,39 @@ export function FocusSection({
       tone="marvel"
       className="is-marvel"
       icon="paw"
-      title="Marvel · This or That"
-      meta={`${marvelDone} of ${MARVEL_MENU.length}`}
+      title="Marvel"
+      meta={`${marvelDone} of ${MARVEL_MENU.length} picks`}
     >
-      {goalsBlock("marvel")}
-      <ListHead title="Short-term goals" />
-      <FocusCards list={marvelLists[5]} extra={marvelLists.filter((_, i) => i !== 5)} events={events} bills={bills} openFinance={openFinance} defaults={{ section: 'marvel', ongoing: true }} label="Add a Marvel focus" empty="Add what you’re working on with Marvel right now." />
-      <MarvelToday tasks={marvelToday} complete={completeId} reopen={reopenId} menu={tickMenu} />
-      <ListHead title="This or that" />
-      <MarvelMenu st={picks} setSt={setPicks} />
+      {zone("today", "Today", (
+        <>
+          <MarvelToday tasks={marvelToday} complete={completeId} reopen={reopenId} menu={tickMenu} />
+          <ListHead title="This or that" />
+          <MarvelMenu st={picks} setSt={setPicks} />
+        </>
+      ))}
+      {zone("goals", "Goals", (
+        <>
+          {goalsBlock("marvel")}
+          <ListHead title="Short-term goals" />
+          <FocusCards list={marvelLists[5]} extra={marvelLists.filter((_, i) => i !== 5)} events={events} bills={bills} openFinance={openFinance} defaults={{ section: 'marvel', ongoing: true }} label="Add a Marvel focus" empty="Add what you’re working on with Marvel right now." />
+        </>
+      ))}
     </Group>
     ) },
-    { id: "habits", shut: hbShut, weight: 1, el: (
+  ];
+  const habitsBand = (
     <Group
       shut={hbShut}
       onToggle={toggleHb}
       tone="habit"
       className="is-habits"
       icon="repeat"
-      title="TickTick habits"
+      title="Habits"
       meta={`${habitsOpen} left today`}
     >
-      <TickTickHabits ticktick={snapshots?.ticktick} ledger={ledger} day={day} complete={completeHabit} menu={tickMenu} />
+      <TickTickHabits band ticktick={snapshots?.ticktick} ledger={ledger} day={day} complete={completeHabit} menu={tickMenu} />
     </Group>
-    ) },
-  ];
+  );
   const cols: Array<{ key: string; weight: number; shut: boolean; els: ReactNode[] }> = [];
   let stack: (typeof cols)[number] | null = null;
   for (const grp of groups) {
@@ -970,16 +1008,22 @@ export function FocusSection({
   }
   const template = cols.map((c) => (c.shut ? "minmax(200px, .55fr)" : `minmax(0, ${c.weight}fr)`)).join(" ");
   const body = (
-      <div id={bare ? "sk-rhythm" : undefined} className="sk-trio sk-rhythm" data-day={day} style={{ "--rhythm-cols": template } as CSSProperties}>
-        {cols.map((c) =>
-          c.shut ? (
-            <div key={c.key} className="sk-rhythm-stack">
-              {c.els}
-            </div>
-          ) : (
-            c.els
-          ),
-        )}
+      <div id={bare ? "sk-rhythm" : undefined} className="sk-rhythm-v2" data-day={day}>
+        {habitsBand}
+        <div className="sk-rhythm-rule" role="separator">
+          <span>Nutrition · Fitness · Marvel</span>
+        </div>
+        <div className="sk-trio sk-rhythm sk-rhythm-areas" style={{ "--rhythm-cols": template } as CSSProperties}>
+          {cols.map((c) =>
+            c.shut ? (
+              <div key={c.key} className="sk-rhythm-stack">
+                {c.els}
+              </div>
+            ) : (
+              c.els
+            ),
+          )}
+        </div>
       </div>
   );
   // In a Today pane the columns keep their own titles (fold buttons), like the Daily Brief buckets.

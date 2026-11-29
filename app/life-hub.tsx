@@ -1,4 +1,5 @@
 'use client';
+import { PayLaterGroupHost } from './components/PayLaterGroup';
 import { SelfProjectHost, useFocusListPins } from "./components/FocusSection";
 
 import { removePeculiarUmbrellaLanes } from '../lib/peculiarUmbrellas';
@@ -1446,6 +1447,7 @@ goalsData ? (
       <UpdateNotice />
       {import.meta.env.VITE_LOCAL_PREVIEW !== 'true' && <BackupGuard />}
       <SiteListHost />
+      <PayLaterGroupHost bills={moneyDues} paidAt={paidAt} />
       <ResearchHost />
       <MoneyPanelHost model={moneyModel} dues={moneyDues} monthDues={monthDues} paidAt={paidAt} onPaid={payBill} />
       <DebtPopHost />

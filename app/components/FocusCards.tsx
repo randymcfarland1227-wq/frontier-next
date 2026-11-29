@@ -63,7 +63,7 @@ import { getHabitSchedule } from "../../lib/ticktickDone";
 import { habitDueOn } from "../../lib/energy";
 import { localDayKey } from "../../lib/dayKey";
 import { readSaved, STORAGE_KEYS } from "../../lib/storage";
-import { openBillPop, requestPayBill } from "../../lib/finLinks";
+import { openBillPop, openPayLaterGroup, requestPayBill } from "../../lib/finLinks";
 import type { SourceSnapshot } from "../../lib/types";
 import { addSelfItem, SELF_ITEMS_EVENT } from "../../lib/adapters/self";
 import { ResearchButton } from "./ResearchPanel";
@@ -904,7 +904,6 @@ function Detail({
   const [taskText, setTaskText] = useState<Record<string, string>>({});
   // Checklist task whose pop-out (notes + due day) is open
   const [subOpen, setSubOpen] = useState<{ list: string; task: string } | null>(null);
-  const [plOpen, setPlOpen] = useState<Record<string, boolean>>({});
   // Finding pop-out: log an amount / payment plan; `task` = a research task that gets checked off on save
   const [findOpen, setFindOpen] = useState<{ link: { key: string; label: string }; task?: { list: string; task: string } } | null>(null);
   const [ownName, setOwnName] = useState<Record<string, string>>({});
@@ -1500,10 +1499,9 @@ function Detail({
                         type="button"
                         className="sk-fin-name"
                         title={`${t.text} · Open in Finance`}
-                        aria-expanded={t.group ? Boolean(plOpen[t.id]) : undefined}
                         onClick={() =>
                           t.group
-                            ? setPlOpen((o) => ({ ...o, [t.id]: !o[t.id] }))
+                            ? openPayLaterGroup(t.group)
                             : t.fin!.key.startsWith("bill:")
                             ? openBillPop(t.fin!.key.slice(5))
                             : t.fin!.key.startsWith("owed:")
@@ -1532,27 +1530,7 @@ function Detail({
                       </button>
                     )}
                     {t.fin && splitFinText(t.text)[1] ? <small className="sk-fd-rowsub">{splitFinText(t.text)[1]}</small> : null}
-                    {t.group ? <small className="sk-fd-rowsub">{t.group.length} pay later{t.group.length === 1 ? "" : "s"} · tap to {plOpen[t.id] ? "hide" : "see"} them</small> : null}
-                    {t.group && plOpen[t.id] ? (
-                      <ul className="sk-fd-plkids">
-                        {t.group.map((k) => {
-                          const r = finRows({ key: `bill:${k}`, label: k }, ctx)[0];
-                          const due = ctx.bills.find((b) => b.key === k);
-                          return (
-                            <li key={k} className={r?.settled ? "is-done" : ""}>
-                              {r && !r.settled && due ? (
-                                <button type="button" className="sk-circle" aria-label={`Mark ${due.bill.name} paid`} title="Marks it paid in Money too (crosses it off the sheet)"
-                                  onClick={() => { const amt = due.bill.amount != null ? ` (${usd(due.bill.amount)})` : ""; if (window.confirm(`Mark ${due.bill.name}${amt} paid? It's crossed off in Money too.`)) requestPayBill(due.key); }}>
-                                  <Icon name="check" size={12} />
-                                </button>
-                              ) : <span className={`sk-fin-dot${r?.settled ? " is-on" : ""}`} />}
-                              <button type="button" className="sk-fin-name" onClick={() => openBillPop(k)}>{r?.name || k}</button>
-                              <small>{r?.settled ? "Paid" : [r?.amount != null ? usd(r.amount) : "", r?.status].filter(Boolean).join(" · ")}</small>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : null}
+                    {t.group ? <small className="sk-fd-rowsub">{t.group.length} pay later{t.group.length === 1 ? "" : "s"} · tap to see them</small> : null}
                     {lockOf(t) ? <small className="sk-fd-lock" title={`Waits for “${lockOf(t)}”`}>🔒 after {lockOf(t)}</small> : null}
                     {!t.fin && t.due ? <small className="sk-fd-due">{shortDate(new Date(`${t.due}T12:00`))}</small> : null}
                     {t.fills ? (() => {

@@ -2621,6 +2621,9 @@
 .sk-app .sk-listdlg-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .sk-app .sk-listdlg-tasks li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; font: var(--sk-secondary); }
 .sk-app .sk-listdlg-add { display: grid; gap: 4px; }
+.sk-app .sk-listdlg h2.sk-fd-title { margin: 0; flex: 1; }
+.sk-app .sk-listdlg .sk-pl-when { color: var(--sk-ink-2); font-size: 11.5px; }
+.sk-app .sk-listdlg .sk-pl-amt { font: var(--sk-secondary); font-variant-numeric: tabular-nums; color: var(--sk-ink-2); }
 .sk-app .sk-fd-sitelist { border: 1.5px solid color-mix(in srgb, var(--site, var(--sk-ink)) 55%, transparent); }
 .sk-app .sk-fd-sitelist > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .sk-app .sk-fd-sitelist > ul > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; font: var(--sk-secondary); }
@@ -4531,10 +4534,6 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-fd-rowmain { display: grid; gap: 2px; min-width: 0; justify-items: start; }
 .sk-app .sk-fd-rowmain > button { max-width: 100%; }
 .sk-app .sk-fd-rowmain .sk-fin-name { -webkit-line-clamp: 3; line-clamp: 3; }
-.sk-app .sk-fd-plkids { list-style: none; margin: 4px 0 2px; padding: 0 0 0 2px; display: grid; gap: 4px; justify-self: stretch; }
-.sk-app .sk-fd-plkids li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 12.5px; }
-.sk-app .sk-fd-plkids li small { color: var(--sk-ink-2); font-size: 11.5px; white-space: nowrap; }
-.sk-app .sk-fd-plkids li.is-done .sk-fin-name { text-decoration: line-through; opacity: .6; }
 .sk-app .sk-fd-rowsub,
 .sk-app .sk-fd-finrow .sk-fd-rowsub { font: var(--sk-caption); font-size: 11.5px; color: var(--sk-ink-2); white-space: normal; line-height: 1.35; }
 .sk-app .sk-fd-rowmain .sk-fd-fills { grid-column: auto; grid-row: auto; white-space: normal; text-align: left; }

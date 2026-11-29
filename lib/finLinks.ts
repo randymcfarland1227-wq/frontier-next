@@ -46,3 +46,7 @@ export const OPEN_PAYLATER_EVENT = 'lifehub:open-paylater';
 export const openPayLater = (provider: string) => window.dispatchEvent(new CustomEvent(OPEN_PAYLATER_EVENT, { detail: provider }));
 export const UNPAY_BILL_EVENT = 'lifehub:unpay-bill';
 export const requestUnpayBill = (dueKey: string) => window.dispatchEvent(new CustomEvent(UNPAY_BILL_EVENT, { detail: dueKey }));
+
+/** Open the grouped "Pay laters" list pop-out (PayLaterGroupHost) for these bill keys. */
+export const OPEN_PL_GROUP_EVENT = 'lifehub:open-paylater-group';
+export const openPayLaterGroup = (keys: string[], title = 'Pay laters') => window.dispatchEvent(new CustomEvent(OPEN_PL_GROUP_EVENT, { detail: { keys, title } }));

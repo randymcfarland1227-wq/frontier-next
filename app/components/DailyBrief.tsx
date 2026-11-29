@@ -7,6 +7,7 @@ import { REFRESH_EVENT } from '../../lib/syncNow';
 import { createMix, doneInMix, endMix, groupSteps, openTaskPanel, placePin, PLAN, requestOpenMix, unpin, updatePinDetails } from '../../lib/priorityPins';
 import { useFeaturedLevels } from '../../lib/featuredLevels';
 import { openMoneyDue } from './MoneyPage';
+import { openPayLaterGroup } from '../../lib/finLinks';
 import type { PriorityItem } from './PriorityPanel';
 import { LOCAL_WRITE_EVENT, readSaved, writeSaved } from '../../lib/storage';
 import { eventEnd, eventStart, type BillDue, type ScheduleSnapshot } from '../../lib/schedule';
@@ -216,10 +217,10 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
   const fresh = all.filter(id => !seen.includes(id)).length;
   const markSeen = () => { writeSaved(SEEN_KEY, all); setSeen(all); };
   const bucketRow = (r: BucketRow, depth: number): ReactNode => {
-    const kids = r.children;
+    const kids = r.plKeys ? undefined : r.children;
     const isOpen = Boolean(unfold[r.id]);
     const isNew = r.ids.some(id => !seen.includes(id));
-    const open = kids ? () => setUnfold(u => ({ ...u, [r.id]: !u[r.id] })) : r.billKey ? () => openMoneyDue(r.billKey!) : r.openPin ? () => openTaskPanel(r.openPin!) : r.go && r.go !== 'money' ? () => enter(r.go as SpaceId) : undefined;
+    const open = r.plKeys ? () => openPayLaterGroup(r.plKeys!) : kids ? () => setUnfold(u => ({ ...u, [r.id]: !u[r.id] })) : r.billKey ? () => openMoneyDue(r.billKey!) : r.openPin ? () => openTaskPanel(r.openPin!) : r.go && r.go !== 'money' ? () => enter(r.go as SpaceId) : undefined;
     const pinned = onList(r);
     return <li key={r.id} className={`sk-brow${r.tone ? ` is-${r.tone}` : ''}${kids ? ' is-group' : ''}${isOpen ? ' is-open' : ''}${r.off ? ' is-off' : ''}`}>
       <div className="sk-brow-line">

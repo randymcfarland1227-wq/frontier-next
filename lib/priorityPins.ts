@@ -87,6 +87,8 @@ export type LaneEntry = {
   due?: string;
   /** Action List mix it belongs to (id of a `mix:<id>` entry) */
   mix?: string;
+  /** When it joined its mix: a finished batch (all done before the next one joined) drops out of the list */
+  joined?: string;
   /** On a `mix:<id>` entry: the list's name */
   name?: string;
   /** On a `mix:<id>` entry: deleted / finished */
@@ -356,10 +358,19 @@ export function createMix(name: string, keys: string[]): string {
   const at = new Date().toISOString();
   const map = loadLanes();
   map[mixKey(id)] = { lane: null, order: 0, at, name };
-  for (const k of keys) map[k] = { ...(map[k] || { lane: PLAN, order: 9999, at }), mix: id, at };
+  for (const k of keys) map[k] = { ...(map[k] || { lane: PLAN, order: 9999, at }), mix: id, at, joined: at };
   saveLanes(map);
   for (const k of keys) if (map[k].lane !== PLAN) placePin(k, PLAN);
   return id;
+}
+
+/** Take rows out of their mix (a finished batch), so they never show in it again. */
+export function retireFromMix(keys: string[]) {
+  if (!keys.length) return;
+  const map = loadLanes();
+  const at = new Date().toISOString();
+  for (const k of keys) if (map[k]) map[k] = { ...map[k], mix: undefined, doneTitle: undefined, joined: undefined, at };
+  saveLanes(map);
 }
 
 /** A member checked off on its own: off the plan, but it stays in its mix (struck through). */
@@ -405,7 +416,13 @@ export function autoShipMix(items: Array<{ key: string; title: string; tag?: str
     const at = new Date().toISOString();
     // Held inside a project (Combine): new rows join it there and leave the Action List.
     const held = Boolean(existing[1].heldBy);
-    for (const i of loose) map[i.key] = { ...(map[i.key] || { lane: PLAN, order: 9999, at }), mix: id, at, ...(held ? { lane: null } : {}) };
+    // The last batch is all shipped: start fresh instead of showing it again under the new items.
+    // (Held in a project, the project list does this, since it knows what's checked off on the sites.)
+    const members = Object.entries(map).filter(([, e]) => e?.mix === id);
+    if (!held && members.length && members.every(([, e]) => e.doneTitle || !e.lane)) {
+      for (const [k, e] of members) map[k] = { ...e, mix: undefined, doneTitle: undefined, joined: undefined, at };
+    }
+    for (const i of loose) map[i.key] = { ...(map[i.key] || { lane: PLAN, order: 9999, at }), mix: id, at, joined: at, ...(held ? { lane: null } : {}) };
     saveLanes(map);
     return;
   }

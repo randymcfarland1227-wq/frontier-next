@@ -1318,7 +1318,7 @@ goalsData ? (
   );
   return (
     <SiteListsContext.Provider value={{ store: displaySiteLists, snapshots: taskPools, complete: (site, taskId) => completeOnHub(site, taskId), reopen: (site, taskId) => reopenOnHub(site, taskId), doneOf: (site, taskId) => { const e = ledger.entries[`${site}::${taskId}`]; return e?.title ? { title: e.title, at: e.completedAt } : undefined; } }}>
-    <main className={`frontier-shell sk-on theme-${active === 'home' || active === 'settings' || active === 'why' || active === 'money' || active === 'logs' || active === 'map' ? 'home' : active}`} data-color-mode={theme}>
+    <main className={`frontier-shell sk-on theme-${active === 'home' || active === 'settings' || active === 'why' || active === 'money' || active === 'body' || active === 'music' || active === 'marvel' || active === 'map' ? 'home' : active}`} data-color-mode={theme}>
       <StickerShell
         active={active}
         enter={enter}
@@ -1397,8 +1397,8 @@ goalsData ? (
         moneyPage
       ) : active === 'map' ? (
         <MapView snapshots={visibleSnapshots} enter={enter} />
-      ) : active === 'logs' ? (
-        <LogsView />
+      ) : active === 'body' || active === 'music' || active === 'marvel' ? (
+        <LogsView id={active} />
       ) : active === 'why' ? (
         <WhyView goalsPanel={whyPanel} goals={goalsData} />
       ) : active === 'settings' ? (

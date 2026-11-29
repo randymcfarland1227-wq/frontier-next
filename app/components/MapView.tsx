@@ -65,7 +65,8 @@ function Island({ cluster, pos, stacked, snapshots, enter, note, cardRef, onDrag
   const sites = SITES.filter((s) => s.cluster === cluster.id);
   const [draft, setDraft] = useState(note);
   const [editing, setEditing] = useState(false);
-  const style = { "--map-c": cluster.color, ...(stacked ? {} : { left: `${pos.x}%`, top: pos.y }) } as CSSProperties;
+  // Islands are min(31%, 400px) wide (sticker.css), so a saved spot never lets one hang past the board's right edge.
+  const style = { "--map-c": cluster.color, ...(stacked ? {} : { left: `min(${pos.x}%, 100% - min(31%, 400px))`, top: pos.y }) } as CSSProperties;
   return (
     <section className="map-island" style={style} aria-label={cluster.name} ref={islandRef}>
       <header className="map-island-head" onPointerDown={stacked ? undefined : (e) => onDragStart(e, cluster.id)} title={stacked ? undefined : "Drag to move this island"}>

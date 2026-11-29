@@ -894,7 +894,7 @@ export function FocusSection({
       <button
         type="button"
         className="sk-link sk-fc-log"
-        onClick={() => enter("logs")}
+        onClick={() => enter("body")}
       >
         Log in the tracker
         <Icon name="chevron" size={14} />

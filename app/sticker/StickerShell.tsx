@@ -49,7 +49,8 @@ const SITE_FALLBACK: Partial<Record<SourceId, IconName>> = {
   self: "sparkles",
 };
 
-const PAGES: { id: SpaceId; label: string; icon: IconName; hint: string }[] = [
+/** `tab: false` = sidebar and the phone's More sheet only (the phone tab bar holds 5). */
+const PAGES: { id: SpaceId; label: string; icon: IconName; hint: string; tab?: false }[] = [
   { id: "home", label: "Home", icon: "home", hint: "Everything at a glance" },
   {
     id: "money",
@@ -58,11 +59,14 @@ const PAGES: { id: SpaceId; label: string; icon: IconName; hint: string }[] = [
     hint: "Bills, cards, pay later and plans from the Radall sheet",
   },
   {
-    id: "logs",
-    label: "Logs",
-    icon: "logs",
-    hint: "Nutrition & movement, Marvel, music",
+    id: "body",
+    label: "Nutrition & movement",
+    icon: "apple",
+    hint: "Daylight Matrix: food and movement logs",
+    tab: false,
   },
+  { id: "music", label: "Music", icon: "music", hint: "My Music Hub", tab: false },
+  { id: "marvel", label: "Marvel", icon: "paw", hint: "Marvel's Den", tab: false },
   {
     id: "why",
     label: "Why",
@@ -74,7 +78,7 @@ const PAGES: { id: SpaceId; label: string; icon: IconName; hint: string }[] = [
 /**
  * The sticker app frame: a sidebar that is navigation only (pages, then sites by group, then sync,
  * Refresh and Settings) — a 5-tab bar under 960px, with everything else in More.
- * Carries every action the old top bar had: sites, Why, Logs, Money, zoom, Settings, theme,
+ * Carries every action the old top bar had: sites, Why, the log sites, Money, zoom, Settings, theme,
  * Refresh and the Today drawer.
  */
 export function StickerShell({
@@ -365,7 +369,7 @@ export function StickerShell({
       </div>
 
       <nav className="sk-tabbar" aria-label="Pages">
-        {PAGES.map((p) => (
+        {PAGES.filter((p) => p.tab !== false).map((p) => (
           <button
             key={p.id}
             type="button"
@@ -380,7 +384,7 @@ export function StickerShell({
           type="button"
           aria-expanded={more}
           aria-current={
-            more || active === "settings" || sourceById[active as SourceId]
+            more || active === "settings" || active === "body" || active === "music" || active === "marvel" || sourceById[active as SourceId]
               ? "page"
               : undefined
           }
@@ -411,6 +415,21 @@ export function StickerShell({
                 <Icon name="close" size={14} />
               </button>
             </div>
+            <nav className="sk-nav" aria-label="Logs">
+              {PAGES.filter((p) => p.tab === false).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="sk-navi"
+                  aria-current={current(p.id)}
+                  onClick={() => go(p.id)}
+                  title={p.hint}
+                >
+                  <Icon name={p.icon} />
+                  <span className="sk-navl">{p.label}</span>
+                </button>
+              ))}
+            </nav>
             {mapButton}
             {sites}
             <div className="sk-sidefoot">{tools}</div>

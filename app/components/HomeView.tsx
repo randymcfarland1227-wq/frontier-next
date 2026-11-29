@@ -680,8 +680,6 @@ export function HomeView({
                 setBoard(false);
                 pickTodayTab(t);
               }}
-              sites={openBySite}
-              openSite={(id) => enter(id as SpaceId)}
               completeTask={(t) => onCompleteTask("ticktick", t)}
             />
           </div>

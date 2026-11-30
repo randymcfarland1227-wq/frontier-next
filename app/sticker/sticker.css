@@ -5672,3 +5672,35 @@ button.ob-line-name { text-align: left; }
   .sk-app .sk-cm-items { display: none; }
   .sk-app .sk-cm-dots { display: flex; }
 }
+
+/* ═══ Daily Rhythm compact (2026-11-30, Randy: "ton of wasted room… mitigate as much scrolling as possible"):
+   habits stay in ONE row (column widths set inline by list length, long lists split into sub-columns),
+   tighter rows; Nutrition | Fitness | Marvel stay in one row too. Only phones stack. ═══ */
+#sk-rhythm.sk-rhythm-v2 { gap: 8px; }
+#sk-rhythm.sk-rhythm-v2 > .sk-group.is-habits { padding: 2px 8px 6px; }
+#sk-rhythm .sk-habits.is-band { gap: 6px; grid-template-columns: var(--band-cols, repeat(4, minmax(0, 1fr))); }
+#sk-rhythm .sk-habits.is-band > .sk-cap { grid-column: 1 / -1; }
+#sk-rhythm .sk-habits.is-band .sk-habit-group { padding: 2px 5px 5px; border-radius: 12px; }
+#sk-rhythm .sk-habits.is-band .sk-habit-head { padding: 2px 2px 3px; }
+#sk-rhythm .sk-habits.is-band .sk-habit-bar { height: 3px; margin: 0 2px 4px; }
+#sk-rhythm .sk-habits.is-band .sk-daytasks { display: grid; grid-template-columns: repeat(var(--sub, 1), minmax(0, 1fr)); gap: 2px 4px; }
+#sk-rhythm .sk-habits.is-band .sk-daytasks > li { min-height: 20px; padding: 1px 5px; gap: 4px; font-size: 11px; line-height: 1.25; border-radius: 8px; }
+#sk-rhythm .sk-habits.is-band .sk-daytasks > li .sk-circle { width: 14px; height: 14px; flex: none; }
+#sk-rhythm .sk-habits.is-band .sk-daytasks > li > span:not(.sk-circle) { -webkit-line-clamp: 2; }
+#sk-rhythm .sk-rhythm-rule { margin: 0 6px; }
+/* Areas: tighter, always three across above phone width */
+#sk-rhythm .sk-rhythm-areas { gap: 8px; }
+#sk-rhythm .sk-rz { gap: 4px; }
+#sk-rhythm .sk-rz.is-today { padding: 4px 5px 5px; border-radius: 12px; }
+#sk-rhythm .sk-rz.is-goals { margin-top: 2px; padding-top: 8px; }
+/* Undo the earlier "two per row" steps: one row down to phone width, split panes included */
+@media (max-width: 1100px) {
+  #sk-rhythm .sk-habits.is-band { grid-template-columns: var(--band-cols, repeat(4, minmax(0, 1fr))); }
+  #sk-rhythm .sk-rhythm-areas { grid-template-columns: var(--rhythm-cols, repeat(3, minmax(0, 1fr))) !important; }
+}
+.sk-app .sk-splitcol #sk-rhythm .sk-rhythm-areas { grid-template-columns: var(--rhythm-cols, repeat(3, minmax(0, 1fr))) !important; }
+.sk-app .sk-splitcol #sk-rhythm .sk-habits.is-band { grid-template-columns: var(--band-cols, repeat(4, minmax(0, 1fr))) !important; }
+@container today-pane (max-width: 520px) { #sk-rhythm .sk-habits.is-band, #sk-rhythm .sk-rhythm-areas { grid-template-columns: 1fr !important; } #sk-rhythm .sk-habits.is-band .sk-daytasks { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { #sk-rhythm .sk-habits.is-band, #sk-rhythm .sk-rhythm-areas { grid-template-columns: 1fr !important; } #sk-rhythm .sk-habits.is-band .sk-daytasks { grid-template-columns: 1fr; } }
+#sk-rhythm .sk-habits.is-band .sk-habit-head { gap: 4px; white-space: nowrap; }
+#sk-rhythm .sk-habits.is-band .sk-habit-head strong { overflow: hidden; text-overflow: ellipsis; min-width: 0; }

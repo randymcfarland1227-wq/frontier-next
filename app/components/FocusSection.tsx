@@ -482,8 +482,17 @@ function TickTickHabits({
   const unskip = async (id: string) => {
     if (!(await clearTickTickLog(id))) say("Undo wasn’t saved to TickTick");
   };
+  // Band: one row, each time of day as wide as the sub-columns its list needs (up to 10 rows per sub-column), so a
+  // long Daytime list spreads sideways instead of making the band tall. Folded or empty groups stay narrow.
+  const BAND_ROWS = 10;
+  const groupCount = (id: string) =>
+    [open, done, skipped].reduce((n, list) => n + list.filter((t) => habitGroupOf(t.id, t.title) === id).length, 0);
+  const subCols = (id: string) => (shutGroups[id] ? 0 : Math.ceil(groupCount(id) / BAND_ROWS));
+  const bandStyle = band
+    ? ({ "--band-cols": HABIT_GROUPS.map((g) => `minmax(0, ${!subCols(g.id) ? 0.55 : subCols(g.id)}fr)`).join(" ") } as CSSProperties)
+    : undefined;
   return (
-    <div className={`sk-habits${band ? " is-band" : ""}`} aria-label="TickTick habits today">
+    <div className={`sk-habits${band ? " is-band" : ""}`} style={bandStyle} aria-label="TickTick habits today">
       {msg ? <p className="sk-cap" role="status">{msg}</p> : null}
       {HABIT_GROUPS.map((g) => {
         const mine = open.filter((t) => habitGroupOf(t.id, t.title) === g.id);
@@ -493,7 +502,7 @@ function TickTickHabits({
         if (!total && !band) return null;
         const shut = shutGroups[g.id] ?? false;
         return (
-          <div key={g.id} className={`sk-habit-group is-${g.id}${shut ? " is-shut" : ""}`}>
+          <div key={g.id} className={`sk-habit-group is-${g.id}${shut ? " is-shut" : ""}`} style={band ? ({ "--sub": Math.max(1, subCols(g.id)) } as CSSProperties) : undefined}>
             <button
               type="button"
               className="sk-habit-head"

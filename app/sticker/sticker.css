@@ -5778,6 +5778,13 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-cm-quickdone { flex-basis: 100%; padding-left: 22px; font: 600 12.5px/1.2 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); }
 .sk-app .sk-cm-cell .sk-cm-dnum { padding-right: 26px; }
 @container today-pane (max-width: 620px) { .sk-app .sk-cm-cell .sk-cm-dnum { padding-right: 0; } }
+/* Text size holds the box (2026-11-30): while text isn't 100% the whole box keeps the height it had at 100%
+   (scaled by Box size) and the words scroll inside, so only Box size changes the box. */
+.sk-app #sk-board .hb-hold { min-width: 0; }
+.sk-app #sk-board .hb-panel.is-held { display: flex; flex-direction: column; overflow: hidden; }
+.sk-app #sk-board .hb-panel.is-held > .hb-hold { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.sk-app #sk-board.hb-v6 .hb-stack-col > .hb-panel.is-held { flex-grow: 0; flex-shrink: 0; }
+
 
 /* ═══ Daily Rhythm shared rows (2026-11-30, Randy's mock-up): Nutrition | Fitness | Marvel each run
    Habits → Tool (water & macros / gym day / this or that) → Goals, and each row lines up across all three

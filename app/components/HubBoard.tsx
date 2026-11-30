@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SourceId, SourceSnapshot, TaskItem } from "../../lib/types";
 import type { CompletionLedger } from "../../lib/completions";
 import { addDays, eventStart, onDay, type BillDue, type CalEvent, type ScheduleSnapshot } from "../../lib/schedule";
@@ -99,7 +99,7 @@ function Ring({ pct, color, size = 92, stroke = 10, children }: { pct: number; c
 /* Each box keeps its own box size, text size and collapse on this device ("sk-board-boxes"), keyed by its title.
  * size = the box's share of its row (or of its column in a stack) · text = how big the words are inside it.
  * The two are separate: bigger text wraps inside the same box instead of making the box bigger. */
-type BoxPref = { size?: number; text?: number; /** old single zoom: read as text size */ zoom?: number; closed?: boolean };
+type BoxPref = { size?: number; text?: number; /** old single zoom: read as text size */ zoom?: number; closed?: boolean; /** box height (px at box size 100) held while text size isn't 100 */ h?: number };
 const BOX_KEY = "sk-board-boxes";
 const BOX_EVENT = "lifehub:board-boxes";
 const textOf = (p: BoxPref) => p.text ?? p.zoom ?? 100;
@@ -114,7 +114,10 @@ function useBoxPref(id: string): [BoxPref, (patch: BoxPref) => void] {
     const all = readSaved<Record<string, BoxPref>>(BOX_KEY, {});
     const next = { ...(all[id] || {}), ...patch };
     if ("text" in patch) delete next.zoom;
-    if (next.text === 100) delete next.text;
+    if (next.text === 100) {
+      delete next.text;
+      delete next.h;
+    }
     if (next.size === 100) delete next.size;
     if (next.zoom === 100) delete next.zoom;
     if (!next.closed) delete next.closed;
@@ -140,13 +143,13 @@ function Stepper({ label, icon, title, value, min, max, set }: { label: string; 
 }
 
 /** ⬌ box size, Aa text size, and ▾ for one box. */
-function BoxTools({ title, pref, update, noSize }: { title: string; pref: BoxPref; update: (p: BoxPref) => void; noSize?: boolean }) {
+function BoxTools({ title, pref, update, noSize, setText }: { title: string; pref: BoxPref; update: (p: BoxPref) => void; noSize?: boolean; setText?: (v: number) => void }) {
   return (
     <span className="hb-tools">
       {!pref.closed ? (
         <>
           {noSize ? null : <Stepper label="Box size" icon="⬌" title={title} value={pref.size || 100} min={50} max={250} set={(v) => update({ size: v })} />}
-          <Stepper label="Text size" icon="Aa" title={title} value={textOf(pref)} min={70} max={200} set={(v) => update({ text: v })} />
+          <Stepper label="Text size" icon="Aa" title={title} value={textOf(pref)} min={70} max={200} set={setText || ((v) => update({ text: v }))} />
         </>
       ) : null}
       <button type="button" className="hb-fold" onClick={() => update({ closed: !pref.closed })} aria-expanded={!pref.closed} aria-label={`${pref.closed ? "Open" : "Collapse"} ${title}`} title={pref.closed ? "Open" : "Collapse"}>
@@ -159,19 +162,48 @@ function BoxTools({ title, pref, update, noSize }: { title: string; pref: BoxPre
 /** Text size only: zoom the words, and widen the inside by the same amount so it still fits the box exactly. */
 const textStyle = (t: number): CSSProperties | undefined => (t !== 100 ? { zoom: t / 100, width: `${10000 / t}%` } : undefined);
 
+/**
+ * Text size never moves the box: at 100% we keep measuring the box's height; the first step away from 100
+ * saves that height (as px at box size 100), and from then on the box holds it and the words scroll inside.
+ * Only Box size changes the box (its width share, and this held height).
+ */
+function useHeldHeight<T extends HTMLElement = HTMLDivElement>(pref: BoxPref, update: (p: BoxPref) => void) {
+  const ref = useRef<T>(null);
+  const natural = useRef(0);
+  const text = textOf(pref);
+  const scale = (pref.size || 100) / 100;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || text !== 100) return;
+    const read = () => (natural.current = el.getBoundingClientRect().height / scale);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text, scale]);
+  const setText = (v: number) => update(text === 100 && v !== 100 ? { text: v, h: Math.round(natural.current) || undefined } : { text: v });
+  const held = text !== 100 && pref.h ? Math.round(pref.h * scale) : null;
+  return { ref, setText, held };
+}
+
 function Panel({ title, icon, accent, meta, onOpen, className = "", children }: { title: string; icon: string; accent: string; meta?: ReactNode; onOpen?: () => void; className?: string; children: ReactNode }) {
   const [pref, update] = useBoxPref(title);
+  const { ref, setText, held } = useHeldHeight<HTMLElement>(pref, update);
   return (
-    <section className={`hb-panel ${className}${pref.closed ? " is-closed" : ""}`} style={{ "--acc": accent, ...(pref.size ? { "--grow": pref.size / 100 } : {}) } as CSSProperties}>
+    <section ref={ref} className={`hb-panel ${className}${pref.closed ? " is-closed" : ""}${held ? " is-held" : ""}`} style={{ "--acc": accent, ...(held ? { height: held } : {}), ...(pref.size ? { "--grow": pref.size / 100 } : {}) } as CSSProperties}>
       <header className="hb-head">
         <button type="button" className="hb-title" onClick={onOpen} title={`Open ${title}`}>
           <span className="hb-chip" aria-hidden="true">{icon}</span>
           {title}
         </button>
         {meta != null && !pref.closed ? <span className="hb-meta">{meta}</span> : null}
-        <BoxTools title={title} pref={pref} update={update} />
+        <BoxTools title={title} pref={pref} update={update} setText={setText} />
       </header>
-      {pref.closed ? null : <div className="hb-body" style={textStyle(textOf(pref))}>{children}</div>}
+      {pref.closed ? null : (
+        <div className="hb-hold">
+          <div className="hb-body" style={textStyle(textOf(pref))}>{children}</div>
+        </div>
+      )}
     </section>
   );
 }
@@ -179,6 +211,7 @@ function Panel({ title, icon, accent, meta, onOpen, className = "", children }: 
 /* ── Sky clock ── */
 function SkyClock({ now, events }: { now: Date; events: CalEvent[] }) {
   const [pref, update] = useBoxPref("Sky clock");
+  const { ref: skyRef, held: skyHeld, setText: skyText } = useHeldHeight<HTMLElement>(pref, update);
   const sun = sunTimes(now);
   const { reading, state, retry } = useWeather();
   useEffect(() => {
@@ -203,11 +236,11 @@ function SkyClock({ now, events }: { now: Date; events: CalEvent[] }) {
   const timed = events.filter((e) => !e.allDay);
 
   return (
-    <section className={`hb-panel hb-sky${pref.closed ? " is-closed" : ""}`} data-phase={phase} style={{ ...(pref.size ? { "--grow": pref.size / 100 } : {}), ...(textOf(pref) !== 100 ? { "--tz": textOf(pref) / 100 } : {}) } as CSSProperties}>
+    <section ref={skyRef} className={`hb-panel hb-sky${pref.closed ? " is-closed" : ""}${skyHeld ? " is-held" : ""}`} data-phase={phase} style={{ ...(skyHeld ? { height: skyHeld } : {}), ...(pref.size ? { "--grow": pref.size / 100 } : {}), ...(textOf(pref) !== 100 ? { "--tz": textOf(pref) / 100 } : {}) } as CSSProperties}>
       <div className="hb-stars" aria-hidden="true" />
       <div className="hb-sky-top">
         <span className="hb-greet">{greet(now.getHours())}, Randy</span>
-        <BoxTools title="Sky clock" pref={pref} update={update} />
+        <BoxTools title="Sky clock" pref={pref} update={update} setText={skyText} />
         <span className="hb-phase">{phase === "night" ? "🌙 Night" : phase === "dawn" ? "🌅 Sunrise" : phase === "dusk" ? "🌇 Golden hour" : "☀️ Daytime"}</span>
       </div>
       <div className="hb-dial">

@@ -5544,6 +5544,171 @@ button.ob-line-name { text-align: left; }
 }
 .sk-app #sk-board .hb-head .hb-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sk-app #sk-board .hb-head:hover .hb-meta { display: none; }
+/* ── Calendar month, redesigned (2026-11-30) ────────────────────────────────────────────────────────
+   Own class prefix (sk-cm-) so none of the older .sk-month layers above reach it. Story, top to bottom:
+   header (span + layer key + nav) → Today band (date, what's next, today's things) → a calendar sheet
+   with hairline rules, weekend columns shaded, today ringed. Items carry their start time; bills their
+   amount; colour = what kind of thing it is. */
+.sk-app .sk-cm {
+  --cm-rule: color-mix(in srgb, var(--sk-ink) 12%, transparent);
+  --cm-weekend: color-mix(in srgb, var(--sk-ink) 3.5%, transparent);
+  --cm-today: var(--sk-tint);
+  --cm-ev: #3f6fd8; --cm-money: #c9781f; --cm-task: #2f8a83;
+  --cm-bg: color-mix(in srgb, var(--sk-paper) 88%, #fff);
+  position: relative; min-width: 0; color: var(--sk-ink);
+  background: var(--cm-bg); border: 2px solid var(--sk-edge); border-radius: 16px;
+  box-shadow: 3px 3px 0 var(--sk-edge); padding: 16px 16px 12px;
+}
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-cm {
+  --cm-rule: color-mix(in srgb, var(--sk-ink) 11%, transparent);
+  --cm-weekend: color-mix(in srgb, var(--sk-ink) 3%, transparent);
+  --cm-ev: #7d9cff; --cm-money: #f0a64a; --cm-task: #5fc9bf; --cm-bg: #1d1a27;
+}
+
+/* Header */
+.sk-app .sk-cm-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.sk-app .sk-cm-head { margin: 0; margin-right: auto; display: flex; flex-direction: column; gap: 3px; font: 600 21px/1.1 "Unbounded", system-ui, sans-serif; color: var(--sk-ink); letter-spacing: -.01em; }
+.sk-app .sk-cm-head small { font: 600 12px/1 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); letter-spacing: .04em; text-transform: uppercase; }
+.sk-app .sk-cm-nav { display: flex; gap: 6px; }
+.sk-app .sk-cm-navbtn {
+  display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 10px; border-radius: 10px; cursor: pointer;
+  background: var(--cm-bg); color: var(--sk-ink); border: 2px solid var(--sk-edge); box-shadow: 2px 2px 0 var(--sk-edge);
+  font: 700 13px/1 "DM Sans", system-ui, sans-serif;
+}
+.sk-app .sk-cm-navbtn:hover { background: color-mix(in srgb, var(--sk-ink) 6%, var(--cm-bg)); }
+.sk-app .sk-cm-navbtn:active { transform: translate(2px, 2px); box-shadow: none; }
+.sk-app .sk-cm-navbtn.is-text[aria-pressed="true"] { background: var(--sk-ink); color: var(--sk-page); }
+.sk-app .sk-cm-navbtn .is-flip { transform: scaleX(-1); }
+
+/* Layer chips double as the colour key. */
+.sk-app .sk-cm-layers { display: inline-flex; gap: 6px; border: 0; box-shadow: none; border-radius: 0; overflow: visible; background: none; }
+.sk-app .sk-cm-layers button,
+.sk-app .sk-cm-layers button + button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 11px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid var(--cm-rule); background: transparent; color: var(--sk-ink-2); box-shadow: none;
+  font: 600 13px/1 "DM Sans", system-ui, sans-serif;
+}
+.sk-app .sk-cm-layers button i { width: 9px; height: 9px; border-radius: 50%; background: var(--k); opacity: .4; }
+.sk-app .sk-cm-layers .is-google { --k: var(--cm-ev); }
+.sk-app .sk-cm-layers .is-money { --k: var(--cm-money); }
+.sk-app .sk-cm-layers .is-tasks { --k: var(--cm-task); }
+.sk-app .sk-cm-layers button[aria-pressed="true"] { border-color: var(--sk-edge); background: color-mix(in srgb, var(--k) 14%, var(--cm-bg)); color: var(--sk-ink); }
+.sk-app .sk-cm-layers button[aria-pressed="true"] i { opacity: 1; }
+.sk-app .sk-cm-note { margin: 0 0 10px; font: 500 13px/1.4 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); }
+
+/* Today band */
+.sk-app .sk-cm-today {
+  display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 14px; padding: 10px 14px 10px 10px; text-align: left; cursor: pointer;
+  border: 2px solid var(--sk-edge); border-radius: 14px; color: var(--sk-ink);
+  background: color-mix(in srgb, var(--cm-today) 10%, var(--cm-bg)); box-shadow: 2px 2px 0 var(--sk-edge);
+}
+.sk-app .sk-cm-today:hover { background: color-mix(in srgb, var(--cm-today) 16%, var(--cm-bg)); }
+.sk-app .sk-cm-todaydate {
+  flex: none; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 12px;
+  background: var(--cm-today); color: #fff; border: 2px solid var(--sk-edge);
+}
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-cm-todaydate { color: #0e0c16; }
+.sk-app .sk-cm-todaydate small { font: 700 11px/1 "DM Sans", system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; margin-top: 6px; }
+.sk-app .sk-cm-todaydate strong { font: 700 26px/1 "Unbounded", system-ui, sans-serif; margin-top: -4px; }
+.sk-app .sk-cm-todaymain { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sk-app .sk-cm-todaynext { font: 700 15px/1.3 "DM Sans", system-ui, sans-serif; }
+.sk-app .sk-cm-todaylist { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.sk-app .sk-cm-todaylist .sk-cm-item { max-width: 100%; }
+
+/* The sheet */
+.sk-app .sk-cm-grid {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(104px, auto);
+  border-top: 1.5px solid var(--cm-rule); border-left: 1.5px solid var(--cm-rule); border-radius: 10px; overflow: hidden;
+}
+.sk-app .sk-cm-dow {
+  padding: 8px 8px 6px; border-right: 1.5px solid var(--cm-rule); border-bottom: 1.5px solid var(--cm-rule);
+  font: 700 11px/1 "DM Sans", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--sk-ink-2);
+}
+.sk-app .sk-cm-dow.is-weekend { background: var(--cm-weekend); }
+.sk-app .sk-cm-day {
+  position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; padding: 6px 7px 7px; text-align: left; cursor: pointer;
+  background: none; color: var(--sk-ink); border: 0; border-right: 1.5px solid var(--cm-rule); border-bottom: 1.5px solid var(--cm-rule); border-radius: 0;
+  font: inherit; transition: background .12s;
+}
+.sk-app .sk-cm-day.is-weekend { background: var(--cm-weekend); }
+.sk-app .sk-cm-day:hover { background: color-mix(in srgb, var(--sk-ink) 6%, transparent); }
+.sk-app .sk-cm-day:focus-visible { outline: 2px solid var(--sk-tint); outline-offset: -3px; }
+.sk-app .sk-cm-day.is-picked { box-shadow: inset 0 0 0 2px var(--sk-edge); }
+.sk-app .sk-cm-dnum { display: flex; align-items: center; gap: 6px; min-height: 26px; }
+.sk-app .sk-cm-dnum strong { font: 700 15px/1 "DM Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.sk-app .sk-cm-dnum small { font: 700 11px/1 "DM Sans", system-ui, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--cm-today); }
+.sk-app .sk-cm-dnum em { font: 700 11px/1 "DM Sans", system-ui, sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .06em; color: var(--cm-today); }
+.sk-app .sk-cm-day.is-first { box-shadow: inset 3px 0 0 var(--cm-today); }
+.sk-app .sk-cm-day.is-past .sk-cm-dnum strong,
+.sk-app .sk-cm-day.is-other .sk-cm-dnum strong { color: var(--sk-ink-2); opacity: .55; }
+.sk-app .sk-cm-day.is-past .sk-cm-items { opacity: .5; }
+.sk-app .sk-cm-day.is-other:not(.is-past) .sk-cm-items { opacity: .7; }
+.sk-app .sk-cm-day.is-today { background: color-mix(in srgb, var(--cm-today) 9%, transparent); box-shadow: inset 0 0 0 2px var(--cm-today); }
+.sk-app .sk-cm-day.is-today .sk-cm-dnum strong {
+  display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 999px; background: var(--cm-today); color: #fff;
+}
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-cm-day.is-today .sk-cm-dnum strong { color: #0e0c16; }
+
+/* Items: time · title, two lines before it trims; colour bar = the event's calendar colour. */
+.sk-app .sk-cm-items { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sk-app .sk-cm-item {
+  --c: var(--ev, var(--cm-ev));
+  display: block; min-width: 0; padding: 2px 4px 2px 7px; border-left: 3px solid var(--c); border-radius: 2px 5px 5px 2px;
+  font: 500 12.5px/1.3 "DM Sans", system-ui, sans-serif; color: var(--sk-ink);
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: break-word;
+}
+.sk-app .sk-cm-item b { font-weight: 700; margin-right: 4px; font-variant-numeric: tabular-nums; }
+.sk-app .sk-cm-time { color: var(--sk-ink-2); }
+.sk-app .sk-cm-item.is-allday { background: color-mix(in srgb, var(--c) 16%, transparent); font-weight: 600; }
+.sk-app .sk-cm-item.kind-bill { --c: var(--cm-money); background: color-mix(in srgb, var(--cm-money) 12%, transparent); }
+.sk-app .sk-cm-amt { color: color-mix(in srgb, var(--cm-money) 70%, var(--sk-ink)); }
+.sk-app .sk-cm-item.kind-task { --c: var(--cm-task); }
+.sk-app .sk-cm-box {
+  display: inline-grid; place-items: center; width: 11px; height: 11px; vertical-align: -1px; border: 1.5px solid var(--cm-task); border-radius: 3px;
+  font-size: 9px; line-height: 1; color: var(--cm-task);
+}
+.sk-app .sk-cm-item.is-done .sk-cm-title { text-decoration: line-through; opacity: .6; }
+.sk-app .sk-cm-item.kind-plan,
+.sk-app .sk-cm-item.kind-invite { border-left-style: dashed; font-style: italic; }
+.sk-app .sk-cm-more { padding-left: 10px; font: 700 12px/1.3 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); }
+.sk-app .sk-cm-dots { display: none; gap: 3px; justify-content: center; }
+.sk-app .sk-cm-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ev, var(--cm-ev)); }
+
+/* Cells under ~125px wide: the time gets its own small line so the title keeps whole words. */
+.sk-app .sk-cm-grid { container: cm-grid / inline-size; }
+@container cm-grid (max-width: 880px) {
+  .sk-app .sk-cm-item:not(.is-allday) .sk-cm-time { display: block; margin: 0 0 1px; font-size: 11px; line-height: 1.2; }
+  .sk-app .sk-cm-item { -webkit-line-clamp: 4; }
+}
+
+/* Room for it: month on the left, the lists beside it. */
+@container today-pane (min-width: 980px) {
+  .sk-app .sk-sched .sk-sched-grid.is-stacked:has(> .sk-cm) { display: grid; grid-template-columns: minmax(0, 2.7fr) minmax(280px, 1fr); align-items: start; gap: var(--sk-s4); }
+  .sk-app .sk-sched .sk-sched-grid.is-stacked:has(> .sk-cm) > .sk-sched-lists { grid-template-columns: minmax(0, 1fr); gap: var(--sk-s3); }
+}
+/* Narrow panes and phones: day numbers and colour dots; the Today band and the pop-out carry the words. */
+@container today-pane (max-width: 620px) {
+  .sk-app .sk-cm { padding: 12px 10px 10px; }
+  .sk-app .sk-cm-top { gap: 8px; }
+  .sk-app .sk-cm-head { font-size: 18px; flex-basis: 100%; margin-right: 0; }
+  .sk-app .sk-cm-nav { margin-left: auto; }
+  .sk-app .sk-cm-layers button, .sk-app .sk-cm-layers button + button { padding: 4px 9px; font-size: 12px; }
+  .sk-app .sk-cm-today { gap: 10px; padding: 8px 10px 8px 8px; }
+  .sk-app .sk-cm-todaydate { width: 48px; height: 48px; }
+  .sk-app .sk-cm-todaydate strong { font-size: 21px; }
+  .sk-app .sk-cm-todaynext { font-size: 14px; }
+  .sk-app .sk-cm-grid { grid-auto-rows: minmax(52px, auto); }
+  .sk-app .sk-cm-dow { padding: 6px 0 5px; text-align: center; font-size: 10px; letter-spacing: .04em; }
+  .sk-app .sk-cm-day { align-items: center; padding: 5px 2px 6px; gap: 5px; }
+  .sk-app .sk-cm-dnum { justify-content: center; flex-direction: column; gap: 1px; min-height: 0; }
+  .sk-app .sk-cm-dnum em { display: none; }
+  .sk-app .sk-cm-dnum small { font-size: 9px; }
+  .sk-app .sk-cm-dnum strong { font-size: 14px; }
+  .sk-app .sk-cm-day.is-first { box-shadow: inset 0 3px 0 var(--cm-today); }
+  .sk-app .sk-cm-items { display: none; }
+  .sk-app .sk-cm-dots { display: flex; }
+}
+
 /* ═══ Daily Rhythm compact (2026-11-30, Randy: "ton of wasted room… mitigate as much scrolling as possible"):
    habits stay in ONE row (column widths set inline by list length, long lists split into sub-columns),
    tighter rows; Nutrition | Fitness | Marvel stay in one row too. Only phones stack. ═══ */

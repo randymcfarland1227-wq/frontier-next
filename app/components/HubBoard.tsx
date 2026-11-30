@@ -96,10 +96,13 @@ function Ring({ pct, color, size = 92, stroke = 10, children }: { pct: number; c
   );
 }
 
-/* Each box keeps its own zoom and collapse on this device ("sk-board-boxes"), keyed by its title. */
-type BoxPref = { zoom?: number; closed?: boolean };
+/* Each box keeps its own box size, text size and collapse on this device ("sk-board-boxes"), keyed by its title.
+ * size = the box's share of its row (or of its column in a stack) · text = how big the words are inside it.
+ * The two are separate: bigger text wraps inside the same box instead of making the box bigger. */
+type BoxPref = { size?: number; text?: number; /** old single zoom: read as text size */ zoom?: number; closed?: boolean };
 const BOX_KEY = "sk-board-boxes";
 const BOX_EVENT = "lifehub:board-boxes";
+const textOf = (p: BoxPref) => p.text ?? p.zoom ?? 100;
 function useBoxPref(id: string): [BoxPref, (patch: BoxPref) => void] {
   const [pref, setPref] = useState<BoxPref>(() => readSaved<Record<string, BoxPref>>(BOX_KEY, {})[id] || {});
   useEffect(() => {
@@ -110,6 +113,9 @@ function useBoxPref(id: string): [BoxPref, (patch: BoxPref) => void] {
   const update = (patch: BoxPref) => {
     const all = readSaved<Record<string, BoxPref>>(BOX_KEY, {});
     const next = { ...(all[id] || {}), ...patch };
+    if ("text" in patch) delete next.zoom;
+    if (next.text === 100) delete next.text;
+    if (next.size === 100) delete next.size;
     if (next.zoom === 100) delete next.zoom;
     if (!next.closed) delete next.closed;
     if (Object.keys(next).length) all[id] = next;
@@ -121,17 +127,26 @@ function useBoxPref(id: string): [BoxPref, (patch: BoxPref) => void] {
   return [pref, update];
 }
 
-/** − 100% + and ▾ for one box. Zoom scales what's inside, so the box grows or shrinks with it. */
-function BoxTools({ title, pref, update }: { title: string; pref: BoxPref; update: (p: BoxPref) => void }) {
-  const zoom = pref.zoom || 100;
-  const step = (d: number) => update({ zoom: Math.min(200, Math.max(60, zoom + d)) });
+/** One − 100% + stepper (box size or text size). */
+function Stepper({ label, icon, title, value, min, max, set }: { label: string; icon: string; title: string; value: number; min: number; max: number; set: (v: number) => void }) {
+  return (
+    <span className="hb-step" title={label}>
+      <i aria-hidden="true">{icon}</i>
+      <button type="button" onClick={() => set(Math.max(min, value - 10))} disabled={value <= min} aria-label={`${label} smaller: ${title}`}>−</button>
+      <button type="button" className="hb-zoom" onClick={() => set(100)} title={`${label}: back to 100%`}>{value}%</button>
+      <button type="button" onClick={() => set(Math.min(max, value + 10))} disabled={value >= max} aria-label={`${label} bigger: ${title}`}>+</button>
+    </span>
+  );
+}
+
+/** ⬌ box size, Aa text size, and ▾ for one box. */
+function BoxTools({ title, pref, update, noSize }: { title: string; pref: BoxPref; update: (p: BoxPref) => void; noSize?: boolean }) {
   return (
     <span className="hb-tools">
       {!pref.closed ? (
         <>
-          <button type="button" onClick={() => step(-10)} disabled={zoom <= 60} aria-label={`Smaller ${title}`} title="Smaller">−</button>
-          <button type="button" className="hb-zoom" onClick={() => update({ zoom: 100 })} title="Back to 100%">{zoom}%</button>
-          <button type="button" onClick={() => step(10)} disabled={zoom >= 200} aria-label={`Bigger ${title}`} title="Bigger">+</button>
+          {noSize ? null : <Stepper label="Box size" icon="⬌" title={title} value={pref.size || 100} min={50} max={250} set={(v) => update({ size: v })} />}
+          <Stepper label="Text size" icon="Aa" title={title} value={textOf(pref)} min={70} max={200} set={(v) => update({ text: v })} />
         </>
       ) : null}
       <button type="button" className="hb-fold" onClick={() => update({ closed: !pref.closed })} aria-expanded={!pref.closed} aria-label={`${pref.closed ? "Open" : "Collapse"} ${title}`} title={pref.closed ? "Open" : "Collapse"}>
@@ -141,11 +156,13 @@ function BoxTools({ title, pref, update }: { title: string; pref: BoxPref; updat
   );
 }
 
+/** Text size only: zoom the words, and widen the inside by the same amount so it still fits the box exactly. */
+const textStyle = (t: number): CSSProperties | undefined => (t !== 100 ? { zoom: t / 100, width: `${10000 / t}%` } : undefined);
+
 function Panel({ title, icon, accent, meta, onOpen, className = "", children }: { title: string; icon: string; accent: string; meta?: ReactNode; onOpen?: () => void; className?: string; children: ReactNode }) {
   const [pref, update] = useBoxPref(title);
-  const zoom = pref.zoom || 100;
   return (
-    <section className={`hb-panel ${className}${pref.closed ? " is-closed" : ""}`} style={{ "--acc": accent } as CSSProperties}>
+    <section className={`hb-panel ${className}${pref.closed ? " is-closed" : ""}`} style={{ "--acc": accent, ...(pref.size ? { "--grow": pref.size / 100 } : {}) } as CSSProperties}>
       <header className="hb-head">
         <button type="button" className="hb-title" onClick={onOpen} title={`Open ${title}`}>
           <span className="hb-chip" aria-hidden="true">{icon}</span>
@@ -154,7 +171,7 @@ function Panel({ title, icon, accent, meta, onOpen, className = "", children }: 
         {meta != null && !pref.closed ? <span className="hb-meta">{meta}</span> : null}
         <BoxTools title={title} pref={pref} update={update} />
       </header>
-      {pref.closed ? null : <div className="hb-body" style={zoom !== 100 ? ({ zoom: zoom / 100 } as CSSProperties) : undefined}>{children}</div>}
+      {pref.closed ? null : <div className="hb-body" style={textStyle(textOf(pref))}>{children}</div>}
     </section>
   );
 }
@@ -186,7 +203,7 @@ function SkyClock({ now, events }: { now: Date; events: CalEvent[] }) {
   const timed = events.filter((e) => !e.allDay);
 
   return (
-    <section className={`hb-panel hb-sky${pref.closed ? " is-closed" : ""}`} data-phase={phase} style={pref.zoom && !pref.closed ? ({ zoom: pref.zoom / 100 } as CSSProperties) : undefined}>
+    <section className={`hb-panel hb-sky${pref.closed ? " is-closed" : ""}`} data-phase={phase} style={{ ...(pref.size ? { "--grow": pref.size / 100 } : {}), ...(textOf(pref) !== 100 ? { "--tz": textOf(pref) / 100 } : {}) } as CSSProperties}>
       <div className="hb-stars" aria-hidden="true" />
       <div className="hb-sky-top">
         <span className="hb-greet">{greet(now.getHours())}, Randy</span>
@@ -453,7 +470,7 @@ export function HubBoard({
   };
 
   return (
-    <div id="sk-board" className="hb hb-v4 hb-v5">
+    <div id="sk-board" className="hb hb-v4 hb-v5 hb-v6">
       <DashRhythm
         Panel={Panel}
         snapshots={snapshots}
@@ -478,17 +495,17 @@ export function HubBoard({
               </div>
               <MoneyBox bills={bills} now={now} onOpen={() => openTab("money")} />
             </div>
-            <div className="hb-trio">
-              {part.nut}
-              {part.mvl}
-              {part.fit}
-            </div>
             <div className="hb-pair hb-pair-rest">
               {part.rest}
               <div className="hb-stack-col">
                 <Countdowns now={now} onOpen={() => openTab("calendar")} />
                 <PackagesPanel Panel={Panel} />
               </div>
+            </div>
+            <div className="hb-trio">
+              {part.nut}
+              {part.mvl}
+              {part.fit}
             </div>
             <Panel title="Next 7 days" icon="🗓️" accent="#5fd4e6" meta={`${week.reduce((s, d) => s + d.items.length, 0)} events`} onOpen={() => openTab("calendar")} className="hb-week">
               <div className="hb-days">

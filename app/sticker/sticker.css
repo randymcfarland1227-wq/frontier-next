@@ -4985,6 +4985,8 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-wsg-rs:hover::after, .sk-app .sk-wsg-rs.is-on::after, .sk-app .sk-wsg-rs:focus-visible::after { background: #0969da; }
 .sk-app .sk-wsg-rs:focus-visible { outline: none; }
 .sk-app .sk-wsg-bar { position: static; }
+/* the format bar (and its colour pop-outs) sits above the fx bar, also inside split panes */
+.sk-app .sk-wsg-tools { z-index: 8; }
 .sk-app .sk-wsg-tools > button:disabled { opacity: .45; cursor: default; }
 .sk-app .sk-wsg-none { background: repeating-linear-gradient(45deg, #ccc 0 3px, #fff 3px 6px) !important; }
 

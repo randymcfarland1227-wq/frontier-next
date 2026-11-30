@@ -278,6 +278,46 @@ function ItemForm({ onDone, date: initialDate }: { onDone: () => void; date?: st
   );
 }
 
+/** One line at the top of a day's pop-out: type it, optional time, Enter. "More" opens the full form. */
+function QuickAdd({ day, focus, onMore }: { day: string; focus: boolean; onMore: () => void }) {
+  const { addEvent } = usePlans();
+  const [title, setTitle] = useState('');
+  const [from, setFrom] = useState('');
+  const [added, setAdded] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    addEvent({ title, date: day, from, kind: 'item' });
+    setAdded(title.trim());
+    setTitle('');
+    setFrom('');
+  };
+  return (
+    <form className="sk-cm-quick" onSubmit={submit}>
+      <Icon name="plus" size={16} />
+      <input
+        autoFocus={focus}
+        value={title}
+        onChange={e => setTitle(e.target.value)}
+        placeholder="Add to this day…"
+        aria-label={`Add to ${fromDayKey(day).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}`}
+      />
+      <input type="time" value={from} onChange={e => setFrom(e.target.value)} aria-label="Time (optional)" title="Time (optional)" />
+      <button type="submit" className="sk-btn is-small" disabled={!title.trim()}>
+        Add
+      </button>
+      <button type="button" className="sk-link" onClick={onMore}>
+        More
+      </button>
+      {added ? (
+        <span className="sk-cm-quickdone" role="status">
+          Added “{added}”
+        </span>
+      ) : null}
+    </form>
+  );
+}
+
 /** "TOM" / "SAT" over "Oct 24": a narrow date column so the bill names get the room. */
 /** "Today" / "Tomorrow" / "Thu 29" — the day part of a row's subtitle. */
 function shortDay(k: string) {
@@ -841,7 +881,7 @@ function TodayBand({ items, onOpen }: { items: CalItem[]; onOpen: () => void }) 
  * `rolling` starts at this week and runs five weeks (into next month), so late in the month
  * the grid isn't mostly days already gone.
  */
-function MonthMini({ month, rolling, items, picked, onPick }: { month: Date; rolling: boolean; items: CalItem[]; picked?: string; onPick: (day: string, cell: HTMLElement) => void }) {
+function MonthMini({ month, rolling, items, picked, onPick }: { month: Date; rolling: boolean; items: CalItem[]; picked?: string; onPick: (day: string, cell: HTMLElement, add?: boolean) => void }) {
   const today = dayKey(new Date());
   const start = rolling ? startOfWeek(new Date()) : startOfWeek(month);
   const weeks = rolling ? 5 : Math.ceil((month.getDay() + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7);
@@ -864,8 +904,8 @@ function MonthMini({ month, rolling, items, picked, onPick }: { month: Date; rol
         const wd = d.getDay();
         const shown = dayItems.slice(0, dayItems.length > 3 ? 2 : 3);
         return (
+          <div key={k} className="sk-cm-cell">
           <button
-            key={k}
             type="button"
             className={`sk-cm-day${wd === 0 || wd === 6 ? ' is-weekend' : ''}${inMonth(d) ? '' : ' is-other'}${k < today ? ' is-past' : ''}${k === today ? ' is-today' : ''}${k === picked ? ' is-picked' : ''}${
               d.getDate() === 1 ? ' is-first' : ''
@@ -892,6 +932,16 @@ function MonthMini({ month, rolling, items, picked, onPick }: { month: Date; rol
               ))}
             </span>
           </button>
+          <button
+            type="button"
+            className="sk-cm-plus"
+            onClick={e => onPick(k, e.currentTarget.previousElementSibling as HTMLElement, true)}
+            aria-label={`Add to ${d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}`}
+            title="Add to this day"
+          >
+            <Icon name="plus" size={14} />
+          </button>
+          </div>
         );
       })}
     </div>
@@ -1028,7 +1078,9 @@ function DayPopover({
   onAddPrep,
   onWeek,
   onClose,
+  addFirst = false,
 }: {
+  addFirst?: boolean;
   day: string;
   pos: { top: number; left: number; above: boolean; maxHeight?: number };
   items: CalItem[];
@@ -1049,13 +1101,19 @@ function DayPopover({
   useEffect(() => {
     closeLatest.current = onClose;
   }, [onClose]);
+  const date = fromDayKey(day);
+  const dayItems = items
+    .filter(it => onDay(it, date))
+    .sort((a, b) => Number(b.allDay) - Number(a.allDay) || eventStart(a).getTime() - eventStart(b).getTime());
+  // Tapped the + (or an empty day): the cursor goes straight into the add line.
+  const [addNow] = useState(() => addFirst || dayItems.length === 0);
   useEffect(() => {
-    headRef.current?.focus();
+    if (!addNow) headRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeLatest.current();
     // Close on a click outside (a click on another day re-opens it there).
     const onDown = (e: MouseEvent) => {
       const t = e.target as Element | null;
-      if (ref.current && t && !ref.current.contains(t) && !t.closest('.sk-cm-day, .sk-cm-today')) closeLatest.current();
+      if (ref.current && t && !ref.current.contains(t) && !t.closest('.sk-cm-day, .sk-cm-plus, .sk-cm-today')) closeLatest.current();
     };
     window.addEventListener('keydown', onKey);
     document.addEventListener('mousedown', onDown);
@@ -1063,12 +1121,8 @@ function DayPopover({
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onDown);
     };
-  }, [day]);
+  }, [day, addNow]);
 
-  const date = fromDayKey(day);
-  const dayItems = items
-    .filter(it => onDay(it, date))
-    .sort((a, b) => Number(b.allDay) - Number(a.allDay) || eventStart(a).getTime() - eventStart(b).getTime());
   const title = date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   const rel = dayName(date);
   const heading = ['Today', 'Tomorrow', 'Yesterday'].includes(rel) ? `${rel} · ${title}` : title;
@@ -1087,6 +1141,7 @@ function DayPopover({
             <Icon name="close" />
           </button>
         </header>
+        {adding === 'item' ? null : <QuickAdd day={day} focus={addNow} onMore={() => setAdding('item')} />}
         {dayItems.length ? (
           dayItems.map(it => {
             const plan = it.kind === 'plan' ? plans.find(p => p.id === it.id) : undefined;
@@ -1164,10 +1219,6 @@ function DayPopover({
           <PlanForm date={day} onDone={() => setAdding(null)} />
         ) : (
           <div className="sk-dfoot">
-            <button type="button" className="sk-btn is-small" onClick={() => setAdding('item')}>
-              <Icon name="plus" size={14} />
-              Add to This Day
-            </button>
             <button type="button" className="sk-link" onClick={() => setAdding('maybe')}>
               Add a Maybe
             </button>
@@ -1208,7 +1259,7 @@ export function ScheduleSection({
   const [expanded, setExpanded] = useState(() => readSaved<string>(VIEW_KEY, 'compact') === 'expanded');
   const [selected, setSelected] = useState<CalItem | null>(null);
   const [focus, setFocus] = useState<{ date: string; nonce: number } | undefined>();
-  const [pop, setPop] = useState<{ day: string; top: number; left: number; above: boolean; maxHeight?: number } | null>(null);
+  const [pop, setPop] = useState<{ day: string; top: number; left: number; above: boolean; maxHeight?: number; add?: boolean } | null>(null);
   const [month, setMonth] = useState(thisMonth);
   const [rolling, setRolling] = useState(true);
   const [addOpen, setAddOpen] = useState(false);
@@ -1288,11 +1339,11 @@ export function ScheduleSection({
   };
 
   /** Open a day's pop-out under (or above) its cell, kept inside the month box. */
-  const openDay = (day: string, cell?: HTMLElement | null) => {
+  const openDay = (day: string, cell?: HTMLElement | null, add?: boolean) => {
     const box = monthBox.current;
     const target = cell || box?.querySelector<HTMLElement>(`.sk-cm-day[aria-label^="${fromDayKey(day).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}"]`);
     if (!box || !target) {
-      setPop({ day, top: 0, left: 0, above: false });
+      setPop({ day, top: 0, left: 0, above: false, add });
       return;
     }
     // Layout units (offsets), not screen pixels: the page zoom (Auto 112% / 125%) would skew them.
@@ -1308,7 +1359,7 @@ export function ScheduleSection({
     const below = box.offsetHeight - (y + target.offsetHeight) - 12;
     const above = y - 12 > below;
     const room = Math.max(200, above ? y - 12 : below);
-    setPop({ day, left, top: above ? y - 6 : y + target.offsetHeight + 6, above, maxHeight: room });
+    setPop({ day, left, top: above ? y - 6 : y + target.offsetHeight + 6, above, maxHeight: room, add });
   };
 
   // From the lists: compact view opens that day's pop-out; expanded view jumps the week there.
@@ -1392,8 +1443,9 @@ export function ScheduleSection({
             <MonthMini key={rolling ? 'rolling' : month.getFullYear() * 12 + month.getMonth()} month={month} rolling={rolling} items={items} picked={pop?.day} onPick={openDay} />
             {pop ? (
               <DayPopover
-                key={pop.day}
+                key={`${pop.day}${pop.add ? '+' : ''}`}
                 day={pop.day}
+                addFirst={pop.add}
                 pos={pop}
                 items={items}
                 events={events}

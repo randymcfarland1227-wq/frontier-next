@@ -5778,3 +5778,26 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-cm-quickdone { flex-basis: 100%; padding-left: 22px; font: 600 12.5px/1.2 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); }
 .sk-app .sk-cm-cell .sk-cm-dnum { padding-right: 26px; }
 @container today-pane (max-width: 620px) { .sk-app .sk-cm-cell .sk-cm-dnum { padding-right: 0; } }
+
+/* Darker dark mode (11-30): near-black page, deep-purple surfaces, dimmer glows and section tints. */
+.frontier-shell[data-color-mode="dark"] .sk-app {
+  --sk-page: #040308; --sk-grid: #0f0c1a; --sk-paper: #110e1b; --sk-side: #0a0812; --sk-wash: #00000047;
+  --gl-panel-bg: linear-gradient(140deg, #1a123099, #0a071466); --gl-panel-border: #ffffff1c; --gl-panel-shadow: 0 24px 60px #000000a6, 0 1px 0 #ffffff1a inset;
+  --gl-group-a: #1a12300d; --gl-group-b: #0806100a; --gl-group-mixa: 15%; --gl-group-mixb: 6%; --gl-group-border: #ffffff1a;
+  --gl-row-bg: linear-gradient(145deg, #ffffff12, #ffffff06); --gl-row-border: #ffffff1c;
+}
+.frontier-shell[data-color-mode="dark"] { --bg: #040308; }
+.frontier-shell[data-color-mode="dark"] .sk-app[data-page="site"] .sk-main { background-color: #040308; }
+.frontier-shell[data-color-mode="dark"] .sk-app[data-page="home"] {
+  background-image:
+    radial-gradient(620px 460px at 8% 260px, #2c0a3a33, transparent 70%),
+    radial-gradient(700px 520px at 92% 820px, #1a1f5233, transparent 70%),
+    radial-gradient(640px 480px at 10% 1500px, #3a1e4a26, transparent 70%),
+    radial-gradient(720px 520px at 90% 2200px, #1e0f4a33, transparent 70%),
+    radial-gradient(640px 480px at 12% 2900px, #12204026, transparent 70%),
+    linear-gradient(var(--sk-grid) 1px, transparent 1px), linear-gradient(90deg, var(--sk-grid) 1px, transparent 1px);
+}
+.frontier-shell[data-color-mode="dark"] .sk-app[data-page="home"] :is(.sk-top, .sk-hero) { background: linear-gradient(115deg, #120a2c, #1c0822 55%, #0a1226); }
+.frontier-shell[data-color-mode="dark"] .sk-app[data-page="home"] .sk-hero .sk-top { background: none; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-navi { background: linear-gradient(105deg, #22122a, #1c1a10, #0f1f19, #10192a, #1d1436, #22122a) 0% 50% / 300% 100%; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-navi:hover { background: linear-gradient(105deg, #3a1f44, #2e2a18, #18322a, #1a2a44, #30225a, #3a1f44) 0% 50% / 300% 100%; }

@@ -49,8 +49,9 @@
 .mfc-col.is-cr .mfc-line .mfc-num { width: 64px; text-align: right; }
 .mfc-line.is-due, .mfc-line.is-planned { grid-template-columns: 44px minmax(0, 1fr) auto auto; border-bottom: 1px solid color-mix(in srgb, var(--sk-ink) 7%, transparent); cursor: grab; }
 .mfc-line.is-due:hover { background: var(--sk-hover); }
-.mfc-line.is-paid { opacity: .55; }
-.mfc-line.is-paid .mfc-name { text-decoration: line-through; }
+.mfc-line.is-paid { cursor: default; background: color-mix(in srgb, var(--fc-ok) 22%, transparent); border-radius: 6px; }
+.mfc-line.is-paid .mfc-name, .mfc-line.is-paid b { color: var(--fc-ok); font-weight: 750; }
+.mfc-line.is-paidout b, .mfc-line.is-paidout span { color: var(--fc-ok); font-weight: 700; }
 .mfc-line.is-planned { cursor: default; border: 1px dashed color-mix(in srgb, var(--fc-pool) 80%, var(--sk-ink)); border-radius: 6px; margin-top: 3px; background: color-mix(in srgb, var(--fc-pool) 18%, transparent); }
 .mfc-line.is-carry b { font-weight: 700; }
 .mfc-day { font-size: 10px; font-weight: 750; opacity: .7; white-space: nowrap; }
@@ -142,3 +143,9 @@
 .frontier-shell[data-color-mode="dark"] .mfc-sum .is-in { background: color-mix(in srgb, var(--fc-in) 45%, #1c1a26); }
 .frontier-shell[data-color-mode="dark"] .mfc-sum .is-out { background: color-mix(in srgb, var(--fc-out) 45%, #1c1a26); }
 .frontier-shell[data-color-mode="dark"] .mfc-sum .is-pool, .frontier-shell[data-color-mode="dark"] .mfc-pool-head { background: color-mix(in srgb, var(--fc-pool) 45%, #1c1a26); color: #fbf9ff; }
+
+/* a line's pop-out */
+.mfc-popdlg { width: min(420px, calc(100vw - 24px)); }
+.mfc-popacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.mfc-paynow { background: color-mix(in srgb, #1f9d55 30%, var(--sk-paper)); }
+.mfc-popmove { height: 30px; padding: 2px 6px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 8px; background: var(--sk-paper); color: inherit; font: inherit; font-size: 12.5px; }

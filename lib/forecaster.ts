@@ -110,6 +110,11 @@ export type ForecastWeek = {
   items: ForecastItem[];
   /** Planned advance repays landing this week (not yet confirmed) */
   planned: { label: string; amount: number; week: string }[];
+  /** Already paid this week: comes off the cash side, not counted again as a debit */
+  paidOut: number;
+  /** Cash still on hand: carry + income − paid */
+  cash: number;
+  /** Still to pay: unpaid items + planned repays */
   out: number;
   left: number;
 };
@@ -164,11 +169,13 @@ export function buildForecast(dues: BillDue[], s: ForecastStore, paidAt: Record<
     const base = baseSet ? (own!.base as number) : cfg.base;
     const items = byWeek.get(k)!.sort((a, b) => a.d.due.localeCompare(b.d.due) || a.d.bill.name.localeCompare(b.d.bill.name));
     const pl = planned.get(k) || [];
-    const out = cents(items.reduce((t, i) => t + amt(i.d), 0) + pl.reduce((t, p) => t + p.amount, 0));
+    const paidOut = cents(items.filter(i => i.paid).reduce((t, i) => t + amt(i.d), 0));
+    const out = cents(items.filter(i => !i.paid).reduce((t, i) => t + amt(i.d), 0) + pl.reduce((t, p) => t + p.amount, 0));
     const carryIn = cfg.carry ? carry : 0;
-    const left = cents(carryIn + base - out);
+    const cash = cents(carryIn + base - paidOut);
+    const left = cents(cash - out);
     carry = left;
-    return { key: k, end: dayKey(addDays(fromDayKey(k), 6)), base, baseSet, carryIn, items, planned: pl, out, left };
+    return { key: k, end: dayKey(addDays(fromDayKey(k), 6)), base, baseSet, carryIn, items, planned: pl, paidOut, cash, out, left };
   });
   pool.sort((a, b) => a.d.due.localeCompare(b.d.due));
   return { cfg, weeks, pool, thisWeek, poolTotal: cents(pool.reduce((t, p) => t + amt(p.d), 0)) };

@@ -84,6 +84,8 @@ export type SyncedState = {
   research: Record<string, { at: string } & Record<string, unknown>>;
   /** Today › Worksheet documents (title + rich text); newest wins per sheet, deletes are tombstones (lib/worksheets.ts) */
   worksheets: Record<string, { at: string } & Record<string, unknown>>;
+  /** Money › Ledger › Forecaster: base income, placements, solve charts, planned advances (lib/forecaster.ts); newest wins per key */
+  forecast: Record<string, { at: string } & Record<string, unknown>>;
   /** Map board: island spots + notes, newest wins per key (lib/siteMap.ts) */
   siteMap: Record<string, { at: string } & Record<string, unknown>>;
   /** "Needs you" findings from the daily Life Hub check; newest wins per id, Done/Dismissed stay (lib/routineInbox.ts) */
@@ -170,6 +172,7 @@ export function emptyState(): SyncedState {
     meals: {},
     research: {},
     worksheets: {},
+    forecast: {},
     siteMap: {},
     inbox: {},
   };
@@ -226,6 +229,7 @@ export function normalizeState(raw: unknown): SyncedState {
     meals: s.meals && typeof s.meals === 'object' ? s.meals : {},
     research: s.research && typeof s.research === 'object' ? s.research : {},
     worksheets: s.worksheets && typeof s.worksheets === 'object' ? s.worksheets : {},
+    forecast: s.forecast && typeof s.forecast === 'object' ? s.forecast : {},
     siteMap: s.siteMap && typeof s.siteMap === 'object' ? s.siteMap : {},
     inbox: s.inbox && typeof s.inbox === 'object' ? s.inbox : {},
   };
@@ -338,6 +342,7 @@ export function mergeState(aRaw: unknown, bRaw: unknown): SyncedState {
     meals: mergeLevels(a.meals, b.meals),
     research: mergeLevels(a.research, b.research),
     worksheets: mergeLevels(a.worksheets, b.worksheets),
+    forecast: mergeLevels(a.forecast, b.forecast),
     siteMap: mergeLevels(a.siteMap, b.siteMap),
     inbox: mergeLevels(a.inbox, b.inbox),
   };

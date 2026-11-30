@@ -1511,6 +1511,15 @@ export function DashRhythm({
         <DayTasks tasks={l} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} here={here} />
       </div>
     ) : null;
+  /** One lined-up row of an area box (Habits → Tool → Goals): the board makes each row the same height across the three boxes. */
+  const zone = (row: "habits" | "tool" | "goals", label: string, body: ReactNode) => (
+    <div className="hb-zone" data-row={row}>
+      <div className="hb-zone-in">
+        <span className="hb-zone-tag">{label}</span>
+        {body}
+      </div>
+    </div>
+  );
   return children({
     sum: (
       <div className="hb-sum" role="group" aria-label="Today at a glance">
@@ -1532,57 +1541,45 @@ export function DashRhythm({
     ),
     nut: (
       <Panel title="Nutrition" icon="🍎" accent="#7be0a6" meta={`${eaten.p} of ${CUT_MACROS.p}g protein · ${r.water} of ${BOTTLES} bottles`} onOpen={openRhythm} className="hb-area hb-nut">
-        <div className="hb-fuel">
-          {MACRO_ROWS.map((m) => (
-            <MacroRing key={m.id} label={m.label} got={eaten[m.id]} target={m.target} unit={m.unit} color={MACRO_COLOR[m.id]} />
-          ))}
-          <div className="hb-water">
-            <Water water={r.water} setWater={r.setWaterAndLog} />
+        {zone("habits", "Habits", <>
+          {day("Nutrition today", nutHabits, "nutrition")}
+          {day("Tasks", nutTasks, "nutrition")}
+          {!r.nutToday.length ? <p className="hb-empty">Nothing on for nutrition today.</p> : null}
+        </>)}
+        {zone("tool", "Water & macros", <>
+          <div className="hb-fuel">
+            {MACRO_ROWS.map((m) => (
+              <MacroRing key={m.id} label={m.label} got={eaten[m.id]} target={m.target} unit={m.unit} color={MACRO_COLOR[m.id]} />
+            ))}
+            <div className="hb-water">
+              <Water water={r.water} setWater={r.setWaterAndLog} />
+            </div>
           </div>
-        </div>
-        <div className="hb-two">
-          <div className="hb-col">
-            <h4 className="hb-sub">Meals · {meals.length}</h4>
-            <MealLog meals={meals} setMeals={setMeals} day={r.day} />
-            {day("Habits", nutHabits, "nutrition")}
-            {day("Tasks", nutTasks, "nutrition")}
-          </div>
-          <div className="hb-col">
-            <h4 className="hb-sub">Working on</h4>
-            <GoalTiles items={areaItems("nutrition")} progress={progress} empty="No nutrition goals yet." />
-          </div>
-        </div>
+          <h4 className="hb-sub">Meals · {meals.length}</h4>
+          <MealLog meals={meals} setMeals={setMeals} day={r.day} />
+        </>)}
+        {zone("goals", "Goals", <GoalTiles items={areaItems("nutrition")} progress={progress} empty="No nutrition goals yet." />)}
       </Panel>
     ),
     fit: (
       <Panel title="Fitness" icon="🏋️" accent="#7aa7ff" meta={`${doneOf(r.fitToday)} done today`} onOpen={openRhythm} className="hb-area hb-fit">
-        <div className="hb-two">
-          <div className="hb-col">
-            <h4 className="hb-sub">Goals I&apos;m working on</h4>
-            <GoalTiles items={areaItems("fitness")} progress={progress} empty="No fitness goals yet." />
-          </div>
-          <div className="hb-col">
-            {day("Tasks today", fitTasks, "fitness")}
-            {day("Habits", fitHabits, "fitness")}
-            {!r.fitToday.length ? <p className="hb-empty">Nothing on for fitness today.</p> : null}
-          </div>
-        </div>
+        {zone("habits", "Habits", <>
+          {day("Fitness today", fitHabits, "fitness")}
+          {day("Tasks", fitTasks, "fitness")}
+          {!r.fitToday.length ? <p className="hb-empty">Nothing on for fitness today.</p> : null}
+        </>)}
+        {zone("tool", "Gym day", <GymDay day={r.day} />)}
+        {zone("goals", "Goals", <GoalTiles items={areaItems("fitness")} progress={progress} empty="No fitness goals yet." />)}
       </Panel>
     ),
     mvl: (
       <Panel title="Marvel · This or That" icon="🐾" accent="#ff8fb1" meta={`${marvelDone} of ${MARVEL_MENU.length} done`} onOpen={openRhythm} className="hb-area hb-mvl">
-        <div className="hb-mvl-v4">
-          <div className="hb-col"><TotGrid st={r.picks} setSt={r.setPicks} /></div>
-          <div className="hb-col">
-            {day("Marvel's tasks", r.marvelToday, "marvel")}
-            {areaItems("marvel").length ? (
-              <>
-                <h4 className="hb-sub">Working on</h4>
-                <GoalTiles items={areaItems("marvel")} progress={progress} empty="" />
-              </>
-            ) : null}
-          </div>
-        </div>
+        {zone("habits", "Habits", <>
+          {day("Marvel today", r.marvelToday, "marvel")}
+          {!r.marvelToday.length ? <p className="hb-empty">Nothing on for Marvel today.</p> : null}
+        </>)}
+        {zone("tool", "This or That", <TotGrid st={r.picks} setSt={r.setPicks} />)}
+        {zone("goals", "Goals", <GoalTiles items={areaItems("marvel")} progress={progress} empty="No Marvel goals yet." />)}
       </Panel>
     ),
     rest: (

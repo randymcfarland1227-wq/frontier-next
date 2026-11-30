@@ -208,6 +208,57 @@ function Panel({ title, icon, accent, meta, onOpen, className = "", children }: 
   );
 }
 
+/**
+ * Nutrition | Fitness | Marvel line up like Daily Rhythm: each box is Habits → Tool → Goals, and each row gets
+ * the height of the tallest of the three, so the rows start at the same line. Off when the boxes stack.
+ */
+function useAlignedRows() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    let raf = 0;
+    const run = () => {
+      raf = 0;
+      const panels = [...box.children] as HTMLElement[];
+      const tops = new Set(panels.map((p) => Math.round(p.getBoundingClientRect().top)));
+      const lined = panels.length > 1 && tops.size === 1;
+      const rows = new Map<string, HTMLElement[]>();
+      for (const z of box.querySelectorAll<HTMLElement>(".hb-zone[data-row]")) rows.set(z.dataset.row || "", [...(rows.get(z.dataset.row || "") || []), z]);
+      const zoomOf = (z: HTMLElement) => (z as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
+      for (const list of rows.values()) {
+        // Natural height = content + the row's own padding and top line (min-height counts them too).
+        const natural = (z: HTMLElement) => {
+          const cs = getComputedStyle(z);
+          const edge = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+          return ((z.firstElementChild as HTMLElement | null)?.getBoundingClientRect().height || 0) + edge * zoomOf(z);
+        };
+        const tall = Math.max(...list.map(natural));
+        for (const z of list) z.style.minHeight = lined && tall ? `${Math.ceil(tall / zoomOf(z))}px` : "";
+      }
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(run);
+    };
+    const ro = new ResizeObserver(kick);
+    const watch = () => {
+      ro.disconnect();
+      ro.observe(box);
+      for (const e of box.querySelectorAll(".hb-zone-in")) ro.observe(e);
+      kick();
+    };
+    const mo = new MutationObserver(watch);
+    mo.observe(box, { childList: true, subtree: true });
+    watch();
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+  return ref;
+}
+
 /* ── Sky clock ── */
 function SkyClock({ now, events }: { now: Date; events: CalEvent[] }) {
   const [pref, update] = useBoxPref("Sky clock");
@@ -475,6 +526,7 @@ export function HubBoard({
   openTab: (t: Tab) => void;
   completeTask: (t: TaskItem) => void;
 }) {
+  const trioRef = useAlignedRows();
   const now = useNow(1000);
   const progress = useFocusProgress([focus.now, focus.weeks, focus.ongoing], bills, linkEvents, ledger, snapshots.ticktick);
   const all = (schedule?.events || []).filter((e) => e.myStatus !== "no");
@@ -534,10 +586,10 @@ export function HubBoard({
                 <Countdowns now={now} onOpen={() => openTab("calendar")} />
               </div>
             </div>
-            <div className="hb-trio">
+            <div className="hb-trio" ref={trioRef}>
               {part.nut}
-              {part.mvl}
               {part.fit}
+              {part.mvl}
             </div>
             <Panel title="Next 7 days" icon="🗓️" accent="#5fd4e6" meta={`${week.reduce((s, d) => s + d.items.length, 0)} events`} onOpen={() => openTab("calendar")} className="hb-week">
               <div className="hb-days">

@@ -499,7 +499,6 @@ export function HubBoard({
               {part.rest}
               <div className="hb-stack-col">
                 <Countdowns now={now} onOpen={() => openTab("calendar")} />
-                <PackagesPanel Panel={Panel} />
               </div>
             </div>
             <div className="hb-trio">
@@ -530,6 +529,7 @@ export function HubBoard({
                 ))}
               </div>
             </Panel>
+            <PackagesPanel Panel={Panel} />
           </>
         )}
       </DashRhythm>

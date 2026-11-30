@@ -283,9 +283,9 @@ export function applyBillEdits(dues: BillDue[], edits: BillEdits, today = new Da
       }
       const e = edits[d.key];
       d = withBillFlags(d, e);
-      if (!hasEdit(e)) return d;
+      if (!hasEdit(e)) return holdForPayBy(d, t);
       const due = e!.moveTo || d.due;
-      return {
+      return holdForPayBy({
         ...d,
         bill: e!.amount !== undefined ? { ...d.bill, amount: e!.amount } : d.bill,
         due,
@@ -293,16 +293,27 @@ export function applyBillEdits(dues: BillDue[], edits: BillEdits, today = new Da
         orig: e!.moveTo && e!.moveTo !== d.due ? d.due : undefined,
         skipped: e!.skip || undefined,
         editNote: e!.note,
-      };
+      }, t);
     })
     .filter(d => !(d.skipped && d.days < 0))
     .sort((a, b) => a.due.localeCompare(b.due));
 }
 
 /**
+ * A Pay by date later than the due date holds the payment until then (Randy 2026-11-30: "I won't worry about
+ * it until close to the 12th"): it sits on the Pay by day like a moved payment, so it leaves Overdue, comes
+ * back up as that day gets close, and is overdue only once the Pay by date passes. `orig` keeps the real due date.
+ */
+export function holdForPayBy(d: BillDue, today: Date = new Date()): BillDue {
+  const by = d.bill.payBy;
+  if (!by || by <= d.due || d.skipped) return d;
+  return { ...d, due: by, days: daysBetween(startOfDay(today), fromDayKey(by)), orig: d.orig || d.due };
+}
+
+/**
  * Past its day, not paid, not skipped — any kind, subscriptions and pay later included: nothing is
- * assumed charged (only Paid on Life Hub or the sheet's cross-off counts). A Pay by date never lifts
- * it out of overdue; it only adds the "Pay by" badge. Sheet rows (money:*) carry their real due date, so they're
+ * assumed charged (only Paid on Life Hub or the sheet's cross-off counts). A Pay by date holds it on that
+ * day instead (holdForPayBy), so it only turns overdue once the Pay by date passes. Sheet rows (money:*) carry their real due date, so they're
  * overdue whatever the date; hub-made monthly bills only count from when overdue tracking began.
  */
 export function isOverdue(d: BillDue): boolean {

@@ -53,7 +53,7 @@ import {
 } from '../../lib/money';
 import { addDays, dayKey, dayName, daysBetween, fromDayKey, money, startOfDay, startOfWeek, type BillDue } from '../../lib/schedule';
 import { readSaved, writeSaved, STORAGE_KEYS } from '../../lib/storage';
-import { billDisplayName, setBillDisplayName, billRuleKey, isEnded, loadBillDays, setBillEnd, isOverdue, loadBillEdits, useBillEdits } from '../../lib/billEdits';
+import { billDisplayName, setBillDisplayName, billRuleKey, holdForPayBy, isEnded, loadBillDays, setBillEnd, isOverdue, loadBillEdits, useBillEdits } from '../../lib/billEdits';
 import { deleteForGood, BillChangeForm, BillFlagsFields, BillPinButton, FlagBadges, billChangeText } from './BillControls';
 import { addExtraCard, updateExtraCard, useExtraCards, type ExtraCard } from '../../lib/extraCards';
 import { addLifeSub, loadLifeSubs, updateLifeSub, type LifeSub } from '../../lib/lifeSubs';
@@ -2192,7 +2192,7 @@ function withPayBy(list: BillDue[], rules?: Array<{ match: string; kinds?: strin
     // A notice's pay-by belongs to the one payment it follows (due on or just before it), never later months.
     const r = rules.find(x => normName(d.bill.nameBeforeLabel ?? d.bill.name).includes(normName(x.match)) && (!x.kinds || x.kinds.includes(d.bill.kind || 'bill'))
       && d.due <= x.date && daysBetween(fromDayKey(d.due), fromDayKey(x.date)) <= 45);
-    return r ? { ...d, bill: { ...d.bill, payBy: r.date, notes: [d.bill.notes, r.why].filter(Boolean).join(' · ') } } : d;
+    return r ? holdForPayBy({ ...d, bill: { ...d.bill, payBy: r.date, notes: [d.bill.notes, r.why].filter(Boolean).join(' · ') } }) : d;
   });
 }
 

@@ -30,7 +30,7 @@ export function deleteForGood(bill: { name: string; kind?: string; id?: string }
 export function billChangeText(d: BillDue): string {
   return [
     d.skipped ? 'Skipped' : '',
-    d.orig ? `Moved from ${shortDay(d.orig)}` : '',
+    d.orig ? (d.bill.payBy === d.due ? `Was due ${shortDay(d.orig)} · held till Pay by` : `Moved from ${shortDay(d.orig)}`) : '',
     d.everyMonth && !d.orig ? `Due the ${ordinal(d.everyMonth)} each month` : '',
     d.editNote || '',
   ]
@@ -98,7 +98,7 @@ export function FlagBadges({ d }: { d: BillDue }) {
   return (
     <>
       {d.bill.payBy ? (
-        <small className={`mny-flag is-payby${payLeft(d.bill.payBy) <= 3 ? ' is-urgent' : ''}`} title="Still overdue after its due date — pay by this day to avoid a late fee or suspension">
+        <small className={`mny-flag is-payby${payLeft(d.bill.payBy) <= 3 ? ' is-urgent' : ''}`} title="Held off Overdue until this day — pay by then to avoid a late fee or suspension">
           Pay by {payByText(d.bill.payBy)} · {payLeft(d.bill.payBy) < 0 ? 'PASSED' : payLeft(d.bill.payBy) === 0 ? 'TODAY' : `${payLeft(d.bill.payBy)} day${payLeft(d.bill.payBy) === 1 ? '' : 's'} left`}
         </small>
       ) : null}

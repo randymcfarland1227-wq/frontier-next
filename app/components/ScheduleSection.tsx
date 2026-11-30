@@ -29,6 +29,8 @@ import { MONEY_KINDS } from '../../lib/money';
 import { planSlot, usePlans, type Plan } from '../../lib/plans';
 import { EVENTS_AHEAD_DAYS, eventDaysAway, eventTone, eventIcon, isAppointmentTitle, listKindOf, setEventMark, useEventMarks, setCountdown, isCountdown, type ListKind } from '../../lib/events';
 import { readSaved, writeSaved } from '../../lib/storage';
+import { FOCUS_LIST_EVENT } from '../../lib/ongoingGoals';
+import { eventListLinks, linkEventToList, eventTargetLists, unlinkEventFromList } from '../../lib/combineProjects';
 import { BillsList } from './BillsList';
 import { BillPinButton, useBillPin } from './BillControls';
 import { useRowMenu } from './RowMenu';
@@ -470,8 +472,10 @@ function EventRow({ r, appt, now, onShow, onDropPlan }: { r: EvRow; appt: boolea
   const where = appt ? 'Appointments' : 'Events';
   const marks = useEventMarks();
   const cd = isCountdown(marks, r.id);
+  const [linking, setLinking] = useState(false);
   const { bind, menu } = useRowMenu(
     () => [
+      { label: '📋 Add to a project list…', onSelect: () => setLinking(true) },
       { label: cd ? '⏳ Take off the Dashboard countdown' : '⏳ Show on the Dashboard countdown', onSelect: () => setCountdown(r.id, !cd, r.title, start.toLocaleDateString('en-CA')) },
       { label: 'Add to Google Calendar ↗', href: googleCalendarLink({ title: r.title, ...r.slot, details: r.note }), hidden: !r.plan },
       { label: `Remove from ${where}`, danger: true, onSelect: () => (r.plan ? onDropPlan(r.plan) : setEventMark(r.id, 'hide')) },
@@ -494,6 +498,7 @@ function EventRow({ r, appt, now, onShow, onDropPlan }: { r: EvRow; appt: boolea
         hint={[r.title, r.note, 'Right-click or long-press for more'].filter(Boolean).join(' — ')}
         onOpen={() => onShow(dayKey(start < startOfDay(now) ? now : start), r.id)}
       />
+      {linking ? <ListPicker event={{ id: r.id, title: r.title, ...r.slot }} onDone={() => setLinking(false)} /> : null}
       {menu}
     </>
   );
@@ -774,6 +779,84 @@ function EventStar({ event }: { event: CalEvent }) {
   );
 }
 
+/** Re-reads where an event is linked whenever a project list changes. */
+function useEventLinks(eventId: string) {
+  const [links, setLinks] = useState(() => eventListLinks(eventId));
+  useEffect(() => {
+    const on = () => setLinks(eventListLinks(eventId));
+    on();
+    window.addEventListener(FOCUS_LIST_EVENT, on);
+    window.addEventListener('lifehub:synced', on);
+    return () => {
+      window.removeEventListener(FOCUS_LIST_EVENT, on);
+      window.removeEventListener('lifehub:synced', on);
+    };
+  }, [eventId]);
+  return links;
+}
+
+/** Pick a project's list and drop this event into it as a step (e.g. Best Buy appointment → Financial Cleansing › Returns). */
+function ListPicker({ event, onDone }: { event: { id: string; title: string; start: string; allDay?: boolean }; onDone: () => void }) {
+  const projects = useMemo(() => eventTargetLists(), []);
+  const links = useEventLinks(event.id);
+  const [pick, setPick] = useState('');
+  const add = () => {
+    const [card, list] = pick.split('|');
+    if (card && list) linkEventToList(card, list, event);
+    setPick('');
+  };
+  return (
+    <div className="sk-cal-link" onClick={(e) => e.stopPropagation()}>
+      {links.map((l) => (
+        <span key={`${l.card}|${l.list}`} className="sk-cal-linked">
+          📋 {l.label}
+          <button type="button" className="sk-x" aria-label={`Take ${event.title} out of ${l.label}`} title="Take it out of this list" onClick={() => unlinkEventFromList(l.card, l.list, event.id)}>
+            ×
+          </button>
+        </span>
+      ))}
+      {projects.length ? (
+        <span className="sk-cal-linkrow">
+          <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={`List to add ${event.title} to`}>
+            <option value="">Add to a list…</option>
+            {projects.map((p) => (
+              <optgroup key={p.id} label={p.title}>
+                {p.lists.map((l) => (
+                  <option key={l.id} value={`${p.id}|${l.id}`} disabled={links.some((x) => x.card === p.id && x.list === l.id)}>
+                    {l.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <button type="button" className="sk-btn is-small" disabled={!pick} onClick={add}>
+            Add
+          </button>
+          <button type="button" className="sk-btn is-small is-ghost" onClick={onDone}>
+            Close
+          </button>
+        </span>
+      ) : (
+        <small>No project lists yet.</small>
+      )}
+    </div>
+  );
+}
+
+/** 📋 in a day's pop-out: shows the lists this event is in and opens the picker. */
+function ListLinkToggle({ event }: { event: CalEvent }) {
+  const [open, setOpen] = useState(false);
+  const links = useEventLinks(event.id);
+  return (
+    <>
+      <button type="button" className={`sk-btn is-small${links.length ? ' is-on' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)} title={links.length ? `In ${links.map((l) => l.label).join(', ')}` : 'Add this to a project list'}>
+        📋 {links.length ? `In ${links.length} list${links.length === 1 ? '' : 's'}` : 'Add to a list'}
+      </button>
+      {open ? <ListPicker event={event} onDone={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
 /** ⏳ in a day's pop-out: put this event on the Dashboard countdown ("Christmas · 38 days"). */
 function CountdownToggle({ event }: { event: CalEvent }) {
   const marks = useEventMarks();
@@ -907,6 +990,7 @@ function DayPopover({
                   ) : null}
                   {calEvent ? <EventStar event={calEvent} /> : null}
                   {calEvent ? <CountdownToggle event={calEvent} /> : null}
+                  {calEvent ? <ListLinkToggle event={calEvent} /> : null}
                   {(it.kind === 'event' || it.kind === 'invite') && it.url ? (
                     <a className="sk-btn is-small" href={it.url} target="_blank" rel="noopener noreferrer" aria-label={`${it.kind === 'invite' ? 'Reply to' : 'Open'} ${it.title} in Google Calendar`}>
                       {it.kind === 'invite' ? 'Reply ↗' : 'Open ↗'}

@@ -87,6 +87,8 @@ export type SubTask = {
   after?: string;
   /** A grouped "Pay laters" row (fin key plg:…): the bill keys it stands for */
   group?: string[];
+  /** A calendar event linked into this list (from the Calendar's "Add to a list"): its id and start (ISO, or YYYY-MM-DD all day) */
+  cal?: { id: string; start: string; allDay?: boolean };
 };
 /** tasks (default): checkable steps + finance rows · notes: plain bullet details · habits: today's TickTick habits. Only tasks count toward %. */
 export type SubListKind = "tasks" | "pay" | "buy" | "notes" | "habits";

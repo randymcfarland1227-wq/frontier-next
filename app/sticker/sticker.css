@@ -5499,3 +5499,11 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-splitcol #sk-rhythm .sk-habits.is-band, .sk-app .sk-splitcol #sk-rhythm .sk-rhythm-areas { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 @container today-pane (max-width: 520px) { #sk-rhythm .sk-habits.is-band, #sk-rhythm .sk-rhythm-areas { grid-template-columns: 1fr !important; } }
 @media (max-width: 620px) { #sk-rhythm .sk-habits.is-band, #sk-rhythm .sk-rhythm-areas { grid-template-columns: 1fr !important; } }
+
+/* Calendar event → project list (2026-11-29) */
+.sk-cal-link { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 2px; font-size: 12px; }
+.sk-cal-linked { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--sk-accent, #b48cff) 18%, transparent); }
+.sk-cal-linked .sk-x { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; opacity: .7; }
+.sk-cal-linkrow { display: inline-flex; gap: 6px; align-items: center; }
+.sk-cal-linkrow select { font: inherit; font-size: 12px; padding: 3px 6px; border-radius: 8px; max-width: 220px; }
+.sk-fd-cal { white-space: nowrap; }

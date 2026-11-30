@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import type { SourceId, SourceSnapshot, TaskItem } from "../../lib/types";
 import type { CompletionLedger } from "../../lib/completions";
 import { addDays, eventStart, onDay, type BillDue, type CalEvent, type ScheduleSnapshot } from "../../lib/schedule";
@@ -98,21 +98,112 @@ function Ring({ pct, color, size = 92, stroke = 10, children }: { pct: number; c
 
 /* Each box keeps its own width, text size and collapse on this device ("sk-board-boxes"), keyed by its title.
  * cols = how many of the board's 12 columns the box asks for (its row then stretches to fill) · text = how big the words are.
- * Bigger text grows the box and its row, so nothing is clipped, squeezed or scrolled inside. */
-type BoxPref = { cols?: number; text?: number; /** old single zoom: read as text size */ zoom?: number; closed?: boolean; /** old flex share and held height: dropped on the next change */ size?: number; h?: number };
+ * Text size never changes the box: the words grow inside it and shrink back to fit when they run out of room
+ * (useFitText). auto = always as big as fits (Tasks & habits starts that way). */
+type BoxPref = { cols?: number; text?: number; auto?: boolean; /** old single zoom: read as text size */ zoom?: number; closed?: boolean; /** old flex share and held height: dropped on the next change */ size?: number; h?: number };
 const BOX_KEY = "sk-board-boxes";
 const BOX_EVENT = "lifehub:board-boxes";
 const ORDER_KEY = "sk-board-order";
 const textOf = (p: BoxPref) => p.text ?? p.zoom ?? 100;
+/** Boxes whose words fill the box by default. */
+const AUTO_DEFAULT = new Set(["Tasks & habits"]);
+const autoOf = (id: string, p: BoxPref) => p.auto ?? AUTO_DEFAULT.has(id);
+/** Biggest Auto goes (x the board's base size). */
+const AUTO_MAX = 1.8;
+/** Smallest Auto goes when its row is short (x the board's base size). */
+const AUTO_MIN = 0.75;
+
+/**
+ * Size the words inside a box that stays put. The box keeps the height its words need at 100% (its row may make
+ * it taller, never the words). Auto: the words grow to fill that room and shrink back whenever they'd overflow.
+ * A set Aa size: the words take exactly that size, and if they no longer fit, the box scrolls inside.
+ */
+function useFitText(text: number, auto: boolean, on: boolean) {
+  const hold = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const h = hold.current;
+    const b = body.current;
+    const panel = h?.parentElement;
+    if (!on || !h || !b || !panel) return;
+    if (text === 100 && !auto) {
+      h.style.height = "";
+      h.classList.remove("is-fit", "is-scroll");
+      b.style.removeProperty("--hb-fit");
+      return;
+    }
+    let timer = 0;
+    const run = () => {
+      timer = 0;
+      panel.classList.add("is-measuring");
+      const cs = getComputedStyle(h);
+      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const size = (z: number) => {
+        b.style.setProperty("--hb-fit", String(z));
+        return b.getBoundingClientRect().height;
+      };
+      h.style.height = "";
+      const top = panel.getBoundingClientRect().top;
+      const mates = [...(panel.parentElement?.children || [])].filter((e) => e !== panel && e.classList.contains("hb-panel") && !e.classList.contains("is-closed") && Math.abs(e.getBoundingClientRect().top - top) < 2);
+      // Auto with other boxes in its row: take the row's height and fill it (bigger or smaller words).
+      // Otherwise the box keeps the height its words need at 100%.
+      const fill = auto && mates.length > 0;
+      h.style.height = fill ? "0px" : `${Math.ceil(size(1) + pad)}px`;
+      h.classList.add("is-fit");
+      const room = h.clientHeight - pad + 0.5;
+      const want = auto ? AUTO_MAX : text / 100;
+      let z = want;
+      if (auto && size(want) > room) {
+        let lo = fill ? AUTO_MIN : 1;
+        let hi = want;
+        for (let i = 0; i < 8; i++) {
+          const mid = (lo + hi) / 2;
+          if (size(mid) <= room) lo = mid;
+          else hi = mid;
+        }
+        z = Math.floor(lo * 100) / 100;
+      }
+      b.style.setProperty("--hb-fit", String(z));
+      h.classList.toggle("is-scroll", size(z) > room);
+      panel.classList.remove("is-measuring");
+    };
+    // A timer, not requestAnimationFrame: a hidden or background tab must still re-fit.
+    const kick = () => {
+      if (!timer) timer = window.setTimeout(run, 30);
+    };
+    run();
+    // Re-fit when the box or its words change size (late lists, fonts loading); our own zoom ends where it began.
+    const ro = new ResizeObserver(kick);
+    ro.observe(panel);
+    const watchKids = () => {
+      for (const k of b.children) ro.observe(k);
+    };
+    watchKids();
+    // Re-fit when the words change (new rows, ticks, lists that lay out late); skip our own size change on the body.
+    const mo = new MutationObserver((list) => {
+      if (list.some((m) => m.target !== b)) {
+        watchKids();
+        kick();
+      }
+    });
+    mo.observe(b, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "open", "hidden"] });
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [text, auto, on]);
+  return { hold, body };
+}
 
 /** Default layout: each box and how many of 12 columns it takes. Randy reorders by dragging (saved in "sk-board-order"). */
 const LAYOUT: Array<[string, number]> = [
   ["Sky clock", 3],
   ["Short-term focus", 5],
-  ["Money", 4],
-  ["Goals", 8],
   ["Countdown", 4],
-  ["Tasks & habits", 12],
+  ["Tasks & habits", 8],
+  ["Money", 4],
+  ["Goals", 12],
   ["Nutrition", 4],
   ["Fitness", 4],
   ["Marvel · This or That", 4],
@@ -216,8 +307,7 @@ function useBoxFrame(id: string, pref: BoxPref) {
   const [drop, setDrop] = useState<"" | "before" | "after">("");
   const idx = board ? board.order.indexOf(id) : -1;
   const cols = pref.closed ? 3 : Math.min(12, Math.max(2, pref.cols || DEFAULT_COLS.get(id) || 4));
-  const t = textOf(pref);
-  const style = { order: (pref.closed ? 100 : 0) + (idx < 0 ? 99 : idx), "--span": cols, ...(t !== 100 ? { "--hb-tz": t / 100 } : {}) } as CSSProperties;
+  const style = { order: (pref.closed ? 100 : 0) + (idx < 0 ? 99 : idx), "--span": cols } as CSSProperties;
   const after = (e: DragEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     return e.clientX > r.left + r.width / 2;
@@ -260,6 +350,7 @@ function useBoxPref(id: string): [BoxPref, (patch: BoxPref) => void] {
     delete next.size;
     delete next.h;
     if (next.text === 100) delete next.text;
+    if (next.auto === AUTO_DEFAULT.has(id)) delete next.auto;
     if (next.zoom === 100) delete next.zoom;
     if (!next.cols || next.cols === DEFAULT_COLS.get(id)) delete next.cols;
     if (!next.closed) delete next.closed;
@@ -272,27 +363,44 @@ function useBoxPref(id: string): [BoxPref, (patch: BoxPref) => void] {
   return [pref, update];
 }
 
-/** One − value + stepper (box width or text size); the middle button resets it. */
-function Stepper({ label, icon, title, value, min, max, step = 10, reset, fmt = (v) => `${v}%`, set }: { label: string; icon: string; title: string; value: number; min: number; max: number; step?: number; reset: number; fmt?: (v: number) => string; set: (v: number) => void }) {
+/** One − value + stepper (box width or text size); the middle button resets it (or does `mid` instead). */
+function Stepper({ label, icon, title, value, min, max, step = 10, reset, fmt = (v) => `${v}%`, set, mid }: { label: string; icon: string; title: string; value: number; min: number; max: number; step?: number; reset: number; fmt?: (v: number) => string; set: (v: number) => void; mid?: { text: string; title: string; run: () => void } }) {
   return (
     <span className="hb-step" title={label}>
       <i aria-hidden="true">{icon}</i>
       <button type="button" onClick={() => set(Math.max(min, value - step))} disabled={value <= min} aria-label={`${label} smaller: ${title}`}>−</button>
-      <button type="button" className="hb-zoom" onClick={() => set(reset)} title={`${label}: back to ${fmt(reset)}`}>{fmt(value)}</button>
+      {mid ? (
+        <button type="button" className="hb-zoom" onClick={mid.run} title={mid.title}>{mid.text}</button>
+      ) : (
+        <button type="button" className="hb-zoom" onClick={() => set(reset)} title={`${label}: back to ${fmt(reset)}`}>{fmt(value)}</button>
+      )}
       <button type="button" onClick={() => set(Math.min(max, value + step))} disabled={value >= max} aria-label={`${label} bigger: ${title}`}>+</button>
     </span>
   );
 }
 
 /** ⬌ width (columns of 12), Aa text size, and ▾ for one box. */
-function BoxTools({ title, pref, update, noSize }: { title: string; pref: BoxPref; update: (p: BoxPref) => void; noSize?: boolean }) {
+function BoxTools({ title, pref, update, noSize, noText }: { title: string; pref: BoxPref; update: (p: BoxPref) => void; noSize?: boolean; noText?: boolean }) {
   const def = DEFAULT_COLS.get(title) || 4;
+  const auto = autoOf(title, pref);
   return (
     <span className="hb-tools">
       {!pref.closed ? (
         <>
           {noSize ? null : <Stepper label="Box width (of 12 columns)" icon="⬌" title={title} value={pref.cols || def} min={2} max={12} step={1} reset={def} fmt={(v) => `${v}/12`} set={(v) => update({ cols: v })} />}
-          <Stepper label="Text size" icon="Aa" title={title} value={textOf(pref)} min={70} max={200} reset={100} set={(v) => update({ text: v })} />
+          {noText ? null : (
+            <Stepper
+              label="Text size (the box stays put; words shrink to fit if they run out of room)"
+              icon="Aa"
+              title={title}
+              value={auto ? 100 : textOf(pref)}
+              min={70}
+              max={200}
+              reset={100}
+              set={(v) => update({ text: v, auto: false })}
+              mid={auto ? { text: "Auto", title: "Auto: words as big as fit the box. Click for 100%", run: () => update({ text: 100, auto: false }) } : { text: `${textOf(pref)}%`, title: "Click for Auto: words as big as fit the box", run: () => update({ auto: true }) }}
+            />
+          )}
         </>
       ) : null}
       <button type="button" className="hb-fold" onClick={() => update({ closed: !pref.closed })} aria-expanded={!pref.closed} aria-label={`${pref.closed ? "Open" : "Collapse"} ${title}`} title={pref.closed ? "Open (moves back to its place)" : "Collapse (moves to the bottom)"}>
@@ -305,6 +413,7 @@ function BoxTools({ title, pref, update, noSize }: { title: string; pref: BoxPre
 function Panel({ title, icon, accent, meta, onOpen, className = "", children }: { title: string; icon: string; accent: string; meta?: ReactNode; onOpen?: () => void; className?: string; children: ReactNode }) {
   const [pref, update] = useBoxPref(title);
   const { style, dropClass, dropProps } = useBoxFrame(title, pref);
+  const { hold, body } = useFitText(textOf(pref), autoOf(title, pref), !pref.closed);
   return (
     <section className={`hb-panel ${className}${pref.closed ? " is-closed" : ""}${dropClass}`} style={{ "--acc": accent, ...style } as CSSProperties} {...dropProps}>
       <header className="hb-head">
@@ -317,8 +426,10 @@ function Panel({ title, icon, accent, meta, onOpen, className = "", children }: 
         <BoxTools title={title} pref={pref} update={update} />
       </header>
       {pref.closed ? null : (
-        <div className="hb-hold">
-          <div className="hb-body">{children}</div>
+        <div className="hb-hold" ref={hold}>
+          <div className="hb-body" ref={body}>
+            {children}
+          </div>
         </div>
       )}
     </section>
@@ -358,7 +469,7 @@ function SkyClock({ now, events }: { now: Date; events: CalEvent[] }) {
       <div className="hb-sky-top">
         <Grip id="Sky clock" />
         <span className="hb-greet">{greet(now.getHours())}, Randy</span>
-        <BoxTools title="Sky clock" pref={pref} update={update} />
+        <BoxTools title="Sky clock" pref={pref} update={update} noText />
         <span className="hb-phase">{phase === "night" ? "🌙 Night" : phase === "dawn" ? "🌅 Sunrise" : phase === "dusk" ? "🌇 Golden hour" : "☀️ Daytime"}</span>
       </div>
       <div className="hb-dial">
@@ -458,7 +569,7 @@ function Countdowns({ now, onOpen }: { now: Date; onOpen: () => void }) {
     .sort((a, b) => a.days - b.days)
     .slice(0, 6);
   return (
-    <Panel title="Countdown" icon="⏳" accent="#ff9f6b" meta="⏳ any calendar event to add it" onOpen={onOpen} className="hb-count">
+    <Panel title="Countdown" icon="⏳" accent="#d9731f" meta="⏳ any calendar event to add it" onOpen={onOpen} className="hb-count">
       <ul className="hb-cdlist">
         {items.map((x) => {
           const span = x.from ? Math.max(1, dayStart(x.date).getTime() - x.from) : 60 * 24 * H;
@@ -515,7 +626,7 @@ function MoneyBox({ bills, now, onOpen }: { bills: BillDue[]; now: Date; onOpen:
   const maxDay = Math.max(...days14.map((d) => d.amt), 1);
   const when = (b: BillDue) => (isOverdue(b) ? "Late" : b.days === 0 ? "Today" : b.days === 1 ? "Tomorrow" : addDays(now, b.days).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }));
   return (
-    <Panel title="Money" icon="💰" accent="#f5b942" meta={late.length ? `${late.length} late · ${usd(sum(late))}` : "Nothing late"} onOpen={onOpen} className="hb-money">
+    <Panel title="Money" icon="💰" accent="#c58b0f" meta={late.length ? `${late.length} late · ${usd(sum(late))}` : "Nothing late"} onOpen={onOpen} className="hb-money">
       <div className="hb-cash">
         <small>Cash on hand</small>
         <b>{cash.text || "—"}</b>
@@ -637,19 +748,19 @@ export function HubBoard({
             <>
               {part.sum}
               <SkyClock now={now} events={today} />
-              <Panel title="Short-term focus" icon="🎯" accent="#b48cff" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
-                <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#b48cff" onOpen={() => openTab("focus")} />
+              <Panel title="Short-term focus" icon="🎯" accent="#6a4fd6" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
+                <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#6a4fd6" onOpen={() => openTab("focus")} />
               </Panel>
               <MoneyBox bills={bills} now={now} onOpen={() => openTab("money")} />
-              <Panel title="Goals" icon="🏔️" accent="#8fd14f" meta={goalItems.length ? `${goalItems.length} ongoing · ${goalAvg}% avg` : undefined} onOpen={() => openTab("goals")} className="hb-goals">
-                <CardGrid items={goalItems} now={now} empty="No ongoing goals yet." color="#8fd14f" onOpen={() => openTab("goals")} />
+              <Panel title="Goals" icon="🏔️" accent="#5f8f1e" meta={goalItems.length ? `${goalItems.length} ongoing · ${goalAvg}% avg` : undefined} onOpen={() => openTab("goals")} className="hb-goals">
+                <CardGrid items={goalItems} now={now} empty="No ongoing goals yet." color="#5f8f1e" onOpen={() => openTab("goals")} />
               </Panel>
               <Countdowns now={now} onOpen={() => openTab("calendar")} />
               {part.rest}
               {part.nut}
               {part.fit}
               {part.mvl}
-              <Panel title="Next 7 days" icon="🗓️" accent="#5fd4e6" meta={`${week.reduce((s, d) => s + d.items.length, 0)} events`} onOpen={() => openTab("calendar")} className="hb-week">
+              <Panel title="Next 7 days" icon="🗓️" accent="#1f7fb8" meta={`${week.reduce((s, d) => s + d.items.length, 0)} events`} onOpen={() => openTab("calendar")} className="hb-week">
                 <div className="hb-days">
                   {week.map(({ day, items, i }) => (
                     <div key={i} className={`hb-day${i === 0 ? " is-today" : ""}${items.length ? "" : " is-free"}`}>

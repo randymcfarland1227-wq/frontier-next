@@ -25,6 +25,7 @@ import { AssetBlock, AssetPanel, AssetsBoard } from './AssetsBoard';
 import { ASSETS, assetKey, loanSeenKey, type AssetId } from '../../lib/assets';
 import { useOwedDone } from '../../lib/owedComplete';
 import { metaName, setMeta, useMoneyMeta, type MetaEntry } from '../../lib/moneyMeta';
+import { payLaterOwed, payLaterOwedTotal } from '../../lib/payLaterOwed';
 import { isSettled, owedOf } from '../../lib/debtFile';
 import { bankRows, type LoanRow } from './MoneyBoards';
 import { loanLog, loanLogKey, loanPayoff, requestLoanAdjust } from '../../lib/loanLog';
@@ -3202,15 +3203,15 @@ function payLaterView(provider: string, model: MoneyModel, paidAt: Record<string
   const plans = all.filter(p => p.open.length).sort((a, b) => (a.next?.date || '').localeCompare(b.next?.date || ''));
   const done = all.filter(p => !p.open.length).sort((a, b) => (b.rows[b.rows.length - 1].date || '').localeCompare(a.rows[a.rows.length - 1].date || ''));
   const open = plans.flatMap(p => p.open);
-  const sheetOwed = plNum(sum?.[1]?.text);
   const m = get(plPowerKey(provider));
   const sheetPower = plNum(sum?.[3]?.text);
   return {
     provider,
     plans,
     done,
-    balance: sheetOwed ?? open.reduce((s, i) => s + (i.amount || 0), 0),
-    balanceFrom: sheetOwed !== undefined ? 'sheet' : 'ledger',
+    // Open ledger payments, not the sheet's Sum cell (that one also counts paid rows).
+    balance: Math.round(open.reduce((s, i) => s + (i.amount || 0), 0) * 100) / 100,
+    balanceFrom: 'ledger',
     power: m?.amount ?? sheetPower,
     powerFrom: m?.amount !== undefined ? 'hub' : sheetPower !== undefined ? 'sheet' : undefined,
     powerAt: m?.amount !== undefined ? m.at : undefined,
@@ -4214,6 +4215,7 @@ export function MoneyPage({
   const util = cardUtilization(model);
   const cardsUsed = util.used ?? (cardsOwed !== undefined && cardsAvail !== undefined && cardsOwed + cardsAvail > 0 ? Math.round((cardsOwed / (cardsOwed + cardsAvail)) * 100) : undefined);
   const pay = model.paylaterSums;
+  const plOwed = payLaterOwed(model, paidAt);
   const collectionsSum = (model.collections?.rows || []).reduce((s, r) => s + (amountOf(r[1]?.text || '') || 0), 0);
   // Scores: the debt file's report dates plus the sheet's Credit Matrix row ("Last Updated"), newest wins.
   const sheetScoreDate = parseSheetDate(model.scores.find(x => /last updated/i.test(x.label))?.value || '', today);
@@ -4397,7 +4399,7 @@ export function MoneyPage({
             label="Spending"
             value={spendView}
             onChange={setSpendView}
-            options={[['out', 'Outgoing', `${money(weekLeft(OUT_KINDS))} this wk`], ['bills', 'Bills', `${billsLeft} left`], ['from', 'Pay from', 'which account pays'], ['paylater', 'Pay Later', pay?.total?.[1]?.text || ''], ['cash', 'Cash Advances', `${money(weekLeft(['cash']))} this wk`], ['subs', 'Subscriptions', `${money(subsMonthly)}/mo`], ['shop', 'Shopping', `${neededNow.length + (openNeeded?.rows.length || 0)} needed`]]}
+            options={[['out', 'Outgoing', `${money(weekLeft(OUT_KINDS))} this wk`], ['bills', 'Bills', `${billsLeft} left`], ['from', 'Pay from', 'which account pays'], ['paylater', 'Pay Later', money(payLaterOwedTotal(plOwed))], ['cash', 'Cash Advances', `${money(weekLeft(['cash']))} this wk`], ['subs', 'Subscriptions', `${money(subsMonthly)}/mo`], ['shop', 'Shopping', `${neededNow.length + (openNeeded?.rows.length || 0)} needed`]]}
           />
         ) : null}
         {tab === 'flow' && flowView === 'week' ? (
@@ -4484,14 +4486,14 @@ export function MoneyPage({
                 </ul>
               </Section>
             ) : null}
-            <Section tone="due" title="Pay later in the sheet" figure={pay?.total?.[1]?.text} figureLabel="owed" href={link('Randy')}>
+            <Section tone="due" title="Pay later in the sheet" figure={money(payLaterOwedTotal(plOwed))} figureLabel="owed" href={link('Randy')}>
                 {pay ? (
                   <div className="mny-providers">
                     {pay.rows.map(r => (
                       <div key={r[0].r} className="mny-provider">
                         <button type="button" className="mny-provider-open" title="Open: owed, purchasing power and every active plan" onClick={() => openPayLater(r[0].text.replace(/\s*sum$/i, '').trim())}><strong>{r[0].text.replace(/\s*sum$/i, '')}</strong></button>
                         <span>
-                          <EditCell cell={r[1]} onSave={save} /> owed
+                          {money(plOwed.get(metaName(r[0].text.replace(/\s*sum$/i, ''))) || 0)} owed
                         </span>
                         <span>
                           <EditCell cell={r[3]} onSave={save} /> available

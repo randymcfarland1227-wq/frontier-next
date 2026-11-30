@@ -385,6 +385,18 @@ const FITNESS_RE =
 const isHabit = (t: TaskItem) => t.kind === "habit" || t.id.startsWith("habit-");
 
 // TickTick's own habit sections, folded into the four times of day Randy sorts them by.
+/** True while the hub is in dark mode (follows the html data-theme the shell sets). */
+function useDarkMode() {
+  const read = () => typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
+  const [dark, setDark] = useState(read);
+  useEffect(() => {
+    const mo = new MutationObserver(() => setDark(read()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, []);
+  return dark;
+}
+
 const HABIT_GROUPS = [
   { id: "pregym", label: "Pre-gym" },
   { id: "day", label: "Daytime" },
@@ -447,6 +459,7 @@ function TickTickHabits({
     return () => window.removeEventListener(TICKTICK_DAYLOG_EVENT, on);
   }, []);
   const [shutGroups, setShutGroups] = useState<Record<string, boolean>>(band ? {} : { optional: true, night: true });
+  const dark = useDarkMode();
   const [msg, setMsg] = useState("");
   const skippedIds = new Set([...Object.keys(logged), ...dayLog.skippedHabits, ...(dayLog.notDoneHabits || [])]);
   const offLabel = (id: string) => (logged[id] ? logged[id] === 'notdone' : (dayLog.notDoneHabits || []).includes(id) && !dayLog.skippedHabits.includes(id)) ? 'uncompleted' : 'skipped';
@@ -488,13 +501,20 @@ function TickTickHabits({
   const groupCount = (id: string) =>
     [open, done, skipped].reduce((n, list) => n + list.filter((t) => habitGroupOf(t.id, t.title) === id).length, 0);
   const subCols = (id: string) => (shutGroups[id] ? 0 : Math.ceil(groupCount(id) / BAND_ROWS));
+  // Band: a time of day drops out once every habit in it is marked (done, skipped or uncompleted) and comes back
+  // with tomorrow's list; Night only shows in dark mode, when it's actually night.
+  const leftIn = (id: string) => open.filter((t) => habitGroupOf(t.id, t.title) === id).length;
+  const groups = band
+    ? HABIT_GROUPS.filter((g) => (g.id !== "night" || dark) && !(groupCount(g.id) > 0 && leftIn(g.id) === 0))
+    : HABIT_GROUPS;
+  if (band && !groups.length) return <p className="sk-empty">All habits marked for today.</p>;
   const bandStyle = band
-    ? ({ "--band-cols": HABIT_GROUPS.map((g) => `minmax(0, ${!subCols(g.id) ? 0.55 : subCols(g.id)}fr)`).join(" ") } as CSSProperties)
+    ? ({ "--band-cols": groups.map((g) => `minmax(0, ${!subCols(g.id) ? 0.55 : subCols(g.id)}fr)`).join(" ") } as CSSProperties)
     : undefined;
   return (
     <div className={`sk-habits${band ? " is-band" : ""}`} style={bandStyle} aria-label="TickTick habits today">
       {msg ? <p className="sk-cap" role="status">{msg}</p> : null}
-      {HABIT_GROUPS.map((g) => {
+      {groups.map((g) => {
         const mine = open.filter((t) => habitGroupOf(t.id, t.title) === g.id);
         const fin = done.filter((t) => habitGroupOf(t.id, t.title) === g.id);
         const off = skipped.filter((t) => habitGroupOf(t.id, t.title) === g.id);

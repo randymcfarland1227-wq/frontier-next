@@ -5935,3 +5935,11 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-pk-cloud.c3 { top: 1vh; width: 26vw; min-width: 240px; opacity: .92; animation-duration: 400s; animation-delay: -300s; }
 .sk-app .sk-pk .sk-sky-bird { stroke: #26394a; }
 @media (prefers-reduced-motion: reduce) { .sk-app :is(.sk-pk-ray, .sk-pk-cloud) { animation: none !important; } }
+
+/* Project lists: Copy as text (list header, after the count) */
+.sk-app .sk-fd-lcopy { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border: 0; border-radius: 6px; background: none; color: inherit; font: 700 10px/1.6 "DM Sans", sans-serif; opacity: .6; cursor: pointer; white-space: nowrap; }
+.sk-app .sk-fd-lcopy:hover, .sk-app .sk-fd-lcopy:focus-visible { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
+.sk-app .sk-fd-lcopy.is-ok { opacity: 1; color: var(--fd-steps, currentColor); }
+.sk-app .sk-fd-lcopy.is-fail { opacity: 1; color: #e5484d; }
+.sk-app .sk-fd-lcopy span:empty { display: none; }
+.sk-app .sk-fd-lcopy:not(.is-ok):not(.is-fail) { padding: 0; width: 20px; height: 20px; justify-content: center; }

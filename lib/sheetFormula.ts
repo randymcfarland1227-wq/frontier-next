@@ -8,7 +8,7 @@
 /** widths: column index → px, only for columns dragged away from the default */
 export type CellFmt = { b?: true; i?: true; s?: true; bg?: string; fg?: string; al?: 'left' | 'center' | 'right' };
 /** widths: column index → px, only for columns dragged away from the default · fmt: cell id → bold/italic/strike/colors/align */
-export type SheetData = { cols: number; rows: number; cells: Record<string, string>; widths?: Record<string, number>; fmt?: Record<string, CellFmt> };
+export type SheetData = { cols: number; rows: number; cells: Record<string, string>; widths?: Record<string, number>; fmt?: Record<string, CellFmt>; merges?: string[] };
 export const SHEET_COLS = 10;
 export const SHEET_ROWS = 20;
 export const MAX_COLS = 52;
@@ -41,6 +41,10 @@ export function sheetOf(s: unknown): SheetData {
       if (f) fmt[k] = f;
     }
     if (Object.keys(fmt).length) out.fmt = fmt;
+  }
+  if (Array.isArray(d.merges)) {
+    const merges = d.merges.filter((m): m is string => typeof m === 'string' && /^[A-Z]+\d+:[A-Z]+\d+$/.test(m)).slice(0, 300);
+    if (merges.length) out.merges = merges;
   }
   return out;
 }
@@ -334,4 +338,17 @@ export function shown(raw: string, v: Val | SheetError | undefined): string {
   if (typeof v === 'number') return fmtNumber(v);
   if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
   return v;
+}
+
+export type MergeBox = { r0: number; c0: number; r1: number; c1: number };
+/** Merged ranges ("A1:B2") as boxes; bad or one-cell ranges are dropped. */
+export function mergeBoxes(merges: string[] | undefined): MergeBox[] {
+  const out: MergeBox[] = [];
+  for (const m of merges || []) {
+    const [a, b] = m.split(':').map(parseRef);
+    if (!a || !b) continue;
+    const box = { r0: Math.min(a.r, b.r), c0: Math.min(a.c, b.c), r1: Math.max(a.r, b.r), c1: Math.max(a.c, b.c) };
+    if (box.r0 !== box.r1 || box.c0 !== box.c1) out.push(box);
+  }
+  return out;
 }

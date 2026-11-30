@@ -10,7 +10,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent as ReactChangeEvent, type ClipboardEvent as ReactClipboardEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { MentionOpt } from "./Worksheet";
-import { COL_W, MAX_COLS, MAX_COL_W, MAX_ROWS, MIN_COL_W, cellId, cleanFmt, type CellFmt, colName, evaluateSheet, shown, toNumber, type SheetData } from "../../lib/sheetFormula";
+import { COL_W, MAX_COLS, MAX_COL_W, MAX_ROWS, MIN_COL_W, cellId, cleanFmt, type CellFmt, colName, evaluateSheet, mergeBoxes, type MergeBox, shown, toNumber, type SheetData } from "../../lib/sheetFormula";
 
 type At = { r: number; c: number };
 
@@ -82,6 +82,27 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
     const out: string[] = [];
     for (let r = box.r0; r <= box.r1; r++) for (let c = box.c0; c <= box.c1; c++) out.push(cellId(r, c));
     return out;
+  };
+  // Merged cells: the top-left cell spans the range, the others are hidden (their text is kept, like Sheets hides it)
+  const merges = useMemo(() => mergeBoxes(sheet.merges), [sheet.merges]);
+  const mergeOf = (r: number, c: number, list: MergeBox[] = merges) => list.find((m) => r >= m.r0 && r <= m.r1 && c >= m.c0 && c <= m.c1);
+  const covered = (r: number, c: number, list?: MergeBox[]) => {
+    const m = mergeOf(r, c, list);
+    return !!m && (m.r0 !== r || m.c0 !== c);
+  };
+  const mergeHere = mergeOf(sel.r, sel.c);
+  const toggleMerge = () => {
+    const s = cur.current;
+    const list = mergeBoxes(s.merges);
+    const hit = (m: MergeBox) => !(m.r1 < box.r0 || m.r0 > box.r1 || m.c1 < box.c0 || m.c0 > box.c1);
+    const keep = list.filter((m) => !hit(m));
+    const ref = (m: MergeBox) => `${cellId(m.r0, m.c0)}:${cellId(m.r1, m.c1)}`;
+    // a merged cell selected (or a range touching merges) → unmerge; a plain range → merge it
+    const next = keep.length !== list.length && !(multi && !mergeHere) ? keep : multi ? [...keep, box] : keep;
+    const out: SheetData = { ...s, merges: next.map(ref) };
+    if (!next.length) delete out.merges;
+    apply(out);
+    setSel({ r: box.r0, c: box.c0 });
   };
   const mq = edit !== null && mentions?.length && !mqOff ? atQuery(edit, caret ?? edit.length) : null;
   const matches = useMemo(() => {
@@ -206,11 +227,21 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
   const move = (dr: number, dc: number, extend = false) => {
     const { rows, cols } = cur.current;
     let r = Math.max(0, sel.r + dr);
-    const c = Math.min(cols - 1, Math.max(0, sel.c + dc));
+    let c = Math.min(cols - 1, Math.max(0, sel.c + dc));
     // Enter / ↓ past the last row adds one
     if (r >= rows) {
       if (rows < MAX_ROWS) setCells({}, { rows: r + 1 });
       else r = rows - 1;
+    }
+    // step over the hidden cells of a merge (landing on its top-left cell when coming from below/right)
+    const list = mergeBoxes(cur.current.merges);
+    let guard = 0;
+    while (covered(r, c, list) && guard++ < MAX_COLS + MAX_ROWS) {
+      const m = mergeOf(r, c, list)!;
+      if (dr < 0 || dc < 0) { r = dr < 0 ? m.r0 : r; c = dc < 0 ? m.c0 : c; if (!covered(r, c, list)) break; }
+      const nr = dr > 0 ? m.r1 + 1 : r, nc = dc > 0 ? m.c1 + 1 : c;
+      if (nr >= rows || nc >= cols || (nr === r && nc === c)) { r = m.r0; c = m.c0; break; }
+      r = nr; c = nc;
     }
     setSel({ r, c }, extend);
   };
@@ -393,6 +424,7 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
           </button>
         ))}
         <button type="button" title="Clear formatting" aria-label="Clear formatting" onClick={() => setFmt({ b: undefined, i: undefined, s: undefined, fg: undefined, bg: undefined, al: undefined })}>T̸</button>
+        <button type="button" className={mergeHere ? "is-on" : ""} aria-pressed={!!mergeHere} disabled={!multi && !mergeHere} title={mergeHere ? "Unmerge cells" : "Merge the selected cells"} aria-label={mergeHere ? "Unmerge cells" : "Merge cells"} onClick={toggleMerge}>{mergeHere ? "Unmerge" : "Merge"}</button>
         <i />
         <button type="button" title="Add a row" disabled={sheet.rows >= MAX_ROWS} onClick={() => setCells({}, { rows: sheet.rows + 1 })}>+ Row</button>
         <button type="button" title="Add a column" disabled={sheet.cols >= MAX_COLS} onClick={() => setCells({}, { cols: sheet.cols + 1 })}>+ Col</button>
@@ -452,6 +484,8 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
               <tr key={r}>
                 <th scope="row" className={r >= box.r0 && r <= box.r1 ? "is-on" : ""}>{r + 1}</th>
                 {cols.map((c) => {
+                  if (covered(r, c)) return null;
+                  const span = mergeOf(r, c);
                   const k = cellId(r, c);
                   const cellRaw = sheet.cells[k] ?? "";
                   const out = shown(cellRaw, values[k]);
@@ -476,6 +510,8 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
                       key={c}
                       data-cell={k}
                       data-col={c}
+                      rowSpan={span ? span.r1 - span.r0 + 1 : undefined}
+                      colSpan={span ? span.c1 - span.c0 + 1 : undefined}
                       role="gridcell"
                       aria-selected={inBox(r, c)}
                       title={cellRaw.startsWith("=") ? `${cellRaw} → ${out}` : undefined}

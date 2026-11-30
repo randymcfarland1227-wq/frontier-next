@@ -39,7 +39,7 @@ import {
 } from "../../lib/schedule";
 import { applyBillEdits, isOverdue, useBillEdits } from "../../lib/billEdits";
 import { usePlans } from "../../lib/plans";
-import { requestOpenDebt } from "../../lib/finLinks";
+import { openBillPop, requestOpenDebt } from "../../lib/finLinks";
 import { ScheduleSection } from "./ScheduleSection";
 import { KitBillRow } from "./BillsList";
 import {
@@ -256,6 +256,8 @@ export function HomeView({
     if (kind === "focus") return pickTodayTab("focus");
     if (kind === "goal") return pickTodayTab("goals");
     if (kind === "money") {
+      // a bill opens its own pop-out right here; everything else opens on the Money page
+      if (rest.startsWith("bill:")) return openBillPop(rest.slice(5));
       if (rest.startsWith("item:")) requestOpenDebt(rest.slice(5), "owed");
       else requestOpenDebt(undefined, rest.startsWith("bill:") ? "flow" : "owed");
       enter("money");

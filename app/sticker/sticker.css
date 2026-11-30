@@ -4937,7 +4937,9 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-ws-bar > .sk-ws-flip, .sk-app .sk-wsg-bar > .sk-ws-flip { margin-left: auto; font-weight: 700; border-color: var(--sk-line); }
 .sk-app .sk-ws-bar > .sk-ws-flip + .sk-ws-at { margin-left: 0; }
 .sk-app .sk-ws-flip.is-on { background: var(--sk-ink); color: var(--sk-page); border-color: var(--sk-ink); }
-.sk-app .sk-wsg { display: grid; gap: 6px; min-width: 0; }
+.sk-app .sk-wsg { position: relative; display: grid; gap: 6px; min-width: 0; }
+.sk-app .sk-wsg-pop { z-index: 8; }
+.sk-app .sk-wsg-table td .sk-ws-mention { padding: 0 5px; font-size: inherit; line-height: 20px; }
 .sk-app .sk-wsg-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 5px; padding: 5px 6px; border: 1.5px solid var(--sk-line); border-radius: 12px; background: var(--sk-page); }
 .sk-app .sk-wsg-bar > button { height: 28px; padding: 0 8px; display: inline-grid; place-items: center; border: 1px solid var(--sk-line); border-radius: 7px; background: none; color: var(--sk-ink); font: 600 12.5px/1 "DM Sans", system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
 .sk-app .sk-wsg-bar > button:hover:not(:disabled) { background: color-mix(in srgb, var(--sk-ink) 8%, transparent); }

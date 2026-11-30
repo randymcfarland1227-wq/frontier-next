@@ -333,7 +333,7 @@ function Editor({ id, title, html, sheet, view: startView, at, mentions, openMen
       ) : null}
       {sheetSeen ? (
         <div hidden={view !== "sheet"}>
-          <SheetGrid data={sheetStart} tools={flipBtn} onChange={(d) => { saveWorksheet(id, { sheet: d }); setSaved(new Date().toISOString()); }} />
+          <SheetGrid data={sheetStart} tools={flipBtn} mentions={mentions} openMention={openMention} onChange={(d) => { saveWorksheet(id, { sheet: d }); setSaved(new Date().toISOString()); }} />
         </div>
       ) : null}
       <div className="sk-ws-page" hidden={view === "sheet"}>

@@ -6,6 +6,8 @@
  * Pool (a fold-away sidebar that also holds overdue items) and put back into any week. Each week can add a
  * "solve" chart to work through a shortfall; typing @Dave (any cash provider) plans an advance, which only
  * becomes real — a logged advance with its repay in the bill list — after "Confirm advance taken".
+ * A paid line turns green and can't be moved: its amount comes off the cash side (Income − Paid) and out of
+ * the debits total, so what's left stays right and only the unpaid items move around.
  */
 
 import { useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
@@ -14,7 +16,7 @@ import { addDays, dayKey, fromDayKey, type BillDue } from '../../lib/schedule';
 import { buildForecast, dueAmount, placeDue, setForecastCfg, setSolve, setWeekBase, solveRows, solveTotals, useForecast, type ForecastWeek, type PlannedAdvance, type PoolItem, type SolveRow } from '../../lib/forecaster';
 import { cashProviderName, cashProviders, logCashAdvance, CASH_PROVIDERS } from '../../lib/cashAdvances';
 import { useFindings } from '../../lib/finFindings';
-import { openBillPop, requestOpenDebt } from '../../lib/finLinks';
+import { openBillPop, requestOpenDebt, requestUnpayBill } from '../../lib/finLinks';
 import { useFinLinker } from './FocusCards';
 import type { MentionOpt } from './Worksheet';
 import './forecaster.css';
@@ -52,6 +54,8 @@ export function Forecaster({ dues, paidAt, onPaid }: { dues: BillDue[]; paidAt: 
     return { inc, out, left: Math.round((inc - out) * 100) / 100 };
   }, [f.weeks]);
   const [drag, setDrag] = useState<string | null>(null);
+  const [pop, setPop] = useState<string | null>(null);
+  const popDue = pop ? dues.find(d => d.key === pop) : undefined;
   const drop = (to: string | null) => (e: DragEvent) => {
     e.preventDefault();
     const key = e.dataTransfer.getData(DRAG) || drag;
@@ -82,7 +86,7 @@ export function Forecaster({ dues, paidAt, onPaid }: { dues: BillDue[]; paidAt: 
       <div className="mfc-body">
         <div className="mfc-weeks">
           {f.weeks.map(w => (
-            <WeekCard key={w.key} w={w} thisWeek={f.thisWeek} store={store} paidAt={paidAt} mentions={mentions}
+            <WeekCard key={w.key} w={w} thisWeek={f.thisWeek} store={store} paidAt={paidAt} mentions={mentions} onOpen={setPop}
               weekOpts={weekOpts} dragging={!!drag} onDrag={setDrag} onDrop={drop(w.key)} />
           ))}
           {!f.weeks.length ? <p className="mfc-empty">Pick a range to forecast.</p> : null}
@@ -93,12 +97,41 @@ export function Forecaster({ dues, paidAt, onPaid }: { dues: BillDue[]; paidAt: 
           </button>
           {poolOpen ? (
             <div className="mfc-pool-list">
-              {f.pool.length ? f.pool.map(p => <PoolRow key={p.d.key} p={p} weekOpts={weekOpts} onDrag={setDrag} onPaid={onPaid} />) : <p className="mfc-empty">Nothing waiting. Overdue items and items you take off a week land here.</p>}
+              {f.pool.length ? f.pool.map(p => <PoolRow key={p.d.key} p={p} weekOpts={weekOpts} onDrag={setDrag} onPaid={onPaid} onOpen={setPop} />) : <p className="mfc-empty">Nothing waiting. Overdue items and items you take off a week land here.</p>}
             </div>
           ) : null}
         </aside>
       </div>
+      {popDue ? <LinePop d={popDue} paid={Boolean(paidAt[popDue.key])} paidOn={paidAt[popDue.key]} weekOpts={weekOpts} onPaid={onPaid} onClose={() => setPop(null)} /> : null}
     </div>
+  );
+}
+
+/** A line's pop-out: mark it paid (it turns green and comes off the cash), move it, or open its full panel. */
+function LinePop({ d, paid, paidOn, weekOpts, onPaid, onClose }: { d: BillDue; paid: boolean; paidOn?: string; weekOpts: string[]; onPaid: (d: BillDue) => void; onClose: () => void }) {
+  const move = (to: string | null) => { placeDue(d.key, to); onClose(); };
+  return (
+    <Dialog label={d.bill.name} onClose={onClose} className="mb-ca-dialog mfc-popdlg">
+      <header className="mb-ca-head">
+        <div><h2>{d.bill.name}</h2><p>{usd(dueAmount(d))} · due {dayShort(d.due)} {short(d.due)}{paid ? ` · paid ${paidOn ? short(paidOn.slice(0, 10)) : ''}` : ''}</p></div>
+      </header>
+      <div className="mfc-popacts">
+        {paid ? (
+          <button type="button" className="sk-btn is-small" onClick={() => { requestUnpayBill(d.key); onClose(); }}>Undo paid</button>
+        ) : (
+          <button type="button" className="sk-btn is-small is-primary mfc-paynow" onClick={() => { onPaid(d); onClose(); }}>Mark paid</button>
+        )}
+        {!paid ? <button type="button" className="sk-btn is-small" onClick={() => move('pool')}>Take off → Pool</button> : null}
+        {!paid ? (
+          <select className="mfc-popmove" aria-label="Move to a week" value="" onChange={e => e.target.value && move(e.target.value === '__home' ? null : e.target.value)}>
+            <option value="">Move to week…</option>
+            {weekOpts.map(k => <option key={k} value={k}>Week of {short(k)}</option>)}
+            <option value="__home">Its own week</option>
+          </select>
+        ) : null}
+        <button type="button" className="sk-link" onClick={() => { onClose(); openBillPop(d.key); }}>Full details ↗</button>
+      </div>
+    </Dialog>
   );
 }
 
@@ -113,16 +146,15 @@ function MoneyInput({ value, onSave, placeholder }: { value?: number; onSave: (n
   );
 }
 
-function DueName({ d }: { d: BillDue }) {
-  return <button type="button" className="mfc-name" title={`${d.bill.name} — open`} onClick={() => openBillPop(d.key)}>{d.bill.name}</button>;
+function DueName({ d, onOpen }: { d: BillDue; onOpen: (key: string) => void }) {
+  return <button type="button" className="mfc-name" title={`${d.bill.name} — open`} onClick={() => onOpen(d.key)}>{d.bill.name}</button>;
 }
 
-function WeekCard({ w, thisWeek, store, paidAt, mentions, weekOpts, dragging, onDrag, onDrop }: {
+function WeekCard({ w, thisWeek, store, paidAt, mentions, onOpen, weekOpts, dragging, onDrag, onDrop }: {
   w: ForecastWeek; thisWeek: string; store: ReturnType<typeof useForecast>; paidAt: Record<string, string>;
-  mentions: MentionOpt[]; weekOpts: string[]; dragging: boolean; onDrag: (k: string | null) => void; onDrop: (e: DragEvent) => void;
+  mentions: MentionOpt[]; onOpen: (key: string) => void; weekOpts: string[]; dragging: boolean; onDrag: (k: string | null) => void; onDrop: (e: DragEvent) => void;
 }) {
   const rows = solveRows(store, w.key);
-  const credits = w.base + w.carryIn;
   const tone = w.left < 0 ? 'is-neg' : 'is-pos';
   return (
     <section className={`mfc-week${w.key === thisWeek ? ' is-now' : ''}${w.key < thisWeek ? ' is-past' : ''}${dragging ? ' is-target' : ''}`} onDragOver={e => e.preventDefault()} onDrop={onDrop} aria-label={`Week of ${short(w.key)}`}>
@@ -139,13 +171,14 @@ function WeekCard({ w, thisWeek, store, paidAt, mentions, weekOpts, dragging, on
           </div>
           {w.baseSet ? <button type="button" className="mfc-reset" onClick={() => setWeekBase(w.key, null)}>use weekly base</button> : null}
           {w.carryIn ? <div className="mfc-line is-carry"><span>From last week</span><b>{usd(w.carryIn)}</b></div> : null}
+          {w.paidOut ? <div className="mfc-line is-paidout" title="Paid items come out of your cash"><span>Paid</span><b>{usd(-w.paidOut)}</b></div> : null}
         </div>
         <div className="mfc-col is-db">
           <div className="mfc-colhead">Debits</div>
           {w.items.map(i => (
-            <div key={i.d.key} className={`mfc-line is-due${i.paid ? ' is-paid' : ''}`} draggable onDragStart={e => { e.dataTransfer.setData(DRAG, i.d.key); onDrag(i.d.key); }} onDragEnd={() => onDrag(null)}>
+            <div key={i.d.key} className={`mfc-line is-due${i.paid ? ' is-paid' : ''}`} draggable={!i.paid} onDragStart={e => { e.dataTransfer.setData(DRAG, i.d.key); onDrag(i.d.key); }} onDragEnd={() => onDrag(null)}>
               <small className="mfc-day" title={i.d.orig ? `Moved from ${short(i.d.orig)}` : undefined}>{i.moved ? `${dayShort(i.d.due).split(' ')[0]} ${short(i.d.due)}` : dayShort(i.d.due)}</small>
-              <DueName d={i.d} />
+              <DueName d={i.d} onOpen={onOpen} />
               <b>{usd(-dueAmount(i.d))}</b>
               <span className="mfc-acts">
                 {i.paid ? <span className="mfc-paid" title={`Paid ${paidAt[i.d.key]?.slice(0, 10) || ''}`}>✓</span> : (
@@ -171,8 +204,8 @@ function WeekCard({ w, thisWeek, store, paidAt, mentions, weekOpts, dragging, on
         </div>
       </div>
       <footer className="mfc-foot">
-        <span className="is-cr">{usd(credits)}</span>
-        <span className="is-db">{usd(-w.out)}</span>
+        <span className="is-cr" title={w.paidOut ? 'Cash now: income minus what you paid' : undefined}>{usd(w.cash)}</span>
+        <span className="is-db" title="Still to pay">{usd(-w.out)}</span>
         <span className={`mfc-net ${tone}`}>{usd(w.left)}</span>
       </footer>
       {rows ? <SolveChart week={w} rows={rows} mentions={mentions} /> : (
@@ -182,11 +215,11 @@ function WeekCard({ w, thisWeek, store, paidAt, mentions, weekOpts, dragging, on
   );
 }
 
-function PoolRow({ p, weekOpts, onDrag, onPaid }: { p: PoolItem; weekOpts: string[]; onDrag: (k: string | null) => void; onPaid: (d: BillDue) => void }) {
+function PoolRow({ p, weekOpts, onDrag, onPaid, onOpen }: { p: PoolItem; weekOpts: string[]; onDrag: (k: string | null) => void; onPaid: (d: BillDue) => void; onOpen: (key: string) => void }) {
   return (
     <div className={`mfc-prow is-${p.why}`} draggable onDragStart={e => { e.dataTransfer.setData(DRAG, p.d.key); onDrag(p.d.key); }} onDragEnd={() => onDrag(null)}>
       <div className="mfc-pmain">
-        <DueName d={p.d} />
+        <DueName d={p.d} onOpen={onOpen} />
         <b>{usd(dueAmount(p.d))}</b>
       </div>
       <div className="mfc-pmeta">

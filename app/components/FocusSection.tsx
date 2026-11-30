@@ -756,6 +756,38 @@ export function ShortTermFocus({
   );
 }
 
+/** Fine Shyte v3 split (Body site, 2026-10-27, with the PF swaps and R22 adds): which gym day it is. Index = Date.getDay(). */
+const GYM_SPLIT: Array<{ day: string; focus: string; note: string; rest?: boolean }> = [
+  { day: "Sun", focus: "Off", note: "Rest day", rest: true },
+  { day: "Mon", focus: "Lats + chest", note: "Incline DB press first, then pulldowns and rows" },
+  { day: "Tue", focus: "Arms + side delts", note: "Biceps, triceps, laterals · dead-bug finisher" },
+  { day: "Wed", focus: "Legs A", note: "Squat pattern, single-leg, side glutes, right knee" },
+  { day: "Thu", focus: "Nothing", note: "Totally off: no gym today", rest: true },
+  { day: "Fri", focus: "Upper back + shoulders", note: "Posture, rear delts, arms · cable fly" },
+  { day: "Sat", focus: "Legs B", note: "Single-leg RDL, pull-through, ham curl · reverse-crunch finisher" },
+];
+const BODY_GYM_URL = "https://randymcfarland1227-wq.github.io/";
+/** Fitness's tool row: today's gym day from the split, and the next gym day. */
+function GymDay({ day }: { day: string }) {
+  const d = new Date(`${day}T12:00:00`);
+  const i = Number.isNaN(d.getTime()) ? new Date().getDay() : d.getDay();
+  const today = GYM_SPLIT[i];
+  const next = [1, 2, 3, 4, 5, 6].map((n) => GYM_SPLIT[(i + n) % 7]).find((x) => !x.rest);
+  return (
+    <div className={`sk-gymday${today.rest ? " is-rest" : ""}`} aria-label="Today's gym day">
+      <div className="sk-gymday-top">
+        <span className="sk-gymday-dow">{today.day}</span>
+        <b>{today.rest ? (today.focus === "Off" ? "Rest day" : "No gym") : today.focus}</b>
+      </div>
+      <small>{today.note}</small>
+      <div className="sk-gymday-row">
+        {next ? <span>Next: <b>{next.day} · {next.focus}</b></span> : null}
+        <a href={BODY_GYM_URL} target="_blank" rel="noopener noreferrer" title="Today's workout on the Body site">Workout ↗</a>
+      </div>
+    </div>
+  );
+}
+
 /** Daily Rhythm's data for today (water, Marvel picks, each area's TickTick rows, the row menu): shared by the Daily Rhythm tab and the Dashboard. */
 function useRhythm({ snapshots, ledger, completeHabit, focus }: { snapshots?: Snaps; ledger?: CompletionLedger; completeHabit?: (t: TaskItem) => void; focus: ReturnType<typeof useShortTermFocus> }) {
   const day = useDayKey();
@@ -873,7 +905,9 @@ export function FocusSection({
   // Layout (2026-11-29, Randy): habits on top, split by time of day (TickTick's own sections), then a dividing line,
   // then Nutrition | Fitness | Marvel side by side. Inside each area: today's inputs first, its goals at the bottom.
   // Each group folds to its header (remembered). Folded areas stack in one narrow column; open ones take a column each.
-  const zone = (kind: "today" | "goals", label: string, kids: ReactNode) => (
+  // Shared rows (2026-11-30, Randy's mock-up): every area has the same three rows (its habits, its tool, its goals)
+  // and each row lines up across Nutrition | Fitness | Marvel (CSS subgrid on .sk-rhythm-areas).
+  const zone = (kind: "habits" | "tool" | "goals", label: string, kids: ReactNode) => (
     <div className={`sk-rz is-${kind}`}>
       <span className="sk-rz-tag">{label}</span>
       {kids}
@@ -890,31 +924,20 @@ export function FocusSection({
       title="Nutrition"
       meta={`${water} of ${BOTTLES} bottles`}
     >
-      {zone("today", "Today", (
-        <>
-          <ListHead title="Drink tracker" />
-          <Water water={water} setWater={setWaterAndLog} />
-          <button
-            type="button"
-            className="sk-link sk-fc-log"
-            onClick={() => enter("body")}
-          >
-            Log in the tracker
-            <Icon name="chevron" size={14} />
-          </button>
-          <div className="sk-mv-today sk-day-panel">
-            <ListHead
-              title="Nutrition today"
-              meta={`${nutToday.filter((t) => t.done).length} of ${nutToday.length} done`}
-              shut={daysShut}
-              onToggle={toggleDays}
-            />
-            {daysShut ? null : <DayTasks tasks={nutToday} complete={completeId} reopen={reopenId} menu={tickMenu} here="nutrition" />}
-          </div>
-        </>
+      {zone("habits", "Habits", (
+        <div className="sk-mv-today sk-day-panel">
+          <ListHead
+            title="Nutrition today"
+            meta={`${nutToday.filter((t) => t.done).length} of ${nutToday.length} done`}
+            shut={daysShut}
+            onToggle={toggleDays}
+          />
+          {daysShut ? null : <DayTasks tasks={nutToday} complete={completeId} reopen={reopenId} menu={tickMenu} here="nutrition" />}
+        </div>
       ))}
-      {zone("goals", "Goals", (
+      {zone("tool", "Water & macros", (
         <>
+          <Water water={water} setWater={setWaterAndLog} />
           <div className="sk-macros" aria-label="Daily macro target">
             <div className="sk-macros-top">
               <b>{CUT_MACROS.kcal} kcal</b>
@@ -929,6 +952,18 @@ export function FocusSection({
               </a>
             </div>
           </div>
+          <button
+            type="button"
+            className="sk-link sk-fc-log"
+            onClick={() => enter("body")}
+          >
+            Log in the tracker
+            <Icon name="chevron" size={14} />
+          </button>
+        </>
+      ))}
+      {zone("goals", "Goals", (
+        <>
           {goalsBlock("nutrition")}
           <ListHead title="Nutrition focus" />
           <FocusCards list={nutritionLists[3]} extra={nutritionLists.filter((_, i) => i !== 3)} events={events} bills={bills} openFinance={openFinance} defaults={{ section: 'nutrition', ongoing: true }} label="Add a nutrition focus" empty="Add what you’re working on with nutrition." />
@@ -946,17 +981,18 @@ export function FocusSection({
       title="Fitness"
       meta={`${fitToday.filter((t) => t.done).length} of ${fitToday.length} done`}
     >
-      {zone("today", "Today", (
+      {zone("habits", "Habits", (
         <div className="sk-mv-today sk-day-panel">
           <ListHead
             title="Fitness today"
-            meta={fitToday.some((t) => !t.done && t.off) ? `${fitToday.filter((t) => !t.done && t.off).length} skipped` : undefined}
+            meta={fitToday.some((t) => !t.done && t.off) ? `${fitToday.filter((t) => !t.done && t.off).length} skipped` : `${fitToday.filter((t) => t.done).length} of ${fitToday.length} done`}
             shut={daysShut}
             onToggle={toggleDays}
           />
           {daysShut ? null : <DayTasks tasks={fitToday} complete={completeId} reopen={reopenId} menu={tickMenu} here="fitness" />}
         </div>
       ))}
+      {zone("tool", "Gym day", <GymDay day={day} />)}
       {zone("goals", "Goals", (
         <>
           {goalsBlock("fitness")}
@@ -976,13 +1012,8 @@ export function FocusSection({
       title="Marvel"
       meta={`${marvelDone} of ${MARVEL_MENU.length} picks`}
     >
-      {zone("today", "Today", (
-        <>
-          <MarvelToday tasks={marvelToday} complete={completeId} reopen={reopenId} menu={tickMenu} />
-          <ListHead title="This or that" />
-          <MarvelMenu st={picks} setSt={setPicks} />
-        </>
-      ))}
+      {zone("habits", "Habits", <MarvelToday tasks={marvelToday} complete={completeId} reopen={reopenId} menu={tickMenu} />)}
+      {zone("tool", "This or that", <MarvelMenu st={picks} setSt={setPicks} />)}
       {zone("goals", "Goals", (
         <>
           {goalsBlock("marvel")}

@@ -5784,3 +5784,57 @@ button.ob-line-name { text-align: left; }
 .sk-app #sk-board .hb-panel.is-held { display: flex; flex-direction: column; overflow: hidden; }
 .sk-app #sk-board .hb-panel.is-held > .hb-hold { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 .sk-app #sk-board.hb-v6 .hb-stack-col > .hb-panel.is-held { flex-grow: 0; flex-shrink: 0; }
+
+
+/* ═══ Daily Rhythm shared rows (2026-11-30, Randy's mock-up): Nutrition | Fitness | Marvel each run
+   Habits → Tool (water & macros / gym day / this or that) → Goals, and each row lines up across all three
+   (subgrid: header, habits, tool, goals). Folded areas still stack in their own narrow column. ═══ */
+#sk-rhythm .sk-rhythm-areas { align-items: stretch; }
+#sk-rhythm .sk-rhythm-areas > .sk-group:not(.is-shut) { grid-row: span 4; display: grid; grid-template-rows: subgrid; row-gap: 5px; align-content: start; }
+#sk-rhythm .sk-rhythm-areas > .sk-group:not(.is-shut) > .sk-gbody { display: contents; }
+#sk-rhythm .sk-rhythm-areas > .sk-rhythm-stack { grid-row: span 4; align-self: start; }
+#sk-rhythm .sk-rhythm-areas > .sk-group:not(.is-shut) > .sk-gbody > .sk-rz { align-self: stretch; align-content: start; }
+#sk-rhythm .sk-rz.is-habits, #sk-rhythm .sk-rz.is-tool { padding: 4px 5px 5px; border-radius: 12px; background: color-mix(in srgb, var(--bk) 9%, #ffffff70); border: 1px solid color-mix(in srgb, var(--bk) 18%, #ffffff90); }
+#sk-rhythm .sk-rz.is-tool { background: color-mix(in srgb, var(--bk) 15%, #ffffff60); }
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-rz.is-habits { background: color-mix(in srgb, var(--bk) 12%, #ffffff08); border-color: color-mix(in srgb, var(--bk) 22%, #ffffff12); }
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-rz.is-tool { background: color-mix(in srgb, var(--bk) 20%, #ffffff0a); border-color: color-mix(in srgb, var(--bk) 28%, #ffffff14); }
+#sk-rhythm .sk-rz.is-goals { margin-top: 6px; }
+/* Fitness's tool: today's gym day */
+#sk-rhythm .sk-gymday { display: grid; gap: 3px; padding: 2px 4px; }
+#sk-rhythm .sk-gymday-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+#sk-rhythm .sk-gymday-dow { flex: none; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: var(--bk); }
+#sk-rhythm .sk-gymday-top b { font-family: Unbounded, system-ui, sans-serif; font-size: 16px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; color: var(--sk-ink); }
+#sk-rhythm .sk-gymday small { font-size: 11px; color: var(--sk-ink-2); }
+#sk-rhythm .sk-gymday-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--sk-ink-2); }
+#sk-rhythm .sk-gymday-row b { color: var(--sk-ink); font-weight: 700; }
+#sk-rhythm .sk-gymday-row a { margin-left: auto; font-weight: 700; color: var(--bk); text-decoration: none; }
+#sk-rhythm .sk-gymday.is-rest .sk-gymday-dow { background: color-mix(in srgb, var(--bk) 40%, #9a96a8); }
+/* Tool row, one size (Randy 2026-11-30: "should be one size… the drink tracker is way too big"): water, macros,
+   gym day and This or That all use the habit-row scale (11–12.5px, small controls), so the row stays short. */
+#sk-rhythm .sk-rz.is-tool { gap: 4px; font-size: 11.5px; }
+#sk-rhythm .sk-rz.is-tool .sk-water-name { margin: 0; font-size: 11.5px; font-weight: 700; line-height: 1.2; }
+#sk-rhythm .sk-rz.is-tool .sk-bottles { gap: 5px; padding: 0; align-items: center; }
+#sk-rhythm .sk-rz.is-tool .sk-bottles button { width: 15px; height: 21px; margin: 0; transform: none; border-width: 1.5px; border-radius: 4px 4px 6px 6px; box-shadow: none; }
+#sk-rhythm .sk-rz.is-tool .sk-macros { margin: 0; padding: 4px 7px; gap: 3px; border-radius: 9px; }
+#sk-rhythm .sk-rz.is-tool .sk-macros-top b { font-size: 12.5px; }
+#sk-rhythm .sk-rz.is-tool .sk-macros-top small { font-size: 10px; }
+#sk-rhythm .sk-rz.is-tool .sk-macros-row { gap: 4px; font-size: 10.5px; }
+#sk-rhythm .sk-rz.is-tool .sk-macros-row > span { padding: 1px 6px; }
+#sk-rhythm .sk-rz.is-tool .sk-fc-log { margin: 0; padding: 0 2px; min-height: 0; font-size: 11px; }
+#sk-rhythm .sk-rz.is-tool .sk-gymday { padding: 0 2px; gap: 2px; }
+#sk-rhythm .sk-rz.is-tool .sk-gymday-top b { font-size: 12.5px; }
+#sk-rhythm .sk-rz.is-tool .sk-gymday small, #sk-rhythm .sk-rz.is-tool .sk-gymday-row { font-size: 10.5px; }
+#sk-rhythm .sk-rz.is-tool .sk-gymday-dow { font-size: 9.5px; padding: 0 6px; }
+#sk-rhythm .sk-rz.is-tool .sk-opt-t { font-size: 11px; }
+#sk-rhythm .is-nutrition > .sk-gbody > .sk-rz.is-tool { display: flex; flex-wrap: wrap; align-items: center; align-content: start; column-gap: 8px; row-gap: 4px; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool > .sk-rz-tag, #sk-rhythm .is-nutrition .sk-rz.is-tool > .sk-macros, #sk-rhythm .is-nutrition .sk-rz.is-tool > .sk-fc-log { flex: 1 0 100%; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool > .sk-rz-tag { flex: 0 0 auto; margin-right: 100%; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-macros { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-macros-top small { display: none; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-macros-row { flex: 1 1 auto; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-macros-row a { margin-left: auto; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-water-name small { display: none; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-water-name { flex: 0 1 auto; min-width: 0; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-bottles { gap: 4px; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-bottles button { width: 13px; height: 19px; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-macros { padding: 0 2px; border: 0; background: none; }

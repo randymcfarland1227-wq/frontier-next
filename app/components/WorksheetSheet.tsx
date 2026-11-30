@@ -4,21 +4,33 @@
  * Worksheet › Sheet view: a small spreadsheet grid beside the notes (same worksheet, toggled with the Sheet button).
  * Click or arrow to a cell, type to replace it, Enter/F2 or a second click to edit, "=" for a formula
  * (lib/sheetFormula.ts). Tab/Enter move on, Esc cancels, Delete clears, ⌘Z undoes, paste takes rows from a spreadsheet.
+ * "@" in a cell opens the same link picker as the notes (money items first); a link is stored in the cell as
+ * "@[label](key)" and shows as a chip that opens the item.
  */
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent as ReactChangeEvent, type ClipboardEvent as ReactClipboardEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent as ReactChangeEvent, type ClipboardEvent as ReactClipboardEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import type { MentionOpt } from "./Worksheet";
 import { COL_W, MAX_COLS, MAX_COL_W, MAX_ROWS, MIN_COL_W, cellId, cleanFmt, type CellFmt, colName, evaluateSheet, shown, toNumber, type SheetData } from "../../lib/sheetFormula";
 
 type At = { r: number; c: number };
 
 const TEXT = ["#1f2328", "#d1242f", "#e16f24", "#bf8700", "#1a7f37", "#0969da", "#8250df", "#bf3989", "#6e7781", "#f6f8fa"];
 const FILL = ["#fff3a3", "#ffd6a5", "#c9f2c7", "#bde0fe", "#ffc8dd", "#e5d4ff", "#ffcdc2", "#d9dde3"];
+// A linked item inside a cell: @[Fios](money:bill:…)
+const LINK_RE = /@\[([^\]\n]{1,120})\]\(([^)\s]{1,240})\)/g;
+/** The cell's text with link tokens read as "@label" (copying, fitting a column). */
+export const linkText = (t: string) => (t.includes("@[") ? t.replace(LINK_RE, "@$1") : t);
+/** The "@words" just before the caret while editing a cell, if any. */
+const atQuery = (v: string, caret: number) => {
+  const m = /(^|[\s(,=+])@([^@[\]\n]{0,40})$/.exec(v.slice(0, caret));
+  return m ? { start: caret - m[2].length - 1, text: m[2] } : null;
+};
 const closePal = (e: ReactMouseEvent) => {
   const d = (e.currentTarget as HTMLElement).closest("details");
   if (d) d.open = false;
 };
 
-export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange: (d: SheetData) => void; tools?: ReactNode }) {
+export function SheetGrid({ data, onChange, tools, mentions, openMention }: { data: SheetData; onChange: (d: SheetData) => void; tools?: ReactNode; mentions?: MentionOpt[]; openMention?: (key: string) => void }) {
   const [sheet, setSheetState] = useState<SheetData>(data);
   // the latest grid, so a commit followed by a move in the same event doesn't work from a stale copy
   const cur = useRef<SheetData>(data);
@@ -45,6 +57,16 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
     editRef.current = v;
     setEditState(v);
   };
+  // @ link picker: where the caret sits in the cell being edited, which row is highlighted, whether Esc hid it
+  const [caret, setCaret] = useState<number | null>(null);
+  const [mi, setMi] = useState(0);
+  const [mqOff, setMqOff] = useState(false);
+  const typed = (v: string, at: number | null) => {
+    setEdit(v);
+    setCaret(at);
+    setMqOff(false);
+    setMi(0);
+  };
   const undo = useRef<SheetData[]>([]);
   const redo = useRef<SheetData[]>([]);
   const wrap = useRef<HTMLDivElement>(null);
@@ -61,6 +83,36 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
     for (let r = box.r0; r <= box.r1; r++) for (let c = box.c0; c <= box.c1; c++) out.push(cellId(r, c));
     return out;
   };
+  const mq = edit !== null && mentions?.length && !mqOff ? atQuery(edit, caret ?? edit.length) : null;
+  const matches = useMemo(() => {
+    if (!mq || !mentions) return [];
+    const n = mq.text.toLowerCase();
+    const hit = mentions.filter((m) => !n || `${m.label} ${m.sub || ""} ${m.group}`.toLowerCase().includes(n));
+    // finance first: the sheet is for money math
+    return [...hit.filter((m) => m.group === "Money"), ...hit.filter((m) => m.group !== "Money")].slice(0, 12);
+  }, [mq?.text, mentions]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openLink = (at: At, key: string) => {
+    setSel(at);
+    focusGrid();
+    openMention?.(key);
+  };
+  const pickLink = (o: MentionOpt) => {
+    const v = editRef.current;
+    if (v === null || !mq) return;
+    const at = caret ?? v.length;
+    const token = `@[${o.label.replace(/[[\]\n]/g, " ").trim()}](${o.key}) `;
+    typed(v.slice(0, mq.start) + token + v.slice(at), mq.start + token.length);
+  };
+  const secRef = useRef<HTMLElement>(null);
+  /** The picker sits under the cell being edited (the cells clip their content, so it lives on the sheet). */
+  const [popAt, setPopAt] = useState<{ left: number; top: number } | undefined>();
+  const popOpen = !!mq;
+  useLayoutEffect(() => {
+    if (!popOpen) return;
+    const cell = wrap.current?.querySelector(`[data-cell="${id}"]`)?.getBoundingClientRect();
+    const base = secRef.current?.getBoundingClientRect();
+    setPopAt(cell && base ? { left: Math.max(0, cell.left - base.left), top: cell.bottom - base.top + 2 } : undefined);
+  }, [popOpen, id]);
   const fmtHere: CellFmt = sheet.fmt?.[id] ?? {};
   /** Sets (or with undefined, clears) format keys on every selected cell. */
   const setFmt = (patch: Partial<Record<keyof CellFmt, CellFmt[keyof CellFmt] | undefined>>) => {
@@ -135,7 +187,7 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
     if (!tds?.length || !ctx) return;
     ctx.font = getComputedStyle(tds[0]).font;
     let max = 0;
-    tds.forEach((td) => (max = Math.max(max, ctx.measureText(td.textContent || "").width)));
+    tds.forEach((td) => (max = Math.max(max, ctx.measureText(td.textContent || "").width + 14 * td.querySelectorAll(".sk-ws-mention").length)));
     setWidth(c, max ? clampW(max + 18) : COL_W);
   };
 
@@ -166,15 +218,17 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
     wrap.current?.querySelector(`[data-cell="${id}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [id]);
 
-  const startEdit = (initial?: string) => setEdit(initial ?? raw);
+  const startEdit = (initial?: string) => typed(initial ?? raw, null);
   const commit = () => {
     const v = editRef.current;
     if (v === null) return;
     setEdit(null);
+    setCaret(null);
     setCells({ [id]: v.trim() === "" ? "" : v });
   };
   const cancel = () => {
     setEdit(null);
+    setCaret(null);
     focusGrid();
   };
 
@@ -188,7 +242,7 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
       for (let c = box.c0; c <= box.c1; c++) {
         const v = sheet.cells[cellId(r, c)] ?? "";
         line.push(v);
-        shownLine.push(shown(v, values[cellId(r, c)]));
+        shownLine.push(linkText(shown(v, values[cellId(r, c)])));
       }
       raw.push(line);
       text.push(shownLine.join("\t"));
@@ -228,10 +282,16 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
     const v = e.target.value;
     e.target.value = "";
     if (!v) return;
-    setEdit(editRef.current === null ? v : editRef.current + v);
+    typed(editRef.current === null ? v : editRef.current + v, null);
   };
   const onEditKey = (e: ReactKeyboardEvent<HTMLInputElement>, fromBar = false) => {
     const k = e.key;
+    if (mq && matches.length) {
+      if (k === "ArrowDown") return e.preventDefault(), setMi((i) => (i + 1) % matches.length);
+      if (k === "ArrowUp") return e.preventDefault(), setMi((i) => (i - 1 + matches.length) % matches.length);
+      if (k === "Enter" || k === "Tab") return e.preventDefault(), pickLink(matches[Math.min(mi, matches.length - 1)]);
+    }
+    if (mq && k === "Escape") return e.preventDefault(), setMqOff(true);
     if (k === "Escape") return e.preventDefault(), cancel();
     if (k === "Enter" || k === "Tab" || (!fromBar && (k === "ArrowUp" || k === "ArrowDown"))) {
       e.preventDefault();
@@ -248,7 +308,7 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
     const here = at.r === sel.r && at.c === sel.c;
     if (v !== null && v.startsWith("=") && /[=+\-*/^&(,:<>]\s*$/.test(v) && !here) {
       e.preventDefault();
-      setEdit(v + cellId(at.r, at.c));
+      typed(v + cellId(at.r, at.c), null);
       return;
     }
     if (v !== null && !here) commit();
@@ -286,7 +346,7 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
     const out: string[] = [];
     for (let r = box.r0; r <= box.r1; r++) {
       const line: string[] = [];
-      for (let c = box.c0; c <= box.c1; c++) line.push(shown(sheet.cells[cellId(r, c)] ?? "", values[cellId(r, c)]));
+      for (let c = box.c0; c <= box.c1; c++) line.push(linkText(shown(sheet.cells[cellId(r, c)] ?? "", values[cellId(r, c)])));
       out.push(line.join("\t"));
     }
     e.clipboardData.setData("text/plain", out.join("\n"));
@@ -302,7 +362,7 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
   const cols = Array.from({ length: sheet.cols }, (_, c) => c);
 
   return (
-    <section className="sk-wsg" aria-label="Sheet" onPaste={onPaste} onCopy={onCopy}>
+    <section ref={secRef} className="sk-wsg" aria-label="Sheet" onPaste={onPaste} onCopy={onCopy}>
       <input ref={catcher} className="sk-wsg-catch" aria-label={`Cell ${id}${raw ? `: ${raw}` : ", empty"}. Type to replace, Enter to edit, arrows to move.`} autoComplete="off" autoCapitalize="off" spellCheck={false} onKeyDown={onGridKey} onChange={onCatch} onCut={onCut} />
       <div className="sk-ws-bar sk-wsg-tools" role="toolbar" aria-label="Cell format" onMouseDown={(e) => (e.target as HTMLElement).closest("button, summary") && e.preventDefault()}>
         <button type="button" title="Undo (⌘Z)" aria-label="Undo" onClick={() => history(true)}>↶</button>
@@ -347,7 +407,8 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
           placeholder="Type a value, or = for a formula like =SUM(A1:A5)"
           value={edit ?? raw}
           onFocus={() => edit === null && startEdit()}
-          onChange={(e) => setEdit(e.target.value)}
+          onChange={(e) => typed(e.target.value, e.target.selectionStart)}
+          onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
           onKeyDown={(e) => onEditKey(e, true)}
           onBlur={commit}
         />
@@ -430,7 +491,8 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
                           autoFocus
                           aria-label={`Edit ${k}`}
                           value={edit}
-                          onChange={(e) => setEdit(e.target.value)}
+                          onChange={(e) => typed(e.target.value, e.target.selectionStart)}
+                          onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
                           onKeyDown={(e) => onEditKey(e)}
                           onBlur={(e) => {
                             // moving into the fx bar keeps the edit going
@@ -438,6 +500,8 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
                             commit();
                           }}
                         />
+                      ) : out.includes("@[") ? (
+                        <CellLinks text={out} onOpen={(key) => openLink({ r, c }, key)} />
                       ) : (
                         out
                       )}
@@ -449,7 +513,46 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
           </tbody>
         </table>
       </div>
-      <small className="sk-wsg-hint">Type = for math: =A1+B1 · =SUM(A1:A10) · AVERAGE, MIN, MAX, COUNT, ROUND, IF. Click a cell while typing a formula to add it.</small>
+      {mq ? (
+        <div className="sk-ws-pop sk-wsg-pop" role="listbox" aria-label="Link to" style={popAt} onMouseDown={(e) => e.stopPropagation()}>
+          {matches.length ? matches.map((m, i) => (
+            <button key={m.key} type="button" role="option" aria-selected={i === mi} className={i === mi ? "is-on" : ""} onMouseDown={(e) => { e.preventDefault(); pickLink(m); }}>
+              <b>{m.label}</b>
+              <small>{m.group}{m.sub ? ` · ${m.sub}` : ""}</small>
+            </button>
+          )) : <p>No matches for “{mq.text}”</p>}
+        </div>
+      ) : null}
+      <small className="sk-wsg-hint">Type = for math: =A1+B1 · =SUM(A1:A10) · AVERAGE, MIN, MAX, COUNT, ROUND, IF. Click a cell while typing a formula to add it.{mentions?.length ? " Type @ to link a bill, card, pay later or debt." : ""}</small>
     </section>
   );
+}
+
+/** Cell text with its @[label](key) tokens as clickable chips (same look as the notes' @ links). */
+function CellLinks({ text, onOpen: open }: { text: string; onOpen: (key: string) => void }) {
+  const out: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(LINK_RE)) {
+    if (m.index! > last) out.push(text.slice(last, m.index));
+    const key = m[2];
+    out.push(
+      <a
+        key={m.index}
+        className="sk-ws-mention"
+        role="link"
+        tabIndex={-1}
+        title={`${m[1]} — click to open`}
+        onMouseDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          open(key);
+        }}
+      >
+        @{m[1]}
+      </a>,
+    );
+    last = m.index! + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return <>{out}</>;
 }

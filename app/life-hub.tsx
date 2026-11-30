@@ -826,6 +826,22 @@ export function LifeHub() {
     setCompletionStats(computeStats(visibleLedger, visibleSnapshots));
   }, [visibleLedger, visibleSnapshots, ready]);
 
+  // Evenings: switch to dark mode at 7pm (once per day, so flipping back to light afterwards sticks).
+  useEffect(() => {
+    if (!ready) return;
+    const check = () => {
+      const now = new Date();
+      const day = now.toDateString();
+      if (now.getHours() >= 19 && readSaved<string>(STORAGE_KEYS.themeAuto, '') !== day) {
+        writeSaved(STORAGE_KEYS.themeAuto, day);
+        setTheme('dark');
+      }
+    };
+    const first = window.setTimeout(check, 0);
+    const id = window.setInterval(check, 60_000);
+    return () => { window.clearTimeout(first); window.clearInterval(id); };
+  }, [ready]);
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     if (ready) writeSaved(STORAGE_KEYS.theme, theme);

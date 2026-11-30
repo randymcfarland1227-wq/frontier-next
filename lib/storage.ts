@@ -28,6 +28,7 @@ export const STORAGE_KEYS = {
   self: 'lifehub-self-inbox',
   completions: 'lifehub-completions',
   theme: 'lifehub-theme',
+  themeAuto: 'lifehub-theme-auto-day',
   priorityPins: 'lifehub-priority-pins',
   /** Priority workstation lanes: "source:id" → { lane, order, at } — cloud-synced */
   priorityLanes: 'lifehub-priority-lanes',

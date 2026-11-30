@@ -68,8 +68,6 @@ export function DaySky() {
       <Cloud className="c1" />
       <Cloud className="c2" />
       <Cloud className="c3" />
-      <Cloud className="c4" />
-      <i className="sk-sky-haze" />
 
       <svg className="sk-sky-hills" viewBox="0 0 1440 320" preserveAspectRatio="none">
         {/* far misty ridge, then the meadow hills */}
@@ -88,10 +86,6 @@ export function DaySky() {
         <ellipse cx="330" cy="214" rx="120" ry="15" fill="#a9d8ea" />
         <ellipse cx="330" cy="211" rx="104" ry="9" fill="#cdeaf4" />
         <path className="sk-sky-ripple" d="M262 213 h34 M318 216 h46 M380 211 h22" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
-        {/* lily pads and reeds at the water's edge */}
-        <g fill="#6fae63"><ellipse cx="404" cy="216" rx="9" ry="2.6" /><ellipse cx="420" cy="213" rx="6" ry="2" /><ellipse cx="252" cy="210" rx="7" ry="2.2" /></g>
-        <g stroke="#5b8f4f" strokeWidth="2" strokeLinecap="round" fill="none"><path d="M216 216 q-2 -12 2 -20 M222 217 q0 -14 4 -18 M440 215 q2 -12 -1 -18" /></g>
-        <g fill="#8a5a36"><ellipse cx="218" cy="196" rx="1.6" ry="4" /><ellipse cx="439" cy="197" rx="1.6" ry="4" /></g>
         <path d="M0 250 C240 200 460 270 720 232 C980 196 1200 268 1440 222 V320 H0 Z" fill="#86bf74" />
         <path d="M0 300 C300 262 620 310 940 282 C1160 262 1320 288 1440 276 V320 H0 Z" fill="#6fae63" />
         <path className="sk-sky-path" d="M1030 320 C1010 290 1090 276 1060 252 C1030 228 930 236 960 206 C984 184 1060 190 1040 168" />
@@ -129,16 +123,12 @@ export function DaySky() {
       <svg className="sk-sky-bird b1" viewBox="0 0 28 12"><path d="M1 8 Q7 0 14 7 Q21 0 27 8" /></svg>
       <svg className="sk-sky-bird b2" viewBox="0 0 28 12"><path d="M1 8 Q7 0 14 7 Q21 0 27 8" /></svg>
       <svg className="sk-sky-bird b3" viewBox="0 0 28 12"><path d="M1 8 Q7 0 14 7 Q21 0 27 8" /></svg>
-      <svg className="sk-sky-bird b4" viewBox="0 0 28 12"><path d="M1 8 Q7 0 14 7 Q21 0 27 8" /></svg>
 
       <svg className="sk-sky-butterfly" viewBox="0 0 30 24">
         <g className="sk-sky-wing"><path d="M15 12 C6 0 0 6 4 13 C6 17 12 16 15 12 Z" fill="#ffb347" /><path d="M15 12 C24 0 30 6 26 13 C24 17 18 16 15 12 Z" fill="#ff9d6b" /></g>
         <rect x="14.3" y="6" width="1.4" height="14" rx=".7" fill="#4a3a2a" />
       </svg>
 
-
-      <svg className="sk-sky-duck d1" viewBox="0 0 30 18"><path d="M3 12 Q4 6 13 8 Q15 2 20 3 Q24 4 23 8 L28 9 L23 10 Q22 15 14 15 Q5 16 3 12 Z" fill="#fffaf0" stroke="#8a7a5a" strokeWidth=".8" /><circle cx="20.5" cy="5.5" r=".9" fill="#2b2a24" /></svg>
-      <svg className="sk-sky-duck d2" viewBox="0 0 30 18"><path d="M3 12 Q4 6 13 8 Q15 2 20 3 Q24 4 23 8 L28 9 L23 10 Q22 15 14 15 Q5 16 3 12 Z" fill="#c99a5b" stroke="#7a5a36" strokeWidth=".8" /><path d="M15 3.6 Q20 1 23 6" stroke="#3f8a5a" strokeWidth="2.4" fill="none" /><circle cx="20.5" cy="5.5" r=".9" fill="#2b2a24" /></svg>
 
       <svg className="sk-sky-kite" viewBox="0 0 120 190">
         <path className="sk-sky-kite-tail" d="M60 92 C48 112 74 128 58 148 C44 166 70 176 60 188" fill="none" stroke="#e98a6a" strokeWidth="2" strokeLinecap="round" />

@@ -5890,3 +5890,26 @@ button.ob-line-name { text-align: left; }
 .frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-rz-tag { background: color-mix(in srgb, var(--bk) 22%, var(--dk-base)); }
 .frontier-shell[data-color-mode="dark"] .sk-app .sk-fcard.has-site { background: linear-gradient(145deg, color-mix(in srgb, var(--site) 16%, #120e1c), color-mix(in srgb, var(--site) 6%, #0b0913)); }
 .frontier-shell[data-color-mode="dark"] .sk-app .sk-group { --gl-group-mixa: 10%; --gl-group-mixb: 4%; }
+
+/* Dashboard areas in lined-up rows (2026-11-30, like Daily Rhythm): Nutrition | Fitness | Marvel, each
+   Habits → Tool → Goals; useAlignedRows gives each row the tallest box's height so the rows start level. */
+.sk-app #sk-board .hb-trio .hb-area .hb-body { gap: 0; }
+.sk-app #sk-board .hb-zone { padding: 10px 0; }
+.sk-app #sk-board .hb-zone + .hb-zone { border-top: 1px dashed color-mix(in srgb, var(--acc) 35%, transparent); }
+.sk-app #sk-board .hb-zone:first-child { padding-top: 2px; }
+.sk-app #sk-board .hb-zone-in { display: flex; flex-direction: column; gap: 6px; }
+.sk-app #sk-board .hb-zone-tag { align-self: flex-start; padding: 2px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--acc) 80%, var(--ink)); background: color-mix(in srgb, var(--acc) 16%, transparent); }
+.sk-app #sk-board .hb-zone .hb-col { display: flex; flex-direction: column; gap: 4px; }
+.sk-app #sk-board .hb-zone .hb-sub { margin: 2px 0 0; }
+.sk-app #sk-board .hb-zone .hb-fuel { margin: 0; }
+.sk-app #sk-board .hb-zone[data-row="tool"] .hb-tot-grid { margin: 0; }
+/* Gym day on the dashboard (same card as Daily Rhythm's, on the night wall's inks) */
+.sk-app #sk-board .sk-gymday { --bk: var(--acc); display: grid; gap: 4px; }
+.sk-app #sk-board .sk-gymday-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.sk-app #sk-board .sk-gymday-dow { flex: none; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); background: color-mix(in srgb, var(--acc) 35%, transparent); }
+.sk-app #sk-board .sk-gymday-top b { font-family: Unbounded, system-ui, sans-serif; font-size: 17px; font-weight: 800; line-height: 1.15; color: var(--ink); }
+.sk-app #sk-board .sk-gymday small { font-size: 12.5px; color: var(--mute); }
+.sk-app #sk-board .sk-gymday-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--mute); }
+.sk-app #sk-board .sk-gymday-row b { color: var(--ink); font-weight: 700; }
+.sk-app #sk-board .sk-gymday-row a { margin-left: auto; font-weight: 700; color: var(--acc); text-decoration: none; }
+.sk-app #sk-board .sk-gymday.is-rest .sk-gymday-top b { color: var(--mute); }

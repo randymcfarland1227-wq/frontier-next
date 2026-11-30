@@ -5861,3 +5861,32 @@ button.ob-line-name { text-align: left; }
 .frontier-shell[data-color-mode="dark"] .sk-app[data-page="home"] .sk-hero .sk-top { background: none; }
 .frontier-shell[data-color-mode="dark"] .sk-app .sk-navi { background: linear-gradient(105deg, #22122a, #1c1a10, #0f1f19, #10192a, #1d1436, #22122a) 0% 50% / 300% 100%; }
 .frontier-shell[data-color-mode="dark"] .sk-app .sk-navi:hover { background: linear-gradient(105deg, #3a1f44, #2e2a18, #18322a, #1a2a44, #30225a, #3a1f44) 0% 50% / 300% 100%; }
+
+/* Darker accents in dark mode (11-30): same recipe as the top strip readouts (.sk-ro) —
+   solid accent pills/badges become a deep tint with light accent text, and tinted panels drop their glow. */
+.frontier-shell[data-color-mode="dark"] .sk-app { --dk-base: #15111f; }
+/* pills, counts and badges */
+.frontier-shell[data-color-mode="dark"] #sk-rhythm :is(.sk-ghead-meta, .sk-gymday-dow),
+.frontier-shell[data-color-mode="dark"] #sk-brief-buckets .sk-bucket-count {
+  background: color-mix(in srgb, var(--bk) 30%, var(--dk-base)); color: color-mix(in srgb, var(--bk) 50%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk) 40%, transparent);
+}
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-group.is-shut .sk-ghead-meta,
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-gymday.is-rest .sk-gymday-dow,
+.frontier-shell[data-color-mode="dark"] #sk-brief-buckets .sk-bucket-fold[aria-expanded="false"] .sk-bucket-count { background: color-mix(in srgb, var(--bk) 14%, var(--dk-base)); color: color-mix(in srgb, var(--bk) 35%, #cfcbe0); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-btn-count { background: color-mix(in srgb, var(--sk-needs) 26%, var(--dk-base)); color: #ffe98a; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-fcard-site { background: color-mix(in srgb, var(--site, #7c5cff) 30%, var(--dk-base)); color: color-mix(in srgb, var(--site, #7c5cff) 45%, #fff); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-fc-plus { background: color-mix(in srgb, var(--sk-tint) 28%, var(--dk-base)); color: var(--sk-tint); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-fdone-check { background: color-mix(in srgb, var(--sk-done-ink) 30%, var(--dk-base)); color: var(--sk-done-ink); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-tag[class*="tone-"] { background: color-mix(in srgb, var(--skf) 28%, var(--dk-base)); color: color-mix(in srgb, var(--skf) 70%, #fff); }
+.frontier-shell[data-color-mode="dark"] #sk-brief-buckets .sk-btag { background: color-mix(in srgb, var(--tg, var(--bk)) 22%, var(--dk-base)); }
+.frontier-shell[data-color-mode="dark"] #sk-brief-buckets .sk-brow-when { background: color-mix(in srgb, #ffd27a 16%, var(--dk-base)); }
+/* tinted panels */
+.frontier-shell[data-color-mode="dark"] #sk-brief-buckets .sk-bucket,
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-group { background: linear-gradient(160deg, color-mix(in srgb, var(--bk) 12%, #110d1b), color-mix(in srgb, var(--bk) 4%, #0b0913) 70%); }
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-habits.is-band .sk-habit-group { background: color-mix(in srgb, var(--tz) 8%, #0e0b17); border-color: color-mix(in srgb, var(--tz) 22%, #ffffff0d); }
+.frontier-shell[data-color-mode="dark"] #sk-rhythm :is(.sk-rz.is-today, .sk-rz.is-habits) { background: color-mix(in srgb, var(--bk) 8%, #0e0b17); }
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-rz.is-tool { background: color-mix(in srgb, var(--bk) 13%, #0e0b17); }
+.frontier-shell[data-color-mode="dark"] #sk-rhythm .sk-rz-tag { background: color-mix(in srgb, var(--bk) 22%, var(--dk-base)); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-fcard.has-site { background: linear-gradient(145deg, color-mix(in srgb, var(--site) 16%, #120e1c), color-mix(in srgb, var(--site) 6%, #0b0913)); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-group { --gl-group-mixa: 10%; --gl-group-mixb: 4%; }

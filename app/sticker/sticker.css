@@ -5943,3 +5943,106 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-fd-lcopy.is-fail { opacity: 1; color: #e5484d; }
 .sk-app .sk-fd-lcopy span:empty { display: none; }
 .sk-app .sk-fd-lcopy:not(.is-ok):not(.is-fail) { padding: 0; width: 20px; height: 20px; justify-content: center; }
+
+/* ── Dashboard v7 (#sk-board.hb-v7): one themed board, Randy's order. ──
+   Every box is a card with a full-width colour header band in its own accent. Boxes flow in a 12-column row
+   system: each asks for N columns (⬌) and the row stretches to fill, so boxes in a row share one height.
+   Order comes from "sk-board-order" (drag the ⠿ grip, or focus it and use the arrow keys); collapsed boxes sink
+   to the bottom as slim bars. Text is ~16% bigger by default (--hb-zoom) and Aa multiplies it (--hb-tz):
+   the box grows with its words instead of clipping them. */
+.sk-app #sk-board.hb-v7 {
+  --hb-gap: 16px; --hb-zoom: 1.16;
+  display: flex; flex-flow: row wrap; align-items: stretch; align-content: flex-start; gap: var(--hb-gap); grid-template-areas: none;
+}
+.sk-app #sk-board.hb-v7 > .hb-sum { order: -1; flex: 1 1 100%; }
+.sk-app #sk-board.hb-v7 > .hb-panel {
+  flex: var(--span, 4) 1 calc((100% - 11 * var(--hb-gap)) * var(--span, 4) / 12 + (var(--span, 4) - 1) * var(--hb-gap));
+  min-width: min(100%, 360px); max-width: 100%; margin: 0; grid-area: auto; border-radius: 18px;
+}
+.sk-app #sk-board.hb-v7 .hb-panel::before { display: none; }
+.sk-app #sk-board.hb-v7 .hb-panel:not(.hb-sky) { display: flex; flex-direction: column; padding: 0; }
+.sk-app #sk-board.hb-v7 .hb-panel.is-held { height: auto !important; }
+
+/* Header band */
+.sk-app #sk-board.hb-v7 .hb-panel > .hb-head {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; padding: 10px 12px 10px 8px; min-height: 56px;
+  background: var(--hb-band); color: var(--hb-band-ink); border-bottom: 1px solid var(--hb-band-line);
+}
+.sk-app #sk-board.hb-v7 .hb-head .hb-title { flex: 0 1 auto; min-width: 0; gap: 10px; color: inherit; font: 800 19px/1.15 Unbounded, "DM Sans", sans-serif; letter-spacing: -.01em; text-align: left; }
+.sk-app #sk-board.hb-v7 .hb-head .hb-title:hover { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.sk-app #sk-board.hb-v7 .hb-head .hb-chip { flex: none; width: 36px; height: 36px; border-radius: 12px; font-size: 19px; background: var(--hb-chip-bg); box-shadow: inset 0 0 0 1px var(--hb-band-line); }
+.sk-app #sk-board.hb-v7 .hb-head .hb-meta { margin-left: auto; padding: 5px 12px; border-radius: 99px; background: var(--hb-chip-bg); color: inherit; font: 700 14px/1.3 "DM Sans", sans-serif; white-space: normal; }
+.sk-app #sk-board.hb-v7 .hb-head .hb-tools { margin-left: auto; opacity: .7; gap: 6px; }
+.sk-app #sk-board.hb-v7 .hb-head .hb-meta + .hb-tools { margin-left: 0; }
+.sk-app #sk-board.hb-v7 .hb-panel:hover .hb-tools, .sk-app #sk-board.hb-v7 .hb-tools:focus-within { opacity: 1; }
+.sk-app #sk-board.hb-v7 .hb-tools button { height: 28px; min-width: 28px; border-radius: 9px; background: var(--hb-chip-bg); color: inherit; font-size: 14px; }
+.sk-app #sk-board.hb-v7 .hb-tools button:hover:not(:disabled) { background: var(--hb-chip-hover); }
+.sk-app #sk-board.hb-v7 .hb-tools .hb-zoom { min-width: 48px; font-size: 12.5px; }
+.sk-app #sk-board.hb-v7 .hb-step > i { font-size: 12px; opacity: .75; }
+
+/* Grip + drag states */
+.sk-app #sk-board.hb-v7 .hb-grip { flex: none; width: 24px; height: 36px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: inherit; font: 700 20px/1 system-ui, sans-serif; opacity: .5; cursor: grab; touch-action: none; }
+.sk-app #sk-board.hb-v7 .hb-grip:hover, .sk-app #sk-board.hb-v7 .hb-grip:focus-visible { opacity: 1; background: var(--hb-chip-bg); outline: none; box-shadow: 0 0 0 2px currentColor; }
+.sk-app #sk-board.hb-v7 .hb-grip:active { cursor: grabbing; }
+.sk-app #sk-board.hb-v7 .hb-sky .hb-grip { color: #fff; height: 30px; }
+.sk-app #sk-board.hb-v7 .hb-panel.is-dragging { opacity: .4; }
+.sk-app #sk-board.hb-v7 .hb-panel:is(.is-drop-before, .is-drop-after) { outline: 3px dashed var(--acc, #7aa7ff); outline-offset: 3px; }
+.sk-app #sk-board.hb-v7 .hb-panel:is(.is-drop-before, .is-drop-after)::after { content: ""; position: absolute; z-index: 5; top: 10px; bottom: 10px; width: 6px; border-radius: 3px; background: var(--acc, #7aa7ff); box-shadow: 0 0 12px var(--acc, #7aa7ff); }
+.sk-app #sk-board.hb-v7 .hb-panel.is-drop-before::after { left: 4px; }
+.sk-app #sk-board.hb-v7 .hb-panel.is-drop-after::after { right: 4px; }
+
+/* Body: bigger words, sturdy scaling */
+.sk-app #sk-board.hb-v7 .hb-panel:not(.hb-sky) > .hb-hold { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; padding: 14px 18px 18px; overflow: visible; }
+.sk-app #sk-board.hb-v7 .hb-body { flex: 1 1 auto; zoom: calc(var(--hb-zoom) * var(--hb-tz, 1)); }
+.sk-app #sk-board.hb-v7 .hb-sky > :not(.hb-stars) { zoom: var(--hb-tz, 1); }
+.sk-app #sk-board.hb-v7 .hb-sub { color: var(--hb-acc-ink); font-weight: 800; letter-spacing: .02em; }
+
+/* Collapsed: slim bars at the bottom */
+.sk-app #sk-board.hb-v7 .hb-panel.is-closed { flex-grow: 1; padding: 0; opacity: .92; }
+.sk-app #sk-board.hb-v7 .hb-panel.is-closed > .hb-head { min-height: 0; padding-block: 6px; border-bottom: 0; }
+.sk-app #sk-board.hb-v7 .hb-panel.is-closed .hb-title { font-size: 15px; }
+.sk-app #sk-board.hb-v7 .hb-panel.is-closed .hb-chip { width: 30px; height: 30px; font-size: 16px; }
+.sk-app #sk-board.hb-v7 .hb-sky.is-closed { padding: 8px 14px; }
+
+/* Area boxes: habits | divider | tool + goals */
+.sk-app #sk-board.hb-v7 .hb-area .hb-body { display: flex; flex-direction: column; gap: 0; container-type: inline-size; }
+.sk-app #sk-board.hb-v7 .hb-split { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.sk-app #sk-board.hb-v7 .hb-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sk-app #sk-board.hb-v7 .hb-side-l { padding-right: 16px; }
+.sk-app #sk-board.hb-v7 .hb-side-r { padding-left: 16px; border-left: 2px solid var(--hb-divider); }
+.sk-app #sk-board.hb-v7 .hb-zone { padding: 0; min-height: 0 !important; border: 0; }
+.sk-app #sk-board.hb-v7 .hb-side-r .hb-zone + .hb-zone { padding-top: 14px; border-top: 1px dashed var(--hb-divider); }
+.sk-app #sk-board.hb-v7 .hb-zone-tag { font-size: 11px; color: var(--hb-acc-ink); background: color-mix(in srgb, var(--acc) 20%, transparent); }
+@container (max-width: 400px) {
+  .sk-app #sk-board.hb-v7 .hb-split { grid-template-columns: minmax(0, 1fr); }
+  .sk-app #sk-board.hb-v7 .hb-side-l { padding: 0 0 14px; }
+  .sk-app #sk-board.hb-v7 .hb-side-r { padding: 14px 0 0; border-left: 0; border-top: 2px solid var(--hb-divider); }
+}
+
+/* Footer buttons */
+.sk-app #sk-board.hb-v7 .hb-foot { position: absolute; right: 16px; bottom: -36px; display: flex; gap: 8px; }
+.sk-app #sk-board.hb-v7 .hb-foot .hb-fs { position: static; }
+.sk-app #sk-board.hb-v7:fullscreen .hb-foot { position: fixed; bottom: 12px; opacity: .35; }
+.sk-app #sk-board.hb-v7:fullscreen .hb-foot:hover { opacity: 1; }
+@media (max-width: 760px) { .sk-app #sk-board.hb-v7 { --hb-zoom: 1; --hb-gap: 12px; } }
+
+/* Day theme: warm paper cards, solid accent bands with dark ink */
+.frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board.hb-v7 .hb-panel:not(.hb-sky) {
+  --hb-band: color-mix(in srgb, var(--acc) 82%, #ffffff); --hb-band-ink: color-mix(in srgb, var(--acc) 18%, #110e22);
+  --hb-band-line: color-mix(in srgb, var(--acc) 70%, #1d183833); --hb-chip-bg: #ffffff99; --hb-chip-hover: #ffffffe0;
+  --hb-acc-ink: color-mix(in srgb, var(--acc) 50%, #1d1838); --hb-divider: color-mix(in srgb, var(--acc) 45%, #1d183812);
+  background: color-mix(in srgb, var(--acc) 6%, #fffdf8);
+  border: 1.5px solid color-mix(in srgb, var(--acc) 60%, #1d18381a);
+  box-shadow: inset 0 1px 0 #ffffff, 0 10px 26px #2a235026;
+}
+/* Dark theme: deep tinted cards, deep-tint bands with light ink (like the top strip) */
+.frontier-shell[data-color-mode="dark"] .sk-app #sk-board.hb-v7 .hb-panel:not(.hb-sky) {
+  --hb-band: color-mix(in srgb, var(--acc) 36%, #15111f); --hb-band-ink: color-mix(in srgb, var(--acc) 22%, #ffffff);
+  --hb-band-line: color-mix(in srgb, var(--acc) 45%, #ffffff10); --hb-chip-bg: #ffffff1a; --hb-chip-hover: #ffffff33;
+  --hb-acc-ink: color-mix(in srgb, var(--acc) 70%, #ffffff); --hb-divider: color-mix(in srgb, var(--acc) 40%, #ffffff10);
+  background: color-mix(in srgb, var(--acc) 7%, #110e1b);
+  border: 1.5px solid color-mix(in srgb, var(--acc) 40%, #ffffff10);
+  box-shadow: 0 12px 30px #00000070;
+}
+/* Marvel's habits are short and This or That needs room: give the right side more of the box. */
+@container (min-width: 401px) { .sk-app #sk-board.hb-v7 .hb-mvl .hb-split { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); } }

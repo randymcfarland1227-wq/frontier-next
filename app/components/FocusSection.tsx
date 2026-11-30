@@ -1531,13 +1531,20 @@ export function DashRhythm({
         <DayTasks tasks={l} complete={r.completeId} reopen={r.reopenId} menu={r.tickMenu} here={here} />
       </div>
     ) : null;
-  /** One lined-up row of an area box (Habits → Tool → Goals): the board makes each row the same height across the three boxes. */
+  /** One labelled part of an area box: Habits sit on the left, the tool and Goals on the right (see twoSides). */
   const zone = (row: "habits" | "tool" | "goals", label: string, body: ReactNode) => (
     <div className="hb-zone" data-row={row}>
       <div className="hb-zone-in">
         <span className="hb-zone-tag">{label}</span>
         {body}
       </div>
+    </div>
+  );
+  /** Area box: habits | divider | tool and goals. Stacks when the box is narrow. */
+  const twoSides = (left: ReactNode, right: ReactNode) => (
+    <div className="hb-split">
+      <div className="hb-side hb-side-l">{left}</div>
+      <div className="hb-side hb-side-r">{right}</div>
     </div>
   );
   return children({
@@ -1561,11 +1568,11 @@ export function DashRhythm({
     ),
     nut: (
       <Panel title="Nutrition" icon="🍎" accent="#7be0a6" meta={`${eaten.p} of ${CUT_MACROS.p}g protein · ${r.water} of ${BOTTLES} bottles`} onOpen={openRhythm} className="hb-area hb-nut">
-        {zone("habits", "Habits", <>
+        {twoSides(zone("habits", "Habits", <>
           {day("Nutrition today", nutHabits, "nutrition")}
           {day("Tasks", nutTasks, "nutrition")}
           {!r.nutToday.length ? <p className="hb-empty">Nothing on for nutrition today.</p> : null}
-        </>)}
+        </>), <>
         {zone("tool", "Water & macros", <>
           <div className="hb-fuel">
             {MACRO_ROWS.map((m) => (
@@ -1579,31 +1586,34 @@ export function DashRhythm({
           <MealLog meals={meals} setMeals={setMeals} day={r.day} />
         </>)}
         {zone("goals", "Goals", <GoalTiles items={areaItems("nutrition")} progress={progress} empty="No nutrition goals yet." />)}
+        </>)}
       </Panel>
     ),
     fit: (
       <Panel title="Fitness" icon="🏋️" accent="#7aa7ff" meta={`${doneOf(r.fitToday)} done today`} onOpen={openRhythm} className="hb-area hb-fit">
-        {zone("habits", "Habits", <>
+        {twoSides(zone("habits", "Habits", <>
           {day("Fitness today", fitHabits, "fitness")}
           {day("Tasks", fitTasks, "fitness")}
           {!r.fitToday.length ? <p className="hb-empty">Nothing on for fitness today.</p> : null}
-        </>)}
+        </>), <>
         {zone("tool", "Gym day", <GymDay day={r.day} />)}
         {zone("goals", "Goals", <GoalTiles items={areaItems("fitness")} progress={progress} empty="No fitness goals yet." />)}
+        </>)}
       </Panel>
     ),
     mvl: (
       <Panel title="Marvel · This or That" icon="🐾" accent="#ff8fb1" meta={`${marvelDone} of ${MARVEL_MENU.length} done`} onOpen={openRhythm} className="hb-area hb-mvl">
-        {zone("habits", "Habits", <>
+        {twoSides(zone("habits", "Habits", <>
           {day("Marvel today", r.marvelToday, "marvel")}
           {!r.marvelToday.length ? <p className="hb-empty">Nothing on for Marvel today.</p> : null}
-        </>)}
+        </>), <>
         {zone("tool", "This or That", <TotGrid st={r.picks} setSt={r.setPicks} />)}
         {zone("goals", "Goals", <GoalTiles items={areaItems("marvel")} progress={progress} empty="No Marvel goals yet." />)}
+        </>)}
       </Panel>
     ),
     rest: (
-      <Panel title="Tasks & habits" icon="🔁" accent="#b48cff" meta={`${restTasks.filter((t) => !t.done).length} tasks · ${restHabits} habits left`} onOpen={openRhythm} className="hb-area hb-rest">
+      <Panel title="Tasks & habits" icon="🔁" accent="#e58bff" meta={`${restTasks.filter((t) => !t.done).length} tasks · ${restHabits} habits left`} onOpen={openRhythm} className="hb-area hb-rest">
         <div className="hb-tchart">
           <div className="hb-col">
             <h4 className="hb-sub">Tasks · {doneOf(restTasks)}</h4>

@@ -148,6 +148,8 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
     onChange(prev);
   };
 
+  // last copy/cut from this sheet: the shown text that went to the clipboard + the raw cells (formulas) behind it
+  const clip = useRef<{ text: string; raw: string[][] } | null>(null);
   const focusGrid = () => catcher.current?.focus({ preventScroll: true });
   const move = (dr: number, dc: number, extend = false) => {
     const { rows, cols } = cur.current;
@@ -176,6 +178,24 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
     focusGrid();
   };
 
+  /** Remember the selected cells (shown text for the clipboard + raw formulas for pasting back here). */
+  const grab = () => {
+    const text: string[] = [];
+    const raw: string[][] = [];
+    for (let r = box.r0; r <= box.r1; r++) {
+      const line: string[] = [];
+      const shownLine: string[] = [];
+      for (let c = box.c0; c <= box.c1; c++) {
+        const v = sheet.cells[cellId(r, c)] ?? "";
+        line.push(v);
+        shownLine.push(shown(v, values[cellId(r, c)]));
+      }
+      raw.push(line);
+      text.push(shownLine.join("\t"));
+    }
+    clip.current = { text: text.join("\n"), raw };
+    return clip.current.text;
+  };
   const onGridKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     // typed faster than the cell's editor opened: treat Enter/Tab/Esc as the editor would
     if (editRef.current !== null) return onEditKey(e);
@@ -183,6 +203,14 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
     if (mod && e.key.toLowerCase() === "z") return e.preventDefault(), history(!e.shiftKey);
     if (mod && e.key.toLowerCase() === "y") return e.preventDefault(), history(false);
     if (mod && !e.shiftKey && (e.key.toLowerCase() === "b" || e.key.toLowerCase() === "i")) return e.preventDefault(), toggle(e.key.toLowerCase() as "b" | "i");
+    if (mod && !e.shiftKey && (e.key.toLowerCase() === "c" || e.key.toLowerCase() === "x")) {
+      // the catcher is empty, so browsers may skip their own copy/cut: write the clipboard ourselves
+      e.preventDefault();
+      const text = grab();
+      void navigator.clipboard?.writeText(text).catch(() => undefined);
+      if (e.key.toLowerCase() === "x") setCells(Object.fromEntries(boxIds().map((x) => [x, ""])));
+      return;
+    }
     if (mod || e.altKey) return;
     const k = e.key;
     if (k === "ArrowUp") return e.preventDefault(), move(-1, 0, e.shiftKey);
@@ -238,13 +266,15 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
     const text = e.clipboardData.getData("text/plain");
     if (!text) return;
     e.preventDefault();
-    const lines = text.replace(/\r/g, "").replace(/\n$/, "").split("\n");
+    // copied or cut from this sheet: paste what the cells hold (formulas), not just what they showed
+    const mine = clip.current && clip.current.text === text ? clip.current.raw : null;
+    const lines = mine ? mine.map((l) => l.join("\t")) : text.replace(/\r/g, "").replace(/\n$/, "").split("\n");
     const patch: Record<string, string> = {};
     let maxC = 0;
     const sel = { r: box.r0, c: box.c0 };
     lines.forEach((line, i) =>
-      line.split("\t").forEach((v, j) => {
-        if (sel.r + i < MAX_ROWS && sel.c + j < MAX_COLS) patch[cellId(sel.r + i, sel.c + j)] = v.trim();
+      (mine ? mine[i] : line.split("\t")).forEach((v, j) => {
+        if (sel.r + i < MAX_ROWS && sel.c + j < MAX_COLS) patch[cellId(sel.r + i, sel.c + j)] = mine ? v : v.trim();
         maxC = Math.max(maxC, j);
       }),
     );
@@ -260,6 +290,12 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
       out.push(line.join("\t"));
     }
     e.clipboardData.setData("text/plain", out.join("\n"));
+    grab();
+  };
+  const onCut = (e: ReactClipboardEvent) => {
+    if (e.target !== catcher.current) return;
+    onCopy(e);
+    setCells(Object.fromEntries(boxIds().map((x) => [x, ""])));
   };
 
   const rows = Array.from({ length: sheet.rows }, (_, r) => r);
@@ -267,7 +303,7 @@ export function SheetGrid({ data, onChange, tools }: { data: SheetData; onChange
 
   return (
     <section className="sk-wsg" aria-label="Sheet" onPaste={onPaste} onCopy={onCopy}>
-      <input ref={catcher} className="sk-wsg-catch" aria-label={`Cell ${id}${raw ? `: ${raw}` : ", empty"}. Type to replace, Enter to edit, arrows to move.`} autoComplete="off" autoCapitalize="off" spellCheck={false} onKeyDown={onGridKey} onChange={onCatch} />
+      <input ref={catcher} className="sk-wsg-catch" aria-label={`Cell ${id}${raw ? `: ${raw}` : ", empty"}. Type to replace, Enter to edit, arrows to move.`} autoComplete="off" autoCapitalize="off" spellCheck={false} onKeyDown={onGridKey} onChange={onCatch} onCut={onCut} />
       <div className="sk-ws-bar sk-wsg-tools" role="toolbar" aria-label="Cell format" onMouseDown={(e) => (e.target as HTMLElement).closest("button, summary") && e.preventDefault()}>
         <button type="button" title="Undo (⌘Z)" aria-label="Undo" onClick={() => history(true)}>↶</button>
         <button type="button" title="Redo (⇧⌘Z)" aria-label="Redo" onClick={() => history(false)}>↷</button>

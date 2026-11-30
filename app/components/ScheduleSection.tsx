@@ -26,7 +26,7 @@ import {
   type ScheduleSnapshot,
 } from '../../lib/schedule';
 import { MONEY_KINDS } from '../../lib/money';
-import { planSlot, usePlans, type Plan } from '../../lib/plans';
+import { planSlot, updatePlan, usePlans, type Plan } from '../../lib/plans';
 import { EVENTS_AHEAD_DAYS, eventDaysAway, eventTone, eventIcon, isAppointmentTitle, listKindOf, setEventMark, useEventMarks, setCountdown, isCountdown, type ListKind } from '../../lib/events';
 import { readSaved, writeSaved } from '../../lib/storage';
 import { FOCUS_LIST_EVENT } from '../../lib/ongoingGoals';
@@ -44,6 +44,8 @@ import { WeekStrip } from './WeekStrip';
 const PLAN_COLOR = '#7b4a68';
 const EVENT_COLOR = '#b4532a';
 const BILL_COLOR = '#a8632a';
+/** Things added straight onto the calendar on Life Hub */
+const ITEM_COLOR = '#3f6fd8';
 const VIEW_KEY = 'lifehub-schedule-view';
 const LAYERS_KEY = 'lifehub-schedule-layers';
 
@@ -202,6 +204,71 @@ function PlanForm({ onDone, date: initialDate }: { onDone: () => void; date?: st
       <div className="sk-form-actions">
         <button type="submit" className="sk-btn is-small">
           Add maybe
+        </button>
+        <button type="button" className="sk-btn is-small" onClick={onDone}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Add a thing straight onto the calendar (no maybe step): what, day, optional times. Saved on Life Hub and synced. */
+function ItemForm({ onDone, date: initialDate }: { onDone: () => void; date?: string }) {
+  const { addEvent } = usePlans();
+  const [title, setTitle] = useState('');
+  const [date, setDate] = useState(() => initialDate || dayKey(new Date()));
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [note, setNote] = useState('');
+  const [google, setGoogle] = useState(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !date) return;
+    addEvent({ title, date, from, to, note, kind: 'item' });
+    if (google) {
+      const slot = planSlot({ id: '', title, date, from: from || undefined, to: to || undefined, status: 'yes', createdAt: '' });
+      window.open(googleCalendarLink({ title: title.trim(), ...slot, details: note.trim() || undefined }), '_blank', 'noopener');
+    }
+    onDone();
+  };
+  return (
+    <form
+      className="sk-form sk-cm-form"
+      onSubmit={submit}
+      onKeyDown={e => {
+        if (e.key !== 'Escape') return;
+        e.stopPropagation();
+        onDone();
+      }}
+    >
+      <label className="sk-field is-wide">
+        <span>What</span>
+        <input autoFocus value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Haircut, Call Mom, Gym" required />
+      </label>
+      <label className="sk-field">
+        <span>Day</span>
+        <input type="date" value={date} onChange={e => setDate(e.target.value)} required />
+      </label>
+      <label className="sk-field">
+        <span>From (optional)</span>
+        <input type="time" value={from} onChange={e => setFrom(e.target.value)} />
+      </label>
+      <label className="sk-field">
+        <span>To (optional)</span>
+        <input type="time" value={to} onChange={e => setTo(e.target.value)} />
+      </label>
+      <label className="sk-field is-wide">
+        <span>Note</span>
+        <input value={note} onChange={e => setNote(e.target.value)} placeholder="Where, who — optional" />
+      </label>
+      <label className="sk-cm-check is-wide">
+        <input type="checkbox" checked={google} onChange={e => setGoogle(e.target.checked)} />
+        Also open it in Google Calendar to save it there
+      </label>
+      <div className="sk-form-actions">
+        <button type="submit" className="sk-btn is-small">
+          Add to calendar
         </button>
         <button type="button" className="sk-btn is-small" onClick={onDone}>
           Cancel
@@ -977,7 +1044,7 @@ function DayPopover({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLHeadingElement>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<'item' | 'maybe' | null>(null);
   const closeLatest = useRef(onClose);
   useEffect(() => {
     closeLatest.current = onClose;
@@ -1025,6 +1092,7 @@ function DayPopover({
             const plan = it.kind === 'plan' ? plans.find(p => p.id === it.id) : undefined;
             const fit = it.kind === 'plan' || it.kind === 'invite' ? fitText(it, events, it.id) : null;
             const calEvent = it.kind === 'event' ? events.find(e => e.id === it.id) : undefined;
+            const mine = it.kind === 'event' ? plans.find(p => p.id === it.id && p.status === 'yes') : undefined;
             const when = it.kind === 'bill' ? 'Bill' : it.kind === 'task' ? 'Task' : it.allDay ? 'All day' : rangeLabel(it);
             const sub =
               it.kind === 'bill' && it.bill
@@ -1062,6 +1130,11 @@ function DayPopover({
                       {it.task.done ? 'Undo' : 'Done'}
                     </button>
                   ) : null}
+                  {mine ? (
+                    <button type="button" className="sk-btn is-small" onClick={() => updatePlan(mine.id, { status: 'dropped' })} aria-label={`Remove ${mine.title} from the calendar`}>
+                      Remove
+                    </button>
+                  ) : null}
                   {calEvent ? <EventStar event={calEvent} /> : null}
                   {calEvent ? <CountdownToggle event={calEvent} /> : null}
                   {calEvent ? <ListLinkToggle event={calEvent} /> : null}
@@ -1085,13 +1158,18 @@ function DayPopover({
         ) : (
           <p className="sk-empty">Nothing planned this day.</p>
         )}
-        {adding ? (
-          <PlanForm date={day} onDone={() => setAdding(false)} />
+        {adding === 'item' ? (
+          <ItemForm date={day} onDone={() => setAdding(null)} />
+        ) : adding === 'maybe' ? (
+          <PlanForm date={day} onDone={() => setAdding(null)} />
         ) : (
           <div className="sk-dfoot">
-            <button type="button" className="sk-link" onClick={() => setAdding(true)}>
+            <button type="button" className="sk-btn is-small" onClick={() => setAdding('item')}>
               <Icon name="plus" size={14} />
-              Add Maybe This Day
+              Add to This Day
+            </button>
+            <button type="button" className="sk-link" onClick={() => setAdding('maybe')}>
+              Add a Maybe
             </button>
             <button type="button" className="sk-btn is-small" onClick={() => onWeek(day)}>
               See the Week
@@ -1133,6 +1211,7 @@ export function ScheduleSection({
   const [pop, setPop] = useState<{ day: string; top: number; left: number; above: boolean; maxHeight?: number } | null>(null);
   const [month, setMonth] = useState(thisMonth);
   const [rolling, setRolling] = useState(true);
+  const [addOpen, setAddOpen] = useState(false);
   const [layers, setLayers] = useState(() => ({ tasks: true, ...readSaved<{ google: boolean; money: boolean; tasks?: boolean }>(LAYERS_KEY, { google: true, money: true }) }));
   const toggleLayer = (k: keyof Layers) =>
     setLayers(l => {
@@ -1167,8 +1246,8 @@ export function ScheduleSection({
       out.push({ id: p.id, kind: 'plan', title: p.title, ...planSlot(p), color: PLAN_COLOR, sub: p.note });
     }
     // Events added on Life Hub (Schedule → Events) sit on the calendar like confirmed events.
-    for (const p of plans.filter(p => (p.kind === 'event' || p.kind === 'appointment') && p.status === 'yes')) {
-      out.push({ id: p.id, kind: 'event', title: p.title, ...planSlot(p), color: EVENT_COLOR, sub: ['Added on Life Hub', p.note].filter(Boolean).join(' · ') });
+    for (const p of plans.filter(p => (p.kind === 'event' || p.kind === 'appointment' || p.kind === 'item') && p.status === 'yes')) {
+      out.push({ id: p.id, kind: 'event', title: p.title, ...planSlot(p), color: p.kind === 'item' ? ITEM_COLOR : EVENT_COLOR, sub: ['Added on Life Hub', p.note].filter(Boolean).join(' · ') });
     }
     for (const b of shownBills) {
       out.push({
@@ -1279,6 +1358,10 @@ export function ScheduleSection({
                 <small>{rolling ? 'This week + next 4' : month.getFullYear()}</small>
               </h3>
               <LayerSeg layers={layers} toggle={toggleLayer} />
+              <button type="button" className="sk-cm-navbtn is-add" onClick={() => setAddOpen(o => !o)} aria-expanded={addOpen}>
+                <Icon name="plus" size={14} />
+                Add
+              </button>
               <MonthNav
                 rolling={rolling}
                 onPrev={() => {
@@ -1303,6 +1386,7 @@ export function ScheduleSection({
                 }}
               />
             </div>
+            {addOpen ? <ItemForm onDone={() => setAddOpen(false)} /> : null}
             {rolling ? <TodayBand items={items} onOpen={() => openDay(dayKey(new Date()))} /> : null}
             {!schedule ? <p className="sk-cm-note">Google Calendar isn&apos;t connected yet — maybes and bills still show.</p> : null}
             <MonthMini key={rolling ? 'rolling' : month.getFullYear() * 12 + month.getMonth()} month={month} rolling={rolling} items={items} picked={pop?.day} onPick={openDay} />

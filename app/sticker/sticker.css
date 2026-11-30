@@ -5764,3 +5764,32 @@ button.ob-line-name { text-align: left; }
 #sk-rhythm .sk-gymday-row b { color: var(--sk-ink); font-weight: 700; }
 #sk-rhythm .sk-gymday-row a { margin-left: auto; font-weight: 700; color: var(--bk); text-decoration: none; }
 #sk-rhythm .sk-gymday.is-rest .sk-gymday-dow { background: color-mix(in srgb, var(--bk) 40%, #9a96a8); }
+/* Tool row, one size (Randy 2026-11-30: "should be one size… the drink tracker is way too big"): water, macros,
+   gym day and This or That all use the habit-row scale (11–12.5px, small controls), so the row stays short. */
+#sk-rhythm .sk-rz.is-tool { gap: 4px; font-size: 11.5px; }
+#sk-rhythm .sk-rz.is-tool .sk-water-name { margin: 0; font-size: 11.5px; font-weight: 700; line-height: 1.2; }
+#sk-rhythm .sk-rz.is-tool .sk-bottles { gap: 5px; padding: 0; align-items: center; }
+#sk-rhythm .sk-rz.is-tool .sk-bottles button { width: 15px; height: 21px; margin: 0; transform: none; border-width: 1.5px; border-radius: 4px 4px 6px 6px; box-shadow: none; }
+#sk-rhythm .sk-rz.is-tool .sk-macros { margin: 0; padding: 4px 7px; gap: 3px; border-radius: 9px; }
+#sk-rhythm .sk-rz.is-tool .sk-macros-top b { font-size: 12.5px; }
+#sk-rhythm .sk-rz.is-tool .sk-macros-top small { font-size: 10px; }
+#sk-rhythm .sk-rz.is-tool .sk-macros-row { gap: 4px; font-size: 10.5px; }
+#sk-rhythm .sk-rz.is-tool .sk-macros-row > span { padding: 1px 6px; }
+#sk-rhythm .sk-rz.is-tool .sk-fc-log { margin: 0; padding: 0 2px; min-height: 0; font-size: 11px; }
+#sk-rhythm .sk-rz.is-tool .sk-gymday { padding: 0 2px; gap: 2px; }
+#sk-rhythm .sk-rz.is-tool .sk-gymday-top b { font-size: 12.5px; }
+#sk-rhythm .sk-rz.is-tool .sk-gymday small, #sk-rhythm .sk-rz.is-tool .sk-gymday-row { font-size: 10.5px; }
+#sk-rhythm .sk-rz.is-tool .sk-gymday-dow { font-size: 9.5px; padding: 0 6px; }
+#sk-rhythm .sk-rz.is-tool .sk-opt-t { font-size: 11px; }
+#sk-rhythm .is-nutrition > .sk-gbody > .sk-rz.is-tool { display: flex; flex-wrap: wrap; align-items: center; align-content: start; column-gap: 8px; row-gap: 4px; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool > .sk-rz-tag, #sk-rhythm .is-nutrition .sk-rz.is-tool > .sk-macros, #sk-rhythm .is-nutrition .sk-rz.is-tool > .sk-fc-log { flex: 1 0 100%; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool > .sk-rz-tag { flex: 0 0 auto; margin-right: 100%; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-macros { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-macros-top small { display: none; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-macros-row { flex: 1 1 auto; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-macros-row a { margin-left: auto; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-water-name small { display: none; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-water-name { flex: 0 1 auto; min-width: 0; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-bottles { gap: 4px; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-bottles button { width: 13px; height: 19px; }
+#sk-rhythm .is-nutrition .sk-rz.is-tool .sk-macros { padding: 0 2px; border: 0; background: none; }

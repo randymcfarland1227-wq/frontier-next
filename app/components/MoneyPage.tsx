@@ -51,6 +51,8 @@ import {
   type MoneyModel,
   type Table,
 } from '../../lib/money';
+import { Forecaster } from './Forecaster';
+import { forecastCfg, useForecast } from '../../lib/forecaster';
 import { addDays, dayKey, dayName, daysBetween, fromDayKey, money, startOfDay, startOfWeek, type BillDue } from '../../lib/schedule';
 import { readSaved, writeSaved, STORAGE_KEYS } from '../../lib/storage';
 import { billDisplayName, setBillDisplayName, billRuleKey, holdForPayBy, isEnded, loadBillDays, setBillEnd, isOverdue, loadBillEdits, useBillEdits } from '../../lib/billEdits';
@@ -4007,7 +4009,7 @@ const TAB_IDS: TabId[] = ['overview', 'flow', 'accounts', 'spend', 'debts', 'owe
 /** Old saved tabs → the merged container they now live in */
 const LEGACY_TAB: Record<string, TabId> = { week: 'flow', month: 'flow', due: 'flow', cards: 'accounts', bills: 'spend', subs: 'spend', shop: 'spend' };
 const FLOW_IDS = ['week', 'month', 'ledger'] as const;
-const LEDGER_IDS = ['date', 'category', 'selector'] as const;
+const LEDGER_IDS = ['date', 'category', 'selector', 'forecast'] as const;
 const ACCT_IDS = ['checking', 'cards', 'assets'] as const;
 const SPEND_IDS = ['out', 'bills', 'from', 'paylater', 'cash', 'subs', 'shop'] as const;
 const TAB_KEY = 'lifehub-money-tab';
@@ -4063,6 +4065,21 @@ export function MoneyPage({
   const [flowView, setFlowView] = useSavedChoice('lifehub-money-flow', FLOW_IDS, 'week', legacyTab === 'month' || legacyTab === 'due' ? 'month' : undefined);
   const [hidePaid, setHidePaid] = useState(() => readSaved<boolean>('lifehub-money-ledger-hide-paid', false));
   const [ledgerView, setLedgerView] = useSavedChoice('lifehub-money-ledger', LEDGER_IDS, 'date');
+  // Forecaster: every payment across its chosen range (this month's lists + each later month projected).
+  const fcStore = useForecast();
+  const fcDues = useMemo(() => {
+    if (ledgerView !== 'forecast') return [];
+    const cfg = forecastCfg(fcStore);
+    const out = [...dues, ...monthDues];
+    const now = new Date();
+    const end = fromDayKey(cfg.to);
+    const start = fromDayKey(cfg.from);
+    for (let m = new Date(start.getFullYear(), start.getMonth(), 1); m <= end && out.length < 5000; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+      if (m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth()) continue;
+      if (duesForMonth) out.push(...withPayBy(duesForMonth(m), debtFile.file?.payby, billEditsNow));
+    }
+    return out;
+  }, [ledgerView, fcStore, dues, monthDues, duesForMonth, debtFile.file?.payby, billEditsNow]);
   const [acctView, setAcctView] = useSavedChoice('lifehub-money-accounts', ACCT_IDS, 'checking', legacyTab === 'cards' ? 'cards' : undefined);
   const [spendView, setSpendView] = useSavedChoice('lifehub-money-spend', SPEND_IDS, 'out', legacyTab === 'subs' ? 'subs' : legacyTab === 'shop' ? 'shop' : undefined);
   const [overviewView, setOverviewView] = useState<'overview' | 'summary'>('overview');
@@ -4382,7 +4399,7 @@ export function MoneyPage({
         ) : null}
         {tab === 'flow' && flowView === 'ledger' ? (
           <div className="money-ledger-toolbar">
-            <SubTabs label="Ledger view" value={ledgerView} onChange={setLedgerView} options={[['date', 'By date'], ['category', 'By category'], ['selector', 'Selector tool']]} />
+            <SubTabs label="Ledger view" value={ledgerView} onChange={setLedgerView} options={[['date', 'By date'], ['category', 'By category'], ['selector', 'Selector tool'], ['forecast', 'Forecaster']]} />
             <button type="button" className="sk-btn is-small" aria-pressed={hidePaid} onClick={() => { setHidePaid(!hidePaid); writeSaved('lifehub-money-ledger-hide-paid', !hidePaid); }}>{hidePaid ? 'Show paid items' : 'Hide paid items'}</button>
           </div>
         ) : null}
@@ -4452,6 +4469,12 @@ export function MoneyPage({
           <Section tone="due" title="Selector tool" hint="Choose types in the order you want them listed. Each type adds all matching payments; individual additions stay grouped by type.">
             <MoneySelector dues={ledgerMonthRows([...dues, ...monthDues], model.items, today)} paidAt={paidAt} hidePaid={hidePaid}
               renderRow={d => <MonthRow key={d.key} d={d} paidAt={paidAt} onPaid={onPaid} fullDate />} />
+          </Section>
+        ) : null}
+
+        {tab === 'flow' && flowView === 'ledger' && ledgerView === 'forecast' ? (
+          <Section tone="plan" title="Forecaster" hint="Each week: income on the left, what's due on the right. Take items off to the Pool, add a solve chart to work a shortfall; @Dave plans an advance that only counts once you confirm it.">
+            <Forecaster dues={fcDues} paidAt={paidAt} onPaid={onPaid} />
           </Section>
         ) : null}
 

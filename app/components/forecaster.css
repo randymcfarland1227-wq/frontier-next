@@ -1,0 +1,144 @@
+/* Money › Ledger › Forecaster (Forecaster.tsx), prefix mfc-. Sticker kit tones: cash = credits, due = debits, owed = Pool. */
+.mfc-wrap { --fc-in: var(--sk-cash, #7bd88f); --fc-out: var(--sk-due, #ff9a76); --fc-pool: var(--sk-owed, #c9a6ff); --fc-ok: #1f9d55; --fc-bad: #d1342f;
+  --fc-card: color-mix(in srgb, var(--sk-plan, #9ab6ff) 14%, #fdfbf6); --fc-rule: color-mix(in srgb, var(--sk-ink) 16%, transparent);
+  display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--sk-ink); }
+.frontier-shell[data-color-mode="dark"] .mfc-wrap { --fc-card: color-mix(in srgb, var(--sk-plan, #9ab6ff) 9%, #221f2c); --fc-ok: #6fe39a; --fc-bad: #ff8a80; }
+
+/* top bar: range controls left, range totals right */
+.mfc-bar, .mfc-body { flex: none; }
+.mfc-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; justify-content: space-between; }
+.mfc-range { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; }
+.mfc-range label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; font-weight: 650; opacity: .9; }
+.mfc-range input, .mfc-range select { height: 30px; padding: 3px 7px; border: 1px solid var(--fc-rule); border-radius: 8px; background: var(--sk-paper); color: inherit; font: inherit; font-size: 13px; }
+.mfc-range .mfc-num { width: 72px; }
+.mfc-range .mfc-check { flex-direction: row; align-items: center; gap: 5px; height: 30px; font-size: 12px; }
+.mfc-sum { display: flex; flex-wrap: wrap; gap: 6px; }
+.mfc-sum > * { display: flex; flex-direction: column; align-items: flex-start; padding: 5px 10px; border: 2px solid var(--sk-edge); border-radius: 10px; font: inherit; font-size: 11px; color: var(--sk-ink); line-height: 1.15; box-shadow: 2px 2px 0 var(--sk-edge); }
+.mfc-sum b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.mfc-sum .is-in { background: color-mix(in srgb, var(--fc-in) 55%, var(--sk-paper)); }
+.mfc-sum .is-out { background: color-mix(in srgb, var(--fc-out) 55%, var(--sk-paper)); }
+.mfc-sum .is-pos { background: color-mix(in srgb, var(--fc-ok) 30%, var(--sk-paper)); }
+.mfc-sum .is-neg { background: color-mix(in srgb, var(--fc-bad) 32%, var(--sk-paper)); }
+.mfc-sum .is-pool { background: color-mix(in srgb, var(--fc-pool) 55%, var(--sk-paper)); cursor: pointer; }
+
+/* weeks + pool sidebar */
+.mfc-body { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 12px; align-items: start; }
+.mfc-wrap.is-pool-shut .mfc-body { grid-template-columns: minmax(0, 1fr) 44px; }
+.mfc-weeks { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+.mfc-empty { margin: 4px 0; font-size: 12px; opacity: .7; }
+
+.mfc-week { border: 2px solid var(--sk-edge); border-radius: 12px; background: var(--fc-card); box-shadow: 3px 3px 0 var(--sk-edge); overflow: hidden; transition: outline-color .15s; outline: 2px dashed transparent; outline-offset: 2px; }
+.mfc-week.is-now { box-shadow: 3px 3px 0 var(--sk-edge), 0 0 0 3px color-mix(in srgb, var(--fc-in) 70%, transparent); }
+.mfc-week.is-past { opacity: .8; }
+.mfc-week.is-target, .mfc-pool.is-target { outline-color: var(--sk-tint); }
+.mfc-whead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; background: color-mix(in srgb, var(--sk-plan, #9ab6ff) 45%, var(--sk-paper)); border-bottom: 2px solid var(--sk-edge); }
+.mfc-whead h3 { margin: 0; font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+.mfc-whead em { font-style: normal; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: 6px; background: var(--fc-in); color: #16141f; }
+.mfc-left { font-size: 16px; font-weight: 850; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 4px; }
+.mfc-left small { font-size: 10px; font-weight: 650; opacity: .75; }
+.is-pos.mfc-left, .mfc-net.is-pos { color: var(--fc-ok); }
+.is-neg.mfc-left, .mfc-net.is-neg, .mfc-srow b.is-neg { color: var(--fc-bad); }
+
+/* the T chart: a ruled cross like the sheet */
+.mfc-t { display: grid; grid-template-columns: 34% 66%; }
+.mfc-col { padding: 4px 8px 6px; min-width: 0; }
+.mfc-col.is-cr { border-right: 2px solid var(--sk-edge); background: color-mix(in srgb, var(--fc-in) 14%, transparent); }
+.mfc-col.is-db { background: color-mix(in srgb, var(--fc-out) 10%, transparent); }
+.mfc-colhead { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; opacity: .7; padding: 2px 0 4px; border-bottom: 1px solid var(--fc-rule); margin-bottom: 3px; }
+.mfc-line { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px; min-height: 26px; font-variant-numeric: tabular-nums; }
+.mfc-col.is-cr .mfc-line .mfc-num { width: 64px; text-align: right; }
+.mfc-line.is-due, .mfc-line.is-planned { grid-template-columns: 44px minmax(0, 1fr) auto auto; border-bottom: 1px solid color-mix(in srgb, var(--sk-ink) 7%, transparent); cursor: grab; }
+.mfc-line.is-due:hover { background: var(--sk-hover); }
+.mfc-line.is-paid { opacity: .55; }
+.mfc-line.is-paid .mfc-name { text-decoration: line-through; }
+.mfc-line.is-planned { cursor: default; border: 1px dashed color-mix(in srgb, var(--fc-pool) 80%, var(--sk-ink)); border-radius: 6px; margin-top: 3px; background: color-mix(in srgb, var(--fc-pool) 18%, transparent); }
+.mfc-line.is-carry b { font-weight: 700; }
+.mfc-day { font-size: 10px; font-weight: 750; opacity: .7; white-space: nowrap; }
+.mfc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.mfc-name:hover { text-decoration: underline; }
+.mfc-line b { font-weight: 700; }
+.mfc-acts { display: flex; align-items: center; gap: 1px; min-width: 38px; justify-content: flex-end; }
+.mfc-move { width: 20px; height: 20px; padding: 0; border: 0; background: none; color: inherit; font-size: 12px; opacity: .45; cursor: pointer; appearance: none; text-align: center; }
+.mfc-line:hover .mfc-move, .mfc-move:focus { opacity: 1; }
+.mfc-x { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; font-size: 15px; line-height: 1; opacity: .45; cursor: pointer; }
+.mfc-x:hover { opacity: 1; background: color-mix(in srgb, var(--fc-bad) 20%, transparent); }
+.mfc-paid { color: var(--fc-ok); font-weight: 800; padding-right: 4px; }
+.mfc-num { box-sizing: border-box; height: 24px; padding: 2px 5px; border: 1px solid var(--fc-rule); border-radius: 6px; background: var(--sk-paper); color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+.mfc-reset { border: 0; padding: 0; background: none; color: var(--sk-tint); font: inherit; font-size: 10px; cursor: pointer; }
+
+.mfc-foot { display: grid; grid-template-columns: 34% 33% 33%; border-top: 2px solid var(--sk-edge); font-weight: 800; font-variant-numeric: tabular-nums; }
+.mfc-foot > span { padding: 5px 8px; }
+.mfc-foot .is-cr { border-right: 2px solid var(--sk-edge); background: color-mix(in srgb, var(--fc-in) 30%, transparent); }
+.mfc-foot .is-db { background: color-mix(in srgb, var(--fc-out) 24%, transparent); }
+.mfc-foot .mfc-net { text-align: right; background: color-mix(in srgb, currentColor 12%, var(--sk-paper)); }
+.mfc-addsolve { display: block; width: 100%; border: 0; border-top: 1px dashed var(--fc-rule); padding: 6px; background: none; color: var(--sk-tint); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.mfc-addsolve:hover { background: var(--sk-hover); }
+
+/* solve chart: Item | In | Out | Running */
+.mfc-solve { border-top: 2px solid var(--sk-edge); background: color-mix(in srgb, var(--fc-pool) 10%, var(--sk-paper)); padding: 4px 8px 6px; }
+.mfc-shead, .mfc-srow { display: grid; grid-template-columns: minmax(0, 1fr) 58px 58px 66px 20px; gap: 4px; align-items: center; }
+.mfc-shead { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; opacity: .75; padding-bottom: 3px; border-bottom: 1px solid var(--fc-rule); }
+.mfc-shead b { font-size: 12px; text-transform: none; letter-spacing: 0; }
+.mfc-shead span { text-align: right; }
+.mfc-srow { min-height: 28px; border-bottom: 1px solid color-mix(in srgb, var(--sk-ink) 7%, transparent); font-variant-numeric: tabular-nums; }
+.mfc-srow > b { text-align: right; font-weight: 750; }
+.mfc-srow .mfc-num { width: 100%; text-align: right; }
+.mfc-srow.is-open { font-style: italic; opacity: .85; }
+.mfc-srow.is-plan { background: color-mix(in srgb, var(--fc-pool) 20%, transparent); }
+.mfc-srow.is-taken { background: color-mix(in srgb, var(--fc-ok) 14%, transparent); }
+.mfc-stext { min-width: 0; position: relative; }
+.mfc-at input { box-sizing: border-box; width: 100%; height: 24px; padding: 2px 5px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.mfc-at input:hover, .mfc-at input:focus { border-color: var(--fc-rule); background: var(--sk-paper); }
+.mfc-chips { padding: 2px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+.mfc-chips .sk-ws-mention.is-cash { background: color-mix(in srgb, var(--fc-pool) 45%, var(--sk-paper)); }
+.mfc-pop { position: absolute; z-index: 30; left: 0; top: calc(100% + 2px); min-width: 220px; max-height: 260px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 2px solid var(--sk-edge); border-radius: 10px; background: var(--sk-paper); box-shadow: 3px 3px 0 var(--sk-edge); }
+.mfc-pop li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 7px; border-radius: 6px; cursor: pointer; }
+.mfc-pop li small { opacity: .65; font-size: 11px; }
+.mfc-pop li.is-hi, .mfc-pop li:hover { background: color-mix(in srgb, var(--sk-tint) 16%, transparent); }
+.mfc-adv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 6px; margin: 2px 0 4px; border-radius: 8px; font-size: 11.5px; background: color-mix(in srgb, var(--fc-pool) 24%, transparent); border: 1px dashed color-mix(in srgb, var(--fc-pool) 80%, var(--sk-ink)); }
+.mfc-adv i { font-style: normal; font-weight: 800; text-transform: uppercase; font-size: 10px; letter-spacing: .05em; padding: 1px 5px; border-radius: 5px; background: var(--fc-pool); color: #16141f; }
+.mfc-adv.is-taken { border-style: solid; border-color: color-mix(in srgb, var(--fc-ok) 60%, transparent); background: color-mix(in srgb, var(--fc-ok) 14%, transparent); }
+.mfc-adv > span { flex: 1 1 200px; }
+.mfc-confirm { white-space: nowrap; }
+.mfc-err { color: var(--fc-bad); font-size: 11.5px; font-style: normal; grid-column: 1 / -1; margin: 0; }
+.mfc-sfoot { display: flex; justify-content: space-between; align-items: center; padding-top: 5px; }
+.mfc-addline { border: 0; padding: 0; background: none; color: var(--sk-tint); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.mfc-sfoot .mfc-net { font-weight: 850; font-size: 15px; font-variant-numeric: tabular-nums; display: flex; gap: 4px; align-items: baseline; }
+.mfc-sfoot .mfc-net small { font-size: 10px; opacity: .7; font-weight: 650; }
+
+/* Pool sidebar */
+.mfc-pool { position: sticky; top: 8px; border: 2px solid var(--sk-edge); border-radius: 12px; background: color-mix(in srgb, var(--fc-pool) 16%, var(--sk-paper)); box-shadow: 3px 3px 0 var(--sk-edge); overflow: hidden; outline: 2px dashed transparent; outline-offset: 2px; }
+.mfc-pool-head { display: flex; width: 100%; align-items: center; gap: 6px; padding: 7px 10px; border: 0; border-bottom: 2px solid var(--sk-edge); background: color-mix(in srgb, var(--fc-pool) 55%, var(--sk-paper)); color: var(--sk-ink); font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; }
+.mfc-pool-head b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.mfc-pool-head i { font-style: normal; opacity: .7; }
+.is-pool-shut .mfc-pool-head { flex-direction: column; border-bottom: 0; writing-mode: vertical-rl; padding: 10px 0; height: 160px; justify-content: flex-start; }
+.is-pool-shut .mfc-pool-head b { margin-left: 0; }
+.mfc-pool-list { display: flex; flex-direction: column; gap: 5px; padding: 6px; max-height: 70vh; overflow-y: auto; }
+.mfc-prow { padding: 5px 7px; border-radius: 8px; border: 1px solid var(--fc-rule); background: var(--sk-paper); cursor: grab; border-left: 4px solid var(--fc-pool); }
+.mfc-prow.is-overdue { border-left-color: var(--fc-bad); }
+.mfc-pmain { display: flex; justify-content: space-between; gap: 6px; }
+.mfc-pmain .mfc-name { font-weight: 650; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
+.mfc-pmain b { font-variant-numeric: tabular-nums; }
+.mfc-pmeta { display: flex; align-items: center; gap: 5px; margin-top: 3px; }
+.mfc-pmeta small { flex: 1; font-size: 10.5px; opacity: .75; }
+.mfc-prow.is-overdue .mfc-pmeta small { color: var(--fc-bad); opacity: 1; font-weight: 650; }
+.mfc-pmeta select { height: 22px; max-width: 86px; padding: 0 3px; border: 1px solid var(--fc-rule); border-radius: 6px; background: var(--sk-paper); color: inherit; font: inherit; font-size: 11px; }
+.mfc-paidbtn { height: 22px; padding: 0 7px; border: 1px solid var(--fc-rule); border-radius: 6px; background: color-mix(in srgb, var(--fc-ok) 16%, var(--sk-paper)); color: inherit; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+@media (max-width: 760px) {
+  .mfc-body, .mfc-wrap.is-pool-shut .mfc-body { grid-template-columns: 1fr; }
+  .mfc-pool { position: static; order: -1; }
+  .is-pool-shut .mfc-pool-head { writing-mode: horizontal-tb; height: auto; flex-direction: row; padding: 7px 10px; }
+  .mfc-weeks { grid-template-columns: 1fr; }
+}
+
+/* Dark mode: deep tints with light text, same as the top strip (vivid, not grey) */
+.frontier-shell[data-color-mode="dark"] .mfc-whead { background: color-mix(in srgb, var(--sk-plan, #9ab6ff) 32%, #1c1a26); }
+.frontier-shell[data-color-mode="dark"] .mfc-col.is-cr { background: color-mix(in srgb, var(--fc-in) 16%, transparent); }
+.frontier-shell[data-color-mode="dark"] .mfc-col.is-db { background: color-mix(in srgb, var(--fc-out) 13%, transparent); }
+.frontier-shell[data-color-mode="dark"] .mfc-foot .is-cr { background: color-mix(in srgb, var(--fc-in) 34%, #1c1a26); }
+.frontier-shell[data-color-mode="dark"] .mfc-foot .is-db { background: color-mix(in srgb, var(--fc-out) 30%, #1c1a26); }
+.frontier-shell[data-color-mode="dark"] .mfc-sum > * { color: #fbf9ff; }
+.frontier-shell[data-color-mode="dark"] .mfc-sum .is-in { background: color-mix(in srgb, var(--fc-in) 45%, #1c1a26); }
+.frontier-shell[data-color-mode="dark"] .mfc-sum .is-out { background: color-mix(in srgb, var(--fc-out) 45%, #1c1a26); }
+.frontier-shell[data-color-mode="dark"] .mfc-sum .is-pool, .frontier-shell[data-color-mode="dark"] .mfc-pool-head { background: color-mix(in srgb, var(--fc-pool) 45%, #1c1a26); color: #fbf9ff; }

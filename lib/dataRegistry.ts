@@ -10,6 +10,7 @@ export type SavedKey = { key: string; backup: 'cloud' | 'device' | 'cache'; note
 
 export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-reopen-source-observations', backup: 'cache', note: 'Source open acknowledgements after a local Undo; safe to rebuild' },
+  { key: 'lifehub-forecaster', backup: 'cloud', note: 'Money › Ledger › Forecaster: weekly income, items moved to the Pool, solve charts and planned advances — cloud-synced' },
   { key: 'lifehub-worksheets', backup: 'cloud', note: 'Existing worksheet documents' },
   { key: 'lifehub-site-map', backup: 'cloud', note: 'Map board: island spots + notes — cloud-synced' },
   { key: 'sk-worksheet-folded', backup: 'device' },

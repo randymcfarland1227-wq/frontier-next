@@ -5993,7 +5993,11 @@ button.ob-line-name { text-align: left; }
 
 /* Body: bigger words, sturdy scaling */
 .sk-app #sk-board.hb-v7 .hb-panel:not(.hb-sky) > .hb-hold { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; padding: 14px 18px 18px; overflow: visible; }
-.sk-app #sk-board.hb-v7 .hb-body { flex: 1 1 auto; zoom: calc(var(--hb-zoom) * var(--hb-tz, 1)); }
+.sk-app #sk-board.hb-v7 .hb-body { flex: 1 1 auto; zoom: calc(var(--hb-zoom) * var(--hb-fit, 1)); }
+/* Text fit (useFitText): the hold keeps the box's 100% height and never lets bigger words push it. */
+.sk-app #sk-board.hb-v7 .hb-panel:not(.hb-sky) > .hb-hold.is-fit { overflow: hidden; }
+.sk-app #sk-board.hb-v7 .hb-panel:not(.hb-sky) > .hb-hold.is-fit.is-scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--acc) 60%, transparent) transparent; }
+.sk-app #sk-board.hb-v7 .hb-panel.is-measuring > .hb-hold > .hb-body { flex: none; }
 .sk-app #sk-board.hb-v7 .hb-sky > :not(.hb-stars) { zoom: var(--hb-tz, 1); }
 .sk-app #sk-board.hb-v7 .hb-sub { color: var(--hb-acc-ink); font-weight: 800; letter-spacing: .02em; }
 
@@ -6026,20 +6030,20 @@ button.ob-line-name { text-align: left; }
 .sk-app #sk-board.hb-v7:fullscreen .hb-foot:hover { opacity: 1; }
 @media (max-width: 760px) { .sk-app #sk-board.hb-v7 { --hb-zoom: 1; --hb-gap: 12px; } }
 
-/* Day theme: warm paper cards, solid accent bands with dark ink */
+/* Day theme: warm paper cards, rich solid accent bands with white ink */
 .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board.hb-v7 .hb-panel:not(.hb-sky) {
-  --hb-band: color-mix(in srgb, var(--acc) 82%, #ffffff); --hb-band-ink: color-mix(in srgb, var(--acc) 18%, #110e22);
-  --hb-band-line: color-mix(in srgb, var(--acc) 70%, #1d183833); --hb-chip-bg: #ffffff99; --hb-chip-hover: #ffffffe0;
-  --hb-acc-ink: color-mix(in srgb, var(--acc) 50%, #1d1838); --hb-divider: color-mix(in srgb, var(--acc) 45%, #1d183812);
+  --hb-band: linear-gradient(100deg, var(--acc), color-mix(in srgb, var(--acc) 78%, #000)); --hb-band-ink: #fff;
+  --hb-band-line: color-mix(in srgb, var(--acc) 70%, #000); --hb-chip-bg: #ffffff2e; --hb-chip-hover: #ffffff55;
+  --hb-acc-ink: color-mix(in srgb, var(--acc) 82%, #000); --hb-divider: color-mix(in srgb, var(--acc) 45%, #1d183812);
   background: color-mix(in srgb, var(--acc) 6%, #fffdf8);
   border: 1.5px solid color-mix(in srgb, var(--acc) 60%, #1d18381a);
   box-shadow: inset 0 1px 0 #ffffff, 0 10px 26px #2a235026;
 }
-/* Dark theme: deep tinted cards, deep-tint bands with light ink (like the top strip) */
+/* Dark theme: deep tinted cards, rich deep bands with light ink */
 .frontier-shell[data-color-mode="dark"] .sk-app #sk-board.hb-v7 .hb-panel:not(.hb-sky) {
-  --hb-band: color-mix(in srgb, var(--acc) 36%, #15111f); --hb-band-ink: color-mix(in srgb, var(--acc) 22%, #ffffff);
+  --hb-band: linear-gradient(100deg, color-mix(in srgb, var(--acc) 72%, #15111f), color-mix(in srgb, var(--acc) 50%, #15111f)); --hb-band-ink: #fff;
   --hb-band-line: color-mix(in srgb, var(--acc) 45%, #ffffff10); --hb-chip-bg: #ffffff1a; --hb-chip-hover: #ffffff33;
-  --hb-acc-ink: color-mix(in srgb, var(--acc) 70%, #ffffff); --hb-divider: color-mix(in srgb, var(--acc) 40%, #ffffff10);
+  --hb-acc-ink: color-mix(in srgb, var(--acc) 55%, #ffffff); --hb-divider: color-mix(in srgb, var(--acc) 40%, #ffffff10);
   background: color-mix(in srgb, var(--acc) 7%, #110e1b);
   border: 1.5px solid color-mix(in srgb, var(--acc) 40%, #ffffff10);
   box-shadow: 0 12px 30px #00000070;

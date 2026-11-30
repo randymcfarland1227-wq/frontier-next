@@ -1567,7 +1567,7 @@ export function DashRhythm({
       </div>
     ),
     nut: (
-      <Panel title="Nutrition" icon="🍎" accent="#7be0a6" meta={`${eaten.p} of ${CUT_MACROS.p}g protein · ${r.water} of ${BOTTLES} bottles`} onOpen={openRhythm} className="hb-area hb-nut">
+      <Panel title="Nutrition" icon="🍎" accent="#12936b" meta={`${eaten.p} of ${CUT_MACROS.p}g protein · ${r.water} of ${BOTTLES} bottles`} onOpen={openRhythm} className="hb-area hb-nut">
         {twoSides(zone("habits", "Habits", <>
           {day("Nutrition today", nutHabits, "nutrition")}
           {day("Tasks", nutTasks, "nutrition")}
@@ -1590,7 +1590,7 @@ export function DashRhythm({
       </Panel>
     ),
     fit: (
-      <Panel title="Fitness" icon="🏋️" accent="#7aa7ff" meta={`${doneOf(r.fitToday)} done today`} onOpen={openRhythm} className="hb-area hb-fit">
+      <Panel title="Fitness" icon="🏋️" accent="#2f5fd0" meta={`${doneOf(r.fitToday)} done today`} onOpen={openRhythm} className="hb-area hb-fit">
         {twoSides(zone("habits", "Habits", <>
           {day("Fitness today", fitHabits, "fitness")}
           {day("Tasks", fitTasks, "fitness")}
@@ -1602,7 +1602,7 @@ export function DashRhythm({
       </Panel>
     ),
     mvl: (
-      <Panel title="Marvel · This or That" icon="🐾" accent="#ff8fb1" meta={`${marvelDone} of ${MARVEL_MENU.length} done`} onOpen={openRhythm} className="hb-area hb-mvl">
+      <Panel title="Marvel · This or That" icon="🐾" accent="#b23a3a" meta={`${marvelDone} of ${MARVEL_MENU.length} done`} onOpen={openRhythm} className="hb-area hb-mvl">
         {twoSides(zone("habits", "Habits", <>
           {day("Marvel today", r.marvelToday, "marvel")}
           {!r.marvelToday.length ? <p className="hb-empty">Nothing on for Marvel today.</p> : null}
@@ -1613,7 +1613,7 @@ export function DashRhythm({
       </Panel>
     ),
     rest: (
-      <Panel title="Tasks & habits" icon="🔁" accent="#e58bff" meta={`${restTasks.filter((t) => !t.done).length} tasks · ${restHabits} habits left`} onOpen={openRhythm} className="hb-area hb-rest">
+      <Panel title="Tasks & habits" icon="🔁" accent="#0f7f86" meta={`${restTasks.filter((t) => !t.done).length} tasks · ${restHabits} habits left`} onOpen={openRhythm} className="hb-area hb-rest">
         <div className="hb-tchart">
           <div className="hb-col">
             <h4 className="hb-sub">Tasks · {doneOf(restTasks)}</h4>

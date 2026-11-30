@@ -31,6 +31,8 @@ import {
   RENEWAL_STEP,
 } from "../../lib/debtFile";
 import { isLedgerPaid } from "../../lib/moneyLedger";
+import { payLaterOwed } from "../../lib/payLaterOwed";
+import { metaName } from "../../lib/moneyMeta";
 import { applyBillEdits, loadBillEdits, advanceLabel } from "../../lib/billEdits";
 import { readSaved, writeSaved } from "../../lib/storage";
 import {
@@ -515,6 +517,8 @@ export function outstandingParts(
     )
     .sort((a, b) => a.due.localeCompare(b.due));
 
+  // Owed = open Full Ledger payments (the sheet's Sum cells also count paid rows).
+  const plOwed = payLaterOwed(model, paidAt);
   const payLater: OwedLine[] = rowsOf(model?.paylaterSums).map((r) => {
     const prov = r[0].text.replace(/\s*sum$/i, "").trim();
     const next = plDues.find((d) =>
@@ -524,6 +528,8 @@ export function outstandingParts(
     );
     return {
       ...sheetLine(r, 0, 1),
+      cell: undefined,
+      amount: plOwed.get(metaName(prov)) ?? 0,
       name: prov,
       provider: prov,
       date: next?.due,

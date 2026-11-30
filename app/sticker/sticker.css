@@ -5990,3 +5990,14 @@ button.ob-line-name { text-align: left; }
   background: linear-gradient(165deg, color-mix(in srgb, var(--acc) 12%, #ffffff) 0%, #ffffff 55%, #fffdf7 100%);
   box-shadow: 0 6px 20px #4b5a3a14, inset 0 1px 0 #ffffff;
 }
+
+/* ── Park extras: ducks paddling on the pond, a fourth cloud and bird, warm haze over the far hills ── */
+.sk-app .sk-sky-duck { width: 22px; bottom: calc(max(11.2vh, 66px) - 3px); will-change: transform; animation: sk-paddle 26s ease-in-out infinite alternate; }
+.sk-app .sk-sky-duck.d1 { left: 20.5%; }
+.sk-app .sk-sky-duck.d2 { left: 24%; width: 20px; animation-duration: 31s; animation-delay: -9s; }
+@keyframes sk-paddle { 0% { transform: translate3d(0, 0, 0); } 25% { transform: translate3d(18px, -1px, 0); } 50% { transform: translate3d(34px, 1px, 0); } 75% { transform: translate3d(14px, 0, 0); } 100% { transform: translate3d(-10px, 0, 0); } }
+.sk-app .sk-sky-cloud.c4 { top: 13vh; width: 120px; opacity: .6; animation-duration: 380s; animation-delay: -120s; }
+.sk-app .sk-sky-bird.b4 { top: 8vh; --d: 110s; --w: -78s; width: 18px; }
+.sk-app .sk-sky-haze { left: 0; right: 0; bottom: 24vh; height: 12vh; background: linear-gradient(180deg, transparent, #fffdf266, transparent); filter: blur(6px); }
+@media (max-width: 900px) { .sk-app :is(.sk-sky-duck, .sk-sky-haze) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sk-app .sk-sky-duck { animation: none !important; } }

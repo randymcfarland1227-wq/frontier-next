@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import type { SourceId, SourceSnapshot, TaskItem } from "../../lib/types";
 import type { CompletionLedger } from "../../lib/completions";
 import { addDays, eventStart, onDay, type BillDue, type CalEvent, type ScheduleSnapshot } from "../../lib/schedule";
@@ -96,13 +96,156 @@ function Ring({ pct, color, size = 92, stroke = 10, children }: { pct: number; c
   );
 }
 
-/* Each box keeps its own box size, text size and collapse on this device ("sk-board-boxes"), keyed by its title.
- * size = the box's share of its row (or of its column in a stack) · text = how big the words are inside it.
- * The two are separate: bigger text wraps inside the same box instead of making the box bigger. */
-type BoxPref = { size?: number; text?: number; /** old single zoom: read as text size */ zoom?: number; closed?: boolean; /** box height (px at box size 100) held while text size isn't 100 */ h?: number };
+/* Each box keeps its own width, text size and collapse on this device ("sk-board-boxes"), keyed by its title.
+ * cols = how many of the board's 12 columns the box asks for (its row then stretches to fill) · text = how big the words are.
+ * Bigger text grows the box and its row, so nothing is clipped, squeezed or scrolled inside. */
+type BoxPref = { cols?: number; text?: number; /** old single zoom: read as text size */ zoom?: number; closed?: boolean; /** old flex share and held height: dropped on the next change */ size?: number; h?: number };
 const BOX_KEY = "sk-board-boxes";
 const BOX_EVENT = "lifehub:board-boxes";
+const ORDER_KEY = "sk-board-order";
 const textOf = (p: BoxPref) => p.text ?? p.zoom ?? 100;
+
+/** Default layout: each box and how many of 12 columns it takes. Randy reorders by dragging (saved in "sk-board-order"). */
+const LAYOUT: Array<[string, number]> = [
+  ["Sky clock", 3],
+  ["Short-term focus", 5],
+  ["Money", 4],
+  ["Goals", 8],
+  ["Countdown", 4],
+  ["Tasks & habits", 12],
+  ["Nutrition", 4],
+  ["Fitness", 4],
+  ["Marvel · This or That", 4],
+  ["Next 7 days", 12],
+  ["Packages", 12],
+];
+const DEFAULT_COLS = new Map(LAYOUT);
+const IDS = LAYOUT.map(([id]) => id);
+/** Saved order, with any box it doesn't know yet slotted in after its default neighbour. */
+function readOrder(): string[] {
+  const out = readSaved<string[]>(ORDER_KEY, []).filter((id, i, a) => IDS.includes(id) && a.indexOf(id) === i);
+  IDS.forEach((id, i) => {
+    if (out.includes(id)) return;
+    const prev = IDS.slice(0, i).reverse().find((p) => out.includes(p));
+    out.splice(prev ? out.indexOf(prev) + 1 : 0, 0, id);
+  });
+  return out;
+}
+const isClosed = (id: string) => !!readSaved<Record<string, BoxPref>>(BOX_KEY, {})[id]?.closed;
+
+/** The box being dragged right now (one board on screen at a time). */
+const dragging: { id: string | null } = { id: null };
+type Board = { order: string[]; move: (id: string, to: string, after: boolean) => void; step: (id: string, dir: number) => void; reset: () => void };
+const BoardCtx = createContext<Board | null>(null);
+
+function useBoard(): Board {
+  const [order, setOrder] = useState<string[]>(readOrder);
+  const save = (next: string[]) => {
+    writeSaved(ORDER_KEY, next);
+    setOrder(next);
+  };
+  const move = (id: string, to: string, after: boolean) => {
+    if (id === to) return;
+    const next = order.filter((x) => x !== id);
+    const at = next.indexOf(to);
+    if (at < 0) return;
+    next.splice(after ? at + 1 : at, 0, id);
+    save(next);
+  };
+  // Keyboard: swap with the next open (or next collapsed) box in that direction.
+  const step = (id: string, dir: number) => {
+    const same = order.filter((x) => isClosed(x) === isClosed(id));
+    const n = same[same.indexOf(id) + dir];
+    if (n) move(id, n, dir > 0);
+  };
+  const reset = () => {
+    const all = readSaved<Record<string, BoxPref>>(BOX_KEY, {});
+    for (const k of Object.keys(all)) {
+      delete all[k].cols;
+      delete all[k].size;
+      if (!Object.keys(all[k]).length) delete all[k];
+    }
+    writeSaved(BOX_KEY, all);
+    window.dispatchEvent(new CustomEvent(BOX_EVENT));
+    save([...IDS]);
+  };
+  return { order, move, step, reset };
+}
+
+/** ⠿ handle: drag it onto another box, or focus it and press the arrow keys. */
+function Grip({ id }: { id: string }) {
+  const board = useContext(BoardCtx);
+  if (!board) return null;
+  return (
+    <button
+      type="button"
+      className="hb-grip"
+      draggable
+      aria-label={`Move ${id}: drag onto another box, or use the arrow keys`}
+      title="Drag to move this box (or focus and use ← →)"
+      onDragStart={(e) => {
+        dragging.id = id;
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", id);
+        const box = e.currentTarget.closest<HTMLElement>(".hb-panel");
+        if (box) {
+          e.dataTransfer.setDragImage(box, 30, 24);
+          requestAnimationFrame(() => box.classList.add("is-dragging"));
+        }
+      }}
+      onDragEnd={(e) => {
+        dragging.id = null;
+        e.currentTarget.closest(".hb-panel")?.classList.remove("is-dragging");
+      }}
+      onKeyDown={(e) => {
+        const dir = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : 0;
+        if (!dir) return;
+        e.preventDefault();
+        board.step(id, dir);
+        requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-box="${CSS.escape(id)}"] .hb-grip`)?.focus());
+      }}
+    >
+      ⠿
+    </button>
+  );
+}
+
+/** Where a box sits (order, collapsed ones last), how many columns it takes, and its drop target. */
+function useBoxFrame(id: string, pref: BoxPref) {
+  const board = useContext(BoardCtx);
+  const [drop, setDrop] = useState<"" | "before" | "after">("");
+  const idx = board ? board.order.indexOf(id) : -1;
+  const cols = pref.closed ? 3 : Math.min(12, Math.max(2, pref.cols || DEFAULT_COLS.get(id) || 4));
+  const t = textOf(pref);
+  const style = { order: (pref.closed ? 100 : 0) + (idx < 0 ? 99 : idx), "--span": cols, ...(t !== 100 ? { "--hb-tz": t / 100 } : {}) } as CSSProperties;
+  const after = (e: DragEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return e.clientX > r.left + r.width / 2;
+  };
+  const dropProps = board
+    ? {
+        "data-box": id,
+        onDragOver: (e: DragEvent<HTMLElement>) => {
+          if (!dragging.id || dragging.id === id) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          const side = after(e) ? "after" : "before";
+          if (side !== drop) setDrop(side);
+        },
+        onDragLeave: (e: DragEvent<HTMLElement>) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop("");
+        },
+        onDrop: (e: DragEvent<HTMLElement>) => {
+          e.preventDefault();
+          const from = dragging.id;
+          setDrop("");
+          if (from && from !== id) board.move(from, id, after(e));
+        },
+      }
+    : { "data-box": id };
+  return { style, dropClass: drop ? ` is-drop-${drop}` : "", dropProps };
+}
+
 function useBoxPref(id: string): [BoxPref, (patch: BoxPref) => void] {
   const [pref, setPref] = useState<BoxPref>(() => readSaved<Record<string, BoxPref>>(BOX_KEY, {})[id] || {});
   useEffect(() => {
@@ -112,14 +255,13 @@ function useBoxPref(id: string): [BoxPref, (patch: BoxPref) => void] {
   }, [id]);
   const update = (patch: BoxPref) => {
     const all = readSaved<Record<string, BoxPref>>(BOX_KEY, {});
-    const next = { ...(all[id] || {}), ...patch };
+    const next: BoxPref = { ...(all[id] || {}), ...patch };
     if ("text" in patch) delete next.zoom;
-    if (next.text === 100) {
-      delete next.text;
-      delete next.h;
-    }
-    if (next.size === 100) delete next.size;
+    delete next.size;
+    delete next.h;
+    if (next.text === 100) delete next.text;
     if (next.zoom === 100) delete next.zoom;
+    if (!next.cols || next.cols === DEFAULT_COLS.get(id)) delete next.cols;
     if (!next.closed) delete next.closed;
     if (Object.keys(next).length) all[id] = next;
     else delete all[id];
@@ -130,139 +272,63 @@ function useBoxPref(id: string): [BoxPref, (patch: BoxPref) => void] {
   return [pref, update];
 }
 
-/** One − 100% + stepper (box size or text size). */
-function Stepper({ label, icon, title, value, min, max, set }: { label: string; icon: string; title: string; value: number; min: number; max: number; set: (v: number) => void }) {
+/** One − value + stepper (box width or text size); the middle button resets it. */
+function Stepper({ label, icon, title, value, min, max, step = 10, reset, fmt = (v) => `${v}%`, set }: { label: string; icon: string; title: string; value: number; min: number; max: number; step?: number; reset: number; fmt?: (v: number) => string; set: (v: number) => void }) {
   return (
     <span className="hb-step" title={label}>
       <i aria-hidden="true">{icon}</i>
-      <button type="button" onClick={() => set(Math.max(min, value - 10))} disabled={value <= min} aria-label={`${label} smaller: ${title}`}>−</button>
-      <button type="button" className="hb-zoom" onClick={() => set(100)} title={`${label}: back to 100%`}>{value}%</button>
-      <button type="button" onClick={() => set(Math.min(max, value + 10))} disabled={value >= max} aria-label={`${label} bigger: ${title}`}>+</button>
+      <button type="button" onClick={() => set(Math.max(min, value - step))} disabled={value <= min} aria-label={`${label} smaller: ${title}`}>−</button>
+      <button type="button" className="hb-zoom" onClick={() => set(reset)} title={`${label}: back to ${fmt(reset)}`}>{fmt(value)}</button>
+      <button type="button" onClick={() => set(Math.min(max, value + step))} disabled={value >= max} aria-label={`${label} bigger: ${title}`}>+</button>
     </span>
   );
 }
 
-/** ⬌ box size, Aa text size, and ▾ for one box. */
-function BoxTools({ title, pref, update, noSize, setText }: { title: string; pref: BoxPref; update: (p: BoxPref) => void; noSize?: boolean; setText?: (v: number) => void }) {
+/** ⬌ width (columns of 12), Aa text size, and ▾ for one box. */
+function BoxTools({ title, pref, update, noSize }: { title: string; pref: BoxPref; update: (p: BoxPref) => void; noSize?: boolean }) {
+  const def = DEFAULT_COLS.get(title) || 4;
   return (
     <span className="hb-tools">
       {!pref.closed ? (
         <>
-          {noSize ? null : <Stepper label="Box size" icon="⬌" title={title} value={pref.size || 100} min={50} max={250} set={(v) => update({ size: v })} />}
-          <Stepper label="Text size" icon="Aa" title={title} value={textOf(pref)} min={70} max={200} set={setText || ((v) => update({ text: v }))} />
+          {noSize ? null : <Stepper label="Box width (of 12 columns)" icon="⬌" title={title} value={pref.cols || def} min={2} max={12} step={1} reset={def} fmt={(v) => `${v}/12`} set={(v) => update({ cols: v })} />}
+          <Stepper label="Text size" icon="Aa" title={title} value={textOf(pref)} min={70} max={200} reset={100} set={(v) => update({ text: v })} />
         </>
       ) : null}
-      <button type="button" className="hb-fold" onClick={() => update({ closed: !pref.closed })} aria-expanded={!pref.closed} aria-label={`${pref.closed ? "Open" : "Collapse"} ${title}`} title={pref.closed ? "Open" : "Collapse"}>
+      <button type="button" className="hb-fold" onClick={() => update({ closed: !pref.closed })} aria-expanded={!pref.closed} aria-label={`${pref.closed ? "Open" : "Collapse"} ${title}`} title={pref.closed ? "Open (moves back to its place)" : "Collapse (moves to the bottom)"}>
         {pref.closed ? "▸" : "▾"}
       </button>
     </span>
   );
 }
 
-/** Text size only: zoom the words, and widen the inside by the same amount so it still fits the box exactly. */
-const textStyle = (t: number): CSSProperties | undefined => (t !== 100 ? { zoom: t / 100, width: `${10000 / t}%` } : undefined);
-
-/**
- * Text size never moves the box: at 100% we keep measuring the box's height; the first step away from 100
- * saves that height (as px at box size 100), and from then on the box holds it and the words scroll inside.
- * Only Box size changes the box (its width share, and this held height).
- */
-function useHeldHeight<T extends HTMLElement = HTMLDivElement>(pref: BoxPref, update: (p: BoxPref) => void) {
-  const ref = useRef<T>(null);
-  const natural = useRef(0);
-  const text = textOf(pref);
-  const scale = (pref.size || 100) / 100;
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || text !== 100) return;
-    const read = () => (natural.current = el.getBoundingClientRect().height / scale);
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [text, scale]);
-  const setText = (v: number) => update(text === 100 && v !== 100 ? { text: v, h: Math.round(natural.current) || undefined } : { text: v });
-  const held = text !== 100 && pref.h ? Math.round(pref.h * scale) : null;
-  return { ref, setText, held };
-}
-
 function Panel({ title, icon, accent, meta, onOpen, className = "", children }: { title: string; icon: string; accent: string; meta?: ReactNode; onOpen?: () => void; className?: string; children: ReactNode }) {
   const [pref, update] = useBoxPref(title);
-  const { ref, setText, held } = useHeldHeight<HTMLElement>(pref, update);
+  const { style, dropClass, dropProps } = useBoxFrame(title, pref);
   return (
-    <section ref={ref} className={`hb-panel ${className}${pref.closed ? " is-closed" : ""}${held ? " is-held" : ""}`} style={{ "--acc": accent, ...(held ? { height: held } : {}), ...(pref.size ? { "--grow": pref.size / 100 } : {}) } as CSSProperties}>
+    <section className={`hb-panel ${className}${pref.closed ? " is-closed" : ""}${dropClass}`} style={{ "--acc": accent, ...style } as CSSProperties} {...dropProps}>
       <header className="hb-head">
+        <Grip id={title} />
         <button type="button" className="hb-title" onClick={onOpen} title={`Open ${title}`}>
           <span className="hb-chip" aria-hidden="true">{icon}</span>
-          {title}
+          <span className="hb-title-t">{title}</span>
         </button>
         {meta != null && !pref.closed ? <span className="hb-meta">{meta}</span> : null}
-        <BoxTools title={title} pref={pref} update={update} setText={setText} />
+        <BoxTools title={title} pref={pref} update={update} />
       </header>
       {pref.closed ? null : (
         <div className="hb-hold">
-          <div className="hb-body" style={textStyle(textOf(pref))}>{children}</div>
+          <div className="hb-body">{children}</div>
         </div>
       )}
     </section>
   );
 }
 
-/**
- * Nutrition | Fitness | Marvel line up like Daily Rhythm: each box is Habits → Tool → Goals, and each row gets
- * the height of the tallest of the three, so the rows start at the same line. Off when the boxes stack.
- */
-function useAlignedRows() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const box = ref.current;
-    if (!box) return;
-    let raf = 0;
-    const run = () => {
-      raf = 0;
-      const panels = [...box.children] as HTMLElement[];
-      const tops = new Set(panels.map((p) => Math.round(p.getBoundingClientRect().top)));
-      const lined = panels.length > 1 && tops.size === 1;
-      const rows = new Map<string, HTMLElement[]>();
-      for (const z of box.querySelectorAll<HTMLElement>(".hb-zone[data-row]")) rows.set(z.dataset.row || "", [...(rows.get(z.dataset.row || "") || []), z]);
-      const zoomOf = (z: HTMLElement) => (z as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
-      for (const list of rows.values()) {
-        // Natural height = content + the row's own padding and top line (min-height counts them too).
-        const natural = (z: HTMLElement) => {
-          const cs = getComputedStyle(z);
-          const edge = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
-          return ((z.firstElementChild as HTMLElement | null)?.getBoundingClientRect().height || 0) + edge * zoomOf(z);
-        };
-        const tall = Math.max(...list.map(natural));
-        for (const z of list) z.style.minHeight = lined && tall ? `${Math.ceil(tall / zoomOf(z))}px` : "";
-      }
-    };
-    const kick = () => {
-      if (!raf) raf = requestAnimationFrame(run);
-    };
-    const ro = new ResizeObserver(kick);
-    const watch = () => {
-      ro.disconnect();
-      ro.observe(box);
-      for (const e of box.querySelectorAll(".hb-zone-in")) ro.observe(e);
-      kick();
-    };
-    const mo = new MutationObserver(watch);
-    mo.observe(box, { childList: true, subtree: true });
-    watch();
-    return () => {
-      ro.disconnect();
-      mo.disconnect();
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, []);
-  return ref;
-}
-
 /* ── Sky clock ── */
 function SkyClock({ now, events }: { now: Date; events: CalEvent[] }) {
   const [pref, update] = useBoxPref("Sky clock");
-  const { ref: skyRef, held: skyHeld, setText: skyText } = useHeldHeight<HTMLElement>(pref, update);
+  const { style: skyStyle, dropClass: skyDrop, dropProps: skyDropProps } = useBoxFrame("Sky clock", pref);
   const sun = sunTimes(now);
   const { reading, state, retry } = useWeather();
   useEffect(() => {
@@ -287,11 +353,12 @@ function SkyClock({ now, events }: { now: Date; events: CalEvent[] }) {
   const timed = events.filter((e) => !e.allDay);
 
   return (
-    <section ref={skyRef} className={`hb-panel hb-sky${pref.closed ? " is-closed" : ""}${skyHeld ? " is-held" : ""}`} data-phase={phase} style={{ ...(skyHeld ? { height: skyHeld } : {}), ...(pref.size ? { "--grow": pref.size / 100 } : {}), ...(textOf(pref) !== 100 ? { "--tz": textOf(pref) / 100 } : {}) } as CSSProperties}>
+    <section className={`hb-panel hb-sky${pref.closed ? " is-closed" : ""}${skyDrop}`} data-phase={phase} style={skyStyle} {...skyDropProps}>
       <div className="hb-stars" aria-hidden="true" />
       <div className="hb-sky-top">
+        <Grip id="Sky clock" />
         <span className="hb-greet">{greet(now.getHours())}, Randy</span>
-        <BoxTools title="Sky clock" pref={pref} update={update} setText={skyText} />
+        <BoxTools title="Sky clock" pref={pref} update={update} />
         <span className="hb-phase">{phase === "night" ? "🌙 Night" : phase === "dawn" ? "🌅 Sunrise" : phase === "dusk" ? "🌇 Golden hour" : "☀️ Daytime"}</span>
       </div>
       <div className="hb-dial">
@@ -391,7 +458,7 @@ function Countdowns({ now, onOpen }: { now: Date; onOpen: () => void }) {
     .sort((a, b) => a.days - b.days)
     .slice(0, 6);
   return (
-    <Panel title="Countdown" icon="⏳" accent="#ff8fb1" meta="⏳ any calendar event to add it" onOpen={onOpen} className="hb-count">
+    <Panel title="Countdown" icon="⏳" accent="#ff9f6b" meta="⏳ any calendar event to add it" onOpen={onOpen} className="hb-count">
       <ul className="hb-cdlist">
         {items.map((x) => {
           const span = x.from ? Math.max(1, dayStart(x.date).getTime() - x.from) : 60 * 24 * H;
@@ -526,7 +593,7 @@ export function HubBoard({
   openTab: (t: Tab) => void;
   completeTask: (t: TaskItem) => void;
 }) {
-  const trioRef = useAlignedRows();
+  const board = useBoard();
   const now = useNow(1000);
   const progress = useFocusProgress([focus.now, focus.weeks, focus.ongoing], bills, linkEvents, ledger, snapshots.ticktick);
   const all = (schedule?.events || []).filter((e) => e.myStatus !== "no");
@@ -555,73 +622,70 @@ export function HubBoard({
   };
 
   return (
-    <div id="sk-board" className="hb hb-v4 hb-v5 hb-v6">
-      <DashRhythm
-        Panel={Panel}
-        snapshots={snapshots}
-        ledger={ledger}
-        completeHabit={completeTask}
-        focus={focus}
-        progress={progress}
-        openRhythm={() => openTab("rhythm")}
-      >
-        {(part) => (
-          <>
-            {part.sum}
-            <div className="hb-top">
+    <BoardCtx.Provider value={board}>
+      <div id="sk-board" className="hb hb-v4 hb-v5 hb-v6 hb-v7">
+        <DashRhythm
+          Panel={Panel}
+          snapshots={snapshots}
+          ledger={ledger}
+          completeHabit={completeTask}
+          focus={focus}
+          progress={progress}
+          openRhythm={() => openTab("rhythm")}
+        >
+          {(part) => (
+            <>
+              {part.sum}
               <SkyClock now={now} events={today} />
-              <div className="hb-stack-col">
-                <Panel title="Short-term focus" icon="🎯" accent="#b48cff" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
-                  <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#b48cff" onOpen={() => openTab("focus")} />
-                </Panel>
-                <Panel title="Goals" icon="🏔️" accent="#7be0a6" meta={goalItems.length ? `${goalItems.length} ongoing · ${goalAvg}% avg` : undefined} onOpen={() => openTab("goals")} className="hb-goals">
-                  <CardGrid items={goalItems} now={now} empty="No ongoing goals yet." color="#7be0a6" onOpen={() => openTab("goals")} />
-                </Panel>
-              </div>
+              <Panel title="Short-term focus" icon="🎯" accent="#b48cff" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
+                <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#b48cff" onOpen={() => openTab("focus")} />
+              </Panel>
               <MoneyBox bills={bills} now={now} onOpen={() => openTab("money")} />
-            </div>
-            <div className="hb-pair hb-pair-rest">
+              <Panel title="Goals" icon="🏔️" accent="#8fd14f" meta={goalItems.length ? `${goalItems.length} ongoing · ${goalAvg}% avg` : undefined} onOpen={() => openTab("goals")} className="hb-goals">
+                <CardGrid items={goalItems} now={now} empty="No ongoing goals yet." color="#8fd14f" onOpen={() => openTab("goals")} />
+              </Panel>
+              <Countdowns now={now} onOpen={() => openTab("calendar")} />
               {part.rest}
-              <div className="hb-stack-col">
-                <Countdowns now={now} onOpen={() => openTab("calendar")} />
-              </div>
-            </div>
-            <div className="hb-trio" ref={trioRef}>
               {part.nut}
               {part.fit}
               {part.mvl}
-            </div>
-            <Panel title="Next 7 days" icon="🗓️" accent="#5fd4e6" meta={`${week.reduce((s, d) => s + d.items.length, 0)} events`} onOpen={() => openTab("calendar")} className="hb-week">
-              <div className="hb-days">
-                {week.map(({ day, items, i }) => (
-                  <div key={i} className={`hb-day${i === 0 ? " is-today" : ""}${items.length ? "" : " is-free"}`}>
-                    <div className="hb-day-h">
-                      <small>{i === 0 ? "Today" : day.toLocaleDateString([], { weekday: "short" })}</small>
-                      <b>{day.getDate()}</b>
-                    </div>
-                    <div className="hb-load" title={`${items.length} events`}>
-                      <i style={{ width: `${(items.length / maxLoad) * 100}%` }} />
-                    </div>
-                    {items.slice(0, 3).map((e, k) => (
-                      <div key={e.id} className={`hb-day-ev${going(e) ? "" : " is-maybe"}`} style={{ "--c": colorOf(e, k) } as CSSProperties}>
-                        <time>{e.allDay ? "All day" : hm(eventStart(e))}</time>
-                        <span>{e.title}</span>
+              <Panel title="Next 7 days" icon="🗓️" accent="#5fd4e6" meta={`${week.reduce((s, d) => s + d.items.length, 0)} events`} onOpen={() => openTab("calendar")} className="hb-week">
+                <div className="hb-days">
+                  {week.map(({ day, items, i }) => (
+                    <div key={i} className={`hb-day${i === 0 ? " is-today" : ""}${items.length ? "" : " is-free"}`}>
+                      <div className="hb-day-h">
+                        <small>{i === 0 ? "Today" : day.toLocaleDateString([], { weekday: "short" })}</small>
+                        <b>{day.getDate()}</b>
                       </div>
-                    ))}
-                    {items.length > 3 ? <div className="hb-day-more">+{items.length - 3} more</div> : null}
-                    {!items.length ? <div className="hb-day-free">Free ✨</div> : null}
-                  </div>
-                ))}
-              </div>
-            </Panel>
-            <PackagesPanel Panel={Panel} />
-          </>
-        )}
-      </DashRhythm>
+                      <div className="hb-load" title={`${items.length} events`}>
+                        <i style={{ width: `${(items.length / maxLoad) * 100}%` }} />
+                      </div>
+                      {items.slice(0, 3).map((e, k) => (
+                        <div key={e.id} className={`hb-day-ev${going(e) ? "" : " is-maybe"}`} style={{ "--c": colorOf(e, k) } as CSSProperties}>
+                          <time>{e.allDay ? "All day" : hm(eventStart(e))}</time>
+                          <span>{e.title}</span>
+                        </div>
+                      ))}
+                      {items.length > 3 ? <div className="hb-day-more">+{items.length - 3} more</div> : null}
+                      {!items.length ? <div className="hb-day-free">Free ✨</div> : null}
+                    </div>
+                  ))}
+                </div>
+              </Panel>
+              <PackagesPanel Panel={Panel} />
+            </>
+          )}
+        </DashRhythm>
 
-      <button type="button" className="hb-fs" onClick={fullscreen} title="Fill the whole screen (Esc to leave)">
-        ⤢ Full screen
-      </button>
-    </div>
+        <div className="hb-foot">
+          <button type="button" className="hb-fs hb-reset" onClick={board.reset} title="Put every box back in its starting place and width">
+            ↺ Reset layout
+          </button>
+          <button type="button" className="hb-fs" onClick={fullscreen} title="Fill the whole screen (Esc to leave)">
+            ⤢ Full screen
+          </button>
+        </div>
+      </div>
+    </BoardCtx.Provider>
   );
 }

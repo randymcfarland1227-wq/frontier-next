@@ -5913,3 +5913,80 @@ button.ob-line-name { text-align: left; }
 .sk-app #sk-board .sk-gymday-row b { color: var(--ink); font-weight: 700; }
 .sk-app #sk-board .sk-gymday-row a { margin-left: auto; font-weight: 700; color: var(--acc); text-decoration: none; }
 .sk-app #sk-board .sk-gymday.is-rest .sk-gymday-top b { color: var(--mute); }
+
+/* ═══ Day mode, sunlit (11-30): warm airy whites, leaf + sky accents, soft natural shadows.
+   Light mode only — dark mode keeps its own block above. ═══ */
+.frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --sk-ink: #1c2420; --sk-ink-2: #4b5650; --sk-edge: #26302b; --sk-line: #26302b1c; --sk-tint: #2f6d5c; --sk-on-fill: #1c2420;
+  --sk-page: #f7f5ec; --sk-grid: #ece8da; --sk-paper: #fffdf7; --sk-side: #fbf9f1; --sk-wash: #ffffffa6; --sk-hover: #2f5a3a0f;
+  --sk-needs: #ffd86b; --sk-needs-soft: #fff4cc; --sk-done: #d3ecc2; --sk-open: #d7eaf6; --sk-habit: #c9e8df;
+  --sk-sched: #e7e2f2; --sk-ground: #f1e7d2; --sk-marvel: #f9e0e4; --sk-ops: #f9e2cf; --sk-focus: #ffdcb0; --sk-role: #e1e6e6; --sk-vent: #eeeccb;
+  --gl-panel-bg: linear-gradient(150deg, #fffdf6d9, #ffffff8c); --gl-panel-border: #ffffffcc;
+  --gl-panel-shadow: 0 22px 50px #4b5a3a1f, 0 2px 0 #ffffffe6 inset, 0 0 0 1px #ffffff40 inset;
+  --gl-group-border: #ffffffd0; --gl-group-shadow: 0 8px 22px #4b5a3a17, 0 1px 0 #fff inset;
+  --gl-group-a: #ffffffc7; --gl-group-b: #ffffff80; --gl-group-mixa: 12%; --gl-group-mixb: 6%;
+  --gl-row-bg: linear-gradient(150deg, #ffffffe6, #fffdf6b3); --gl-row-border: #ffffffee; --gl-row-shadow: 0 3px 12px #4b5a3a14, 0 1px 0 #fff inset;
+}
+/* the sky: clear morning blue fading to warm meadow light */
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-sky-day {
+  background:
+    radial-gradient(900px 520px at 88% -6%, #fff4cf99, transparent 66%),
+    radial-gradient(700px 420px at 8% 30%, #ffffff80, transparent 70%),
+    linear-gradient(180deg, #cfe6f4 0%, #e5f1f2 38%, #f5f3e6 72%, #f3f0df 100%);
+}
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-sky-sun { background: radial-gradient(circle, #fffdf0 0 32%, #ffeaa0 38% 54%, #ffeaa000 72%); box-shadow: 0 0 120px 50px #fff3c455; }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-sky-sun::before { background: repeating-conic-gradient(from 0deg, #fff6c640 0 4deg, transparent 4deg 22deg); }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-sky-shaft { background: linear-gradient(180deg, #fffbe466, transparent 74%); }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-sky-cloud { filter: drop-shadow(0 6px 10px #9cc4d82e); }
+.sk-app .sk-sky-hills { height: 34vh; }
+.sk-app .sk-sky-ripple { animation: sk-ripple 6s ease-in-out infinite alternate; }
+@keyframes sk-ripple { from { opacity: .25; transform: translateX(-6px); } to { opacity: .9; transform: translateX(6px); } }
+/* a kite bobbing on the breeze */
+.sk-app .sk-sky-kite { top: 12vh; left: 22vw; width: 52px; transform-origin: 50% 0; animation: sk-kite 7s ease-in-out infinite alternate; filter: drop-shadow(0 4px 6px #7fa8bf33); }
+.sk-app .sk-sky-kite-tail { transform-box: fill-box; transform-origin: 50% 0; animation: sk-tail 2.4s ease-in-out infinite alternate; }
+@keyframes sk-kite { 0% { transform: translate3d(0, 0, 0) rotate(-6deg); } 50% { transform: translate3d(18px, -10px, 0) rotate(4deg); } 100% { transform: translate3d(-8px, 6px, 0) rotate(-2deg); } }
+@keyframes sk-tail { from { transform: skewX(-8deg); } to { transform: skewX(8deg); } }
+.sk-app .sk-sky-picnic { left: 44vw; bottom: 3.5vh; width: 104px; opacity: .95; }
+/* pollen drifting up through the sunlight */
+.sk-app .sk-sky-mote { bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle, #fffbe6 0 35%, #fff3b0aa 60%, transparent 72%); opacity: 0; will-change: transform, opacity; animation: sk-rise var(--d, 30s) linear var(--w, 0s) infinite; }
+.sk-app .sk-sky-mote.m1 { left: 12%; --d: 34s; --w: -4s; }
+.sk-app .sk-sky-mote.m2 { left: 24%; --d: 41s; --w: -19s; width: 4px; height: 4px; }
+.sk-app .sk-sky-mote.m3 { left: 38%; --d: 30s; --w: -11s; }
+.sk-app .sk-sky-mote.m4 { left: 55%; --d: 38s; --w: -27s; width: 5px; height: 5px; }
+.sk-app .sk-sky-mote.m5 { left: 68%; --d: 33s; --w: -8s; }
+.sk-app .sk-sky-mote.m6 { left: 81%; --d: 44s; --w: -31s; width: 4px; height: 4px; }
+.sk-app .sk-sky-mote.m7 { left: 93%; --d: 36s; --w: -15s; }
+@keyframes sk-rise {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); } 10% { opacity: .9; }
+  50% { transform: translate3d(30px, -50vh, 0); } 85% { opacity: .7; } 100% { opacity: 0; transform: translate3d(-16px, -95vh, 0); }
+}
+@media (max-width: 900px) { .sk-app :is(.sk-sky-kite, .sk-sky-picnic, .sk-sky-mote, .sk-sky-fence) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sk-app :is(.sk-sky-kite, .sk-sky-kite-tail, .sk-sky-ripple) { animation: none !important; } .sk-app .sk-sky-mote { display: none; } }
+/* home header: soft morning light instead of the gold→green→cyan band */
+.frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] .sk-hero {
+  background:
+    radial-gradient(320px 200px at 10% 0%, #fffaeacc, transparent 70%),
+    radial-gradient(380px 240px at 92% 110%, #cfe6f2b3, transparent 70%),
+    linear-gradient(115deg, #fff1c4, #f3f5e2 48%, #dcedf3);
+}
+/* sidebar tiles: calm sunlit pastels (no rainbow), forest-green current page with a sun edge */
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-navi,
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-navi:hover {
+  background: linear-gradient(105deg, #fff8e0, #eef6e2, #e6f1f5, #f7f1e3, #fff8e0) 0% 50% / 300% 100%;
+}
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-navi::after { background: linear-gradient(90deg, transparent, #ffffffb3, transparent); }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-navi[aria-current="page"] {
+  background: linear-gradient(105deg, #1f3d33, #2f5c49, #1f3d33, #2d5560, #1f3d33) 0% 50% / 300% 100%; color: #fffdf4;
+  box-shadow: 3px 3px 0 #ffd86b, 3px 3px 0 2px var(--sk-edge);
+}
+/* dashboard board: warm daylight instead of lavender */
+.frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board {
+  --ink: #1c2420; --mute: #56625b;
+  background: radial-gradient(1200px 600px at 8% -10%, #fff2c9 0%, transparent 58%), radial-gradient(900px 500px at 100% 110%, #d8ecf2 0%, transparent 60%), linear-gradient(160deg, #fffcf2, #f2f6ee);
+  box-shadow: 0 18px 46px #4b5a3a1f, inset 0 1px 0 #ffffff;
+}
+.frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-panel:not(.hb-sky) {
+  border-color: color-mix(in srgb, var(--acc) 32%, #4b5a3a1a);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--acc) 12%, #ffffff) 0%, #ffffff 55%, #fffdf7 100%);
+  box-shadow: 0 6px 20px #4b5a3a14, inset 0 1px 0 #ffffff;
+}

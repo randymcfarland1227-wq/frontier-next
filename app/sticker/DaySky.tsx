@@ -3,7 +3,8 @@
 /**
  * Day mode scenery (CSS shows it only outside dark mode): a park behind the page — sun, drifting
  * clouds, rolling hills with a path, pines and oaks that sway, a bench and lamp, falling leaves,
- * birds and a butterfly. Decorative only (aria-hidden, no pointer events); animates transform/opacity.
+ * birds and a butterfly; plus a misty far ridge, far tree line, pond, fence, meadow flowers, a kite, a
+ * picnic blanket and pollen drifting up through the sunlight. Decorative only (aria-hidden, no pointer events); animates transform/opacity.
  */
 
 function Pine({ x, h, tone, delay }: { x: number; h: number; tone: string; delay: number }) {
@@ -33,6 +34,25 @@ function Oak({ x, r, tone, delay }: { x: number; r: number; tone: string; delay:
   );
 }
 
+
+/* scattered meadow flowers on the front hill (fixed spots so it never jumps between renders) */
+const FLOWERS: Array<[number, number, string]> = [
+  [70, 300, "#fff"], [150, 292, "#ffe08a"], [236, 298, "#ffc7d6"], [318, 290, "#fff"], [402, 296, "#ffe08a"],
+  [520, 302, "#c9b8ff"], [610, 294, "#fff"], [700, 300, "#ffc7d6"], [790, 292, "#ffe08a"], [880, 298, "#fff"],
+  [1170, 294, "#ffc7d6"], [1250, 300, "#fff"], [1330, 292, "#ffe08a"], [1400, 298, "#c9b8ff"], [1120, 304, "#fff"],
+];
+const Flower = ({ x, y, c }: { x: number; y: number; c: string }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <path d="M0 0 V10" stroke="#4f8f4f" strokeWidth="1.4" />
+    <circle cx="-2.6" cy="-1" r="2.6" fill={c} /><circle cx="2.6" cy="-1" r="2.6" fill={c} />
+    <circle cx="0" cy="-3.6" r="2.6" fill={c} /><circle cx="0" cy="1.6" r="2.6" fill={c} />
+    <circle cx="0" cy="-1" r="1.6" fill="#f2b630" />
+  </g>
+);
+/* far tree line: little round crowns along the second ridge */
+const FAR_TREES = [60, 96, 128, 300, 334, 372, 410, 690, 726, 760, 1000, 1034, 1290, 1326, 1362, 1398];
+const farY = (x: number) => 150 + 24 * Math.sin((x / 1440) * Math.PI * 3.1) + 10;
+
 const Cloud = ({ className }: { className: string }) => (
   <svg className={`sk-sky-cloud ${className}`} viewBox="0 0 200 70">
     <path d="M20 58 C4 58 2 36 22 34 C22 14 52 8 62 24 C72 8 106 10 110 30 C128 20 152 30 148 46 C168 44 182 56 170 62 C150 62 40 62 20 58 Z" />
@@ -50,11 +70,31 @@ export function DaySky() {
       <Cloud className="c3" />
 
       <svg className="sk-sky-hills" viewBox="0 0 1440 320" preserveAspectRatio="none">
-        <path d="M0 140 C180 70 340 110 520 90 C720 66 900 130 1100 96 C1260 70 1360 100 1440 84 V320 H0 Z" fill="#b9dca0" opacity=".85" />
-        <path d="M0 190 C220 130 420 200 640 160 C860 118 1060 190 1240 150 C1330 132 1400 150 1440 140 V320 H0 Z" fill="#92c981" />
-        <path d="M0 250 C240 200 460 270 720 232 C980 196 1200 268 1440 222 V320 H0 Z" fill="#6fb36b" />
-        <path d="M0 300 C300 262 620 310 940 282 C1160 262 1320 288 1440 276 V320 H0 Z" fill="#58a05d" />
+        {/* far misty ridge, then the meadow hills */}
+        <path d="M0 96 C120 60 220 74 330 50 C450 26 560 70 680 58 C820 44 900 16 1040 30 C1180 44 1280 70 1440 52 V320 H0 Z" fill="#c9dfe6" opacity=".7" />
+        <path d="M0 140 C180 70 340 110 520 90 C720 66 900 130 1100 96 C1260 70 1360 100 1440 84 V320 H0 Z" fill="#c4dfae" opacity=".9" />
+        <g className="sk-sky-fartrees">
+          {FAR_TREES.map((x, i) => (
+            <g key={x} transform={`translate(${x} ${farY(x) - 40})`}>
+              <rect x="-1.5" y="10" width="3" height="10" fill="#6f8f6a" />
+              <ellipse cx="0" cy="6" rx={i % 3 === 0 ? 11 : 8} ry={i % 3 === 0 ? 13 : 10} fill={i % 2 ? "#8dbb83" : "#7cae78"} />
+            </g>
+          ))}
+        </g>
+        <path d="M0 190 C220 130 420 200 640 160 C860 118 1060 190 1240 150 C1330 132 1400 150 1440 140 V320 H0 Z" fill="#a3cf8e" />
+        {/* a pond catching the light */}
+        <ellipse cx="330" cy="214" rx="120" ry="15" fill="#a9d8ea" />
+        <ellipse cx="330" cy="211" rx="104" ry="9" fill="#cdeaf4" />
+        <path className="sk-sky-ripple" d="M262 213 h34 M318 216 h46 M380 211 h22" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+        <path d="M0 250 C240 200 460 270 720 232 C980 196 1200 268 1440 222 V320 H0 Z" fill="#86bf74" />
+        <path d="M0 300 C300 262 620 310 940 282 C1160 262 1320 288 1440 276 V320 H0 Z" fill="#6fae63" />
         <path className="sk-sky-path" d="M1030 320 C1010 290 1090 276 1060 252 C1030 228 930 236 960 206 C984 184 1060 190 1040 168" />
+        {/* a short split-rail fence along the path */}
+        <g className="sk-sky-fence" stroke="#a07a52" strokeWidth="3" strokeLinecap="round">
+          <path d="M1100 300 V276 M1140 296 V272 M1180 292 V268 M1220 290 V266" />
+          <path d="M1100 283 L1220 273 M1100 293 L1220 283" strokeWidth="2.4" />
+        </g>
+        <g className="sk-sky-flowers">{FLOWERS.map(([x, y, c]) => <Flower key={x} x={x} y={y} c={c} />)}</g>
       </svg>
 
       <svg className="sk-sky-trees sk-sky-trees-l" viewBox="0 0 380 300">
@@ -88,6 +128,24 @@ export function DaySky() {
         <g className="sk-sky-wing"><path d="M15 12 C6 0 0 6 4 13 C6 17 12 16 15 12 Z" fill="#ffb347" /><path d="M15 12 C24 0 30 6 26 13 C24 17 18 16 15 12 Z" fill="#ff9d6b" /></g>
         <rect x="14.3" y="6" width="1.4" height="14" rx=".7" fill="#4a3a2a" />
       </svg>
+
+
+      <svg className="sk-sky-kite" viewBox="0 0 120 190">
+        <path className="sk-sky-kite-tail" d="M60 92 C48 112 74 128 58 148 C44 166 70 176 60 188" fill="none" stroke="#e98a6a" strokeWidth="2" strokeLinecap="round" />
+        <path d="M60 2 L98 46 L60 92 L22 46 Z" fill="#ffd36e" />
+        <path d="M60 2 L98 46 L60 46 Z" fill="#ff9f7a" />
+        <path d="M60 46 L22 46 L60 92 Z" fill="#8fd0e8" />
+        <path d="M60 2 V92 M22 46 H98" stroke="#ffffffaa" strokeWidth="1.5" />
+      </svg>
+
+      <svg className="sk-sky-picnic" viewBox="0 0 120 50">
+        <path d="M8 36 L70 26 L112 38 L46 50 Z" fill="#f6d9d2" />
+        <path d="M24 33.5 L86 23.6 M39 31 L101 21 M27 40 L91 30.5 M18 44 L60 39" stroke="#e58f84" strokeWidth="3" opacity=".55" />
+        <rect x="56" y="14" width="26" height="16" rx="3" fill="#c48a4e" />
+        <path d="M60 14 C62 2 76 2 78 14" fill="none" stroke="#8d5f33" strokeWidth="2.4" />
+      </svg>
+
+      <i className="sk-sky-mote m1" /><i className="sk-sky-mote m2" /><i className="sk-sky-mote m3" /><i className="sk-sky-mote m4" /><i className="sk-sky-mote m5" /><i className="sk-sky-mote m6" /><i className="sk-sky-mote m7" />
 
       <i className="sk-sky-leaf l1" /><i className="sk-sky-leaf l2" /><i className="sk-sky-leaf l3" /><i className="sk-sky-leaf l4" /><i className="sk-sky-leaf l5" /><i className="sk-sky-leaf l6" />
     </div>

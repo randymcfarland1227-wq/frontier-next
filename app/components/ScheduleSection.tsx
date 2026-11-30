@@ -663,17 +663,25 @@ const thisMonth = () => {
 };
 
 
-/** ‹ Today › beside the month name. */
-function MonthNav({ setMonth }: { setMonth: (fn: (m: Date) => Date) => void }) {
+/** "November – December": the months the rolling five weeks cover. */
+function monthSpan() {
+  const a = startOfWeek(new Date());
+  const b = addDays(a, 34);
+  const name = (d: Date) => d.toLocaleDateString([], { month: 'long' });
+  return a.getMonth() === b.getMonth() ? name(a) : `${name(a)} – ${name(b)}`;
+}
+
+/** ‹ Today › beside the month name. `rolling` = the default "this week + next four" view. */
+function MonthNav({ rolling, onPrev, onToday, onNext }: { rolling: boolean; onPrev: () => void; onToday: () => void; onNext: () => void }) {
   return (
-    <div className="sk-mnav">
-      <button type="button" className="sk-mbtn" onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))} aria-label="Previous month">
+    <div className="sk-cm-nav">
+      <button type="button" className="sk-cm-navbtn" onClick={onPrev} aria-label="Previous month">
         <Icon name="chevron" className="is-flip" />
       </button>
-      <button type="button" className="sk-mbtn is-text" onClick={() => setMonth(() => thisMonth())}>
+      <button type="button" className="sk-cm-navbtn is-text" onClick={onToday} aria-pressed={rolling}>
         Today
       </button>
-      <button type="button" className="sk-mbtn" onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))} aria-label="Next month">
+      <button type="button" className="sk-cm-navbtn" onClick={onNext} aria-label="Next month">
         <Icon name="chevron" />
       </button>
     </div>
@@ -682,70 +690,136 @@ function MonthNav({ setMonth }: { setMonth: (fn: (m: Date) => Date) => void }) {
 
 type Layers = { google: boolean; money: boolean; tasks: boolean };
 
-/** What the calendar shows: Google events, money due, dated tasks. */
+/** What the calendar shows: Google events, money due, dated tasks. Each chip's dot is that layer's colour, so it doubles as the key. */
 function LayerSeg({ layers, toggle }: { layers: Layers; toggle: (k: keyof Layers) => void }) {
+  const chips: Array<{ k: keyof Layers; label: string; title: string }> = [
+    { k: 'google', label: 'Events', title: 'Google Calendar events' },
+    { k: 'money', label: 'Money', title: 'Bills, card minimums, subscriptions and pay-later from the Radall sheet' },
+    { k: 'tasks', label: 'Tasks', title: 'Self tasks with a day, and Priority items you gave a day' },
+  ];
   return (
-    <div className="sk-seg sk-layers" role="group" aria-label="Show on the calendar">
-      <button type="button" aria-pressed={layers.google} onClick={() => toggle('google')} title="Google Calendar events">
-        Google
-      </button>
-      <button type="button" aria-pressed={layers.money} onClick={() => toggle('money')} title="Bills, card minimums, subscriptions and pay-later from the Radall sheet">
-        Money
-      </button>
-      <button type="button" aria-pressed={layers.tasks} onClick={() => toggle('tasks')} title="Self tasks with a day, and Priority items you gave a day">
-        Tasks
-      </button>
+    <div className="sk-seg sk-layers sk-cm-layers" role="group" aria-label="Show on the calendar">
+      {chips.map(c => (
+        <button key={c.k} type="button" className={`is-${c.k}`} aria-pressed={layers[c.k]} onClick={() => toggle(c.k)} title={c.title}>
+          <i aria-hidden="true" />
+          {c.label}
+        </button>
+      ))}
     </div>
   );
 }
 
-/** Month at a glance: up to two lines per day; pick a day to see all of it. */
-function MonthMini({ month, items, picked, onPick }: { month: Date; items: CalItem[]; picked?: string; onPick: (day: string, cell: HTMLElement) => void }) {
+/** "7:30" / "1pm" — the start time, short enough to sit in front of a title. */
+function shortTime(it: CalItem) {
+  return timeLabel(eventStart(it)).replace(/:00/, '').replace(/(am|pm)$/, m => (m === 'am' ? 'a' : 'p'));
+}
+
+function sortDay(a: CalItem, b: CalItem) {
+  return Number(b.allDay) - Number(a.allDay) || eventStart(a).getTime() - eventStart(b).getTime();
+}
+
+/** One line in a day cell: all-day things as a soft colour pill, timed ones as "time · title", bills with their amount. */
+function CellItem({ it }: { it: CalItem }) {
+  const style = it.color ? ({ '--ev': it.color } as React.CSSProperties) : undefined;
+  const amount = it.bill?.bill.amount;
+  return (
+    <span className={`sk-cm-item kind-${it.kind}${it.allDay ? ' is-allday' : ''}${it.task?.done ? ' is-done' : ''}`} style={style}>
+      {it.kind === 'bill' ? (
+        <b className="sk-cm-amt">{amount != null ? money(amount).replace(/\.00$/, '') : '$'}</b>
+      ) : it.kind === 'task' ? (
+        <b className="sk-cm-box" aria-hidden="true">{it.task?.done ? '✓' : ''}</b>
+      ) : !it.allDay ? (
+        <b className="sk-cm-time">{shortTime(it)}</b>
+      ) : null}
+      <span className="sk-cm-title">{it.title}</span>
+    </span>
+  );
+}
+
+/** Today, up top: the date big, what's next, and today's things in time order. */
+function TodayBand({ items, onOpen }: { items: CalItem[]; onOpen: () => void }) {
+  const now = new Date();
+  const mine = items.filter(it => onDay(it, now)).sort(sortDay);
+  const next = mine.find(it => !it.allDay && eventEnd(it) > now);
+  const nextText = next
+    ? eventStart(next) <= now
+      ? `Now: ${next.title}`
+      : `Next: ${next.title} at ${timeLabel(eventStart(next))}`
+    : mine.length
+      ? 'Nothing else timed today'
+      : 'Nothing on the calendar today';
+  return (
+    <button type="button" className="sk-cm-today" onClick={onOpen} aria-label={`Today: ${mine.length} thing${mine.length === 1 ? '' : 's'}. ${nextText}`}>
+      <span className="sk-cm-todaydate" aria-hidden="true">
+        <small>{now.toLocaleDateString([], { weekday: 'short' })}</small>
+        <strong>{now.getDate()}</strong>
+      </span>
+      <span className="sk-cm-todaymain">
+        <span className="sk-cm-todaynext">{nextText}</span>
+        {mine.length ? (
+          <span className="sk-cm-todaylist">
+            {mine.slice(0, 6).map(it => (
+              <CellItem key={it.id} it={it} />
+            ))}
+            {mine.length > 6 ? <span className="sk-cm-more">+{mine.length - 6} more</span> : null}
+          </span>
+        ) : null}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * The month as a calendar sheet: hairline grid, weekend columns shaded, today ringed.
+ * `rolling` starts at this week and runs five weeks (into next month), so late in the month
+ * the grid isn't mostly days already gone.
+ */
+function MonthMini({ month, rolling, items, picked, onPick }: { month: Date; rolling: boolean; items: CalItem[]; picked?: string; onPick: (day: string, cell: HTMLElement) => void }) {
   const today = dayKey(new Date());
-  const start = startOfWeek(month);
-  const weeks = Math.ceil((month.getDay() + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7);
+  const start = rolling ? startOfWeek(new Date()) : startOfWeek(month);
+  const weeks = rolling ? 5 : Math.ceil((month.getDay() + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7);
   const cells = Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i));
   const names = cells.slice(0, 7).map(d => d.toLocaleDateString([], { weekday: 'short' }));
-  // A week that is fully behind us shrinks to a slim row (dots only), so this week and next get the room.
-  const pastWeek = (w: number) => dayKey(cells[w * 7 + 6]) < today;
-  const rows = ['auto', ...Array.from({ length: weeks }, (_, w) => (pastWeek(w) ? 'minmax(40px, auto)' : 'minmax(var(--cal-row, 92px), auto)'))].join(' ');
+  const inMonth = (d: Date) => rolling || d.getMonth() === month.getMonth();
   return (
-    <div className="sk-mgrid" style={{ gridTemplateRows: rows }}>
+    <div className="sk-cm-grid" role="grid" aria-label={rolling ? 'This week and the next four' : month.toLocaleDateString([], { month: 'long', year: 'numeric' })}>
       {names.map((n, i) => (
-        <span key={i} className="sk-dow" aria-hidden="true">
+        <span key={i} className={`sk-cm-dow${i === 0 || i === 6 ? ' is-weekend' : ''}`} aria-hidden="true">
           {n}
         </span>
       ))}
-      {cells.map((d, ci) => {
+      {cells.map(d => {
         const k = dayKey(d);
-        const dayItems = items
-          .filter(it => onDay(it, d))
-          .sort((a, b) => Number(b.allDay) - Number(a.allDay) || eventStart(a).getTime() - eventStart(b).getTime());
+        const dayItems = items.filter(it => onDay(it, d)).sort(sortDay);
         const label = `${d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}: ${
           dayItems.length ? `${dayItems.length} thing${dayItems.length === 1 ? '' : 's'}` : 'nothing'
         }`;
+        const wd = d.getDay();
+        const shown = dayItems.slice(0, dayItems.length > 3 ? 2 : 3);
         return (
           <button
             key={k}
             type="button"
-            className={`sk-day${pastWeek(Math.floor(ci / 7)) ? ' is-pastwk' : ''}${d.getMonth() !== month.getMonth() ? ' is-other' : ''}${k < today ? ' is-past' : ''}${k === today ? ' is-today' : ''}${k === picked ? ' is-picked' : ''}${
-              dayItems.some(i => i.kind === 'plan' || i.kind === 'invite') ? ' has-maybe' : ''
+            className={`sk-cm-day${wd === 0 || wd === 6 ? ' is-weekend' : ''}${inMonth(d) ? '' : ' is-other'}${k < today ? ' is-past' : ''}${k === today ? ' is-today' : ''}${k === picked ? ' is-picked' : ''}${
+              d.getDate() === 1 ? ' is-first' : ''
             }`}
             onClick={e => onPick(k, e.currentTarget)}
             aria-label={label}
             aria-haspopup="dialog"
             title={dayItems.map(it => it.title).join('\n') || undefined}
           >
-            <span className="sk-dnum">{d.getDate()}</span>
-            {/* Up to four lines per day: titles, or three titles and "+N". */}
-            {dayItems.slice(0, dayItems.length > 4 ? 3 : 4).map(it => (
-              <span key={it.id} className={`sk-ditem kind-${it.kind}`} style={it.color ? ({ '--ev': it.color } as React.CSSProperties) : undefined}>
-                {it.kind === 'bill' ? '$ ' : it.kind === 'task' ? (it.task?.done ? '✓ ' : '☐ ') : ''}
-                {it.title}
-              </span>
-            ))}
-            {dayItems.length > 4 ? <span className="sk-ditem is-more">+{dayItems.length - 3} more</span> : null}
-            <span className="sk-ddots" aria-hidden="true">
+            <span className="sk-cm-dnum">
+              {d.getDate() === 1 ? <small>{d.toLocaleDateString([], { month: 'short' })}</small> : null}
+              <strong>{d.getDate()}</strong>
+              {k === today ? <em>Today</em> : null}
+            </span>
+            <span className="sk-cm-items">
+              {shown.map(it => (
+                <CellItem key={it.id} it={it} />
+              ))}
+              {dayItems.length > shown.length ? <span className="sk-cm-more">+{dayItems.length - shown.length} more</span> : null}
+            </span>
+            <span className="sk-cm-dots" aria-hidden="true">
               {dayItems.slice(0, 4).map(it => (
                 <i key={it.id} style={it.color ? ({ '--ev': it.color } as React.CSSProperties) : undefined} />
               ))}
@@ -914,7 +988,7 @@ function DayPopover({
     // Close on a click outside (a click on another day re-opens it there).
     const onDown = (e: MouseEvent) => {
       const t = e.target as Element | null;
-      if (ref.current && t && !ref.current.contains(t) && !t.closest('.sk-day')) closeLatest.current();
+      if (ref.current && t && !ref.current.contains(t) && !t.closest('.sk-cm-day, .sk-cm-today')) closeLatest.current();
     };
     window.addEventListener('keydown', onKey);
     document.addEventListener('mousedown', onDown);
@@ -1058,6 +1132,7 @@ export function ScheduleSection({
   const [focus, setFocus] = useState<{ date: string; nonce: number } | undefined>();
   const [pop, setPop] = useState<{ day: string; top: number; left: number; above: boolean; maxHeight?: number } | null>(null);
   const [month, setMonth] = useState(thisMonth);
+  const [rolling, setRolling] = useState(true);
   const [layers, setLayers] = useState(() => ({ tasks: true, ...readSaved<{ google: boolean; money: boolean; tasks?: boolean }>(LAYERS_KEY, { google: true, money: true }) }));
   const toggleLayer = (k: keyof Layers) =>
     setLayers(l => {
@@ -1136,7 +1211,7 @@ export function ScheduleSection({
   /** Open a day's pop-out under (or above) its cell, kept inside the month box. */
   const openDay = (day: string, cell?: HTMLElement | null) => {
     const box = monthBox.current;
-    const target = cell || box?.querySelector<HTMLElement>(`.sk-day[aria-label^="${fromDayKey(day).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}"]`);
+    const target = cell || box?.querySelector<HTMLElement>(`.sk-cm-day[aria-label^="${fromDayKey(day).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}"]`);
     if (!box || !target) {
       setPop({ day, top: 0, left: 0, above: false });
       return;
@@ -1197,22 +1272,40 @@ export function ScheduleSection({
     >
       {!expanded ? (
         <div className="sk-sched-grid is-stacked">
-          <div className="sk-month" ref={monthBox} data-month={month.getMonth()}>
-            <div className="sk-mtop">
-              <h3 className="sk-mtitle" aria-live="polite">
-                {month.toLocaleDateString([], { month: 'long' })}
-                <small>{month.getFullYear()}</small>
+          <div className="sk-cm" ref={monthBox} data-month={month.getMonth()}>
+            <div className="sk-cm-top">
+              <h3 className="sk-cm-head" aria-live="polite">
+                {rolling ? monthSpan() : month.toLocaleDateString([], { month: 'long' })}
+                <small>{rolling ? 'This week + next 4' : month.getFullYear()}</small>
               </h3>
+              <LayerSeg layers={layers} toggle={toggleLayer} />
               <MonthNav
-                setMonth={fn => {
+                rolling={rolling}
+                onPrev={() => {
                   setPop(null);
-                  setMonth(fn);
+                  if (rolling) setRolling(false);
+                  else setMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1));
+                }}
+                onToday={() => {
+                  setPop(null);
+                  setRolling(true);
+                  setMonth(thisMonth());
+                }}
+                onNext={() => {
+                  setPop(null);
+                  if (rolling) {
+                    setRolling(false);
+                    setMonth(() => {
+                      const t = thisMonth();
+                      return new Date(t.getFullYear(), t.getMonth() + 1, 1);
+                    });
+                  } else setMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1));
                 }}
               />
             </div>
-            <LayerSeg layers={layers} toggle={toggleLayer} />
-            {!schedule ? <p className="sk-mnote">Google Calendar isn&apos;t connected yet — maybes and bills still show.</p> : null}
-            <MonthMini key={month.getFullYear() * 12 + month.getMonth()} month={month} items={items} picked={pop?.day} onPick={openDay} />
+            {rolling ? <TodayBand items={items} onOpen={() => openDay(dayKey(new Date()))} /> : null}
+            {!schedule ? <p className="sk-cm-note">Google Calendar isn&apos;t connected yet — maybes and bills still show.</p> : null}
+            <MonthMini key={rolling ? 'rolling' : month.getFullYear() * 12 + month.getMonth()} month={month} rolling={rolling} items={items} picked={pop?.day} onPick={openDay} />
             {pop ? (
               <DayPopover
                 key={pop.day}

@@ -90,7 +90,7 @@ export function PackagesPanel({ Panel }: { Panel: (p: { title: string; icon: str
     setAdding(false);
   };
   return (
-    <Panel title="Packages" icon="📦" accent="#d2a46e" meta={`${open} on the way`} className="hb-pkgs">
+    <Panel title="Packages" icon="📦" accent="#9a6a3a" meta={`${open} on the way`} className="hb-pkgs">
       <div className="pk-tools">
         <button type="button" className="pk-btn" onClick={refresh} disabled={busy} title="Read shipping email now, then ask the tracker about every package not yet delivered">
           {busy ? "Checking…" : "↻ Refresh"}

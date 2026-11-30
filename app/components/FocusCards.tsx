@@ -20,8 +20,9 @@ import {
 import { MenuRow, useRowMenu, type RowMenuItem } from "./RowMenu";
 import { useFold } from "./Collapsible";
 import { Icon } from "../sticker/Icon";
+import { copyText } from "../../lib/copyText";
 import { deleteRemote, docTag, downloadRef, fetchRefBlob, formatSize, linkLabel, normalizeUrl, openRef, sortRefs, uploadRef, type FocusRef } from "../../lib/focusRefs";
-import { DECK, PLAN, mixKey, retireFromMix, openTaskPanel, pinKey, placePin, unpin, usePriorityPins } from "../../lib/priorityPins";
+import { DECK, PLAN, mixKey, retireFromMix, openTaskPanel, pinKey, placePin, unpin, usePriorityPins, type BeforeStep } from "../../lib/priorityPins";
 import { combineIntoProject, dissolveProject, findCard, openProjects, sendListToProject, mixIntoProject, moveListIntoProject, projectLists, releaseMixes, takeOffActionList, type CombinePick } from "../../lib/combineProjects";
 import { openDebtPop } from "./DebtPop";
 import { FindingPop, type FindingTarget } from "./FindingPop";
@@ -592,8 +593,31 @@ const KIND_HINT: Record<SubListKind, string> = {
   habits: "TickTick habits with today's state (not counted)",
 };
 /** A list card's header: name, type tag, progress; right-click to change its type or delete it. */
-function ListHead({ l, ctx, patch, remove, move, children }: { l: SubList; ctx: FinCtx; patch: (p: Partial<SubList>) => void; remove: () => void; move?: () => RowMenuItem[]; children: ReactNode }) {
+/** A list as plain text: its name, then one line per row (☐ open / ☑ done, open first like on screen), notes and subtasks indented. */
+function listAsText(l: SubList, ctx: FinCtx, subsOf?: (t: SubTask) => BeforeStep[] | undefined) {
+  const lines = [l.name.trim() || "List"];
+  const rows = [...l.tasks].sort((a, b) => Number(taskDone(a, ctx)) - Number(taskDone(b, ctx)));
+  for (const t of rows) {
+    const label = (t.pin ? linkedTask(t.pin, ctx)?.task.title : "") || t.text || t.fin?.label || "";
+    lines.push(`${taskDone(t, ctx) ? "☑" : "☐"} ${label.trim()}`);
+    for (const n of (t.note || "").split("\n").map((x) => x.trim()).filter(Boolean)) lines.push(`    ${n}`);
+    for (const s of subsOf?.(t) || []) {
+      const sl = (s.pin ? linkedTask(s.pin, ctx)?.task.title : "") || s.text || s.fin?.label || "";
+      const sd = s.pin ? linkedTask(s.pin, ctx)?.task.status === "done" : s.done;
+      lines.push(`    ${sd ? "☑" : "☐"} ${sl.trim()}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+function ListHead({ l, ctx, patch, remove, move, subsOf, children }: { l: SubList; ctx: FinCtx; patch: (p: Partial<SubList>) => void; remove: () => void; move?: () => RowMenuItem[]; subsOf?: (t: SubTask) => BeforeStep[] | undefined; children: ReactNode }) {
   const kind = l.kind || "tasks";
+  const [copied, setCopied] = useState<"" | "ok" | "fail">("");
+  const copyList = async () => {
+    const ok = await copyText(listAsText(l, ctx, subsOf));
+    setCopied(ok ? "ok" : "fail");
+    window.setTimeout(() => setCopied(""), 1600);
+  };
   const rows = l.tasks;
   const done = rows.filter((t) => taskDone(t, ctx)).length;
   let meta = `${done} of ${rows.length}`;
@@ -645,6 +669,16 @@ function ListHead({ l, ctx, patch, remove, move, children }: { l: SubList; ctx: 
         {children}
         {l.auto ? <span className="sk-fd-lauto" title={AUTO_RULES.find((r) => r.rule === l.auto)?.hint}>Auto</span> : <span className={`sk-fd-ltype is-${kind}`}>{KIND_LABELS.find(([k]) => k === kind)?.[1]}</span>}
         <span className="sk-fd-lmeta">{meta}</span>
+        <button
+          type="button"
+          className={`sk-fd-lcopy${copied ? ` is-${copied}` : ""}`}
+          title="Copy as text"
+          aria-label={`Copy ${l.name} as text`}
+          onClick={copyList}
+        >
+          <Icon name={copied === "ok" ? "check" : "copy"} size={11} />
+          <span aria-live="polite">{copied === "ok" ? "Copied" : copied === "fail" ? "Couldn’t copy" : ""}</span>
+        </button>
       </header>
       <div className="sk-fd-lbar"><i className={`is-${kind}`} style={{ width: `${rows.length ? (done / rows.length) * 100 : 0}%` }} /></div>
       {menu}
@@ -1444,7 +1478,7 @@ function Detail({
               className={`sk-fd-box sk-fd-list is-${l.kind || "tasks"}${l.collapsed ? " is-collapsed" : ""}${dragId === l.id ? " is-dragging" : ""}`}
               {...dragProps(l.id)}
             >
-              <ListHead l={l} ctx={ctx} patch={(q) => patchList(l.id, q)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} move={() => moveListMenu(l)}>
+              <ListHead l={l} ctx={ctx} patch={(q) => patchList(l.id, q)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} move={() => moveListMenu(l)} subsOf={(t) => { const k = t.pin || focusTaskPinKey(item.id, l.id, t.id, pinIds); return k ? doingLanes[k]?.subs : undefined; }}>
                 <input
                   value={l.name}
                   aria-label="List name"

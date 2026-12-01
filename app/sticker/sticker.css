@@ -4213,6 +4213,15 @@
 .sk-app .sk-fd-list li.is-locked > :first-child { pointer-events: none; opacity: .35; }
 .sk-app .sk-fd-list li.is-locked { opacity: .7; }
 .sk-app .sk-fd-lock { flex: none; padding: 1px 7px; border-radius: 99px; font: 700 10.5px/1.5 "DM Sans", sans-serif; background: color-mix(in srgb, var(--sk-ink) 10%, transparent); white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+/* Habit check-in locks on a step ("Unlocks after 5 of 5 check-ins · 1/5") and the habit row's goal chip. */
+.sk-app .sk-fd-lock.is-habit { display: inline-flex; align-items: center; gap: 5px; max-width: none; flex-wrap: wrap; }
+.sk-app .sk-fd-lock.is-habit i { display: inline-block; width: 46px; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--sk-ink) 14%, transparent); overflow: hidden; }
+.sk-app .sk-fd-lock.is-habit i b { display: block; height: 100%; background: #2fb67a; border-radius: inherit; }
+.sk-app .sk-fd-lock.is-open { background: color-mix(in srgb, #2fb67a 22%, transparent); display: inline-flex; align-items: center; gap: 4px; }
+.sk-app .sk-fd-habits.has-goal li:not(.sk-empty) { grid-template-columns: 20px minmax(0, 1fr) auto auto auto 20px; }
+.sk-app .sk-fd-hgoal { font: 700 10.5px/1.2 "DM Sans", system-ui, sans-serif; padding: 3px 8px; border-radius: 99px; border: 1px dashed color-mix(in srgb, var(--sk-ink) 35%, transparent); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; opacity: .7; }
+.sk-app .sk-fd-hgoal.is-set { border-style: solid; border-color: #2fb67a; background: color-mix(in srgb, #2fb67a 18%, transparent); opacity: 1; }
+.sk-app .sk-fd-hgoal:hover { opacity: 1; }
 
 /* side column */
 .sk-app .sk-fd-sideh { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 14px/1.2 Unbounded, "DM Sans", sans-serif; }

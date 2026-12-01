@@ -26,6 +26,7 @@ import { useSiteLists } from "../../lib/siteLists";
 import type { FocusPriority } from "../../lib/focusPriority";
 import type { FocusRef } from "../../lib/focusRefs";
 import { activePursuits, type GoalLink } from "../../lib/goalLinks";
+import { queueVentureChanges } from "../../lib/ventureLists";
 import { assignedFocusLists, focusListView, type FocusSectionId } from "../../lib/focusRouting";
 import flowMap from "../../public/data/flow-map.json";
 import { DECK, PLAN, linkedChildren, pinKey, placePin, unpin, usePriorityPins, type LaneMap } from "../../lib/priorityPins";
@@ -142,6 +143,8 @@ export type Entry = {
   ongoing?: boolean;
   /** 'project' = a plain project: pinnable to Doing Now, kept out of Short-term focus and Goals (lib/selfProjects isProject) */
   kind?: "project";
+  /** A Venture Lab pursuit's project (its idea id): shown under Active Pursuits, lists shared with the Venture Lab (lib/ventureLists.ts) */
+  venture?: string;
   /** Goals page grouping ("Move", "Fitness"…); empty = grouped by its site / section */
   goalType?: string;
   /** Finance lists linked in as sub-task lists (key says which debt-file items: see lib/finLinks) */
@@ -191,6 +194,8 @@ function useFocusList(storageKey: string, week?: boolean) {
   const items = !week || state.scope === scope ? state.items : [];
   const save = (changed: Entry[]) => {
     // New and edited cards get a change time, removed ones a tombstone, so the cloud backup can merge them.
+    // Pursuit cards: queue exactly what this save changed for the Venture Lab (lib/ventureLists.ts).
+    if (storageKey === "lifehub-focus-now2") queueVentureChanges(items, changed);
     const next = stampChanges(storageKey, items, changed);
     const v = { scope, items: next };
     setState(v);
@@ -730,6 +735,9 @@ export function ShortTermFocus({
 }) {
   const [pursuitsShut, togglePursuits] = useShut("focus-pursuits");
   const pursuits = activePursuits(snapshots?.income);
+  // Each pursuit is a full project card (same record as every project); one that's no longer active just hides.
+  const activeIdeas = new Set(pursuits.map((p) => p.id.replace(/^pursuit:/, "")));
+  const pursuitCards = focusListView(focus.now, (i) => Boolean(i.venture && activeIdeas.has(i.venture)));
   // A goal promoted to Short-term focus is the SAME record (so edits show in both places): it appears in the
   // top grid and on its site, and is left out of the "Ongoing goals" row below so it isn't shown twice here.
   const promoted = focusListView(focus.ongoing, (i) => Boolean(i.inFocus) && !isProject(i));
@@ -759,18 +767,17 @@ export function ShortTermFocus({
         shut={pursuitsShut}
         onToggle={togglePursuits}
       />
-      {pursuitsShut ? null : pursuits.length ? (
-        <ul className="sk-pursuits">
-          {pursuits.map((p) => (
-            <li key={p.id}>
-              <a href={p.url || "https://randymcfarland1227-wq.github.io/income-venture-lab/"} target="_blank" rel="noreferrer">
-                <b>{p.title}</b>
-                {p.status ? <span className="sk-pursuit-tag">{p.status}</span> : null}
-                <small>{p.open ? `${p.open} open task${p.open === 1 ? "" : "s"}` : "No open tasks"}</small>
-              </a>
-            </li>
-          ))}
-        </ul>
+      {pursuitsShut ? null : pursuitCards[0].length ? (
+        <FocusCards
+          list={pursuitCards}
+          events={events}
+          bills={bills}
+          openFinance={openFinance}
+          label="Active pursuit"
+          noAdd
+        />
+      ) : pursuits.length ? (
+        <p className="sk-fd-hint">Setting up {pursuits.length === 1 ? "this pursuit's project" : `projects for ${pursuits.length} pursuits`}…</p>
       ) : (
         <p className="sk-fd-hint">Nothing from the Venture Lab yet. Open the Venture Lab once and its active and building ideas show up here.</p>
       )}
@@ -1223,7 +1230,7 @@ export function FocusTaskBoard({ compact, bills }: { compact?: boolean; bills?: 
     Number(Boolean(lanes[pinKey("self", focusCardId(a.code, a.card.id))]?.lane)) -
     Number(Boolean(lanes[pinKey("self", focusCardId(b.code, b.card.id))]?.lane)));
   // Projects (made in Self) are their own thing: listed apart, folded, not mixed into the focus tasks.
-  const projects = [...now, ...weeks, ...ongoing].filter((c) => isProject(c) && !c.done);
+  const projects = [...now, ...weeks, ...ongoing].filter((c) => isProject(c) && !c.done && !c.venture);
   const saveOf = (c: Entry) => (now.some((x) => x.id === c.id) ? [now, saveNow] as const : weeks.some((x) => x.id === c.id) ? [weeks, saveWeeks] as const : [ongoing, saveOngoing] as const);
   const openCount = groups.reduce((n, g) => n + (g.card.lists || []).filter(isTaskList).reduce((m, l) => m + l.tasks.filter((t) => !t.fin && !t.done).length, 0), 0);
   return (

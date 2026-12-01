@@ -1,4 +1,5 @@
 'use client';
+import { useVentureProjects } from '../lib/ventureLists';
 import { PayLaterGroupHost } from './components/PayLaterGroup';
 import { SelfProjectHost, useFocusListPins } from "./components/FocusSection";
 
@@ -209,6 +210,8 @@ export function LifeHub() {
   const [focusOpen, setFocusOpen] = useState(false);
   const [focus, setFocus] = useState<FocusItem[]>(starterFocus);
   const [snapshots, saveSnapshots] = useState<Record<SourceId, SourceSnapshot>>(emptySnapshots);
+  // Venture Lab pursuits → project cards, lists shared both ways (lib/ventureLists.ts).
+  useVentureProjects(snapshots.income);
   const setSnapshots = useCallback((update: SetStateAction<Record<SourceId, SourceSnapshot>>) => {
     saveSnapshots(current => restoreReopenedSnapshots(hideLedgerDone(typeof update === 'function' ? update(current) : update, loadLedger())));
   }, []);

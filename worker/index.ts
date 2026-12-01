@@ -346,6 +346,43 @@ async function handleFiles(request: Request, env: Env, pathname: string): Promis
   return jsonResponse({ ok: false, error: "method_not_allowed" }, 405, origin);
 }
 
+// ---------------------------------------------------------------------------
+// Venture lists: the lists and tasks of each Venture Lab pursuit, shared by Life Hub (its pursuit
+// projects) and the Venture Lab pop-out. One flat map rowId → row; every row carries `at` and the
+// newest change per row wins; deletes stay as `gone` rows so they reach the other site.
+// GET → {ok, rows}; POST {rows} → merges them and answers with the merged map.
+// ---------------------------------------------------------------------------
+const VENTURE_LISTS_KEY = "venture-lists";
+type VentureRow = { at: string; gone?: boolean } & Record<string, unknown>;
+
+async function handleVentureLists(request: Request, env: Env): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
+  if (origin && !CORS_ALLOW_ORIGINS.has(origin)) return jsonResponse({ ok: false, error: "cors_denied" }, 403, origin);
+  if (!(request.headers.get("X-Sync-Key") || "").trim() || !(await syncKeyAllowed(request, env))) {
+    return jsonResponse({ ok: false, error: "wrong_key" }, 401, origin);
+  }
+  const stored = ((await env.LIFEHUB_STATE.get(VENTURE_LISTS_KEY, "json")) || {}) as Record<string, VentureRow>;
+  if (request.method === "GET") return jsonResponse({ ok: true, rows: stored }, 200, origin);
+  if (request.method !== "POST") return jsonResponse({ ok: false, error: "method_not_allowed" }, 405, origin);
+  let body: { rows?: Record<string, VentureRow> };
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "bad_json" }, 400, origin);
+  }
+  let changed = false;
+  for (const [id, row] of Object.entries(body.rows || {})) {
+    if (!id || id.length > 200 || !row || typeof row.at !== "string") continue;
+    const have = stored[id];
+    if (have && have.at >= row.at) continue;
+    stored[id] = row;
+    changed = true;
+  }
+  if (changed) await env.LIFEHUB_STATE.put(VENTURE_LISTS_KEY, JSON.stringify(stored));
+  return jsonResponse({ ok: true, rows: stored }, 200, origin);
+}
+
 /** Gate private TickTick data behind the backup key once the backup has been claimed. */
 async function syncKeyAllowed(request: Request, env: Env): Promise<boolean> {
   const claimed = await env.LIFEHUB_STATE.get(AUTH_KEY);
@@ -1501,6 +1538,8 @@ export default {
     if (pathname === "/api/state") {
       return handleState(request, env);
     }
+
+    if (pathname === "/api/venture-lists") return handleVentureLists(request, env);
 
     if (
       publicAppAssets.has(pathname) &&

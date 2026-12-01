@@ -6158,3 +6158,11 @@ button.ob-line-name { text-align: left; }
   .bg-sec { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .bg-sec-title { border-right: 0; border-bottom: 2px solid #7b61d9; text-align: left; padding: 0 0 2px; }
 }
+/* Being: section title = big word block left of its questions, centered on them (Randy's mock 11-30), every width */
+.bg-sec { grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: center; }
+.bg-sec-title { border: 0; padding: 0; text-align: left; text-transform: capitalize; letter-spacing: -.01em; font-size: 22px; font-weight: 800; line-height: 1.05; color: var(--sk-ink); }
+@media (max-width: 640px) {
+  .bg-sec { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; }
+  .bg-sec-title { border: 0; padding: 0; font-size: 16px; }
+}
+.bg-sec + .bg-sec { border-top: 1px solid var(--sk-line); padding-top: 10px; }

@@ -101,7 +101,9 @@ export function ensureVentureCards(pursuits: Pursuit[]) {
   for (const p of ideas) {
     const have = byVenture.get(p.idea);
     if (!have) {
-      next = [...next, { id: ventureCardId(p.idea), title: p.title, site: 'income', kind: 'project', venture: p.idea, added: localDayKey(), at, lists: [] }];
+      const url = p.url || 'https://randymcfarland1227-wq.github.io/income-venture-lab/';
+      next = [...next, { id: ventureCardId(p.idea), title: p.title, site: 'income', kind: 'project', venture: p.idea, added: localDayKey(), at, lists: [],
+        refs: [{ id: `vl-${p.idea}`, kind: 'link', title: 'Open in the Venture Lab', url, at }] }];
     } else if (have.title !== p.title) {
       next = next.map((e) => (e === have ? { ...e, title: p.title } : e));
     }

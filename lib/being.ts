@@ -101,14 +101,42 @@ export function prettyDate(iso: string) {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-/** A starting point taken from Randy's TickTick "Next Step Awareness Review" (weekly, Sunday setup). */
-export const STARTER: Pick<BeingItem, 'title' | 'every' | 'questions' | 'note'> = {
-  title: 'Next Step Awareness',
-  every: 'weekly',
-  note: 'Open the next-step guide, choose one active outcome, and identify one concrete physical move.',
-  questions: [
-    'Which active outcome am I choosing this week?',
-    'What is one concrete physical move toward it?',
-    'Is that move (and only that move) in Next Step Actions? What got in the way, if anything?',
-  ],
-};
+/** A question that starts with "## " is a section heading: shown as a title, no answer box. */
+export const HEADING = '## ';
+export const isHeading = (q: string) => q.startsWith(HEADING);
+export const headingText = (q: string) => q.slice(HEADING.length);
+export const questionCount = (qs: string[]) => qs.filter((q) => !isHeading(q)).length;
+
+/** Starting points taken from Randy's TickTick reviews. */
+export const STARTERS: Pick<BeingItem, 'title' | 'every' | 'questions' | 'note'>[] = [
+  {
+    title: 'Next Step Awareness',
+    every: 'weekly',
+    note: 'Open the next-step guide, choose one active outcome, and identify one concrete physical move.',
+    questions: [
+      'Which active outcome am I choosing this week?',
+      'What is one concrete physical move toward it?',
+      'Is that move (and only that move) in Next Step Actions? What got in the way, if anything?',
+    ],
+  },
+  {
+    title: 'Life Path & Active Project Direction',
+    every: 'weekly',
+    note: 'Keep outcomes here or in Routine Hub. Schedule only the next physical action.',
+    questions: [
+      '## Short term',
+      'What do I want?',
+      'What immediate problem does it solve?',
+      'What method or milestone gets me there?',
+      'Why am I doing it?',
+      '## Growth strategy',
+      'Choose one pattern or habit to change.',
+      'Identify its trigger.',
+      'Define one replacement response and its next physical action.',
+      '## Long term',
+      'Spiritual fulfillment and alignment through concrete actions',
+      'Move beyond stabilization toward fulfillment-based actions',
+      'Define what lasting stability looks like and choose the next milestone',
+    ],
+  },
+];

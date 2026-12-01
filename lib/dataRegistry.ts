@@ -10,6 +10,9 @@ export type SavedKey = { key: string; backup: 'cloud' | 'device' | 'cache'; note
 
 export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-reopen-source-observations', backup: 'cache', note: 'Source open acknowledgements after a local Undo; safe to rebuild' },
+  { key: 'lifehub-theme-auto-day', backup: 'device', note: 'Auto dark at 7pm: the day it last switched' },
+  { key: 'lifehub-being', backup: 'cloud', note: 'Why › Being: reflection items, their questions and every dated entry — cloud-synced' },
+  { key: 'lifehub-being-open', backup: 'device', note: 'Why › Being: which reflection / entry is open' },
   { key: 'lifehub-forecaster', backup: 'cloud', note: 'Money › Ledger › Forecaster: weekly income, items moved to the Pool, solve charts and planned advances — cloud-synced' },
   { key: 'lifehub-worksheets', backup: 'cloud', note: 'Existing worksheet documents' },
   { key: 'lifehub-site-map', backup: 'cloud', note: 'Map board: island spots + notes — cloud-synced' },

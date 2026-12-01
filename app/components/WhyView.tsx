@@ -4,16 +4,17 @@ import { useState, type ReactNode } from 'react';
 import { readSaved, writeSaved } from '../../lib/storage';
 import type { GoalsData } from '../../lib/goals';
 import { WhySummary } from './WhySummary';
+import { BeingView } from './BeingView';
 
 const FLOW_URL = 'https://randymcfarland1227-wq.github.io/flow-hub/';
 const TAB_KEY = 'lifehub-why-tab';
 
 /**
  * Why: a Summary (last month's reviews + goals overview), Flow (goals, routines, the whole system) embedded right here — it's the place Randy goes
- * most — plus the existing goals-with-attached-work view. The chosen tab is remembered per device.
+ * most — plus the existing goals-with-attached-work view, and Being (interval reflections, lib/being.ts). The chosen tab is remembered per device.
  */
-type WhyTab = 'summary' | 'flow' | 'goals';
-const TABS: WhyTab[] = ['summary', 'flow', 'goals'];
+type WhyTab = 'summary' | 'flow' | 'goals' | 'being';
+const TABS: WhyTab[] = ['summary', 'flow', 'goals', 'being'];
 
 export function WhyView({ goalsPanel, goals }: { goalsPanel: ReactNode; goals: GoalsData | null }) {
   const [tab, setTab] = useState<WhyTab>(() => {
@@ -37,6 +38,9 @@ export function WhyView({ goalsPanel, goals }: { goalsPanel: ReactNode; goals: G
           <button type="button" role="tab" aria-selected={tab === 'goals'} className={tab === 'goals' ? 'active' : ''} onClick={() => pick('goals')}>
             Goals &amp; work
           </button>
+          <button type="button" role="tab" aria-selected={tab === 'being'} className={tab === 'being' ? 'active' : ''} onClick={() => pick('being')}>
+            Being
+          </button>
         </div>
         {tab === 'flow' ? (
           <a className="row-action ghost" href={FLOW_URL} target="_blank" rel="noopener noreferrer">
@@ -46,6 +50,8 @@ export function WhyView({ goalsPanel, goals }: { goalsPanel: ReactNode; goals: G
       </div>
       {tab === 'summary' ? (
         <WhySummary goals={goals} />
+      ) : tab === 'being' ? (
+        <BeingView />
       ) : tab === 'flow' ? (
         <iframe className="why-flow-frame" src={FLOW_URL} title="Flow — goals and routines" loading="lazy" />
       ) : (

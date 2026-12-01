@@ -85,6 +85,8 @@ export type SubTask = {
   habitId?: string;
   /** Waits for another step in the same card (its id): locked until that one is done */
   after?: string;
+  /** Locked until a TickTick habit is checked in N times since a day (lib/locks.ts counts); then it's a normal step */
+  unlock?: { habitId: string; title: string; count: number; from: string };
   /** A grouped "Pay laters" row (fin key plg:…): the bill keys it stands for */
   group?: string[];
   /** A calendar event linked into this list (from the Calendar's "Add to a list"): its id and start (ISO, or YYYY-MM-DD all day) */

@@ -10,8 +10,9 @@ import { FOCUS_LIST_EVENT, ONGOING_KEY } from './ongoingGoals';
 import { stampChanges } from './focusSync';
 import type { FeaturedItem } from './types';
 import { isProject } from './selfProjects';
+import { cachedHabitCount } from './locks';
 
-type Task = { id: string; text: string; done: boolean; fin?: unknown; note?: string; due?: string };
+type Task = { id: string; text: string; done: boolean; fin?: unknown; note?: string; due?: string; unlock?: { habitId: string; count: number; from: string } };
 type List = { id: string; name: string; tasks: Task[]; kind?: string };
 type Card = { id: string; title: string; site?: string; done?: boolean; inFocus?: boolean; lists?: List[]; at?: string };
 type Saved = { scope: string; items: Card[] };
@@ -38,7 +39,8 @@ function briefPinItems(): Array<FeaturedItem & { id: string }> {
 
 const load = (key: string) => readSaved<Saved>(key, { scope: '', items: [] });
 const shown = (code: string, c: Card) => !c.done && (code !== 'o' || Boolean(c.inFocus) || isProject(c));
-const real = (t: Task) => !t.fin;
+/** Finance rows aren't steps; a step still waiting on N habit check-ins (SubTask.unlock) stays off Doing Now / the brief until it opens. */
+const real = (t: Task) => !t.fin && !(t.unlock && (cachedHabitCount(t.unlock.habitId, t.unlock.from) ?? 0) < t.unlock.count);
 
 /** Every open focus task and every focus list with open tasks, as Doing Now items (source self). */
 export function focusPinItems(): Array<FeaturedItem & { id: string }> {

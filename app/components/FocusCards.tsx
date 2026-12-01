@@ -341,8 +341,26 @@ function linkedTask(key: string, ctx: FinCtx) {
   return gone ? { site, task: { id, title: gone.title, status: "done" as const } } : null;
 }
 
+/** Habits whose check-in counts a card needs: its own habit goal and any step that unlocks after N check-ins. */
+function habitsToCount(x: Entry): Array<{ habitId: string; from: string }> {
+  const out = x.habitGoal ? [{ habitId: x.habitGoal.habitId, from: x.habitGoal.from }] : [];
+  for (const l of x.lists || []) for (const t of l.tasks) if (t.unlock) out.push({ habitId: t.unlock.habitId, from: t.unlock.from });
+  return out;
+}
+
+/** A step waiting on N habit check-ins: how far along it is (null = no habit lock, or already open). */
+function habitLockOf(t: SubTask, ctx: FinCtx): { n: number; count: number; title: string } | null {
+  if (!t.unlock) return null;
+  const n = ctx.habitCount?.(t.unlock.habitId, t.unlock.from) ?? 0;
+  return n >= t.unlock.count ? null : { n, count: t.unlock.count, title: t.unlock.title };
+}
+
+/** Is this step the "next stage" after the card's own habit goal (unlocks on that same habit)? It stays out of the %
+ *  so the ring reads the habit goal alone: 1 of 5 = 20%, 5 of 5 = 100%. */
+const isGoalFollowUp = (i: Entry, t: SubTask) => Boolean(t.unlock && i.habitGoal && t.unlock.habitId.replace(/^habit-/, "") === i.habitGoal.habitId.replace(/^habit-/, ""));
+
 function progressOf(i: Entry, ctx: FinCtx) {
-  const all = (i.lists || []).filter(isTaskList).flatMap((l) => l.tasks);
+  const all = (i.lists || []).filter(isTaskList).flatMap((l) => l.tasks).filter((t) => !isGoalFollowUp(i, t));
   let total = all.length;
   let done = all.filter((t) => taskDone(t, ctx)).length;
   for (const l of i.fin || []) {
@@ -456,7 +474,7 @@ function habitDay(id: string, ledger: CompletionLedger, off: Record<string, stri
 }
 
 /** A focus list that isn't check-off steps: Notes (bullets) or Habits (TickTick habits with today's state). */
-function KindList({ l, ctx, patch, remove }: { l: SubList; ctx: FinCtx; patch: (p: Partial<SubList>) => void; remove: () => void }) {
+function KindList({ l, ctx, patch, remove, goal, setGoal }: { l: SubList; ctx: FinCtx; patch: (p: Partial<SubList>) => void; remove: () => void; goal?: Entry["habitGoal"]; setGoal?: (habitId: string, title: string) => void }) {
   const [text, setText] = useState("");
   const { reopen } = useSiteLists();
   // Re-read the completion log after a check-off here or anywhere else.
@@ -506,10 +524,10 @@ function KindList({ l, ctx, patch, remove }: { l: SubList; ctx: FinCtx; patch: (
           })}
         </ul>
       ) : (
-        <ul className="sk-fd-habits">
+        <ul className={`sk-fd-habits${setGoal ? " has-goal" : ""}`}>
           {l.tasks.length ? (
             <li className="sk-fd-hdays" aria-hidden="true">
-              <span /><span /><span />
+              <span /><span /><span />{setGoal ? <span /> : null}
               <span className="sk-fd-week">
                 {Array.from({ length: 7 }, (_, i) => {
                   const d = new Date();
@@ -541,6 +559,20 @@ function KindList({ l, ctx, patch, remove }: { l: SubList; ctx: FinCtx; patch: (
                 </button>
                 <span className="sk-fd-hname">{t.text}</span>
                 <small className="sk-fd-hlabel">{h.state === "done" ? "Done today" : h.state === "off" ? "Skipped" : h.state === "notdue" ? "Not due today" : "Open"}</small>
+                {setGoal ? (() => {
+                  const mine = goal && goal.habitId.replace(/^habit-/, "") === t.habitId;
+                  const n = mine ? Math.min(ctx.habitCount?.(goal!.habitId, goal!.from) ?? 0, goal!.count) : 0;
+                  return (
+                    <button
+                      type="button"
+                      className={`sk-fd-hgoal${mine ? " is-set" : ""}`}
+                      title={mine ? `This goal is done after ${goal!.count} check-ins (since ${goal!.from}). Tap to change.` : "Finish this goal after N check-ins of this habit"}
+                      onClick={() => setGoal(t.habitId || "", t.text)}
+                    >
+                      {mine ? `${n} of ${goal!.count} check-ins` : "Set a goal"}
+                    </button>
+                  );
+                })() : null}
                 <span className="sk-fd-week" title="Last 7 days · today on the right">
                   {h.week.map((d, i) => (
                     <i key={d.k} className={`${d.done ? "is-done" : d.due ? "" : "is-off"}${i === 6 ? " is-today" : ""}`} title={`${d.k}${d.done ? " · done" : d.due ? "" : " · not due"}`} />
@@ -964,6 +996,21 @@ function Detail({
   const overRef = useRef<string | null>(null);
   const patchList = (id: string, patch: Partial<SubList>) =>
     setLists(lists.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+  // "Done after N check-ins" of a habit (from its Habits list row): steps that unlock on the same habit follow the new N.
+  const setHabitGoal = (habitId: string, title: string) => {
+    const bare = habitId.replace(/^habit-/, "");
+    const same = item.habitGoal && item.habitGoal.habitId.replace(/^habit-/, "") === bare ? item.habitGoal : undefined;
+    const raw = window.prompt(`Finish “${item.title}” after how many check-ins of “${title}”? (Counting from ${same?.from || todayIso()}; 0 = no goal)`, String(same?.count || 5));
+    if (raw === null) return;
+    const n = Math.round(Number(raw));
+    if (!(n >= 0)) return;
+    if (!n) return update({ habitGoal: undefined });
+    const from = same?.from || todayIso();
+    update({
+      habitGoal: { habitId: bare, title, count: n, from, ...(same?.cleanupTaskId ? { cleanupTaskId: same.cleanupTaskId } : {}) },
+      lists: lists.map((l) => ({ ...l, tasks: l.tasks.map((t) => (t.unlock && t.unlock.habitId.replace(/^habit-/, "") === bare ? { ...t, unlock: { ...t.unlock, count: n, from } } : t)) })),
+    });
+  };
   // Auto lists (Overdue / Due today / Before next pay) keep themselves filled from the bills.
   const incoming = useIncoming();
   const payday = incomingDues(incoming, new Date(), 0, 30).filter((d) => (d.item.amount || 0) > 0 && d.days > 0).map((d) => d.due).sort()[0] ?? null;
@@ -1190,6 +1237,11 @@ function Detail({
     const w8 = allSteps.find((x) => x.id === t.after);
     return w8 && !taskDone(w8, ctx) ? w8.text : "";
   };
+  // Habits a step can wait on: this card's Habits-list rows and its habit goal (bare ids).
+  const cardHabits = [
+    ...(item.habitGoal ? [{ habitId: item.habitGoal.habitId.replace(/^habit-/, ""), title: item.habitGoal.title }] : []),
+    ...lists.filter((x) => x.kind === "habits").flatMap((x) => x.tasks.filter((t) => t.habitId).map((t) => ({ habitId: t.habitId!, title: t.text }))),
+  ].filter((h, i, a) => a.findIndex((y) => y.habitId === h.habitId) === i);
   const patchTask = (l: SubList, id: string, q: Partial<SubTask>) => patchList(l.id, { tasks: l.tasks.map((x) => (x.id === id ? { ...x, ...q } : x)) });
   const rowMenu = (l: SubList, t: SubTask): RowMenuItem[] => [
     { label: t.fin ? "Notes…" : "Date and notes…", onSelect: () => setSubOpen({ list: l.id, task: t.id }) },
@@ -1198,6 +1250,20 @@ function Detail({
       .slice(0, 8)
       .map((x) => ({ label: `Wait for: ${x.text}`, on: t.after === x.id, onSelect: () => patchTask(l, t.id, { after: t.after === x.id ? undefined : x.id }) })),
     { label: "Stop waiting", hidden: !t.after, onSelect: () => patchTask(l, t.id, { after: undefined }) },
+    ...cardHabits
+      .filter(() => !t.fin)
+      .map((h) => ({
+        label: `🔒 Unlock after check-ins of “${h.title}”…`,
+        on: t.unlock?.habitId === h.habitId,
+        onSelect: () => {
+          const goalSame = item.habitGoal && item.habitGoal.habitId.replace(/^habit-/, "") === h.habitId ? item.habitGoal : undefined;
+          const raw = window.prompt(`Unlock “${t.text}” after how many check-ins of “${h.title}”?`, String(t.unlock?.count || goalSame?.count || 5));
+          const n = Math.round(Number(raw));
+          if (raw === null || !(n > 0)) return;
+          patchTask(l, t.id, { unlock: { habitId: h.habitId, title: h.title, count: n, from: t.unlock?.from || goalSame?.from || todayIso() } });
+        },
+      })),
+    { label: "Remove the habit lock", hidden: !t.unlock, onSelect: () => patchTask(l, t.id, { unlock: undefined }) },
     {
       label: "🛒 Make it a task purchase",
       hidden: Boolean(t.fin),
@@ -1471,7 +1537,7 @@ function Detail({
         <div className="sk-fd-main">
         <div className="sk-fd-three">
           {shownLists.map((l) => l.kind === "habits" ? (
-            <KindList key={l.id} l={l} ctx={ctx} patch={(p) => patchList(l.id, p)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} />
+            <KindList key={l.id} l={l} ctx={ctx} patch={(p) => patchList(l.id, p)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} goal={item.habitGoal} setGoal={setHabitGoal} />
           ) : (
             <section
               key={l.id}
@@ -1498,7 +1564,7 @@ function Detail({
               <ul>
                 {/* Open rows first; done ones stay on, crossed out, below them (order otherwise kept). */}
                 {[...l.tasks].sort((a, b) => Number(taskDone(a, ctx)) - Number(taskDone(b, ctx))).map((t) => (
-                  <MenuRow as="li" key={t.id} title={t.text} items={() => rowMenu(l, t)} className={`${taskDone(t, ctx) ? "is-done" : ""}${t.fin ? " sk-fd-finrow" : ""}${lockOf(t) ? " is-locked" : ""}${t.fin && !/^(bill:|plg:)/.test(t.fin.key) && !taskDone(t, ctx) && ["yes", "ask"].includes(planOf(t.fin, ctx).state) ? " is-planable" : ""}`}>
+                  <MenuRow as="li" key={t.id} title={t.text} items={() => rowMenu(l, t)} className={`${taskDone(t, ctx) ? "is-done" : ""}${t.fin ? " sk-fd-finrow" : ""}${lockOf(t) || habitLockOf(t, ctx) ? " is-locked" : ""}${t.fin && !/^(bill:|plg:)/.test(t.fin.key) && !taskDone(t, ctx) && ["yes", "ask"].includes(planOf(t.fin, ctx).state) ? " is-planable" : ""}`}>
                     {t.fin && t.fin.key.startsWith("bill:") && !taskDone(t, ctx) ? (
                       <button
                         type="button"
@@ -1602,6 +1668,15 @@ function Detail({
                     {t.fin && splitFinText(t.text)[1] ? <small className="sk-fd-rowsub">{splitFinText(t.text)[1]}</small> : null}
                     {t.group ? <small className="sk-fd-rowsub">{t.group.length} pay later{t.group.length === 1 ? "" : "s"} · tap to see them</small> : null}
                     {lockOf(t) ? <small className="sk-fd-lock" title={`Waits for “${lockOf(t)}”`}>🔒 after {lockOf(t)}</small> : null}
+                    {(() => {
+                      const hl = habitLockOf(t, ctx);
+                      return hl ? (
+                        <small className="sk-fd-lock is-habit" title={`Locked until “${hl.title}” is checked in ${hl.count} times`}>
+                          <Icon name="lock" size={11} /> Unlocks after {hl.count} of {hl.count} check-ins · {hl.n}/{hl.count}
+                          <i aria-hidden="true"><b style={{ width: `${Math.round((hl.n / hl.count) * 100)}%` }} /></i>
+                        </small>
+                      ) : t.unlock && !taskDone(t, ctx) ? <small className="sk-fd-lock is-open" title={`“${t.unlock.title}” reached ${t.unlock.count} check-ins`}><Icon name="unlock" size={11} /> Unlocked</small> : null;
+                    })()}
                     {t.cal ? (
                       <small className="sk-fd-due sk-fd-cal" title="Linked from your calendar">
                         📅 {calWhen(t.cal)}
@@ -2452,6 +2527,8 @@ export function FocusEntryDialog({ bills, events: eventsIn, ...props }: Omit<Par
   const { raw: file, rawMarks: marks } = useDebtFile();
   const sl = useSiteLists();
   const findings = useFindings();
+  // Habit goal / habit-locked steps on this card: their check-in counts (the ring and the locks read them).
+  const habitCount = useHabitCounts(habitsToCount(props.item));
   const events = file?.registration ? [...eventsIn, {
     id: "fin:registration",
     title: `${file.registration.vehicle} registration renews`,
@@ -2460,7 +2537,7 @@ export function FocusEntryDialog({ bills, events: eventsIn, ...props }: Omit<Par
     kind: "Finance",
   }] : eventsIn;
   const owed = useOwedLines(file, marks, bills);
-  return <Detail key={props.item.id} {...props} events={events} ctx={{ owed, file, marks, bills, sl, findings, ledger: loadLedger(), ticktick: savedTickTick() }} />;
+  return <Detail key={props.item.id} {...props} events={events} ctx={{ owed, file, marks, bills, sl, habitCount, findings, ledger: loadLedger(), ticktick: savedTickTick() }} />;
 }
 
 /** Short-term focus as cards: the square shows focus, scope, why and the lists; tap it for the full pop-out. */
@@ -2502,7 +2579,7 @@ export function FocusCards({
   const { raw: file, rawMarks: marks } = useDebtFile();
   const sl = useSiteLists();
   const lists0 = [list, ...extra];
-  const goals = lists0.flatMap(([items]) => items.flatMap((x) => (x.habitGoal ? [{ habitId: x.habitGoal.habitId, from: x.habitGoal.from }] : [])));
+  const goals = lists0.flatMap(([items]) => items.flatMap(habitsToCount));
   const habitCount = useHabitCounts(goals);
   const findings = useFindings();
   const owed = useOwedLines(file, marks, bills);
@@ -2531,7 +2608,8 @@ export function FocusCards({
   // A habit goal reached: the card finishes itself and a task to delete the TickTick habit is added (once).
   useEffect(() => {
     for (const [items, save] of lists0) {
-      const hit = items.filter((x) => x.habitGoal && !x.done && !x.habitGoal.cleanupTaskId && (habitCount(x.habitGoal.habitId, x.habitGoal.from) ?? 0) >= x.habitGoal.count);
+      // A card with a step that unlocks on the same habit (e.g. "Do Marvel DNA test") stays open until that step is done too.
+      const hit = items.filter((x) => x.habitGoal && !x.done && !x.habitGoal.cleanupTaskId && (habitCount(x.habitGoal.habitId, x.habitGoal.from) ?? 0) >= x.habitGoal.count && !(x.lists || []).some((l) => l.tasks.some((t) => isGoalFollowUp(x, t) && !t.done)));
       if (!hit.length) continue;
       const ids = new Map<string, string>();
       for (const x of hit) {
@@ -3037,7 +3115,7 @@ export function useFinSummary(bills: BillDue[] = []) {
 export function useFocusProgress(lists: CardList[], bills: BillDue[] = [], events: LinkItem[] = [], ledger?: CompletionLedger, ticktick?: SourceSnapshot) {
   const { raw: file, rawMarks: marks } = useDebtFile();
   const sl = useSiteLists();
-  const goals = lists.flatMap(([items]) => items.flatMap((x) => (x.habitGoal ? [{ habitId: x.habitGoal.habitId, from: x.habitGoal.from }] : [])));
+  const goals = lists.flatMap(([items]) => items.flatMap(habitsToCount));
   const habitCount = useHabitCounts(goals);
   const findings = useFindings();
   const owed = useOwedLines(file, marks, bills);

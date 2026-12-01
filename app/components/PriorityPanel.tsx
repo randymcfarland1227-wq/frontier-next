@@ -5,7 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { createPortal } from 'react-dom';
 import type { FeaturedItem, SourceId } from '../../lib/types';
 import { sourceById } from '../../lib/sources';
-import { DECK, PLAN, linkSubtask, openTaskPanel, unlinkSubtask, updatePinDetails, type BeforeStep, type Lane, type LaneEntry } from '../../lib/priorityPins';
+import { DECK, PLAN, linkSubtask, openTaskPanel, pinKey, placePin, unlinkSubtask, updatePinDetails, type BeforeStep, type Lane, type LaneEntry } from '../../lib/priorityPins';
 import { LEVEL_LABEL, type Level } from '../../lib/featuredLevels';
 import { LevelDot } from './LevelDot';
 import { CriticalFlag } from './CriticalFlag';
@@ -16,6 +16,7 @@ import { Icon } from '../sticker/Icon';
 import { MenuRow, useRowMenu } from './RowMenu';
 import { useFinLinker } from './FocusCards';
 import { addOwnItem } from '../../lib/finFindings';
+import { addSelfItem, SELF_ITEMS_EVENT } from '../../lib/adapters/self';
 import type { BillDue } from '../../lib/schedule';
 import { LinkedWorksheet } from './LinkedWorksheet';
 import './priority-panel.css';
@@ -227,6 +228,16 @@ export function PriorityPanel({
   const makePurchase = (step: BeforeStep) => {
     const key = addOwnItem(step.text, { buy: true, task: item.title, ...(step.done ? { paid: true } : {}) });
     setSubs(subs.map(b => (b.id === step.id ? { ...b, fin: { key, label: step.text } } : b)));
+  };
+  /** A subtask onto the Action List: it becomes its own Self task there, still linked in here, so checking it
+   *  off on the Action List ticks this subtask too. */
+  const moveToActionList = (step: BeforeStep) => {
+    const made = addSelfItem(step.text)[0];
+    if (!made) return;
+    const key = pinKey('self', made.id);
+    setSubs(subs.map(b => (b.id === step.id ? { ...b, pin: key } : b)));
+    placePin(key, PLAN);
+    window.dispatchEvent(new CustomEvent(SELF_ITEMS_EVENT));
   };
   const addSub = (e: FormEvent) => {
     e.preventDefault();
@@ -454,6 +465,7 @@ export function PriorityPanel({
                 return (
                 <MenuRow key={step.id} className={`${done ? 'is-done' : ''}${step.fin ? ' is-fin' : ''}`} title={step.text}
                   items={[
+                    ...(step.fin || done ? [] : [{ label: '→ Move to Action List', onSelect: () => moveToActionList(step) }]),
                     ...(step.fin ? [] : [{ label: '🛒 Make it a task purchase', onSelect: () => makePurchase(step) }]),
                     { label: 'Remove', danger: true, onSelect: () => setSubs(subs.filter(b => b.id !== step.id)) },
                   ]}>

@@ -487,9 +487,16 @@ export function PriorityPanel({
                       {st.buy ? '🛒 purchase' : step.fin!.key.startsWith('owed:') ? 'liability' : step.fin!.key.startsWith('bill:') ? 'bill' : 'money'} · {st.text}
                     </small>
                   ) : (
+                    <>
+                    {done ? null : (
+                      <button type="button" className="plan-act" onClick={() => moveToActionList(step)} title="Move this subtask onto the Action List (it stays linked here)" aria-label={`Move ${step.text} to the Action List`}>
+                        → Action List
+                      </button>
+                    )}
                     <button type="button" className="plan-buy" onClick={() => makePurchase(step)} title="Make this a task purchase (Money › Purchases › Task-based)" aria-label={`Make ${step.text} a task purchase`}>
                       🛒
                     </button>
+                    </>
                   )}
                 </MenuRow>
                 );

@@ -4088,6 +4088,15 @@
 .plan-fin-tag { margin-left: auto; padding-left: 8px; font-size: 11px; opacity: .7; white-space: nowrap; }
 .plan-buy { margin-left: auto; padding: 0 4px; border: 0; background: none; cursor: pointer; font-size: 13px; opacity: .3; filter: grayscale(1); }
 .plan-subs-list li:hover .plan-buy, .plan-buy:focus-visible { opacity: .9; filter: none; }
+/* Subtask → Action List: always visible (a menu-only option was easy to miss) */
+.plan-act { margin-left: auto; padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; cursor: pointer; font-size: 11.5px; white-space: nowrap; opacity: .55; }
+.plan-act:hover, .plan-act:focus-visible { opacity: 1; }
+.plan-act + .plan-buy { margin-left: 4px; }
+/* Subtask rows: the checkbox + text, then its buttons on the same line (tags drop to their own line) */
+.plan-subs-list > div { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; }
+.plan-subs-list > div > label { flex: 1 1 auto; min-width: 0; width: auto; }
+.plan-subs-list > div > .plan-fin-tag { flex-basis: 100%; }
+.plan-subs-list > div:hover .plan-buy { opacity: .9; filter: none; }
 .plan-fin-add { display: grid; gap: 4px; margin-top: 6px; }
 .plan-fin-add small { font-size: 11px; opacity: .55; }
 

@@ -5295,6 +5295,17 @@ button.ob-line-name { text-align: left; }
 .sk-app .rs-now { padding: 4px 8px 6px; border-radius: 10px; background: color-mix(in srgb, var(--skf) 35%, transparent); }
 .sk-app .rs-now .shop-row { border-bottom-color: color-mix(in srgb, var(--sk-edge) 10%, transparent); }
 
+/* Groceries needed (lib/groceryNeeds.ts — Body › Food): Bought circle · status · item · qty */
+.sk-app .gr-row { grid-template-columns: 18px 64px minmax(0, 1fr) 58px; gap: 2px 6px; }
+.sk-app .gr-row .rs-status { width: 64px; }
+.sk-app .gr-row .rs-status.is-yes { background: #b91c1c; border-color: #b91c1c; }
+.sk-app .gr-qty {
+  width: 58px; padding: 2px 5px; font: inherit; font-size: 12px; color: var(--sk-ink); text-align: right;
+  border: 1px solid var(--sk-line); border-radius: 7px; background: transparent;
+}
+.sk-app .gr-add { display: flex; gap: 6px; margin-top: 6px; }
+.sk-app .gr-add input { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; font-size: 12.5px; color: var(--sk-ink); border: 1px solid var(--sk-line); border-radius: 8px; background: transparent; }
+
 @media (max-width: 700px) {
   .sk-app .shop-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sk-app .shop-sheet { grid-column: 1 / -1; justify-self: end; }

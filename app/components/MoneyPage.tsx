@@ -5,6 +5,7 @@ import { LinkDevicePrompt } from './LinkDevicePrompt';
 import { FinanceDrawer as Modal, FinanceLabel, FinanceName, FinanceType, useFinanceLabel } from './FinanceDrawer';
 import { MoneyZoom } from './MoneyZoom';
 import { TaskPurchaseList, WishList, useTaskPurchases, useWishItems } from './TaskPurchases';
+import { GroceryNeedsBlock } from './GroceryNeeds';
 import { openResearch, sheetBuyKey } from '../../lib/research';
 import { useRowMenu, type RowMenuItem } from './RowMenu';
 import { createPortal } from 'react-dom';
@@ -4834,6 +4835,7 @@ export function MoneyPage({
                         <TaskPurchaseList items={taskBuys.open} />
                       </div>
                     ) : null}
+                    <GroceryNeedsBlock />
                   </Section>
                 </div>
                 <div id="shop-want" className="shop-lane-wrap">

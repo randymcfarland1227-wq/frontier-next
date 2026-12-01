@@ -18,6 +18,7 @@ import { FINDINGS_KEY } from './finFindings';
 import { RESEARCH_KEY } from './research';
 import { WORKSHEETS_KEY } from './worksheets';
 import { FORECAST_KEY } from './forecaster';
+import { BEING_KEY } from './being';
 import { SITE_MAP_KEY } from './siteMap';
 import { INBOX_KEY } from './routineInbox';
 import { FOCUS_LIST_KEYS, FOCUS_TOMBS_KEY, readFocusState, writeFocusState } from './focusSync';
@@ -68,6 +69,7 @@ const SYNCED_KEYS: string[] = [
   INBOX_KEY,
   WORKSHEETS_KEY,
   FORECAST_KEY,
+  BEING_KEY,
   SITE_MAP_KEY,
 ];
 
@@ -196,6 +198,7 @@ export function readLocalState(): SyncedState {
     research: readSaved(RESEARCH_KEY, {}),
     worksheets: readSaved(WORKSHEETS_KEY, {}),
     forecast: readSaved(FORECAST_KEY, {}),
+    being: readSaved(BEING_KEY, {}),
     siteMap: readSaved(SITE_MAP_KEY, {}),
     inbox: readSaved(INBOX_KEY, {}),
   });
@@ -239,6 +242,7 @@ function writeLocalState(next: SyncedState): boolean {
     [RESEARCH_KEY, current.research, next.research],
     [WORKSHEETS_KEY, current.worksheets, next.worksheets],
     [FORECAST_KEY, current.forecast, next.forecast],
+    [BEING_KEY, current.being, next.being],
     [SITE_MAP_KEY, current.siteMap, next.siteMap],
     [INBOX_KEY, current.inbox, next.inbox],
   ];

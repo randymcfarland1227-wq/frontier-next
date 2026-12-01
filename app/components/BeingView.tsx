@@ -357,21 +357,54 @@ function EntryView({ item, entry, onBack }: { item: BeingItem; entry: BeingEntry
         </button>
       </div>
       <div className="bg-answers">
-        {draft.questions.map((q, i) =>
-          isHeading(q) ? (
-            <h3 key={i} className="bg-section">
-              {headingText(q)}
-            </h3>
-          ) : (
-          <label key={i} className="bg-answer">
-            <span className="bg-q">
-              <b>{draft.questions.slice(0, i + 1).filter((x) => !isHeading(x)).length}</b> {q}
-            </span>
-            <textarea rows={4} value={draft.answers[i] ?? ''} onChange={(e) => setAnswer(i, e.target.value)} onBlur={() => timer.current && flush()} placeholder="Your answer…" />
-          </label>
-          ),
-        )}
+        {sections(draft.questions).map((sec, si) => (
+          <div key={si} className={`bg-sec${sec.title ? '' : ' is-plain'}`}>
+            {sec.title ? <div className="bg-sec-title">{sec.title}</div> : null}
+            <div className="bg-sec-qs">
+              {sec.items.map(({ q, i, n }) => (
+                <label key={i} className="bg-answer">
+                  <span className="bg-q">
+                    <b>{n}</b>
+                    {q}
+                  </span>
+                  <textarea
+                    rows={1}
+                    ref={grow}
+                    value={draft.answers[i] ?? ''}
+                    onChange={(e) => {
+                      grow(e.target);
+                      setAnswer(i, e.target.value);
+                    }}
+                    onBlur={() => timer.current && flush()}
+                    placeholder="Your answer…"
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
+}
+
+/** Questions grouped under their "## " section headings (questions before any heading form an untitled group). */
+function sections(questions: string[]) {
+  const out: { title: string; items: { q: string; i: number; n: number }[] }[] = [];
+  let n = 0;
+  questions.forEach((q, i) => {
+    if (isHeading(q)) out.push({ title: headingText(q), items: [] });
+    else {
+      if (!out.length) out.push({ title: '', items: [] });
+      out[out.length - 1].items.push({ q, i, n: ++n });
+    }
+  });
+  return out.filter((sec) => sec.items.length);
+}
+
+/** Answer boxes start one line tall and grow with what's written. */
+function grow(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + 2}px`;
 }

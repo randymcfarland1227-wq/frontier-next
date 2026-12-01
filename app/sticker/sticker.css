@@ -6123,3 +6123,38 @@ button.ob-line-name { text-align: left; }
 .bg-qs-head:first-child { margin-top: 0; }
 .bg-section { margin: 8px 0 -4px; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--sk-caption); }
 .bg-section:first-child { margin-top: 0; }
+/* Being, compact pass (Randy 11-30: no dead space; section title runs down the left of its questions,
+   questions read as labels, answers are tight tinted boxes that grow) */
+.bg-wrap { gap: 8px; }
+.bg-title { font-size: 18px; }
+.bg-sub { font-size: 12.5px; margin: 0; gap: 8px; }
+.bg-note { margin: 4px 0 0; padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
+.bg-head { gap: 8px; }
+.bg-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.bg-card { padding: 9px 11px; gap: 6px; border-radius: 12px; }
+.bg-card-title { font-size: 14.5px; }
+.bg-card-meta { font-size: 11.5px; }
+.bg-starter { padding: 7px 11px; border-radius: 10px; }
+.bg-row { padding: 6px 12px; font-size: 13px; grid-template-columns: 150px minmax(0, 1fr) auto; }
+.bg-qs { padding: 6px 12px; gap: 1px; font-size: 13px; border-radius: 10px; }
+.bg-h3 { margin: 2px 0 0; font-size: 11.5px; }
+.bg-form { padding: 10px; gap: 8px; border-radius: 12px; }
+.bg-qedit { gap: 4px; }
+.bg-qrow input { padding: 5px 9px; font-size: 13px; }
+.bg-qbtn { width: 24px; height: 24px; }
+.bg-date { padding: 3px 8px; font-size: 12.5px; }
+.bg-answers { gap: 10px; }
+.bg-sec { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; }
+.bg-sec.is-plain { grid-template-columns: minmax(0, 1fr); }
+.bg-sec-title { border-right: 3px solid #7b61d9; padding: 2px 10px 2px 0; text-align: right; font-size: 13px; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: .05em; color: #7b61d9; }
+.bg-sec-qs { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.bg-answer { padding: 0; border: 0; border-radius: 0; background: none; gap: 3px; }
+.bg-q { font-size: 13.5px; font-weight: 700; gap: 6px; align-items: baseline; color: var(--sk-ink); }
+.bg-q b { width: 17px; height: 17px; font-size: 10.5px; transform: translateY(-1px); }
+.bg-answer textarea { min-height: 0; resize: none; overflow: hidden; padding: 5px 9px; font-size: 13.5px; line-height: 1.4; border-radius: 8px; border: 1px solid transparent; background: color-mix(in srgb, #b9a6ff 14%, var(--sk-paper)); }
+.bg-answer textarea:focus { outline: none; border-color: #7b61d9; background: var(--sk-paper); }
+.bg-section { display: none; }
+@media (max-width: 640px) {
+  .bg-sec { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .bg-sec-title { border-right: 0; border-bottom: 2px solid #7b61d9; text-align: left; padding: 0 0 2px; }
+}

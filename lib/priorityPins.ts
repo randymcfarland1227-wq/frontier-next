@@ -407,7 +407,19 @@ export function autoShipMix(items: Array<{ key: string; title: string; tag?: str
   void _shown; // Callers may pass their view; the saved map remains authoritative.
   // Read the saved map, not the caller's copy: two lists on screen run this in the same render.
   const lanes = loadLanes();
-  const loose = items.filter((i) => (SHIP_MIX.test.test(lanes[i.key]?.title || i.title) || /^ship(?:ping)?\b/i.test(i.tag || '')) && !lanes[i.key]?.mix && !lanes[i.key]?.ownRow);
+  // A site list (e.g. Self › Ship Items) is already one row holding its tasks: it never folds into the ship mix.
+  const isList = (key: string) => /^[^:]+:list:/.test(key);
+  // The auto Ship Items list is the same work as the Items to ship mix: while that mix exists, the mix
+  // stands for it (on the Action List, or in the project holding it), so the list's own pin steps aside.
+  // An older build folded it into the mix instead, hiding it while its row said "In Doing now".
+  const shipMix = Object.entries(lanes).some(([k, e]) => k.startsWith('mix:') && e && !e.gone && e.auto === SHIP_MIX.auto);
+  const strays = Object.entries(lanes).filter(([k, e]) => /^[^:]+:list:shipping:/.test(k) && (e?.mix || (shipMix && e?.lane)));
+  if (strays.length) {
+    const at = new Date().toISOString();
+    for (const [k, e] of strays) lanes[k] = { ...e, mix: undefined, joined: undefined, doneTitle: undefined, ...(shipMix ? { lane: null } : {}), at };
+    saveLanes(lanes);
+  }
+  const loose = items.filter((i) => !isList(i.key) && (SHIP_MIX.test.test(lanes[i.key]?.title || i.title) || /^ship(?:ping)?\b/i.test(i.tag || '')) && !lanes[i.key]?.mix && !lanes[i.key]?.ownRow);
   if (!loose.length) return;
   const existing = Object.entries(lanes).find(([k, e]) => k.startsWith('mix:') && e && !e.gone && e.auto === SHIP_MIX.auto);
   if (existing) {

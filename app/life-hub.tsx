@@ -93,7 +93,7 @@ import {
 } from '../lib/energy';
 import { BalanceStrip } from './components/BalanceStrip';
 import { completeRoleTask, pullRoleSnapshot, starRoleItem } from '../lib/roleFeed';
-import { MUSIC_CHANGED_EVENT, MUSIC_HUB_URL, pullMusicSnapshot, setMusicTaskDone } from '../lib/musicHub';
+import { MUSIC_CHANGED_EVENT, pullMusicSnapshot, setMusicTaskDone } from '../lib/musicHub';
 import { pullGmailSnapshot, unstarGmail } from '../lib/gmailFeed';
 import { pullRadallSnapshot } from '../lib/radallFeed';
 import { buildTickTickToday, fetchOpenTickTick } from '../lib/ticktickLive';
@@ -1039,12 +1039,8 @@ export function LifeHub() {
   }, [selfItems, priorityLanes, visibleSnapshots]);
 
   const enter = (id: SpaceId) => {
-    // Music is its own site: the sidebar link (and the Music tab's header) open the hub itself.
-    if (id === 'music') {
-      window.open(MUSIC_HUB_URL, 'randys-music-hub');
-      return;
-    }
-    setActive(id);
+    // Music is its own site, shown inside Life Hub: the sidebar link (and the Music tab's header) open its page.
+    setActive(id === 'music' ? 'musichub' : id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1361,7 +1357,7 @@ goalsData ? (
   );
   return (
     <SiteListsContext.Provider value={{ store: displaySiteLists, snapshots: taskPools, complete: (site, taskId) => completeOnHub(site, taskId), reopen: (site, taskId) => reopenOnHub(site, taskId), doneOf: (site, taskId) => { const e = ledger.entries[`${site}::${taskId}`]; return e?.title ? { title: e.title, at: e.completedAt } : undefined; } }}>
-    <main className={`frontier-shell sk-on theme-${active === 'home' || active === 'settings' || active === 'why' || active === 'money' || active === 'body' || active === 'marvel' || active === 'map' ? 'home' : active}`} data-color-mode={theme}>
+    <main className={`frontier-shell sk-on theme-${active === 'home' || active === 'settings' || active === 'why' || active === 'money' || active === 'body' || active === 'marvel' || active === 'musichub' || active === 'map' ? 'home' : active}`} data-color-mode={theme}>
       <StickerShell
         active={active}
         enter={enter}
@@ -1440,7 +1436,7 @@ goalsData ? (
         moneyPage
       ) : active === 'map' ? (
         <MapView snapshots={visibleSnapshots} enter={enter} />
-      ) : active === 'body' || active === 'marvel' ? (
+      ) : active === 'body' || active === 'marvel' || active === 'musichub' ? (
         <LogsView id={active} />
       ) : active === 'why' ? (
         <WhyView goalsPanel={whyPanel} goals={goalsData} />

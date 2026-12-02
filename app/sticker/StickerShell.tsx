@@ -65,7 +65,7 @@ const PAGES: { id: SpaceId; label: string; icon: IconName; hint: string; tab?: f
     hint: "Daylight Matrix: food and movement logs",
     tab: false,
   },
-  { id: "music", label: "Music", icon: "music", hint: "Opens My Music Hub", tab: false },
+  { id: "musichub", label: "Music", icon: "music", hint: "My Music Hub", tab: false },
   { id: "marvel", label: "Marvel", icon: "paw", hint: "Marvel's Den", tab: false },
   {
     id: "why",
@@ -384,7 +384,7 @@ export function StickerShell({
           type="button"
           aria-expanded={more}
           aria-current={
-            more || active === "settings" || active === "body" || active === "marvel" || sourceById[active as SourceId]
+            more || active === "settings" || active === "body" || active === "marvel" || active === "musichub" || sourceById[active as SourceId]
               ? "page"
               : undefined
           }

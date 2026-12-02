@@ -18,7 +18,7 @@ export type SourceId =
 export type LegacySourceId = 'search';
 
 /** 'settings' = Task sorting page · 'why' = goals page · 'body' / 'marvel' = embedded log sites (Music is a site now: its sidebar link opens the hub itself) */
-export type LogSpaceId = 'body' | 'marvel';
+export type LogSpaceId = 'body' | 'marvel' | 'musichub';
 export type SpaceId = 'home' | 'settings' | 'why' | 'money' | LogSpaceId | 'map' | SourceId;
 
 /** A step the origin site tracks on a task (Peculiar Candle's stepped tasks); Life Hub shows them read-only. */

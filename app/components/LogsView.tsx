@@ -14,6 +14,7 @@ type LogSite = {
 
 const SITES: Record<LogSpaceId, LogSite> = {
   body: { id: 'body', label: 'Body', name: 'Daylight Matrix', url: 'https://randymcfarland1227-wq.github.io/', embed: true },
+  musichub: { id: 'musichub', label: 'Music', name: 'My Music Hub', url: 'https://my-music-hub.randymcfarland1227.workers.dev/', embed: true },
   marvel: {
     id: 'marvel',
     label: 'Marvel',

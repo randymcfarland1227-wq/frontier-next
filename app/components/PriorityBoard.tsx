@@ -1,4 +1,5 @@
 "use client";
+import { healHeldMixes } from "../../lib/combineProjects";
 import { addSelfProject, openProject } from "../../lib/selfProjects";
 
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
@@ -285,7 +286,11 @@ export function PriorityBoard({
   const mixes = useMemo(() => liveMixes(lanes), [lanes]);
   const steps = useMemo(() => groupSteps(plan, lanes), [plan, lanes]);
   // Ship rows fold into one "Items to ship" list (rows taken out on purpose stay single).
-  useEffect(() => autoShipMix(plan, lanes), [plan, lanes]);
+  useEffect(() => {
+    // A list held by a finished project follows it to its successor or comes back here.
+    healHeldMixes((k) => catalog.get(k)?.title || k);
+    autoShipMix(plan, lanes);
+  }, [plan, lanes, catalog]);
   const [openMix, setOpenMix] = useState<string | null>(null);
   // The Daily Brief opens a mix in a pop-out: its items, tick them off, open each one's details.
   const [dlgMix, setDlgMix] = useState<string | null>(null);

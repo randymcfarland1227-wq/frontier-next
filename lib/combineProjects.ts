@@ -139,6 +139,44 @@ function remapFocusPins(map: ReturnType<typeof loadLanes>, cards: Map<string, st
   }
 }
 
+/**
+ * A held Action List list (e.g. Items to ship) must always have a home. If its project was carried
+ * forward (continuedAs), it follows to the open successor and shows there as a list; if the project is
+ * finished or gone, it goes back to the Action List. Safe to run often: saves only when something moved.
+ */
+export function healHeldMixes(title: (key: string) => string = (k) => k) {
+  const map = loadLanes();
+  const at = new Date().toISOString();
+  let changed = false;
+  const back: string[] = [];
+  for (const [mk, mix] of Object.entries(map)) {
+    if (!mk.startsWith('mix:') || !mix?.heldBy || mix.gone) continue;
+    const id = mk.slice(4);
+    let hit = findCard(mix.heldBy);
+    for (let hops = 0; hit && hit.card.done && hit.card.continuedAs && hops < 10; hops++) hit = findCard(hit.card.continuedAs);
+    if (hit && !hit.card.done) {
+      const holder = hit.card;
+      if (holder.id === mix.heldBy && (holder.lists || []).some((l) => l.mix === id)) continue;
+      map[mk] = { ...mix, heldBy: holder.id, at };
+      changed = true;
+      if (!(holder.lists || []).some((l) => l.mix === id)) {
+        const members = Object.entries(map).filter(([, e]) => e?.mix === id);
+        for (const [k, e] of members) if (e.lane) map[k] = { ...e, lane: null, at };
+        const list: SubList = { id: uid(), name: mix.name || 'Items to ship', kind: 'tasks', mix: id, tasks: members.map(([k, e]) => ({ id: uid(), text: e.doneTitle || e.title || title(k), done: Boolean(e.doneTitle), pin: k })) };
+        patchCard(holder.id, (c) => ({ ...c, lists: [...(c.lists || []), list] }));
+      }
+      continue;
+    }
+    // No open project holds it any more: back on the Action List.
+    map[mk] = { ...mix, heldBy: undefined, at };
+    changed = true;
+    for (const [k, e] of Object.entries(map)) if (e?.mix === id && !e.doneTitle && !e.lane) back.push(k);
+  }
+  if (!changed) return;
+  saveLanes(map);
+  for (const k of back) placePin(k, PLAN);
+}
+
 /** A held Action List list goes back to the Action List (project done or deleted). */
 export function releaseMixes(lists: SubList[] | undefined) {
   const ids = (lists || []).flatMap((l) => (l.mix ? [l.mix] : []));

@@ -9,9 +9,11 @@
 import { localDayKey } from './dayKey';
 import { readSaved, writeSaved } from './storage';
 import { loadSelfItems, saveSelfItems, SELF_ITEMS_EVENT, type SelfItem } from './adapters/self';
+import { pinKey, updatePinDetails } from './priorityPins';
 
 /** `start` (YYYY-MM-DD): no task for an occurrence before this day. */
-type RepeatRule = { id: string; title: string; detail: string; start: string; home?: string } & (
+/** `subs`: subtask names, made as that occurrence's subtasks (one per card, say). */
+type RepeatRule = { id: string; title: string; detail: string; start: string; home?: string; subs?: string[] } & (
   | { weekday: number } // 0 = Sunday … 5 = Friday
   | { monthDay: number }
 );
@@ -27,8 +29,10 @@ export const SELF_REPEATS: RepeatRule[] = [
   {
     id: 'card-verify',
     title: 'Credit Card Update / Next Payment Amount Verification',
-    detail: 'For each card: check the next payment date and amount, then update the site with the current balance, available credit and upcoming payment.',
-    monthDay: 23,
+    detail: 'Once a month, after the statements close: for each card check the statement balance, minimum payment and due date in its app, then update Money so next month\'s bill is right. Tick each card off as you go.',
+    // The 22nd: after Destiny's statement (~20th) posts (Randy, 2026-12-02).
+    monthDay: 22,
+    subs: ['Cap 1 Savor', 'Cap 1 Sec •5709', 'Cap 1 Q •1113', 'Cap 1 V •0020', 'Destiny •2335', 'Indigo', 'Milestone', 'Concora MC •3821', 'Premier Bank', 'Atlas'],
     start: '2026-11-25',
   },
 ];
@@ -55,6 +59,7 @@ export function makeDueSelfRepeats(today = new Date()): boolean {
   const items = loadSelfItems();
   const have = new Set(items.map(i => i.id));
   const add: SelfItem[] = [];
+  const withSubs: Array<{ id: string; subs: string[] }> = [];
   for (const rule of SELF_REPEATS) {
     const day = lastOccurrence(rule, today);
     const key = localDayKey(day);
@@ -65,10 +70,15 @@ export function makeDueSelfRepeats(today = new Date()): boolean {
     if (have.has(id)) continue;
     const at = day.toISOString();
     add.push({ id, title: rule.title, detail: rule.detail, done: false, starred: false, createdAt: at, updatedAt: at, due: key, ...(rule.home ? { home: rule.home } : {}) });
+    if (rule.subs?.length) withSubs.push({ id, subs: rule.subs });
   }
   writeSaved(MADE_KEY, [...made].slice(-60));
   if (!add.length) return false;
   saveSelfItems([...add, ...items]);
+  // Subtasks live with the task's Action List details (ids fixed per occurrence, so devices agree).
+  for (const { id, subs } of withSubs) {
+    updatePinDetails(pinKey('self', id), { subs: subs.map((text, i) => ({ id: `${id}-s${i}`, text, done: false })) });
+  }
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SELF_ITEMS_EVENT));
   return true;
 }

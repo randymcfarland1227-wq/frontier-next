@@ -1402,6 +1402,8 @@ export function SitesTabs({
 }
 
 /** Today › Sites: a list of every site grouped like the sidebar; picking one opens that site right here. */
+const DOING_NOW = "doing-now";
+
 export function SitePicker({
   snapshots,
   enter,
@@ -1411,6 +1413,7 @@ export function SitePicker({
   onStarTask,
   extra,
   storeKey = "sk-today-site",
+  doingNow,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
   enter: (id: SpaceId) => void;
@@ -1422,12 +1425,15 @@ export function SitePicker({
   extra?: Partial<Record<SourceId, ReactNode>>;
   /** Saved pick: each Split pane has its own, so the two panes don't mirror each other. */
   storeKey?: string;
+  /** The Doing Now board (Action List + On Deck): first choice in the dropdown. */
+  doingNow?: ReactNode;
 }) {
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
   const all = SITE_ROWS.flatMap((r) => r.ids) as string[];
   const [saved, setSaved] = useState(() => readSaved<string>(storeKey, ""));
   const id = all.includes(saved) ? (saved as SourceId) : null;
+  const showDoing = Boolean(doingNow) && saved === DOING_NOW;
   const pick = (next: string) => {
     setSaved(next);
     writeSaved(storeKey, next);
@@ -1438,15 +1444,16 @@ export function SitePicker({
   const paneHead = useContext(PaneToolSlotContext);
   const bar = (
       <div className={`sk-sitepick-bar${paneHead ? " is-inbar" : ""}`}>
-        {id ? (
+        {id || showDoing ? (
           <button type="button" className="sk-sitepick-back" onClick={() => pick("")} aria-label="Back to all sites" title="Back to all sites">
             <Icon name="chevron" size={12} />
             <span>All sites</span>
           </button>
         ) : null}
         <span>Site</span>
-        <select value={id || ""} onChange={(e) => pick(e.target.value)} aria-label="Pick a site">
+        <select value={showDoing ? DOING_NOW : id || ""} onChange={(e) => pick(e.target.value)} aria-label="Pick a site">
           <option value="">Choose a site…</option>
+          {doingNow ? <option value={DOING_NOW}>Doing Now</option> : null}
           {SITE_ROWS.map((r) => (
             <optgroup key={r.title} label={r.title}>
               {r.ids.map((sid) => (
@@ -1460,7 +1467,9 @@ export function SitePicker({
   return (
     <div className="sk-sitepick">
       {paneHead ? createPortal(bar, paneHead) : paneHead === undefined ? bar : null}
-      {id ? (
+      {showDoing ? (
+        <div className="sk-pane" key={DOING_NOW}>{doingNow}</div>
+      ) : id ? (
         <div className="sk-pane" key={id}>
           <SiteBlock
             tabbed

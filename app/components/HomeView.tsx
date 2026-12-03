@@ -545,6 +545,7 @@ export function HomeView({
             onStarTask={onStarTask}
             extra={siteExtra}
             storeKey={pane === 2 ? "sk-today-site-2" : "sk-today-site"}
+            doingNow={<PriorityBoard snapshots={noHabits} enter={(id) => enter(id)} onComplete={payFromPriority} bills={bills.filter((b) => !b.skipped)} />}
           />
         ) : t === "money" ? (
           <div className="sk-money-tab">{money}</div>

@@ -24,7 +24,7 @@ import { DECK, loadLanes, openParentPicker, openTaskPanel, pinDragProps, pinKey,
 import { isHidden, useHiddenItems } from '../../lib/siteMoves';
 import { convertSelfItems, setSelfBList } from '../../lib/adapters/self';
 import { addOngoingGoal } from '../../lib/ongoingGoals';
-import { addToSiteList, createSiteList, listOfTask, openSiteList, useSiteListStore, useSiteLists } from '../../lib/siteLists';
+import { addToSiteList, createSiteList, listOfTask, openSiteList, setListBList, useSiteListStore, useSiteLists, type SiteList } from '../../lib/siteLists';
 
 /** Where a Self task can be moved (it then shows in that site's card). */
 export const MOVE_TO: Array<[string, string]> = [
@@ -187,6 +187,13 @@ export function CapturesPanel({
   const hidden = useHiddenItems();
   const linkedPins = useLinkedPins();
   const myLists = Object.values(listStore).filter(l => l && !l.gone && l.site === 'self');
+  const mainLists = myLists.filter(l => !l.blist);
+  const bLists = myLists.filter(l => l.blist);
+  const openInList = (l: SiteList) => l.tasks.filter(id => selfItems.some(i => i.id === id && !i.done && !isHidden(hidden, 'self', i.id))).length;
+  const listMenu = (l: SiteList): RowMenuItem[] => [
+    { label: 'Open this list', onSelect: () => openSiteList(l.id) },
+    { label: l.blist ? 'Back to main tasks' : 'Move to B-list', onSelect: () => { setListBList(l.id, !l.blist); showToast(l.blist ? `Back with the main tasks · ${l.name}` : `On the B-list · ${l.name}`); } },
+  ];
   const newList = (t: SelfItem) => {
     const name = window.prompt('Name the new list (e.g. Storefront)');
     if (name && name.trim()) createSiteList('self', name, [t.id]);
@@ -258,7 +265,7 @@ export function CapturesPanel({
   const patch = onPatch || (() => {});
   // Finished ones are kept on the Self page, not on the Daily Ops card.
   const counts: Record<Tab, number> = Object.fromEntries(
-    TABS.map(t => [t.id, t.id === 'tasks' ? openTasks.length + myLists.length : typed.filter(c => c.status === t.id).length]),
+    TABS.map(t => [t.id, t.id === 'tasks' ? openTasks.length + mainLists.length : typed.filter(c => c.status === t.id).length]),
   ) as Record<Tab, number>;
   const visible = tab === 'tasks' ? [] : typed.filter(c => c.status === tab);
 
@@ -491,21 +498,10 @@ export function CapturesPanel({
 
       {tab === 'tasks' ? (
         <div className="sk-list" role="tabpanel" aria-label="Tasks">
-          {openTasks.length === 0 && myLists.length === 0 ? <p className="sk-empty">No Self tasks yet.</p> : null}
-          {[...myLists].sort((a, b) => Number(isPinned('self', `list:${a.id}`)) - Number(isPinned('self', `list:${b.id}`))).map(l => {
-            const open = l.tasks.filter(id => selfItems.some(i => i.id === id && !i.done && !isHidden(hidden, 'self', i.id))).length;
-            return (
-              <Row
-                key={l.id}
-                title={open ? <><CountDot />{l.name}</> : l.name}
-                className={isPinned('self', `list:${l.id}`) ? 'self-in-motion' : undefined}
-                value={isPinned('self', `list:${l.id}`) ? 'In Doing now' : undefined}
-                sub={<span className="sk-facts"><span className="sk-fact"><Icon name="steps" size={14} />List · {open} open</span></span>}
-                onOpen={() => openSiteList(l.id)}
-                hint="Open this list"
-              />
-            );
-          })}
+          {openTasks.length === 0 && mainLists.length === 0 ? <p className="sk-empty">No Self tasks yet.</p> : null}
+          {[...mainLists].sort((a, b) => Number(isPinned('self', `list:${a.id}`)) - Number(isPinned('self', `list:${b.id}`))).map(l => (
+            <SelfListRow key={l.id} l={l} open={openInList(l)} items={() => listMenu(l)} inMotion={isPinned('self', `list:${l.id}`)} />
+          ))}
           {openTasks.map(t => (
             <SelfTaskRow
               key={t.id}
@@ -593,13 +589,15 @@ export function CapturesPanel({
           )}
         </div>
       )}
-      {bList.length ? (
+      {full || bList.length || bLists.length ? (
         <section className="sk-blist" aria-label="B-list">
           <p className="task-split-label">
-            B-list · {bList.length}
+            B-list · {bList.length + bLists.length}
             <span className="task-split-note">not a priority · get to it eventually</span>
           </p>
           <div className="sk-list">
+            {!bList.length && !bLists.length ? <p className="sk-empty">Nothing here yet. Right-click or long-press a task or list → Move to B-list.</p> : null}
+            {bLists.map(l => <SelfListRow key={l.id} l={l} open={openInList(l)} items={() => listMenu(l)} />)}
             {bList.map(t => (
               <SelfTaskRow
                 key={t.id}
@@ -630,6 +628,24 @@ export function CapturesPanel({
 }
 
 /** A Self task in the kit row: circle to finish, the day as its value, everything else in the right-click / long-press menu. */
+function SelfListRow({ l, open, items, inMotion }: { l: SiteList; open: number; items: () => RowMenuItem[]; inMotion?: boolean }) {
+  const { bind, menu } = useRowMenu(items, l.name);
+  return (
+    <>
+      <Row
+        bind={bind}
+        title={open ? <><CountDot />{l.name}</> : l.name}
+        className={inMotion ? 'self-in-motion' : undefined}
+        value={inMotion ? 'In Doing now' : undefined}
+        sub={<span className="sk-facts"><span className="sk-fact"><Icon name="steps" size={14} />List · {open} open</span></span>}
+        onOpen={() => openSiteList(l.id)}
+        hint="Open this list · right-click or long-press to move it to the B-list"
+      />
+      {menu}
+    </>
+  );
+}
+
 function SelfTaskRow({
   t,
   items,

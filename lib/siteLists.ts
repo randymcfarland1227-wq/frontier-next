@@ -18,7 +18,7 @@ export const SITE_LISTS_KEY = 'lifehub-site-lists';
 export const SITE_LISTS_EVENT = 'lifehub:site-lists';
 export const OPEN_SITE_LIST_EVENT = 'lifehub:open-site-list';
 
-export type SiteList = { id: string; site: SourceId; name: string; tasks: string[]; at: string; gone?: boolean; alsoIn?: SourceId[]; auto?: 'shipping' };
+export type SiteList = { id: string; site: SourceId; name: string; tasks: string[]; at: string; gone?: boolean; alsoIn?: SourceId[]; auto?: 'shipping'; /** B-list: not a priority; shown in the Self page's B-list, not counted */ blist?: boolean };
 export type SiteListStore = Record<string, SiteList>;
 
 const now = () => new Date().toISOString();
@@ -94,6 +94,12 @@ export function deleteSiteList(id: string) {
   if (store[id]) put({ ...store, [id]: { ...store[id], gone: true, at: now() } });
 }
 
+/** Put a list on the B-list (or back with the main tasks). */
+export function setListBList(id: string, on: boolean) {
+  const store = loadSiteLists();
+  if (store[id]) put({ ...store, [id]: { ...store[id], blist: on || undefined, at: now() } });
+}
+
 /** Show this list as a benchmark in other sites (it keeps living, and finishing, in its own site). */
 export function setListAlsoIn(id: string, sites: SourceId[]) {
   const store = loadSiteLists();
@@ -151,7 +157,8 @@ export function applySiteLists<T extends Partial<Record<SourceId, SourceSnapshot
     }
     const tasks = snap.tasks.filter(t => !(ids.has(t.id) && t.status !== 'done'));
     const featured = snap.featured.filter(f => !ids.has(f.id));
-    if (open.length) {
+    // A B-list list keeps its tasks out of the pool but doesn't count or show as a site task.
+    if (open.length && !list.blist) {
       const due = open.map(t => t.due).filter(Boolean).sort()[0];
       const row: TaskItem = {
         id: `list:${list.id}`,

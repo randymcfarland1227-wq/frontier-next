@@ -155,6 +155,8 @@ export type Entry = {
   refs?: FocusRef[];
   /** A worksheet (lib/worksheets.ts id) kept inside this card */
   worksheet?: string;
+  /** All linked worksheets, in order (the first is also in `worksheet`) */
+  worksheets?: string[];
   /** Projects merged into this one by Combine (lib/combineProjects.ts) */
   combinedFrom?: string[];
   /** Doing Now lane this card sat in before Combine folded it into another project (restored if that one is deleted) */

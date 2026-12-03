@@ -6186,3 +6186,7 @@ button.ob-line-name { text-align: left; }
   .bg-sec-title { border: 0; padding: 0; font-size: 16px; }
 }
 .bg-sec + .bg-sec { border-top: 1px solid var(--sk-line); padding-top: 10px; }
+
+/* Several worksheets in one task / project (LinkedWorksheets) */
+.sk-app .lw-multi { display: grid; gap: 12px; min-width: 0; }
+.sk-app .lw-multi > .lw-box + .lw-box, .sk-app .lw-multi > .lw-box + .lw-pick { padding-top: 10px; border-top: 1px dashed color-mix(in srgb, currentColor 22%, transparent); }

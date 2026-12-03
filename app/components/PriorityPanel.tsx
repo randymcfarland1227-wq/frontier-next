@@ -18,7 +18,8 @@ import { useFinLinker } from './FocusCards';
 import { addOwnItem } from '../../lib/finFindings';
 import { addSelfItem, SELF_ITEMS_EVENT } from '../../lib/adapters/self';
 import type { BillDue } from '../../lib/schedule';
-import { LinkedWorksheet } from './LinkedWorksheet';
+import { LinkedWorksheets } from './LinkedWorksheet';
+import { worksheetLinkPatch } from '../../lib/worksheets';
 import './priority-panel.css';
 
 type PickOpt = { key: string; label: string; sub?: string };
@@ -537,8 +538,8 @@ export function PriorityPanel({
         </section>
 
         <section className="plan-panel-sec plan-panel-worksheet">
-          <h3 id="plan-ws">Worksheet<PlanHelp text="Keep a worksheet (math, notes) inside this task. It still lives in Home › Worksheet too." /></h3>
-          <LinkedWorksheet id={entry?.worksheet} title={item.title} onLink={(id) => updatePinDetails(item.key, { worksheet: id })} />
+          <h3 id="plan-ws">Worksheets<PlanHelp text="Keep worksheets (math, notes) inside this task — link as many as you need. Each still lives in Home › Worksheet too." /></h3>
+          <LinkedWorksheets one={entry?.worksheet} many={entry?.worksheets} title={item.title} onChange={(ids) => updatePinDetails(item.key, worksheetLinkPatch(ids))} />
         </section>
 
         </div>

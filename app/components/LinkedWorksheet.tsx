@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { newWorksheet, openWorksheet, saveWorksheet, useWorksheets } from '../../lib/worksheets';
+import { linkedWorksheetIds, newWorksheet, openWorksheet, saveWorksheet, useWorksheets } from '../../lib/worksheets';
 import { sheetOf } from '../../lib/sheetFormula';
 import { SearchPick } from '../sticker/SearchPick';
 import { SheetGrid } from './WorksheetSheet';
@@ -10,18 +10,18 @@ import { SheetGrid } from './WorksheetSheet';
  * A worksheet kept inside a task or project: pick one (or start a new one) and work its sheet right here.
  * The worksheet itself still lives in Home › Worksheet; this only stores its id on the task / project.
  */
-export function LinkedWorksheet({ id, onLink, title }: { id?: string; onLink: (id: string | undefined) => void; title: string }) {
+export function LinkedWorksheet({ id, onLink, title, exclude, placeholder }: { id?: string; onLink: (id: string | undefined) => void; title: string; exclude?: string[]; placeholder?: string }) {
   const store = useWorksheets();
   const ws = id ? store[id] : undefined;
   const [view, setView] = useState<'sheet' | 'notes' | null>(null);
   if (!ws || ws.gone) {
     const opts = Object.values(store)
-      .filter((s) => !s.gone)
+      .filter((s) => !s.gone && !exclude?.includes(s.id))
       .sort((a, b) => b.at.localeCompare(a.at))
       .map((s) => ({ key: s.id, label: s.title || 'Untitled worksheet', sub: new Date(s.at).toLocaleDateString([], { month: 'short', day: 'numeric' }) }));
     return (
       <div className="lw-pick">
-        <SearchPick options={opts} label="Link a worksheet" placeholder="+ Link a worksheet (math, notes)" disabled={!opts.length} onPick={(o) => onLink(o.key)} />
+        <SearchPick options={opts} label="Link a worksheet" placeholder={placeholder || "+ Link a worksheet (math, notes)"} disabled={!opts.length} onPick={(o) => onLink(o.key)} />
         <button type="button" className="lw-new" onClick={() => onLink(newWorksheet(title))}>＋ New worksheet</button>
       </div>
     );
@@ -51,6 +51,30 @@ export function LinkedWorksheet({ id, onLink, title }: { id?: string; onLink: (i
       ) : (
         <p className="lw-empty">No notes yet. Open it to write some.</p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Several worksheets inside one task or project: each linked one shows its own box (Sheet / Notes / Open / Unlink),
+ * then a picker to link another or start a new one.
+ */
+export function LinkedWorksheets({ one, many, title, onChange }: { one?: string; many?: string[]; title: string; onChange: (ids: string[]) => void }) {
+  const store = useWorksheets();
+  const ids = linkedWorksheetIds(one, many);
+  const live = ids.filter((x) => store[x] && !store[x].gone);
+  return (
+    <div className="lw-multi">
+      {live.map((wid) => (
+        <LinkedWorksheet key={wid} id={wid} title={title} onLink={(next) => onChange(next ? ids.map((x) => (x === wid ? next : x)) : ids.filter((x) => x !== wid))} />
+      ))}
+      <LinkedWorksheet
+        key={`add-${live.length}`}
+        title={title}
+        exclude={live}
+        placeholder={live.length ? '+ Link another worksheet' : undefined}
+        onLink={(next) => { if (next && !ids.includes(next)) onChange([...ids, next]); }}
+      />
     </div>
   );
 }

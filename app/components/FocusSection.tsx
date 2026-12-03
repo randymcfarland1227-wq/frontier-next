@@ -115,6 +115,10 @@ export type Entry = {
   since?: string;
   /** Short-term focus cards: why it matters */
   why?: string;
+  /** Free notes / details (pop-out Notes box). Venture cards share it with the Venture Lab's Notes / Path to achieve */
+  notes?: string;
+  /** Venture cards only: a running business shows "Running" instead of the % ring (synced with the Venture Lab) */
+  noRing?: boolean;
   /** Named sub-task lists, layered under the card */
   lists?: SubList[];
   /** One-time setups already applied to this card (e.g. 'reg-lists-v1') so they never run twice */
@@ -1414,9 +1418,9 @@ function GoalTiles({ items, progress, empty }: { items: Entry[]; progress: (e: E
           <div key={e.id} className="hb-gtile" title={p.total ? `${p.done} of ${p.total} steps` : "No steps yet"}>
             <div className="hb-gtile-top">
               <b>{e.title}</b>
-              {p.total ? <span>{p.pct ?? 0}%</span> : null}
+              {e.venture && e.noRing ? <span>Running</span> : p.total ? <span>{p.pct ?? 0}%</span> : null}
             </div>
-            {p.total ? <i className="hb-minibar"><b style={{ width: `${p.pct ?? 0}%` }} /></i> : null}
+            {p.total && !(e.venture && e.noRing) ? <i className="hb-minibar"><b style={{ width: `${p.pct ?? 0}%` }} /></i> : null}
             {next ? <small>Next: {next}</small> : e.why ? <small>{e.why}</small> : null}
           </div>
         );

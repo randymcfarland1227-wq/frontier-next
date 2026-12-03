@@ -14,6 +14,7 @@ import { FOCUS_PIN_LISTS, focusCardId } from './focusPins';
 import { DECK, PLAN, loadLanes, mixKey, placePin, saveLanes, type Lane } from './priorityPins';
 import { addSelfItem } from './adapters/self';
 import { addSelfProject } from './selfProjects';
+import { linkedWorksheetIds, worksheetLinkPatch } from './worksheets';
 import type { Entry, SubList, SubTask } from '../app/components/FocusSection';
 
 type Saved = { scope: string; items: Entry[] };
@@ -71,7 +72,7 @@ export function combineIntoProject(name: string, baseId: string, picks: CombineP
   const fin: NonNullable<Entry['fin']> = [];
   const refs: NonNullable<Entry['refs']> = [];
   const notes: string[] = [];
-  let worksheet: string | undefined;
+  const worksheetIds: string[] = [];
   for (const { code, card } of cards) {
     for (const l of card.lists || []) addList({ ...l, from: l.from || { code, card: card.id, title: card.title } }, card.title);
     (card.siteLists || []).forEach((x) => siteLists.add(x));
@@ -79,7 +80,7 @@ export function combineIntoProject(name: string, baseId: string, picks: CombineP
     for (const f of card.fin || []) if (!fin.some((x) => x.key === f.key)) fin.push(f);
     refs.push(...(card.refs || []));
     if (card.note?.trim()) notes.push(cards.length > 1 ? `${card.title}: ${card.note.trim()}` : card.note.trim());
-    worksheet ||= card.worksheet;
+    for (const w of linkedWorksheetIds(card.worksheet, card.worksheets)) if (!worksheetIds.includes(w)) worksheetIds.push(w);
     for (const k of cardKeys(card.id)) if (lanes[k]?.lane) moved.push(k);
   }
   const steps: SubTask[] = [];
@@ -106,7 +107,7 @@ export function combineIntoProject(name: string, baseId: string, picks: CombineP
     : undefined;
 
   const id = addSelfProject(name, notes.join('\n\n'), base?.why || '', '', base?.site || 'self', {
-    kind: 'project', lists, siteLists: [...siteLists], siteTasks: [...siteTasks], fin, refs, worksheet,
+    kind: 'project', lists, siteLists: [...siteLists], siteTasks: [...siteTasks], fin, refs, ...worksheetLinkPatch(worksheetIds),
     combinedFrom: cards.map((c) => c.card.id),
   });
 

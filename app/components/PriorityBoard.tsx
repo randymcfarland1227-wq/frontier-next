@@ -62,6 +62,7 @@ import { renameSelfItem } from "../../lib/adapters/self";
 import { completeFocusPin, focusCardId, focusPinItems, isFocusPinId } from "../../lib/focusPins";
 import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { LOG_LABEL, useTickTickOff } from "../../lib/ticktickLog";
+import { linkedWorksheetIds, worksheetLinkPatch } from "../../lib/worksheets";
 
 /** Self's stand-in detail for starred items with no note — not worth a subtext line. */
 const FILLER_DETAIL = "Captured in Self inbox";
@@ -1104,7 +1105,7 @@ export function PriorityBoard({
                   const id = addSelfProject(title, note, "", openItem.originUrl || "", openItem.source, {
                     kind: "project",
                     lists: [{ id: tid(), name: "Steps", tasks: steps }],
-                    ...(e?.worksheet ? { worksheet: e.worksheet } : {}),
+                    ...(e?.worksheet || e?.worksheets?.length ? worksheetLinkPatch(linkedWorksheetIds(e.worksheet, e.worksheets)) : {}),
                   });
                   placePin(`self:${focusCardId("n", id)}`, e?.lane || DECK);
                   remove(openItem);

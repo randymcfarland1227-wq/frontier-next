@@ -103,6 +103,8 @@ export type LaneEntry = {
   auto?: string;
   /** A worksheet (lib/worksheets.ts id) kept inside this task */
   worksheet?: string;
+  /** All worksheets kept inside this task, in order (the first is also in `worksheet`) */
+  worksheets?: string[];
   /** On a `mix:<id>` entry: held inside a project (its focus card id) until that project is done; its rows stay off the Action List */
   heldBy?: string;
 };
@@ -231,7 +233,7 @@ export function unlinkSubtask(child: string) {
 }
 
 /** Change an item's note / "Before this" list (kept even if it's taken off the plan). */
-export function updatePinDetails(key: string, patch: Partial<Pick<LaneEntry, 'note' | 'before' | 'subs' | 'lock' | 'due' | 'title' | 'doneTitle' | 'lane' | 'worksheet'>>) {
+export function updatePinDetails(key: string, patch: Partial<Pick<LaneEntry, 'note' | 'before' | 'subs' | 'lock' | 'due' | 'title' | 'doneTitle' | 'lane' | 'worksheet' | 'worksheets'>>) {
   const map = loadLanes();
   const prev = map[key] || { lane: null, order: 0, at: '' };
   map[key] = { ...prev, ...patch, at: new Date().toISOString() };

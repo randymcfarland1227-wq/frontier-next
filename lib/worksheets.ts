@@ -28,6 +28,18 @@ export type Worksheet = {
 };
 export type WorksheetStore = Record<string, Worksheet>;
 
+/** Every worksheet linked to a task or project: the first one (`worksheet`, kept for older data) then the rest, no repeats. */
+export function linkedWorksheetIds(one?: string, many?: string[]): string[] {
+  const out: string[] = [];
+  for (const id of [one, ...(many || [])]) if (id && !out.includes(id)) out.push(id);
+  return out;
+}
+
+/** The fields to save for a list of linked worksheets: `worksheet` = first (older code reads it), `worksheets` = all. */
+export function worksheetLinkPatch(ids: string[]): { worksheet: string | undefined; worksheets: string[] | undefined } {
+  return { worksheet: ids[0], worksheets: ids.length ? ids : undefined };
+}
+
 export const loadWorksheets = (): WorksheetStore => readSaved<WorksheetStore>(WORKSHEETS_KEY, {});
 
 function put(next: WorksheetStore) {

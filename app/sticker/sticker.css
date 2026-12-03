@@ -6190,3 +6190,11 @@ button.ob-line-name { text-align: left; }
 /* Several worksheets in one task / project (LinkedWorksheets) */
 .sk-app .lw-multi { display: grid; gap: 12px; min-width: 0; }
 .sk-app .lw-multi > .lw-box + .lw-box, .sk-app .lw-multi > .lw-box + .lw-pick { padding-top: 10px; border-top: 1px dashed color-mix(in srgb, currentColor 22%, transparent); }
+
+/* Venture cards: Notes box + "Running" in place of the % ring (noRing) */
+.sk-app .sk-fd-why textarea.is-notes { min-height: 4.5em; font-size: 13.5px; }
+.sk-app .sk-fd-qsync { font-style: normal; font-weight: 600; text-transform: none; letter-spacing: 0; opacity: .8; }
+.sk-app .sk-fd-ring.is-running { background: conic-gradient(var(--fd-steps) 100%, transparent 0); }
+.sk-app .sk-fd-ring.is-running b { font-size: 12.5px; letter-spacing: .02em; }
+.sk-app .sk-ring.is-running { background: var(--sk-done-ink, #0a8a5f); }
+.sk-app .sk-ring.is-running b { font-size: 8.5px; letter-spacing: .03em; text-transform: uppercase; }

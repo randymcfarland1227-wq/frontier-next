@@ -841,10 +841,14 @@ function Card({
         </span>
       ) : null}
       {item.ongoing || item.section ? null : (
-        <span className={`sk-fcard-corner${item.done || (p.pct ?? 0) >= 100 ? " is-full" : ""}`} aria-label={item.done ? "Done" : `${p.pct ?? 0}% complete`} title={p.total ? `${p.done} of ${p.total} done` : "No sub-tasks yet"}>
+        <span className={`sk-fcard-corner${item.done || (p.pct ?? 0) >= 100 ? " is-full" : ""}`} aria-label={item.done ? "Done" : item.venture && item.noRing ? "Running business" : `${p.pct ?? 0}% complete`} title={p.total ? `${p.done} of ${p.total} done` : "No sub-tasks yet"}>
           {item.done ? (
             <span className="sk-ring is-check" aria-hidden="true">
               <b>✓</b>
+            </span>
+          ) : item.venture && item.noRing ? (
+            <span className="sk-ring is-running" aria-hidden="true" title="Running business">
+              <b>Run</b>
             </span>
           ) : (
             <Ring pct={p.pct ?? 0} />
@@ -1063,6 +1067,8 @@ function Detail({
   const target = targetOf(item, events);
   const w = whenOf(item, events);
   const p = progressOf(item, ctx);
+  const running = Boolean(item.venture && item.noRing && !item.done);
+  const runningOpen = p.total - p.done;
   const added = addedOf(item);
   const finOpts = financeOptions(ctx);
   const pinned = new Set([...(item.siteTasks || []), ...lists.flatMap((l) => l.tasks.map((t) => t.pin).filter(Boolean) as string[])]);
@@ -1440,6 +1446,7 @@ function Detail({
       { label: "Plan and settings…", onSelect: () => { if (planRef.current) { planRef.current.open = true; planRef.current.scrollIntoView({ behavior: "smooth", block: "start" }); } } },
       { label: item.inFocus ? "Take out of Short-term focus" : "Show in Short-term focus", hidden: !item.ongoing || isProject(item), on: Boolean(item.inFocus), onSelect: () => update({ inFocus: !item.inFocus }) },
       // A plain project keeps the same record (lists, links, Doing Now pin) but leaves Short-term focus and Goals.
+      { label: "Show % progress", hidden: !item.venture, on: !item.noRing, onSelect: () => update({ noRing: item.noRing ? undefined : true }) },
       { label: "Make it just a project", hidden: isProject(item), onSelect: () => update({ kind: "project", inFocus: false }) },
       { label: item.ongoing ? "Make it a goal again" : "Make it a short-term focus", hidden: item.kind !== "project" || item.site === "self", onSelect: () => update({ kind: undefined }) },
       { label: item.done ? "Marked done — undo" : "Mark the whole focus done", on: Boolean(item.done), onSelect: markDone },
@@ -1471,10 +1478,17 @@ function Detail({
       dataSite={item.site || undefined}
     >
         <header className="sk-fd-hero">
-          <div className="sk-fd-ring" style={{ "--p": p.pct ?? 0 } as React.CSSProperties}>
-            <b>{p.pct === null ? "–" : `${p.pct}%`}</b>
-            <small>{p.total ? `${p.done} of ${p.total} done` : "no steps yet"}</small>
-          </div>
+          {running ? (
+            <div className="sk-fd-ring is-running" title="Running business: no % ring (switch in the ⋯ menu or the Venture Lab)">
+              <b>Running</b>
+              <small>{runningOpen ? `${runningOpen} open` : "nothing open"}</small>
+            </div>
+          ) : (
+            <div className="sk-fd-ring" style={{ "--p": p.pct ?? 0 } as React.CSSProperties}>
+              <b>{p.pct === null ? "–" : `${p.pct}%`}</b>
+              <small>{p.total ? `${p.done} of ${p.total} done` : "no steps yet"}</small>
+            </div>
+          )}
           <div className="sk-fd-hmain">
             <div className="sk-fd-titlerow">
               <input className="sk-fd-title" value={item.title} onChange={(e) => update({ title: e.target.value })} maxLength={120} aria-label="Focus" />
@@ -2043,6 +2057,10 @@ function Detail({
             <label>
               <span className="sk-fd-ql">Scope</span>
               <textarea className="is-scope" value={item.note || ""} onChange={(e) => update({ note: e.target.value || undefined })} placeholder="What it is — e.g. people at our home for Savannah’s baby shower" />
+            </label>
+            <label>
+              <span className="sk-fd-ql">Notes{item.venture ? <em className="sk-fd-qsync"> · shared with the Venture Lab</em> : null}</span>
+              <textarea className="is-notes" value={item.notes || ""} onChange={(e) => update({ notes: e.target.value || undefined })} placeholder={item.venture ? "Notes and the path to achieve it — same text as the Venture Lab’s Notes / Path to achieve" : "Details, ideas, anything to remember"} />
             </label>
           </section>
           {lists.filter((l) => l.kind === "notes").map((l) => (

@@ -11,6 +11,7 @@
  *    each carries `at`, the newest change per row wins, deletes stay as `gone` rows.
  *  - Each save of the focus list queues the rows it really changed (queueVentureChanges); a sync sends that
  *    outbox, and the card is then rebuilt from the shared rows, so other sites' edits land on it too.
+ *  - One `<idea>/m/card` row carries the card's Notes and its % ring switch (noRing), newest wins like the rest.
  *  Life Hub-only fields (pins, finance rows, calendar links, unlocks…) ride along in `x` and come back intact.
  */
 
@@ -29,10 +30,13 @@ const OUTBOX_KEY = 'lifehub-venture-outbox';
 const URL_ = `${WORKER_BASE.replace(/\/$/, '')}/api/venture-lists`;
 
 export const ventureCardId = (ideaId: string) => `vp-${ideaId}`;
+const metaKey = (ideaId: string) => `${ideaId}/m/card`;
 
 type ListRow = { t: 'list'; p: string; id: string; name: string; order: number; x?: Record<string, unknown> };
 type TaskRow = { t: 'task'; p: string; id: string; list: string; order: number; text: string; done: boolean; doneAt?: string; note?: string; due?: string; x?: Record<string, unknown> };
-export type VentureRow = (ListRow | TaskRow) & { at: string; gone?: boolean };
+/** One per pursuit (`<idea>/m/card`): the card's Notes (Venture Lab "Notes / Path to achieve") and the % ring switch. */
+type MetaRow = { t: 'meta'; p: string; id: 'card'; notes?: string; noRing?: boolean };
+export type VentureRow = (ListRow | TaskRow | MetaRow) & { at: string; gone?: boolean };
 type Body = ListRow | TaskRow;
 type Rows = Record<string, VentureRow>;
 
@@ -157,6 +161,10 @@ export function queueVentureChanges(prev: Entry[], next: Entry[]) {
       changed = true;
     }
     if (old) for (const [k, r] of Object.entries(b)) if (!a[k]) { outbox[k] = { ...r, gone: true, at } as VentureRow; changed = true; }
+    if (old && ((old.notes || '') !== (e.notes || '') || Boolean(old.noRing) !== Boolean(e.noRing))) {
+      outbox[metaKey(e.venture!)] = { t: 'meta', p: e.venture!, id: 'card', ...(e.notes ? { notes: e.notes } : {}), ...(e.noRing ? { noRing: true } : {}), at };
+      changed = true;
+    }
   }
   if (changed) writeSaved(OUTBOX_KEY, outbox);
 }
@@ -186,7 +194,12 @@ async function syncOnce() {
   const next = items.map((e) => {
     if (!e.venture) return e;
     const lists = listsOf(e.venture, rows);
-    return JSON.stringify(lists) === JSON.stringify(e.lists || []) ? e : { ...e, lists };
+    const meta = rows[metaKey(e.venture)];
+    let out = JSON.stringify(lists) === JSON.stringify(e.lists || []) ? e : { ...e, lists };
+    if (meta?.t === 'meta' && !meta.gone && ((meta.notes || '') !== (e.notes || '') || Boolean(meta.noRing) !== Boolean(e.noRing))) {
+      out = { ...out, notes: meta.notes || undefined, noRing: meta.noRing || undefined };
+    }
+    return out;
   });
   if (next.some((e, i) => e !== items[i])) writeCards(items, next);
 }

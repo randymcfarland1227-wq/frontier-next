@@ -169,6 +169,22 @@ export function queueVentureChanges(prev: Entry[], next: Entry[]) {
   if (changed) writeSaved(OUTBOX_KEY, outbox);
 }
 
+/**
+ * The Venture Lab also leaves its latest snapshot in the rows (`_income/m/snapshot`), so merged or deleted
+ * pursuits leave Life Hub without opening the lab from here. Re-post it to this window: same github.io
+ * origin, so the normal snapshot handler in life-hub.tsx takes it.
+ */
+const SNAP_SEEN_KEY = 'lifehub-venture-snapshot-at';
+function applyIncomeSnapshot(rows: Record<string, { snapshot?: SourceSnapshot; at?: string }>) {
+  const row = rows['_income/m/snapshot'];
+  if (!row?.snapshot || !row.at) return;
+  try {
+    if ((localStorage.getItem(SNAP_SEEN_KEY) || '') >= row.at) return;
+    localStorage.setItem(SNAP_SEEN_KEY, row.at);
+  } catch { /* storage off: post anyway */ }
+  window.postMessage({ type: 'randys-workroom:snapshot', payload: row.snapshot }, window.location.origin);
+}
+
 async function syncOnce() {
   const headers = syncKeyHeader();
   if (!headers['X-Sync-Key']) return;
@@ -188,6 +204,7 @@ async function syncOnce() {
   for (const [k, r] of Object.entries(push)) if (outbox[k]?.at === r.at) delete outbox[k];
   writeSaved(OUTBOX_KEY, outbox);
   if (Object.keys(outbox).length) again = true;
+  applyIncomeSnapshot(data.rows as unknown as Record<string, { snapshot?: SourceSnapshot; at?: string }>);
   // The card always shows the shared rows (plus edits not sent yet).
   const rows = { ...data.rows, ...outbox };
   const items = readCards().items;

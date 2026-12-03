@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useId, useState } from 'react';
 import { DECK, linkedChildren, openParentPicker, placePin, unlinkSubtask, updatePinDetails, usePriorityPins } from '../../lib/priorityPins';
 import { MOVE_TARGETS } from '../../lib/siteMoves';
+import { setSelfBList } from '../../lib/adapters/self';
 import { openResearch } from '../../lib/research';
 import { isHabitTask, logTickTick, type LogOutcome } from '../../lib/ticktickLog';
 import { readSaved, STORAGE_KEYS } from '../../lib/storage';
@@ -176,6 +177,16 @@ export function DayMenu({
       {backToSelf ? (
         <button type="button" className="day-menu-btn" onClick={backToSelf} title="Move it back to the Self card">
           ↩ Back to Self
+        </button>
+      ) : null}
+      {backToSelf && itemKey.includes(':self:') ? (
+        <button
+          type="button"
+          className="day-menu-btn"
+          onClick={() => { setSelfBList(itemKey.slice(itemKey.indexOf(':self:') + 6), true); onClose(); }}
+          title="Not a priority: keep it on the Self page's B-list to do eventually"
+        >
+          ↓ Move to B-list
         </button>
       ) : null}
       {move ? (

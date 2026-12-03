@@ -726,6 +726,8 @@ export function LifeHub() {
     for (const item of selfItems) {
       const home = item.home as SourceId | undefined;
       if (!home || home === 'self' || !out[home]) continue;
+      // B-list tasks live in the Self page's B-list, whatever site they were filed under.
+      if (item.blist && !item.done) continue;
       if (hiddenItems[`self::${item.id}`]?.mark === 'hide') continue;
       // A finance task written to the Radall Task List shows once: as the sheet's row when the
       // Radall sync has it (matched by title), and on its own only until that sync arrives.

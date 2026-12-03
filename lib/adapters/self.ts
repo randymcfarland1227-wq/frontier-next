@@ -25,6 +25,9 @@ export type SelfItem = {
   sheet?: 'pending' | 'written' | 'failed';
   /** Moved here from another site's row (a Gmail or Outlook item…) — keeps its link */
   from?: { source: string; id: string; url?: string };
+  /** B-list: not a priority, but worth keeping to do eventually. Sits in its own list on the Self
+   *  page (under the tasks, above Focus tasks) and leaves the main lists and counts. */
+  blist?: boolean;
 };
 
 /** The Peculiar umbrella tasks PR #139 seeded here by mistake; they live in the Candle site now. */
@@ -40,7 +43,8 @@ export function saveSelfItems(items: SelfItem[]) {
 
 export function selfSnapshotFrom(allItems: SelfItem[]): SourceSnapshot {
   // Tasks moved to another site show in that site's card instead (see life-hub visibleSnapshots).
-  const items = allItems.filter(i => !i.home);
+  // B-list tasks sit in their own list on the Self page (CapturesPanel), not the main task list.
+  const items = allItems.filter(i => !i.home && !(i.blist && !i.done));
   const open = items.filter(i => !i.done);
   const starred = open.filter(i => i.starred);
   const done = items.filter(i => i.done);
@@ -174,6 +178,15 @@ export function setSelfSheet(id: string, sheet: SelfItem['sheet']): SelfItem[] {
 export function setSelfHome(id: string, home?: string): SelfItem[] {
   const at = new Date().toISOString();
   const updated = loadSelfItems().map(i => (i.id === id ? { ...i, home: home || undefined, updatedAt: at } : i));
+  saveSelfItems(updated);
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SELF_ITEMS_EVENT));
+  return updated;
+}
+
+/** Put a task on the B-list (or back on the main list). */
+export function setSelfBList(id: string, on: boolean): SelfItem[] {
+  const at = new Date().toISOString();
+  const updated = loadSelfItems().map(i => (i.id === id ? { ...i, blist: on || undefined, updatedAt: at } : i));
   saveSelfItems(updated);
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SELF_ITEMS_EVENT));
   return updated;

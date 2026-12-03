@@ -6198,3 +6198,6 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-fd-ring.is-running b { font-size: 12.5px; letter-spacing: .02em; }
 .sk-app .sk-ring.is-running { background: var(--sk-done-ink, #0a8a5f); }
 .sk-app .sk-ring.is-running b { font-size: 8.5px; letter-spacing: .03em; text-transform: uppercase; }
+/* Self page B-list: low-priority keepers, under the tasks and above Focus tasks. */
+.sk-app .sk-blist { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--sk-line, rgba(127,127,127,.35)); }
+.sk-app .sk-blist .sk-list { opacity: .92; }

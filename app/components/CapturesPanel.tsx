@@ -22,7 +22,7 @@ import { VoiceMemoList } from './VoiceMemoList';
 import { CatchLists, catchPatch } from './CatchLists';
 import { DECK, loadLanes, openParentPicker, openTaskPanel, pinDragProps, pinKey, saveLanes, usePriorityPins } from '../../lib/priorityPins';
 import { isHidden, useHiddenItems } from '../../lib/siteMoves';
-import { convertSelfItems } from '../../lib/adapters/self';
+import { convertSelfItems, setSelfBList } from '../../lib/adapters/self';
 import { addOngoingGoal } from '../../lib/ongoingGoals';
 import { addToSiteList, createSiteList, listOfTask, openSiteList, useSiteListStore, useSiteLists } from '../../lib/siteLists';
 
@@ -228,6 +228,7 @@ export function CapturesPanel({
     { label: t.starred ? 'Unstar' : 'Star', onSelect: () => onTaskStar(t.id), hidden: t.done },
     { label: 'Make subtask of…', onSelect: () => openParentPicker(pinKey('self', t.id)), hidden: t.done },
     { label: 'Convert to project', onSelect: () => convertToProject(t), hidden: t.done },
+    { label: t.blist ? 'Back to main tasks' : 'Move to B-list', onSelect: () => { setSelfBList(t.id, !t.blist); showToast(t.blist ? `Back on the main list · ${t.title}` : `On the B-list · ${t.title}`); }, hidden: t.done },
     {
       label: 'Move to…',
       hidden: t.done || !onTaskMove,
@@ -236,7 +237,11 @@ export function CapturesPanel({
   ];
   // Dated tasks first (soonest first), then the rest in the order they were added.
   // Tasks moved to another site live in that site's card now.
-  const mine = selfItems.filter(i => !i.home && !isHidden(hidden, 'self', i.id));
+  const mine = selfItems.filter(i => !i.home && !i.blist && !isHidden(hidden, 'self', i.id));
+  // B-list: low-priority keepers from any site (a Self task filed under Finances still shows here).
+  const bList = selfItems
+    .filter(i => i.blist && !i.done && !i.home?.startsWith('project:') && !isHidden(hidden, 'self', i.id))
+    .sort((a, b) => (a.due && b.due ? a.due.localeCompare(b.due) : a.due ? -1 : b.due ? 1 : a.createdAt.localeCompare(b.createdAt)));
   const allOpen = mine
     .filter(i => !i.done && !listOfTask(listStore, 'self', i.id) && !linkedPins.has(`self:${i.id}`))
     .map((t, i) => ({ t, i }))
@@ -588,6 +593,35 @@ export function CapturesPanel({
           )}
         </div>
       )}
+      {bList.length ? (
+        <section className="sk-blist" aria-label="B-list">
+          <p className="task-split-label">
+            B-list · {bList.length}
+            <span className="task-split-note">not a priority · get to it eventually</span>
+          </p>
+          <div className="sk-list">
+            {bList.map(t => (
+              <SelfTaskRow
+                key={t.id}
+                t={t}
+                items={() => taskMenu(t)}
+                onDone={() => onTaskDone(t.id)}
+                onUndo={() => onTaskUndo(t.id)}
+                sub={
+                  <>
+                    <span className="sk-facts">
+                      {t.home && t.home !== 'self' ? <span>{MOVE_TO.find(([id]) => id === t.home)?.[1] || t.home}</span> : null}
+                      {areaName(t.focusAreaId) ? <span>{areaName(t.focusAreaId)}</span> : null}
+                      <span>{ago(t.createdAt)}</span>
+                    </span>
+                    {t.detail ? <span className="sk-capnote">{t.detail}</span> : null}
+                  </>
+                }
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
       {full ? <FocusTaskBoard compact bills={bills} /> : null}
       </div>
     </div>

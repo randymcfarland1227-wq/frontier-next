@@ -28,7 +28,10 @@ import {
   usePriorityPins,
   PLAN,
   SHIP_MIX,
+  type LaneEntry,
 } from "../../lib/priorityPins";
+import { loadLedger, type CompletionLedger } from "../../lib/completions";
+import { lockNow, taskDone } from "../../lib/locks";
 import { byLevel, useFeaturedLevels } from "../../lib/featuredLevels";
 import { readSaved, writeSaved, STORAGE_KEYS } from "../../lib/storage";
 import { isProject, openProject } from "../../lib/selfProjects";
@@ -1245,7 +1248,7 @@ function useSelfBList(): Array<{ id: string; title: string; list?: boolean }> {
 /** Open projects by site (shared focus record), kept fresh when a project changes anywhere. */
 type AllShow = "tasks" | "projects" | "both";
 const ALL_SHOW_KEY = "lifehub-all-show";
-type ProjectRow = { id: string; title: string; site?: string; kind?: string; done?: boolean; venture?: string };
+type ProjectRow = { id: string; title: string; site?: string; kind?: string; done?: boolean; venture?: string; siteLists?: string[] };
 function useOpenProjects(): Record<string, ProjectRow[]> {
   const read = () =>
     ["lifehub-focus-now2", "lifehub-focus-weeks2", "lifehub-focus-ongoing"].flatMap(
@@ -1269,6 +1272,38 @@ function useOpenProjects(): Record<string, ProjectRow[]> {
   return out;
 }
 
+/** Site lists held by an open project: they show inside the project, not as their own rows in the All tab. */
+function projectListIds(projects: Record<string, ProjectRow[]>): Set<string> {
+  return new Set(Object.values(projects).flatMap((ps) => ps.flatMap((p) => p.siteLists || [])));
+}
+
+/** A task kept out of the All tab: its lock hasn't opened, or a subtask marked "locks this task" is still open. */
+function lockedOut(
+  key: string,
+  lanes: Record<string, LaneEntry | undefined>,
+  snapshots: Record<SourceId, SourceSnapshot>,
+  ledger: CompletionLedger,
+  selfDone: Set<string>,
+): boolean {
+  const e = lanes[key];
+  if (!e) return false;
+  if (e.lock) {
+    const i = key.indexOf(":");
+    if (lockNow(key.slice(0, i) as SourceId, key.slice(i + 1))?.open === false) return true;
+  }
+  return (e.subs || []).some((b) => {
+    if (!b.locks) return false;
+    if (!b.pin) return !b.done;
+    if (taskDone(ledger, b.pin)) return false;
+    const i = b.pin.indexOf(":");
+    const site = b.pin.slice(0, i) as SourceId;
+    const id = b.pin.slice(i + 1);
+    if (site === "self" && selfDone.has(id)) return false;
+    const t = snapshots[site]?.tasks.find((x) => x.id === id);
+    return !t || t.status !== "done";
+  });
+}
+
 /** The "All" tab: every open task from every site in one list, soonest first; drag any row into Doing Now.
  * One box per site (in site order), small one-line rows inside, boxes packed into columns. */
 function AllTasks({
@@ -1284,7 +1319,9 @@ function AllTasks({
   const { lanes } = usePriorityPins();
   const projects = useOpenProjects();
   const bList = useSelfBList();
-  const [groupOpen, setGroupOpen] = useState(false);
+  const heldLists = projectListIds(projects);
+  const ledger = loadLedger();
+  const selfDone = new Set(loadSelfItems().filter((i) => i.done).map((i) => i.id));
   const [bOpen, setBOpen] = useState(false);
   // The Action List's Ship Items (or a project holding it) already stands for every site's Ship Items list.
   const shipMixLive = Object.entries(lanes).some(
@@ -1323,27 +1360,17 @@ function AllTasks({
                   t.status !== "done" &&
                   !isHabit(t) &&
                   !lanes[pinKey(sid, t.id)]?.lane &&
-                  !(shipMixLive && t.id.startsWith("list:shipping:")),
+                  !(shipMixLive && t.id.startsWith("list:shipping:")) &&
+                  !(t.kind === "list" && heldLists.has(t.id.slice(5))) &&
+                  !lockedOut(pinKey(sid, t.id), lanes, snapshots, ledger, selfDone),
               )
               .sort(byDue),
       projects: show === "tasks" ? [] : projects[sid] || [],
     }))
-    .map((b) => {
-      // Candle: its lists sit together under one project, Launch Peculiar (Projects view and both).
-      const isGroupList = (t: TaskItem) => b.sid === "candle" && (t.kind === "list" || t.kind === "mix");
-      const all = (snapshots[b.sid]?.tasks || []).filter(
-        (t) => t.status !== "done" && !isHabit(t) && !lanes[pinKey(b.sid, t.id)]?.lane && isGroupList(t),
-      );
-      return {
-        ...b,
-        tasks: b.tasks.filter((t) => !isGroupList(t)),
-        group: show === "tasks" ? [] : all.sort(byDue),
-        blist: b.sid === "self" && show !== "projects" ? bList : [],
-      };
-    })
-    .filter((b) => b.tasks.length || b.projects.length || b.group.length || b.blist.length);
+    .map((b) => ({ ...b, blist: b.sid === "self" && show !== "projects" ? bList : [] }))
+    .filter((b) => b.tasks.length || b.projects.length || b.blist.length);
   const total = boxes.reduce(
-    (n, b) => n + b.tasks.length + b.projects.length + (b.group.length ? 1 : 0),
+    (n, b) => n + b.tasks.length + b.projects.length,
     0,
   );
   const row = (sid: SourceId, t: TaskItem, extra = "") => {
@@ -1399,11 +1426,11 @@ function AllTasks({
     >
       {boxes.length ? (
         <div className="sk-all-boxes">
-          {boxes.map(({ sid, tasks, projects: projs, group, blist }) => (
+          {boxes.map(({ sid, tasks, projects: projs, blist }) => (
             <section key={sid} className="sk-all-box" data-site={sid}>
               <h4 className="sk-all-boxh">
                 <span>{sourceById[sid].shortName}</span>
-                <span className="sk-all-n">{tasks.length + projs.length + (group.length ? 1 : 0)}</span>
+                <span className="sk-all-n">{tasks.length + projs.length}</span>
               </h4>
               {projs.map((p) => (
                 <div key={`p-${p.id}`} className="sk-all-row is-project">
@@ -1416,27 +1443,6 @@ function AllTasks({
                   </button>
                 </div>
               ))}
-              {group.length ? (
-                <>
-                  <div className="sk-all-row is-project">
-                    <span className="sk-all-lead" aria-hidden="true" />
-                    <button
-                      type="button"
-                      className="sk-all-main"
-                      aria-expanded={groupOpen}
-                      onClick={() => setGroupOpen((v) => !v)}
-                      title={`Launch Peculiar · Project · ${plural(group.length, "list")}`}
-                    >
-                      <span className="sk-all-type" aria-label="Project" title="Project">
-                        <Icon name="folder" size={12} />
-                      </span>
-                      <span className="sk-all-t">Launch Peculiar</span>
-                    </button>
-                    <span className="sk-all-when">{plural(group.length, "list")}</span>
-                  </div>
-                  {groupOpen ? group.map((t) => row(sid, t, " is-sub")) : null}
-                </>
-              ) : null}
               {tasks.map((t) => row(sid, t))}
               {blist.length ? (
                 <>

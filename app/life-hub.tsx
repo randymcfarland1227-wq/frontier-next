@@ -4,6 +4,7 @@ import { PayLaterGroupHost } from './components/PayLaterGroup';
 import { SelfProjectHost, useFocusListPins } from "./components/FocusSection";
 
 import { removePeculiarUmbrellaLanes } from '../lib/peculiarUmbrellas';
+import { seedLaunchPeculiar, seedMalikLock } from '../lib/launchPeculiar';
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import type {
   FeaturedItem,
@@ -782,6 +783,11 @@ export function LifeHub() {
     return withLinkedShelves(taskPools, subtaskLinks, parentTitle);
   }, [taskPools, subtaskLinks, priorityLanes]);
   const displaySiteLists = useMemo(() => withShippingLists(linkedPools, siteListStore), [linkedPools, siteListStore]);
+  // One-time setups (2026-12-04): the Launch Peculiar project holding the Candle lists, and the WI-125 Malik lock.
+  useEffect(() => {
+    seedLaunchPeculiar(siteListStore);
+    seedMalikLock();
+  }, [siteListStore]);
   // Radall "Remind … due M/D" rows: due 4 days before the bill, hidden until then. Applied here too because a
   // cached snapshot with the same refreshedAt keeps a fresh (adjusted) pull from replacing it.
   const visibleSnapshots = useMemo(() => {

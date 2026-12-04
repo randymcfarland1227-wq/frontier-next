@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { briefBuckets, buildBrief, type BriefSection, type BucketRow, type BucketTag } from '../../lib/dailyBrief';
 import { focusPinItems } from '../../lib/focusPins';
 import { REFRESH_EVENT } from '../../lib/syncNow';
-import { createMix, doneInMix, endMix, groupSteps, openTaskPanel, placePin, PLAN, requestOpenMix, unpin, updatePinDetails } from '../../lib/priorityPins';
+import { addToMix, createMix, doneInMix, endMix, groupSteps, liveMixes, loadLanes, openTaskPanel, placePin, PLAN, requestOpenMix, unpin, updatePinDetails } from '../../lib/priorityPins';
 import { useFeaturedLevels } from '../../lib/featuredLevels';
 import { openMoneyDue } from './MoneyPage';
 import { openPayLaterGroup } from '../../lib/finLinks';
@@ -210,7 +210,10 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
     if (onList(r)) { r.pins.forEach(unpin); return; }
     // Hub-only pins (appointments) carry their own title; the catalog reads it from the pin.
     for (const k of r.pins) if (k.startsWith('self:brief:')) updatePinDetails(k, { title: r.pinTitle || r.title });
-    if (r.pins.length > 1) createMix(r.pinTitle || r.title, r.pins);
+    // TickTick list: later arrivals join the TickTick list already on the Action List instead of a second one.
+    const tickMix = r.id === 'g:tick' ? liveMixes(loadLanes()).find(m => m.name === r.pinTitle) : undefined;
+    if (tickMix) for (const k of r.pins) { addToMix(tickMix.id, k); placePin(k, PLAN); }
+    else if (r.pins.length > 1 || r.id === 'g:tick') createMix(r.pinTitle || r.title, r.pins);
     else placePin(r.pins[0], PLAN);
   };
   const all = [...sections.flatMap(s => s.rows.map(r => r.id)), ...buckets.flatMap(b => b.rows.flatMap(r => r.ids))];

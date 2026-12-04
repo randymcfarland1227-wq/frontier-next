@@ -6201,3 +6201,17 @@ button.ob-line-name { text-align: left; }
 /* Self page B-list: low-priority keepers, under the tasks and above Focus tasks. */
 .sk-app .sk-blist { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--sk-line, rgba(127,127,127,.35)); }
 .sk-app .sk-blist .sk-list { opacity: .92; }
+
+/* All tab: one line per open item (type symbol · small site label · title · date), packed into columns so
+   there's little scrolling. The site is a short label at the front, never a full-width bar of its own. */
+.sk-app .sk-all-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); column-gap: 18px; }
+.sk-app .sk-all-row { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 4px; border-bottom: 1px solid color-mix(in srgb, var(--sk-line) 55%, transparent); border-radius: 6px; }
+.sk-app .sk-all-row:hover { background: color-mix(in srgb, var(--sk-ink) 6%, transparent); }
+.sk-app .sk-all-row .sk-circle { width: 17px; height: 17px; flex: none; }
+.sk-app .sk-all-lead { width: 17px; flex: none; }
+.sk-app .sk-all-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.sk-app .sk-all-type { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; color: var(--sk-ink-2); }
+.sk-app .sk-all-site { flex: none; font: 600 10.5px/1 var(--sk-font, inherit); padding: 3px 6px; border-radius: 5px; background: var(--site-b, #eee); color: #16141f; letter-spacing: .01em; min-width: 56px; text-align: center; }
+.sk-app .sk-all-t { min-width: 0; font: var(--sk-body); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-app .sk-all-when { flex: none; font: var(--sk-secondary); color: var(--sk-ink-2); white-space: nowrap; }
+.sk-app .sk-all-when.is-late { color: var(--sk-alert-ink); font-weight: 600; }

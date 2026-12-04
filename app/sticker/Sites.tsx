@@ -1198,7 +1198,18 @@ export function SitesSection({
   );
 }
 
-/** The "All" tab: every open task from every site in one list, soonest first; drag any row into Doing Now. */
+/** What kind of item a row is, shown as one small symbol instead of an extra line. */
+function typeOf(sid: SourceId, t: TaskItem): { icon: IconName; label: string } {
+  if (t.kind === "list" || t.kind === "mix") return { icon: "steps", label: "List" };
+  if (t.kind === "project") return { icon: "folder", label: "Project" };
+  if (t.kind === "mail" || sid === "gmail" || sid === "outlook") return { icon: "mail", label: "Email" };
+  if (sid === "role") return { icon: "briefcase", label: "Role" };
+  if (sid === "resale") return { icon: "tag", label: "Listing" };
+  return { icon: "check", label: "Task" };
+}
+
+/** The "All" tab: every open task from every site in one list, soonest first; drag any row into Doing Now.
+ * One line per item (type symbol · site label · title · date), packed into columns on wide screens. */
 function AllTasks({
   snapshots,
   onCompleteTask,
@@ -1226,75 +1237,59 @@ function AllTasks({
       return da.localeCompare(db) || a.order - b.order;
     });
   const sites = new Set(rows.map((r) => r.sid)).size;
-  const LIMIT = 40;
+  const LIMIT = 60;
   const shown = showAll ? rows : rows.slice(0, LIMIT);
   return (
     <Group
       tone="open"
       icon="todo"
-      className="sk-dense"
+      className="sk-dense sk-alltasks"
       title="All tasks"
       meta={`${rows.length} open across ${plural(sites, "site")} · habits stay in TickTick`}
     >
       {rows.length ? (
-        <div className="sk-list">
-          {shown.map(({ sid, t }) => {
-            const key = pinKey(sid, t.id);
-            const when = whenOf(t);
-            return (
-              <div key={key} className="sk-row" {...dragFrom(key)}>
-                <span className="sk-rlead">
-                  {t.kind === "list" ? (
-                    <button
-                      type="button"
-                      className="sk-listglyph"
-                      aria-label={`Open the list ${t.title}`}
-                      onClick={() => openSiteList(t.id.slice(5))}
-                    >
-                      <Icon name="steps" size={14} />
-                    </button>
+        <>
+          <div className="sk-all-list">
+            {shown.map(({ sid, t }) => {
+              const key = pinKey(sid, t.id);
+              const when = whenOf(t);
+              const type = typeOf(sid, t);
+              const isList = t.kind === "list";
+              const open = () => (isList ? openSiteList(t.id.slice(5)) : openTaskPanel(key));
+              return (
+                <div key={key} className="sk-all-row" {...dragFrom(key)}>
+                  {isList ? (
+                    <span className="sk-all-lead" aria-hidden="true" />
                   ) : (
-                    <Circle
-                      onDone={() => onCompleteTask(sid, t)}
-                      label={`Done: ${t.title}`}
-                    />
+                    <Circle onDone={() => onCompleteTask(sid, t)} label={`Done: ${t.title}`} />
                   )}
-                </span>
-                <button
-                  type="button"
-                  className="sk-rmain"
-                  onClick={() =>
-                    t.kind === "list" ? openSiteList(t.id.slice(5)) : openTaskPanel(key)
-                  }
-                  title={[t.title, when.text, "Open details, subtasks and plan"]
-                    .filter(Boolean)
-                    .join(" — ")}
-                >
-                  <span className="sk-rt">{t.title}</span>
-                  <span className="sk-rs sk-facts">
-                    <span className="sk-fact sk-sitechip" data-site={sid}>
+                  <button
+                    type="button"
+                    className="sk-all-main"
+                    onClick={open}
+                    title={[t.title, sourceById[sid].shortName, type.label, when.text].filter(Boolean).join(" · ")}
+                  >
+                    <span className="sk-all-type" aria-label={type.label} title={type.label}>
+                      <Icon name={type.icon} size={13} />
+                    </span>
+                    <span className="sk-all-site" data-site={sid}>
                       {sourceById[sid].shortName}
                     </span>
-                    {t.tag ? <span className="sk-fact">{t.tag}</span> : null}
-                  </span>
-                </button>
-                <span className={`sk-rv${when.late ? " is-late" : ""}`}>
-                  {when.text}
-                </span>
-                <Icon name="chevron" className="sk-rchev" size={14} />
-              </div>
-            );
-          })}
+                    <span className="sk-all-t">{t.title}</span>
+                  </button>
+                  {when.text ? (
+                    <span className={`sk-all-when${when.late ? " is-late" : ""}`}>{when.text}</span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
           {rows.length > LIMIT ? (
-            <button
-              type="button"
-              className="sk-link sk-more"
-              onClick={() => setShowAll(!showAll)}
-            >
+            <button type="button" className="sk-link sk-more" onClick={() => setShowAll(!showAll)}>
               {showAll ? "Show Fewer" : `${rows.length - LIMIT} more`}
             </button>
           ) : null}
-        </div>
+        </>
       ) : (
         <p className="sk-empty">Nothing open on any site.</p>
       )}
@@ -1403,6 +1398,7 @@ export function SitesTabs({
 
 /** Today › Sites: a list of every site grouped like the sidebar; picking one opens that site right here. */
 const DOING_NOW = "doing-now";
+const ALL_SITES = "all";
 
 export function SitePicker({
   snapshots,
@@ -1434,6 +1430,7 @@ export function SitePicker({
   const [saved, setSaved] = useState(() => readSaved<string>(storeKey, ""));
   const id = all.includes(saved) ? (saved as SourceId) : null;
   const showDoing = Boolean(doingNow) && saved === DOING_NOW;
+  const showAll = saved === ALL_SITES;
   const pick = (next: string) => {
     setSaved(next);
     writeSaved(storeKey, next);
@@ -1444,16 +1441,17 @@ export function SitePicker({
   const paneHead = useContext(PaneToolSlotContext);
   const bar = (
       <div className={`sk-sitepick-bar${paneHead ? " is-inbar" : ""}`}>
-        {id || showDoing ? (
+        {id || showDoing || showAll ? (
           <button type="button" className="sk-sitepick-back" onClick={() => pick("")} aria-label="Back to all sites" title="Back to all sites">
             <Icon name="chevron" size={12} />
             <span>All sites</span>
           </button>
         ) : null}
         <span>Site</span>
-        <select value={showDoing ? DOING_NOW : id || ""} onChange={(e) => pick(e.target.value)} aria-label="Pick a site">
+        <select value={showDoing ? DOING_NOW : showAll ? ALL_SITES : id || ""} onChange={(e) => pick(e.target.value)} aria-label="Pick a site">
           <option value="">Choose a site…</option>
           {doingNow ? <option value={DOING_NOW}>Doing Now</option> : null}
+          <option value={ALL_SITES}>All (every open item)</option>
           {SITE_ROWS.map((r) => (
             <optgroup key={r.title} label={r.title}>
               {r.ids.map((sid) => (
@@ -1469,6 +1467,10 @@ export function SitePicker({
       {paneHead ? createPortal(bar, paneHead) : paneHead === undefined ? bar : null}
       {showDoing ? (
         <div className="sk-pane" key={DOING_NOW}>{doingNow}</div>
+      ) : showAll ? (
+        <div className="sk-pane" key={ALL_SITES}>
+          <AllTasks snapshots={snapshots} onCompleteTask={onCompleteTask} />
+        </div>
       ) : id ? (
         <div className="sk-pane" key={id}>
           <SiteBlock

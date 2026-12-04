@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { syncKeyHeader } from './cloudSync';
 import { findingOf, ownItems, scheduleNow, setFinding, useFindings, type Finding, type FindingStore } from './finFindings';
 import { readSaved, writeSaved } from './storage';
+import type { BillDue } from './schedule';
 
 const WORKER_BASE =
   (import.meta as ImportMeta & { env?: { VITE_WORKER_URL?: string } }).env?.VITE_WORKER_URL ||
@@ -102,6 +103,29 @@ function validFile(f: unknown): f is DebtFile {
 /** Paid and gone items stop counting toward what's owed. */
 export function isSettled(mark?: DebtMark): boolean {
   return mark?.status === 'paid' || mark?.status === 'gone';
+}
+
+/** Calendar key for a letter's pay-by date (money: prefix, so Paid on Life Hub records like any bill). */
+export const debtDueKey = (i: DebtItem) => `money:debt:${i.id}:${i.due}`;
+
+/**
+ * Every unpaid item with a pay-by date (toll notices, tickets, letters from uploaded mail) is a bill on
+ * the calendar, so it reaches Daily Brief, the Money calendar and the reminders (2026-12-04: a $6 toll
+ * notice with a due date never became a task and turned into $31).
+ */
+export function debtDues(items: DebtItem[], marks: DebtMarks, paid: Set<string>, today = new Date(), back = 60): BillDue[] {
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const out: BillDue[] = [];
+  for (const i of items) {
+    if (!i.due || !/^\d{4}-\d{2}-\d{2}$/.test(i.due) || i.unverified || isSettled(marks[i.id])) continue;
+    const key = debtDueKey(i);
+    if (paid.has(key)) continue;
+    const days = Math.round((new Date(`${i.due}T00:00:00`).getTime() - t) / 86_400_000);
+    if (days < -back) continue;
+    out.push({ bill: { id: key, name: i.name, amount: i.amount ?? undefined, kind: 'bill', payUrl: /https?:\/\//.test(i.pay || '') ? (i.pay || '').match(/https?:\/\/\S+/)![0] : undefined,
+      notes: [i.status, i.pay, 'from a letter in Current liabilities'].filter(Boolean).join(' · ') }, due: i.due, days, key });
+  }
+  return out;
 }
 
 export function owedOf(items: DebtItem[], marks: DebtMarks): number {

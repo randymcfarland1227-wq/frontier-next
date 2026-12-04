@@ -124,6 +124,7 @@ import { ResearchHost } from './components/ResearchPanel';
 import { DebtPopHost } from './components/DebtPop';
 import { applySiteLists, siteListForTask, withShippingLists, openSiteList, SiteListsContext, useSiteListStore } from '../lib/siteLists';
 import { FOCUS_LIST_EVENT, moveFitnessToOngoing, ONGOING_KEY, readOngoingIds, seedOngoingGoals } from '../lib/ongoingGoals';
+import { debtDues, useDebtFile } from '../lib/debtFile';
 import { useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
 import { LogsView } from './components/LogsView';
 import { UpdateNotice } from './components/UpdateNotice';
@@ -260,6 +261,8 @@ export function LifeHub() {
   };
   const payBill = (due: BillDue) => {
     setLedger(recordCompletion('radall', due.key, { title: `Paid ${due.bill.name}`, via: 'hub' }));
+    // A letter's pay-by bill: mark the letter paid in Current liabilities too.
+    if (due.key.startsWith('money:debt:')) void debts.setMark(due.key.slice(11, due.key.lastIndexOf(':')), { status: 'paid', note: 'Paid on Life Hub', at: new Date().toISOString() });
 
     // Keep what was paid, so the pop-outs' history can show last time's amount after the row is gone.
     if (due.bill.amount !== undefined) setMoneyMetaEntry(`paid:${due.key}`, { amount: due.bill.amount, name: due.bill.origName ?? due.bill.name, paidKind: due.bill.kind || 'bill', paidDue: due.orig || due.due });
@@ -984,12 +987,14 @@ export function LifeHub() {
   const extraCards = useExtraCards();
   const { meta: moneyMeta } = useMoneyMeta();
   const findings = useFindings();
+  // Letters with a pay-by date (uploaded mail → Current liabilities) are bills too.
+  const debts = useDebtFile();
   const moneyDues = useMemo(
     () => {
       const sheet = moneyBillDues(moneyModel, paidKeys);
-      return applyBillEdits([...sheet, ...payPlanDues(payPlans, paidKeys), ...withoutSheetTwins(lifeSubDues(lifeSubs, paidKeys), moneyBillDues(moneyModel, new Set<string>())), ...hubCardDues(moneyModel, moneyMeta, extraCards, paidKeys), ...findingPaymentDues(findings, paidKeys)], billEdits);
+      return applyBillEdits([...sheet, ...payPlanDues(payPlans, paidKeys), ...withoutSheetTwins(lifeSubDues(lifeSubs, paidKeys), moneyBillDues(moneyModel, new Set<string>())), ...hubCardDues(moneyModel, moneyMeta, extraCards, paidKeys), ...findingPaymentDues(findings, paidKeys), ...debtDues(debts.file?.items || [], debts.marks, paidKeys)], billEdits);
     },
-    [moneyModel, payPlans, paidKeys, billEdits, lifeSubs, extraCards, moneyMeta, findings],
+    [moneyModel, payPlans, paidKeys, billEdits, lifeSubs, extraCards, moneyMeta, findings, debts.file, debts.marks],
   );
   useEffect(() => {
     payBillRef.current = (key: string) => {

@@ -27,6 +27,7 @@ import {
   pinDragProps,
   usePriorityPins,
   PLAN,
+  SHIP_MIX,
 } from "../../lib/priorityPins";
 import { byLevel, useFeaturedLevels } from "../../lib/featuredLevels";
 import { readSaved, writeSaved, STORAGE_KEYS } from "../../lib/storage";
@@ -1274,6 +1275,11 @@ function AllTasks({
   const projects = useOpenProjects();
   const bList = useSelfBList();
   const [groupOpen, setGroupOpen] = useState(false);
+  const [bOpen, setBOpen] = useState(false);
+  // The Action List's Ship Items (or a project holding it) already stands for every site's Ship Items list.
+  const shipMixLive = Object.entries(lanes).some(
+    ([k, e]) => k.startsWith("mix:") && e && !e.gone && e.auto === SHIP_MIX.auto,
+  );
   // Show filter: tasks only, projects only, or both (remembered on this device).
   const [show, setShowRaw] = useState<AllShow>(() => {
     try {
@@ -1302,7 +1308,13 @@ function AllTasks({
         show === "projects"
           ? []
           : (snapshots[sid]?.tasks || [])
-              .filter((t) => t.status !== "done" && !isHabit(t) && !lanes[pinKey(sid, t.id)]?.lane)
+              .filter(
+                (t) =>
+                  t.status !== "done" &&
+                  !isHabit(t) &&
+                  !lanes[pinKey(sid, t.id)]?.lane &&
+                  !(shipMixLive && t.id.startsWith("list:shipping:")),
+              )
               .sort(byDue),
       projects: show === "tasks" ? [] : projects[sid] || [],
     }))
@@ -1321,7 +1333,7 @@ function AllTasks({
     })
     .filter((b) => b.tasks.length || b.projects.length || b.group.length || b.blist.length);
   const total = boxes.reduce(
-    (n, b) => n + b.tasks.length + b.projects.length + (b.group.length ? 1 : 0) + b.blist.length,
+    (n, b) => n + b.tasks.length + b.projects.length + (b.group.length ? 1 : 0),
     0,
   );
   const row = (sid: SourceId, t: TaskItem, extra = "") => {
@@ -1381,7 +1393,7 @@ function AllTasks({
             <section key={sid} className="sk-all-box" data-site={sid}>
               <h4 className="sk-all-boxh">
                 <span>{sourceById[sid].shortName}</span>
-                <span className="sk-all-n">{tasks.length + projs.length + (group.length ? 1 : 0) + blist.length}</span>
+                <span className="sk-all-n">{tasks.length + projs.length + (group.length ? 1 : 0)}</span>
               </h4>
               {projs.map((p) => (
                 <div key={`p-${p.id}`} className="sk-all-row is-project">
@@ -1418,8 +1430,17 @@ function AllTasks({
               {tasks.map((t) => row(sid, t))}
               {blist.length ? (
                 <>
-                  <h5 className="sk-all-subh">B-list</h5>
-                  {blist.map((b) =>
+                  <button
+                    type="button"
+                    className="sk-all-subh"
+                    aria-expanded={bOpen}
+                    onClick={() => setBOpen((v) => !v)}
+                    title={bOpen ? "Fold the B-list" : "Show the B-list"}
+                  >
+                    <Icon name="chevron" size={9} className={bOpen ? "is-open" : ""} />
+                    B-list <span className="sk-all-n">{blist.length}</span>
+                  </button>
+                  {bOpen && blist.map((b) =>
                     b.list ? (
                       <div key={`bl-${b.id}`} className="sk-all-row">
                         <span className="sk-all-lead" aria-hidden="true" />

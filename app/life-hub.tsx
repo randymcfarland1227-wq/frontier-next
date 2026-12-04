@@ -95,7 +95,7 @@ import { BalanceStrip } from './components/BalanceStrip';
 import { completeRoleTask, pullRoleSnapshot, starRoleItem } from '../lib/roleFeed';
 import { MUSIC_CHANGED_EVENT, pullMusicSnapshot, setMusicTaskDone } from '../lib/musicHub';
 import { pullGmailSnapshot, unstarGmail } from '../lib/gmailFeed';
-import { pullRadallSnapshot } from '../lib/radallFeed';
+import { pullRadallSnapshot, remindersOnTime } from '../lib/radallFeed';
 import { buildTickTickToday, fetchOpenTickTick } from '../lib/ticktickLive';
 import { earnsNoCredit, isIgnoredItem, resolveFocusArea } from '../lib/focusAreas';
 
@@ -780,7 +780,14 @@ export function LifeHub() {
     return withLinkedShelves(taskPools, subtaskLinks, parentTitle);
   }, [taskPools, subtaskLinks, priorityLanes]);
   const displaySiteLists = useMemo(() => withShippingLists(linkedPools, siteListStore), [linkedPools, siteListStore]);
-  const visibleSnapshots = useMemo(() => applySiteLists(linkedPools, displaySiteLists), [linkedPools, displaySiteLists]);
+  // Radall "Remind … due M/D" rows: due 4 days before the bill, hidden until then. Applied here too because a
+  // cached snapshot with the same refreshedAt keeps a fresh (adjusted) pull from replacing it.
+  const visibleSnapshots = useMemo(() => {
+    const pools = linkedPools.radall
+      ? { ...linkedPools, radall: { ...linkedPools.radall, tasks: remindersOnTime(linkedPools.radall.tasks, rolledDay) } }
+      : linkedPools;
+    return applySiteLists(pools, displaySiteLists);
+  }, [linkedPools, displaySiteLists, rolledDay]);
 
   // One-time: Move OS's three goals become ongoing goals (shown in Today and on the Move page as
   // "Moving goals"), and the physical goals become the first fitness focus. Deleting a card keeps it deleted.

@@ -113,11 +113,14 @@ export const debtDueKey = (i: DebtItem) => `money:debt:${i.id}:${i.due}`;
  * the calendar, so it reaches Daily Brief, the Money calendar and the reminders (2026-12-04: a $6 toll
  * notice with a due date never became a task and turned into $31).
  */
+/** Letters due before this day stay only on their Current liabilities items (Randy, 2026-12-04: the 9 already past). */
+export const DEBT_DUES_FROM = '2026-12-04';
+
 export function debtDues(items: DebtItem[], marks: DebtMarks, paid: Set<string>, today = new Date(), back = 60): BillDue[] {
   const t = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const out: BillDue[] = [];
   for (const i of items) {
-    if (!i.due || !/^\d{4}-\d{2}-\d{2}$/.test(i.due) || i.unverified || isSettled(marks[i.id])) continue;
+    if (!i.due || !/^\d{4}-\d{2}-\d{2}$/.test(i.due) || i.due < DEBT_DUES_FROM || i.unverified || isSettled(marks[i.id])) continue;
     const key = debtDueKey(i);
     if (paid.has(key)) continue;
     const days = Math.round((new Date(`${i.due}T00:00:00`).getTime() - t) / 86_400_000);

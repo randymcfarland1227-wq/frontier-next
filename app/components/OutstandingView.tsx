@@ -61,8 +61,6 @@ const md = (k?: string) =>
             : "2-digit",
       })
     : "—";
-const daysUntil = (d: string) =>
-  Math.ceil((new Date(`${d}T23:59:59`).getTime() - Date.now()) / 86400000);
 /** A sum with an unknown amount in it: "$310 + ?", or just "? + $30" when the known part is only fees. */
 const unk = (n: number, unknown: boolean) =>
   !unknown ? usd(n) : n ? `${usd(n)} + ?` : "?";
@@ -133,11 +131,7 @@ export function oosSources(file: DebtFile): Source[] {
 
 /** On top of the ticket: for a flagged MD ticket the city/county flag fee + the $30 MVA flag fee. */
 const extraOf = (i: DebtItem, kind: "md" | "oos") =>
-  kind === "md"
-    ? isFlagged(i)
-      ? FLAG_FEE + (i.ticket?.flagFee || 0)
-      : 0
-    : i.maybe || 0;
+  kind === "md" ? 0 : i.maybe || 0;
 /** "$40 ticket + $25 city flag fee + $30 MVA flag fee" for a flagged ticket's hover. */
 const flagBreakdown = (i: DebtItem) =>
   [
@@ -150,27 +144,6 @@ const flagBreakdown = (i: DebtItem) =>
     .filter(Boolean)
     .join(" + ");
 
-/** What clearing the MD registration costs: every flagged ticket + its fees, and what still has to be paid before it flags. */
-export function registrationCost(file: DebtFile, marks: DebtMarks) {
-  const md = file.items.filter((i) => i.group === "md" && counts(i, marks));
-  const flags = md.filter(isFlagged);
-  const tickets = flags.reduce((s, i) => s + (i.amount || 0), 0);
-  const local = flags.reduce((s, i) => s + (i.ticket?.flagFee || 0), 0);
-  const mva = flags.length * FLAG_FEE;
-  const soon = md
-    .filter((i) => !isFlagged(i) && i.blocksRegistration)
-    .sort((a, b) => (a.due || "").localeCompare(b.due || ""));
-  return {
-    n: flags.length,
-    tickets,
-    local,
-    mva,
-    total: tickets + local + mva,
-    unknown: flags.some((i) => i.amount === null),
-    soon,
-    soonSum: soon.reduce((s, i) => s + (i.amount || 0), 0),
-  };
-}
 function sums(items: DebtItem[], marks: DebtMarks, kind: "md" | "oos") {
   const live = items.filter((i) => counts(i, marks));
   // Hand-typed fees (registration renewal) count in the money, not as tickets.
@@ -198,7 +171,7 @@ export function ticketTotals(file: DebtFile | null, marks: DebtMarks) {
     marks,
     "oos",
   );
-  return { md: m.sum, mdFlag: m.withExtra, oos: o.sum, oosFee: o.withExtra };
+  return { md: m.sum, mdFlag: renewCost(file, marks).total, oos: o.sum, oosFee: o.withExtra };
 }
 
 function TicketBox({
@@ -368,66 +341,140 @@ function TicketBox({
   );
 }
 
-/** Plain ledger under the MD box: what it costs to clear every flag, then what to pay before it flags. */
-function RegClear({
+/** Needed to renew: every ticket on the MVA flag list, every Baltimore City ticket (the city releases its MVA
+ * hold only when all its citations are paid), and the renewal fee. The MVA flag list is the source of truth. */
+export const needsRenew = (i: DebtItem) =>
+  i.group === "md" && (isFlagged(i) || i.step === RENEWAL_STEP || (i.step === "city" && Boolean(i.blocksRegistration)));
+
+const SRC_LABEL: Record<string, string> = {
+  city: "Baltimore City",
+  county: "Baltimore County",
+  safezones: "SafeZones",
+  ccu: "CCU",
+  mdta: "MDTA",
+};
+const SRC_ORDER = ["city", "county", "ccu", "mdta", "safezones"];
+const srcRank = (i: DebtItem) => {
+  const r = SRC_ORDER.indexOf(i.step || "");
+  return r < 0 ? 99 : r;
+};
+
+/** What renewing costs: the tickets needed (site balances, any city/county flag fee already in them), $30 per MVA flag, the fee. */
+export function renewCost(file: DebtFile, marks: DebtMarks) {
+  const live = file.items.filter((i) => counts(i, marks));
+  const need = live.filter(needsRenew);
+  const tickets = need.filter((i) => i.step !== RENEWAL_STEP);
+  const fee = need.filter((i) => i.step === RENEWAL_STEP);
+  const flags = live.filter((i) => i.group === "md" && isFlagged(i)).length;
+  const sum = (xs: DebtItem[]) => xs.reduce((n, i) => n + (i.amount || 0), 0);
+  const rest = live.filter((i) => (i.group === "md" || i.group === "wv") && !needsRenew(i));
+  return {
+    tickets,
+    fee,
+    flags,
+    mva: flags * FLAG_FEE,
+    total: sum(tickets) + flags * FLAG_FEE + sum(fee),
+    unknown: need.some((i) => i.amount === null),
+    rest,
+    restSum: sum(rest),
+  };
+}
+
+/** Randy 2026-12-04: ONE list. What the renewal needs on top (with how to pay), a line, then everything else. */
+function RenewList({
   file,
   marks,
   onOpen,
+  letters,
 }: {
   file: DebtFile;
   marks: DebtMarks;
   onOpen: (id: string) => void;
+  letters: ReactNode;
 }) {
-  const c = registrationCost(file, marks);
-  if (!c.n && !c.soon.length) return null;
-  const list = file.items.find((i) => i.ticket?.mvaList)?.ticket?.mvaList;
-  return (
-    <div className="ob-reg">
-      <p className="ob-reg-h">
-        To clear the registration · {c.n} flag{c.n === 1 ? "" : "s"}
-        {list ? ` on the ${md(list)} MVA list` : ""}
-      </p>
-      <div className="ob-reg-l">
-        <span>Tickets</span>
-        <span className="num">{unk(c.tickets, c.unknown)}</span>
-      </div>
-      {c.local ? (
-        <div className="ob-reg-l">
-          <span>City / county flag fees</span>
-          <span className="num">{usd(c.local)}</span>
-        </div>
-      ) : null}
-      <div className="ob-reg-l">
-        <span>
-          MVA flag fees · {c.n} × {usd(FLAG_FEE)}
+  const c = renewCost(file, marks);
+  const reg = file.registration;
+  const flagList = file.items.find((i) => i.ticket?.mvaList)?.ticket?.mvaList;
+  const row = (i: DebtItem) => {
+    const settled = isSettled(marks[i.id]);
+    return (
+      <button
+        key={i.id}
+        type="button"
+        className={`ob-r ob-tk${settled ? " is-settled" : ""}`}
+        onClick={() => onOpen(i.id)}
+        title={`${i.sub || i.name} · open for links, timeline and scans`}
+      >
+        <span className="ob-name">
+          <i className={`ob-flag${isFlagged(i) ? " is-on" : ""}`} title={i.ticket?.flagged || "no flag"}>
+            {isFlagged(i) ? "⚑" : ""}
+          </i>
+          <b className="ob-date">{i.ticket?.date ? md(i.ticket.date) : ""}</b>
+          <span className="ob-src-tag">{SRC_LABEL[i.step || ""] || (i.group === "wv" ? "Old WV plate" : "")}</span>
+          <span className="ob-where">
+            {i.name.replace(/ — (\d+) in a (\d+)/, " · $1/$2").replace(/ \((\w{3} \d+[^)]*)\)$/, "")}
+          </span>
+          {marks[i.id] ? <em className={`dbt-mark is-${marks[i.id].status}`}>{marks[i.id].status}</em> : null}
         </span>
-        <span className="num">{usd(c.mva)}</span>
-      </div>
-      <div className="ob-reg-l ob-reg-t">
-        <span>Total to clear</span>
-        <span className="num">{unk(c.total, c.unknown)}</span>
-      </div>
-      {c.soon.length ? (
-        <>
-          <p className="ob-reg-h">
-            Pay before they flag · {usd(c.soonSum)} (no flag fees if paid in time)
+        <span className="num">{i.amount === null ? "?" : usd(i.amount)}</span>
+      </button>
+    );
+  };
+  const byPlace = (a: DebtItem, b: DebtItem) => srcRank(a) - srcRank(b) || (a.ticket?.date || "").localeCompare(b.ticket?.date || "");
+  return (
+    <section className="sk-group tone-owed skm-sec ob-box ob-renew">
+      <header className="sk-ghead skm-head">
+        <div className="skm-titles">
+          <h2 className="sk-hl">MD tickets · to renew the registration</h2>
+          <p className="sk-sec">
+            {reg ? `${reg.vehicle} · ` : ""}
+            {c.flags} flags on the {flagList ? md(flagList) : "latest"} MVA list · sources checked {md(file.asOf)}
           </p>
-          {c.soon.map((i) => (
-            <button
-              key={i.id}
-              type="button"
-              className="ob-reg-l ob-reg-soon"
-              onClick={() => onOpen(i.id)}
-            >
-              <span>
-                {i.due ? <b>by {md(i.due)}</b> : null} {i.sub || i.name}
-              </span>
-              <span className="num">{usd(i.amount)}</span>
-            </button>
-          ))}
-        </>
-      ) : null}
-    </div>
+        </div>
+        <div className="skm-fig">
+          <b>{unk(c.total, c.unknown)}</b>
+          <span className="sk-cap">to renew</span>
+        </div>
+      </header>
+      <div className="sk-gbody skm-body">
+        <p className="ob-howpay">
+          <b>How to pay, in order.</b> Pay every ticket in the top list on its own site first: Baltimore City at
+          pay.baltimorecity.gov (search the plate, pay each citation; the city only lifts its MVA hold once every city
+          ticket is paid), Baltimore County at ViolationInfo.com (these were transferred to Red and Speed – Verra, so pay
+          at the Cashier&rsquo;s Office if the basket won&rsquo;t take them), CCU at ccuportal.md.gov (both accounts), and
+          MDTA at DriveEzMD.com (plate + ZIP). Give each a few business days to post: a flag only clears once that agency
+          reports the payment. Then pay the {c.flags} MVA flag fees on myMVA (Administrative Flags), and renew last.
+        </p>
+        <div className="ob-t" role="table" aria-label="Needed to renew">
+          <div className="ob-r ob-h" role="row">
+            <span>Needed to renew</span>
+            <span className="num">Amount</span>
+          </div>
+          {[...c.tickets].sort(byPlace).map(row)}
+          <div className="ob-r ob-line" role="row">
+            <span className="ob-name">MVA flag fees · {c.flags} × {usd(FLAG_FEE)}</span>
+            <span className="num">{usd(c.mva)}</span>
+          </div>
+          {c.fee.map(row)}
+          <div className="ob-r ob-foot" role="row">
+            <span>Total to renew</span>
+            <span className="num">
+              <b>{unk(c.total, c.unknown)}</b>
+            </span>
+          </div>
+          {c.rest.length ? (
+            <>
+              <div className="ob-r ob-h ob-divide" role="row">
+                <span>Not needed to renew · not on the MVA flag list</span>
+                <span className="num">{usd(c.restSum)}</span>
+              </div>
+              {[...c.rest].sort(byPlace).map(row)}
+            </>
+          ) : null}
+        </div>
+        {letters}
+      </div>
+    </section>
   );
 }
 
@@ -789,8 +836,6 @@ export function OutstandingView({
   paidAt: Record<string, string>;
   cell: CellView;
 }) {
-  const reg = file.registration;
-  const days = reg ? daysUntil(reg.due) : 0;
   const owedDone = useOwedDone();
   const parts = outstandingParts(
     model,
@@ -802,21 +847,12 @@ export function OutstandingView({
   );
   return (
     <div className="mny-stack">
-      <TicketBox
-        title="MD tickets"
-        tone="owed"
-        kind="md"
-        sources={mdSources(file)}
+      <RenewList
+        file={file}
         marks={marks}
         onOpen={onOpen}
-        head={
-          reg
-            ? `${reg.vehicle} · registration renews by ${md(reg.due)} (${days} days) — every flag must be cleared first. With flag = ticket + city/county flag fee + $${FLAG_FEE} MVA fee.`
-            : undefined
-        }
-        foot={
+        letters={
           <>
-          <RegClear file={file} marks={marks} onOpen={onOpen} />
           {file.letters.length ? (
             <div className="dbt-letters ob-letters">
               <small>Letters:</small>

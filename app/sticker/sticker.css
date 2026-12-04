@@ -6228,3 +6228,9 @@ button.ob-line-name { text-align: left; }
 .sk-app button.sk-all-subh { display: flex; align-items: center; gap: 5px; width: 100%; background: none; border: 0; padding: 2px 0; color: inherit; cursor: pointer; text-align: left; }
 .sk-app button.sk-all-subh .sk-icon { transition: transform .15s; }
 .sk-app button.sk-all-subh .sk-icon.is-open { transform: rotate(90deg); }
+/* Outstanding › MD tickets: one renew list (2 columns), how-to-pay paragraph, divider before what isn't needed */
+.sk-app .ob-renew .ob-r { grid-template-columns: minmax(0, 1fr) 96px; }
+.sk-app .ob-renew .ob-tk, .sk-app .ob-renew .ob-line { padding-left: 14px; }
+.sk-app .ob-howpay { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; opacity: .9; }
+.sk-app .ob-src-tag { flex: 0 0 auto; margin-right: 6px; font-size: 11.5px; font-weight: 600; opacity: .75; }
+.sk-app .ob-renew .ob-divide { margin-top: 14px; border-top: 2px dashed var(--sk-edge); border-bottom: 1px solid var(--sk-edge); opacity: .85; }

@@ -14,7 +14,7 @@ import { openPayLater } from "../../lib/finLinks";
 import { Icon } from "../sticker/Icon";
 import { Dialog } from "../sticker/Dialog";
 import { MoneyExtras, useExtrasBadge } from "./MoneyExtras";
-import { findingDueKey, findingPaymentDues, findingOf, loadFindings, setFinding, useFindings } from "../../lib/finFindings";
+import { type Finding, findingDueKey, findingPaymentDues, findingOf, loadFindings, setFinding, useFindings } from "../../lib/finFindings";
 import {
   amountOf,
   parseSheetDate,
@@ -150,27 +150,42 @@ const flagBreakdown = (i: DebtItem) =>
     .filter(Boolean)
     .join(" + ");
 
-/** What clearing the MD registration costs: every flagged ticket + its fees, and what still has to be paid before it flags. */
-export function registrationCost(file: DebtFile, marks: DebtMarks) {
+/** One flagged ticket's full cost: ticket + city/county flag fee + $30 MVA flag fee (null = ticket amount not found yet). */
+const flagCost = (i: DebtItem) =>
+  i.amount === null || i.amount === undefined ? null : i.amount + (i.ticket?.flagFee || 0) + FLAG_FEE;
+
+/**
+ * What getting the MD tag costs, as one figure: every flag on the MVA list (ticket + fees), the renewal fee, and every
+ * other notice that blocks the registration. Notices whose pay-by date has passed are "pay now", not "pay before".
+ * `missing` = flags whose ticket amount isn't known yet (named in the box, never a bare "?").
+ */
+export function registrationCost(file: DebtFile, marks: DebtMarks, today = new Date().toLocaleDateString("en-CA")) {
   const md = file.items.filter((i) => i.group === "md" && counts(i, marks));
   const flags = md.filter(isFlagged);
-  const tickets = flags.reduce((s, i) => s + (i.amount || 0), 0);
-  const local = flags.reduce((s, i) => s + (i.ticket?.flagFee || 0), 0);
-  const mva = flags.length * FLAG_FEE;
-  const soon = md
-    .filter((i) => !isFlagged(i) && i.blocksRegistration)
-    .sort((a, b) => (a.due || "").localeCompare(b.due || ""));
+  const others = md.filter((i) => !isFlagged(i) && i.blocksRegistration);
+  const fees = others.filter((i) => !i.due);
+  const late = others.filter((i) => i.due && i.due < today).sort((a, b) => (a.due || "").localeCompare(b.due || ""));
+  const soon = others.filter((i) => i.due && i.due >= today).sort((a, b) => (a.due || "").localeCompare(b.due || ""));
+  const sum = (xs: DebtItem[]) => xs.reduce((s, i) => s + (i.amount || 0), 0);
+  const flagSum = flags.reduce((s, i) => s + (flagCost(i) || 0), 0);
   return {
     n: flags.length,
-    tickets,
-    local,
-    mva,
-    total: tickets + local + mva,
-    unknown: flags.some((i) => i.amount === null),
+    flags,
+    flagSum,
+    missing: flags.filter((i) => flagCost(i) === null),
+    fees,
+    late,
     soon,
-    soonSum: soon.reduce((s, i) => s + (i.amount || 0), 0),
+    total: flagSum + sum(fees) + sum(late) + sum(soon),
   };
 }
+/** "City 100053952" from "Baltimore City · 100053952" (who + citation #). */
+const flagLabel = (i: DebtItem) => {
+  const who = i.ticket?.who || i.sub || "";
+  const kind = /county/i.test(who) ? "County" : /city/i.test(who) ? "City" : /safezone|highway/i.test(who) ? "Work zone" : /transportation|mdta/i.test(who) ? "MDTA flag" : who;
+  const num = (i.sub || "").split("·").pop()?.replace(/→.*$/, "").trim();
+  return num && num !== i.sub ? `${kind} ${num}` : i.sub || i.name;
+};
 function sums(items: DebtItem[], marks: DebtMarks, kind: "md" | "oos") {
   const live = items.filter((i) => counts(i, marks));
   // Hand-typed fees (registration renewal) count in the money, not as tickets.
@@ -368,7 +383,7 @@ function TicketBox({
   );
 }
 
-/** Plain ledger under the MD box: what it costs to clear every flag, then what to pay before it flags. */
+/** Plain ledger under the MD box: one total to get the tag, then every flag and fee that makes it up. */
 function RegClear({
   file,
   marks,
@@ -379,52 +394,68 @@ function RegClear({
   onOpen: (id: string) => void;
 }) {
   const c = registrationCost(file, marks);
-  if (!c.n && !c.soon.length) return null;
+  if (!c.n && !c.fees.length && !c.late.length && !c.soon.length) return null;
   const list = file.items.find((i) => i.ticket?.mvaList)?.ticket?.mvaList;
+  const row = (i: DebtItem, amount: number | null | undefined, sub: string, label = i.sub || i.name) => (
+    <button key={i.id} type="button" className="ob-reg-l ob-reg-row" onClick={() => onOpen(i.id)} title={i.name}>
+      <span>
+        {label}
+        <small>{sub}</small>
+      </span>
+      <span className="num">{amount === null || amount === undefined ? "not found" : usd(amount)}</span>
+    </button>
+  );
   return (
     <div className="ob-reg">
-      <p className="ob-reg-h">
-        To clear the registration · {c.n} flag{c.n === 1 ? "" : "s"}
-        {list ? ` on the ${md(list)} MVA list` : ""}
-      </p>
-      <div className="ob-reg-l">
-        <span>Tickets</span>
-        <span className="num">{unk(c.tickets, c.unknown)}</span>
+      <div className="ob-reg-l ob-reg-total">
+        <span>To get your tag</span>
+        <span className="num">{usd(c.total)}</span>
       </div>
-      {c.local ? (
-        <div className="ob-reg-l">
-          <span>City / county flag fees</span>
-          <span className="num">{usd(c.local)}</span>
-        </div>
+      {c.missing.length ? (
+        <p className="ob-reg-miss">
+          Plus {c.missing.map((i) => flagLabel(i)).join(", ")}: ticket amount not found yet
+          {c.missing.some((i) => /transportation|mdta/i.test(i.ticket?.who || "")) ? " (DriveEzMD.com or MVA 1-800-950-1682)" : ""}, then + {usd(FLAG_FEE)} MVA fee.
+        </p>
       ) : null}
-      <div className="ob-reg-l">
-        <span>
-          MVA flag fees · {c.n} × {usd(FLAG_FEE)}
-        </span>
-        <span className="num">{usd(c.mva)}</span>
-      </div>
-      <div className="ob-reg-l ob-reg-t">
-        <span>Total to clear</span>
-        <span className="num">{unk(c.total, c.unknown)}</span>
-      </div>
-      {c.soon.length ? (
+      {c.n ? (
         <>
           <p className="ob-reg-h">
-            Pay before they flag · {usd(c.soonSum)} (no flag fees if paid in time)
+            {c.n} flag{c.n === 1 ? "" : "s"}{list ? ` on the ${md(list)} MVA list` : ""} · {usd(c.flagSum)}
+            <small> ticket + city/county flag fee + {usd(FLAG_FEE)} MVA fee each</small>
           </p>
-          {c.soon.map((i) => (
-            <button
-              key={i.id}
-              type="button"
-              className="ob-reg-l ob-reg-soon"
-              onClick={() => onOpen(i.id)}
-            >
-              <span>
-                {i.due ? <b>by {md(i.due)}</b> : null} {i.sub || i.name}
-              </span>
-              <span className="num">{usd(i.amount)}</span>
-            </button>
-          ))}
+          <div className="ob-reg-grid">
+            {c.flags.map((i) =>
+              row(
+                i,
+                flagCost(i),
+                i.amount === null || i.amount === undefined ? `? ticket + ${usd(FLAG_FEE)} MVA` : flagBreakdown(i).replace(/ flag fee/g, " flag").replace(" MVA flag", " MVA"),
+                flagLabel(i),
+              ),
+            )}
+          </div>
+        </>
+      ) : null}
+      {c.fees.length ? (
+        <>
+          <p className="ob-reg-h">Fees</p>
+          {c.fees.map((i) => row(i, i.amount, "", i.name))}
+        </>
+      ) : null}
+      {c.late.length ? (
+        <>
+          <p className="ob-reg-h">
+            Pay now · pay-by date passed · {usd(c.late.reduce((s, i) => s + (i.amount || 0), 0))}
+            <small> not on the {list ? md(list) : "last"} MVA list; each may now flag and add a {usd(FLAG_FEE)} MVA fee</small>
+          </p>
+          <div className="ob-reg-grid">
+            {c.late.map((i) => row(i, i.amount, `was due ${md(i.due)}`, flagLabel(i)))}
+          </div>
+        </>
+      ) : null}
+      {c.soon.length ? (
+        <>
+          <p className="ob-reg-h">Pay before it flags · no flag fees if paid in time</p>
+          {c.soon.map((i) => row(i, i.amount, `by ${md(i.due)}`, flagLabel(i)))}
         </>
       ) : null}
     </div>
@@ -452,7 +483,12 @@ export type OwedLine = {
   provider?: string;
   /** The sheet's own figure when an amount found on Life Hub (a letter) overrides it */
   sheetAmount?: number;
+  /** Payments on this line marked paid (ticked in the pop-out or paid in the to-pay list), already taken off `amount` */
+  paidOff?: number;
 };
+/** Sum of a line's own payments marked paid: ticked in its pop-out (`p.paid`) or paid in the ledger / to-pay list. */
+export const paidOnFinding = (f: Finding | undefined, paidAt: Record<string, string>) =>
+  (f?.payments || []).reduce((s, p) => s + (p.paid || paidAt[findingDueKey(p)] ? Number(p.amount) || 0 : 0), 0);
 const rowsOf = (t?: Table | null) =>
   (t?.rows || []).filter((r) => r.some((c) => c.text.trim()));
 const lineSum = (xs: OwedLine[]) =>
@@ -470,7 +506,7 @@ export function outstandingParts(
 ) {
   const nc = (re: RegExp) =>
     model?.nonCredit.find((t) => re.test(t.title)) || null;
-  const item = (i: DebtItem): OwedLine => ({
+  const item = (i: DebtItem): OwedLine => lessPaid({
     key: i.id,
     name: i.name,
     amount: i.amount ?? undefined,
@@ -486,7 +522,7 @@ export function outstandingParts(
     amt: number,
     note?: number,
     date?: number,
-  ): OwedLine => withFound({
+  ): OwedLine => lessPaid(withFound({
     // Tab + row + first column: the sheet keeps tables side by side, so row alone isn't unique.
     key: `${r[0].tab}:${r[0].r}:${r[0].c}`,
     legacyKey: `${r[0].tab}:${r[0].r}`,
@@ -502,13 +538,19 @@ export function outstandingParts(
     done:
       r.some((c) => c.struck) ||
       (note !== undefined && /complete|paid/i.test(r[note]?.text || "")),
-  });
+  }));
   // An amount found on Life Hub (e.g. the letter's balance) wins over the sheet's figure; the sheet isn't touched.
   const found = loadFindings();
   function withFound(l: OwedLine): OwedLine {
     const f = findingOf(found, l.key);
     if (!f || f.amount === undefined || f.amount === null || f.amount === l.amount) return l;
     return { ...l, sheetAmount: l.amount, amount: f.amount, cell: undefined };
+  }
+  // Owed = that amount minus every payment on the line marked paid (now and going forward).
+  function lessPaid(l: OwedLine): OwedLine {
+    const off = paidOnFinding(findingOf(found, l.key), paidAt);
+    if (!off || l.amount === undefined) return l;
+    return { ...l, paidOff: off, amount: Math.max(0, Math.round((l.amount - off) * 100) / 100), cell: undefined };
   }
   const plDues = monthDues
     .filter(
@@ -726,7 +768,10 @@ function LinePop({ line, paidAt, close }: { line: OwedLine; paidAt: Record<strin
   const store = useFindings();
   const f = findingOf(store, line.key);
   const sheet = line.sheetAmount ?? (f?.amount != null ? undefined : line.amount);
-  const now = f?.amount != null ? f.amount : line.amount;
+  // Owed = the letter's (or sheet's) amount minus every payment marked paid; recomputed live as payments are ticked.
+  const base = f?.amount != null ? f.amount : line.amount === undefined ? undefined : line.amount + (line.paidOff || 0);
+  const paid = paidOnFinding(f, paidAt);
+  const now = base === undefined ? undefined : Math.max(0, Math.round((base - paid) * 100) / 100);
   const [amt, setAmt] = useState(f?.amount != null ? String(f.amount) : "");
   const saveAmt = () => {
     const n = Number(amt.replace(/[$,\s]/g, ""));
@@ -747,6 +792,7 @@ function LinePop({ line, paidAt, close }: { line: OwedLine; paidAt: Record<strin
           {line.sheetAmount !== undefined || (f?.amount != null && sheet !== undefined)
             ? `owed · sheet says ${usd(line.sheetAmount ?? sheet)}`
             : "owed · from your sheet"}
+          {paid && base !== undefined ? ` · ${usd(base)} − ${usd(paid)} paid` : ""}
           {line.note ? ` · ${line.note}` : ""}
         </small>
       </div>
@@ -792,6 +838,7 @@ export function OutstandingView({
   const reg = file.registration;
   const days = reg ? daysUntil(reg.due) : 0;
   const owedDone = useOwedDone();
+  useFindings(); // re-render when a payment is ticked or a letter amount saved: owed lines read the findings
   const parts = outstandingParts(
     model,
     file,

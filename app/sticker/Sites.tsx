@@ -3,6 +3,7 @@
 import {
   useContext,
   useMemo,
+  useEffect,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -29,6 +30,8 @@ import {
 } from "../../lib/priorityPins";
 import { byLevel, useFeaturedLevels } from "../../lib/featuredLevels";
 import { readSaved, writeSaved, STORAGE_KEYS } from "../../lib/storage";
+import { isProject, openProject } from "../../lib/selfProjects";
+import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { tagTone } from "../../lib/tagTone";
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from "../../lib/taskTags";
 import { setSelfHome } from "../../lib/adapters/self";
@@ -1208,8 +1211,32 @@ function typeOf(sid: SourceId, t: TaskItem): { icon: IconName; label: string } {
   return { icon: "check", label: "Task" };
 }
 
+/** Open projects by site (shared focus record), kept fresh when a project changes anywhere. */
+type ProjectRow = { id: string; title: string; site?: string; kind?: string; done?: boolean };
+function useOpenProjects(): Record<string, ProjectRow[]> {
+  const read = () =>
+    ["lifehub-focus-now2", "lifehub-focus-weeks2", "lifehub-focus-ongoing"].flatMap(
+      (k) => readSaved<{ items?: ProjectRow[] }>(k, { items: [] }).items || [],
+    );
+  const [items, setItems] = useState<ProjectRow[]>(read);
+  useEffect(() => {
+    const on = () => setItems(read());
+    window.addEventListener(FOCUS_LIST_EVENT, on);
+    window.addEventListener("storage", on);
+    window.addEventListener("lifehub:local-write", on);
+    return () => {
+      window.removeEventListener(FOCUS_LIST_EVENT, on);
+      window.removeEventListener("storage", on);
+      window.removeEventListener("lifehub:local-write", on);
+    };
+  }, []);
+  const out: Record<string, ProjectRow[]> = {};
+  for (const p of items) if (p && !p.done && isProject(p) && p.title) (out[p.site || "self"] ||= []).push(p);
+  return out;
+}
+
 /** The "All" tab: every open task from every site in one list, soonest first; drag any row into Doing Now.
- * One line per item (type symbol · site label · title · date), packed into columns on wide screens. */
+ * One box per site (in site order), small one-line rows inside, boxes packed into columns. */
 function AllTasks({
   snapshots,
   onCompleteTask,
@@ -1217,79 +1244,82 @@ function AllTasks({
   snapshots: Record<SourceId, SourceSnapshot>;
   onCompleteTask: (source: SourceId, task: TaskItem) => void;
 }) {
-  const [showAll, setShowAll] = useState(false);
   const { lanes } = usePriorityPins();
+  const projects = useOpenProjects();
   const ids = SITE_ROWS.flatMap((r) => r.ids);
-  const rows = ids
-    .flatMap((sid, order) =>
-      (snapshots[sid]?.tasks || [])
-        .filter(
-          (t) =>
-            t.status !== "done" &&
-            !isHabit(t) &&
-            !lanes[pinKey(sid, t.id)]?.lane,
-        )
-        .map((t) => ({ sid, t, order })),
-    )
-    .sort((a, b) => {
-      const da = a.t.due ? a.t.due.slice(0, 10) : "9999";
-      const db = b.t.due ? b.t.due.slice(0, 10) : "9999";
-      return da.localeCompare(db) || a.order - b.order;
-    });
-  const sites = new Set(rows.map((r) => r.sid)).size;
-  const LIMIT = 60;
-  const shown = showAll ? rows : rows.slice(0, LIMIT);
+  const byDue = (a: TaskItem, b: TaskItem) =>
+    (a.due ? a.due.slice(0, 10) : "9999").localeCompare(b.due ? b.due.slice(0, 10) : "9999");
+  // One box per site, in the sites' order; items inside soonest first.
+  const boxes = ids
+    .map((sid) => ({
+      sid,
+      tasks: (snapshots[sid]?.tasks || [])
+        .filter((t) => t.status !== "done" && !isHabit(t) && !lanes[pinKey(sid, t.id)]?.lane)
+        .sort(byDue),
+      projects: projects[sid] || [],
+    }))
+    .filter((b) => b.tasks.length || b.projects.length);
+  const total = boxes.reduce((n, b) => n + b.tasks.length + b.projects.length, 0);
   return (
     <Group
       tone="open"
       icon="todo"
       className="sk-dense sk-alltasks"
       title="All tasks"
-      meta={`${rows.length} open across ${plural(sites, "site")} · habits stay in TickTick`}
+      meta={`${total} open across ${plural(boxes.length, "site")} · habits stay in TickTick`}
     >
-      {rows.length ? (
-        <>
-          <div className="sk-all-list">
-            {shown.map(({ sid, t }) => {
-              const key = pinKey(sid, t.id);
-              const when = whenOf(t);
-              const type = typeOf(sid, t);
-              const isList = t.kind === "list";
-              const open = () => (isList ? openSiteList(t.id.slice(5)) : openTaskPanel(key));
-              return (
-                <div key={key} className="sk-all-row" {...dragFrom(key)}>
-                  {isList ? (
-                    <span className="sk-all-lead" aria-hidden="true" />
-                  ) : (
-                    <Circle onDone={() => onCompleteTask(sid, t)} label={`Done: ${t.title}`} />
-                  )}
-                  <button
-                    type="button"
-                    className="sk-all-main"
-                    onClick={open}
-                    title={[t.title, sourceById[sid].shortName, type.label, when.text].filter(Boolean).join(" · ")}
-                  >
-                    <span className="sk-all-type" aria-label={type.label} title={type.label}>
-                      <Icon name={type.icon} size={13} />
+      {boxes.length ? (
+        <div className="sk-all-boxes">
+          {boxes.map(({ sid, tasks, projects: projs }) => (
+            <section key={sid} className="sk-all-box" data-site={sid}>
+              <h4 className="sk-all-boxh">
+                <span>{sourceById[sid].shortName}</span>
+                <span className="sk-all-n">{tasks.length + projs.length}</span>
+              </h4>
+              {projs.map((p) => (
+                <div key={`p-${p.id}`} className="sk-all-row is-project">
+                  <span className="sk-all-lead" aria-hidden="true" />
+                  <button type="button" className="sk-all-main" onClick={() => openProject(p.id)} title={`${p.title} · Project`}>
+                    <span className="sk-all-type" aria-label="Project" title="Project">
+                      <Icon name="folder" size={12} />
                     </span>
-                    <span className="sk-all-site" data-site={sid}>
-                      {sourceById[sid].shortName}
-                    </span>
-                    <span className="sk-all-t">{t.title}</span>
+                    <span className="sk-all-t">{p.title}</span>
                   </button>
-                  {when.text ? (
-                    <span className={`sk-all-when${when.late ? " is-late" : ""}`}>{when.text}</span>
-                  ) : null}
                 </div>
-              );
-            })}
-          </div>
-          {rows.length > LIMIT ? (
-            <button type="button" className="sk-link sk-more" onClick={() => setShowAll(!showAll)}>
-              {showAll ? "Show Fewer" : `${rows.length - LIMIT} more`}
-            </button>
-          ) : null}
-        </>
+              ))}
+              {tasks.map((t) => {
+                const key = pinKey(sid, t.id);
+                const when = whenOf(t);
+                const type = typeOf(sid, t);
+                const isList = t.kind === "list";
+                const open = () => (isList ? openSiteList(t.id.slice(5)) : openTaskPanel(key));
+                return (
+                  <div key={key} className="sk-all-row" {...dragFrom(key)}>
+                    {isList ? (
+                      <span className="sk-all-lead" aria-hidden="true" />
+                    ) : (
+                      <Circle onDone={() => onCompleteTask(sid, t)} label={`Done: ${t.title}`} />
+                    )}
+                    <button
+                      type="button"
+                      className="sk-all-main"
+                      onClick={open}
+                      title={[t.title, type.label, when.text].filter(Boolean).join(" · ")}
+                    >
+                      <span className="sk-all-type" aria-label={type.label} title={type.label}>
+                        <Icon name={type.icon} size={12} />
+                      </span>
+                      <span className="sk-all-t">{t.title}</span>
+                    </button>
+                    {when.text ? (
+                      <span className={`sk-all-when${when.late ? " is-late" : ""}`}>{when.text}</span>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </section>
+          ))}
+        </div>
       ) : (
         <p className="sk-empty">Nothing open on any site.</p>
       )}

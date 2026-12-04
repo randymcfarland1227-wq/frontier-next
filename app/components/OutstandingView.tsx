@@ -4,7 +4,8 @@
  * Outstanding (was "What I owe"), from Randy's 2026-10-22 drawings: every MD ticket in ONE box —
  * collapsed by source (count · sum · sum with the MVA flag fee), each source opens to its tickets
  * (flag · date · amount · amount with flag · plan sign) — out-of-state tickets the same way below it,
- * then part 2 in three columns: Pay laters · Taxes / Legal · Projects / Required.
+ * then part 2 (Randy 2026-12-04): one box in the same collapsible format, groups Debts · Personal · Taxes / Legal.
+ * Pay laters and cash advances live only in Outgoing, not here.
  */
 
 import { CashAdvanceAccounts } from "./CashAdvanceAccounts";
@@ -47,6 +48,8 @@ type CellView = (c: Cell | undefined, placeholder?: string) => ReactNode;
 /** MVA administrative flag fee per flagged ticket (the 10/15 MVA letter: 13 × $30). */
 export const FLAG_FEE = 30;
 const OPEN_KEY = "lifehub-outstanding-open";
+/** Past-due accounts (Credit › Past due) Randy asked to keep as a liability (2026-12-04: "leave that as a liability"). */
+const KEEP_AS_LIABILITY = new Set(["progressive-now"]);
 
 const usd = (n?: number | null) =>
   n === undefined || n === null ? "?" : money(n);
@@ -675,8 +678,8 @@ export function outstandingParts(
     .map((r) => sheetLine(r, 0, 3, 1));
 
   const allLiab = (file?.items || []).filter((i) => i.group === "liability");
-  // Hand-added pay-later balances (Flex rent moved off Overdue) sit with the providers.
-  payLater.push(...allLiab.filter((i) => i.paylater).map(item));
+  // Randy 2026-12-04: unpaid balances he asked to keep as liabilities (overdue Flex rent, past-due Progressive) are Debts,
+  // not pay laters.
   const liabItems = allLiab.filter((i) => !i.paylater);
   const taxes: OwedLine[] = [
     ...liabItems.filter((i) => !i.project && !/t-?mobile/i.test(i.name)).map(item),
@@ -684,14 +687,22 @@ export function outstandingParts(
       .filter((r) => !/tax/i.test(r[0].text))
       .map((r) => sheetLine(r, 0, 3, 1)),
   ];
-  const projects: OwedLine[] = [
+  // Personal = things Randy wants done (repairs, projects). Debts = money owed to someone (T-Mobile, Beacon Repay,
+  // overdue Flex, past-due Progressive). The sheet's "Reg Renewal ?" row is dropped: the renewal fee ($120) is in the
+  // MD renew list from the debt file.
+  const personal: OwedLine[] = [
     ...rowsOf(nc(/repair/i)).map((r) => sheetLine(r, 0, 3, 1)),
     ...liabItems.filter((i) => i.project).map(item),
+  ];
+  const debts: OwedLine[] = [
     ...liabItems.filter((i) => /t-?mobile/i.test(i.name)).map(item),
+    ...allLiab.filter((i) => i.paylater).map(item),
+    ...(file?.items || []).filter((i) => i.group === "behind" && KEEP_AS_LIABILITY.has(i.id)).map(item),
     ...rowsOf(model?.outstanding)
-      .filter((r) => !/ticket/i.test(r[0].text))
+      .filter((r) => !/ticket|reg\w*\.?\s*renew/i.test(r[0].text))
       .map((r) => sheetLine(r, 0, 1, 2)),
   ];
+  const projects = [...personal, ...debts];
   // Marked complete on Life Hub (recurring pay-later plans only for this month).
   const legacyCount = new Map<string, number>();
   for (const x of [...payLater, ...cashAdv, ...advances, ...taxes, ...projects])
@@ -712,6 +723,8 @@ export function outstandingParts(
     advances: mark(advances),
     taxes: mark(taxes),
     projects: mark(projects),
+    personal: mark(personal),
+    debts: mark(debts),
     sum: lineSum,
   };
 }
@@ -883,6 +896,118 @@ function LinePop({ line, paidAt, close }: { line: OwedLine; paidAt: Record<strin
   );
 }
 
+/**
+ * Randy 2026-12-04: Debts · Personal · Taxes / Legal in the same collapsible format as the MD renew list:
+ * one group row (chevron · name · count · amount), opening to item rows. Debt-file rows open the debt pop-out
+ * (links, timeline, scans); sheet rows open their own pop-out (amount, payments, letters) and keep the ✓ complete.
+ */
+function OwedBox({
+  groups,
+  cell,
+  onOpen,
+  paidAt,
+}: {
+  groups: Array<[string, string, OwedLine[]]>;
+  cell: CellView;
+  onOpen: (id: string) => void;
+  paidAt: Record<string, string>;
+}) {
+  const [open, setOpenState] = useState<Record<string, boolean>>(() => readSaved(OPEN_KEY, {}));
+  const toggle = (id: string) => {
+    const next = { ...open, [id]: !open[id] };
+    setOpenState(next);
+    writeSaved(OPEN_KEY, next);
+  };
+  const [pop, setPop] = useState<OwedLine | null>(null);
+  const live = (xs: OwedLine[]) => xs.filter((x) => !x.done && !x.unverified);
+  const total = groups.reduce((n, [, , xs]) => n + lineSum(xs), 0);
+  const count = groups.reduce((n, [, , xs]) => n + live(xs).length, 0);
+  const row = (x: OwedLine) => (
+    <div key={x.key} className={`ob-r ob-tk ob-owed-row${x.done ? " is-settled" : ""}`} role="row">
+      <button
+        type="button"
+        className="ob-name ob-owed-open"
+        onClick={() => (x.itemId ? onOpen(x.itemId) : setPop(x))}
+        title={x.itemId ? `${x.note || x.name} · open for links, timeline and scans` : x.note || "Open: amount, payments, letters"}
+      >
+        <b className="ob-date">{x.date ? md(x.date) : ""}</b>
+        <span className="ob-where">{x.itemId ? <FinanceLabel id={`debt:${x.itemId}`} name={x.name} /> : x.name}</span>
+        {x.unverified ? <em className="dbt-mark">unverified · not counted</em> : null}
+        {x.itemId ? null : <LineBadge fkey={x.key} paidAt={paidAt} />}
+      </button>
+      {x.itemId ? (
+        <span />
+      ) : (
+        <button
+          type="button"
+          className="sk-btn is-small ob-check"
+          onClick={() => {
+            setOwedDone(x.key, !x.done, x.recurring);
+            if (x.done && x.legacyKey) setOwedDone(x.legacyKey, false);
+          }}
+          title={x.done ? "Put back on the list" : "Complete — takes it off the list"}
+          aria-label={`${x.done ? "Reopen" : "Complete"} ${x.name}`}
+        >
+          {x.done ? "↩" : "✓"}
+        </button>
+      )}
+      <span className="num">{x.cell ? cell(x.cell, "—") : usd(x.amount)}</span>
+    </div>
+  );
+  return (
+    <section className="sk-group tone-shop skm-sec ob-box ob-renew ob-owed">
+      <header className="sk-ghead skm-head">
+        <div className="skm-titles">
+          <h2 className="sk-hl">Debts, personal and taxes</h2>
+          <p className="sk-sec">Pay laters and cash advances are in Outgoing.</p>
+        </div>
+        <div className="skm-fig">
+          <b>{usd(total)}</b>
+          <span className="sk-cap">{count} open</span>
+        </div>
+      </header>
+      <div className="sk-gbody skm-body">
+        <div className="ob-t" role="table" aria-label="Debts, personal and taxes">
+          <div className="ob-r ob-h" role="row">
+            <span>Group</span>
+            <span className="num">Items</span>
+            <span className="num">Amount</span>
+          </div>
+          {groups.map(([id, label, xs]) => {
+            if (!xs.length) return null;
+            const gid = `owed:${id}`;
+            const isOpen = Boolean(open[gid]);
+            const sorted = [...xs].sort((a, b) => Number(Boolean(a.done)) - Number(Boolean(b.done)));
+            return (
+              <div key={gid} className={`ob-src${isOpen ? " is-open" : ""}`}>
+                <button type="button" className="ob-r ob-srow" role="row" aria-expanded={isOpen} onClick={() => toggle(gid)}>
+                  <span className="ob-name">
+                    <Icon name="chevron" className="ob-chev" />
+                    {label}
+                  </span>
+                  <span className="num">{live(xs).length}</span>
+                  <span className="num">
+                    <b>{usd(lineSum(xs))}</b>
+                  </span>
+                </button>
+                {isOpen ? <div className="ob-tickets">{sorted.map(row)}</div> : null}
+              </div>
+            );
+          })}
+          <div className="ob-r ob-foot" role="row">
+            <span>Total</span>
+            <span className="num">{count}</span>
+            <span className="num">
+              <b>{usd(total)}</b>
+            </span>
+          </div>
+        </div>
+      </div>
+      {pop ? <LinePop line={pop} paidAt={paidAt} close={() => setPop(null)} /> : null}
+    </section>
+  );
+}
+
 export function CashAdvanceSection({cashAdv, advances, paidAt, cell, onOpen}: {
   cashAdv: OwedLine[]; advances: OwedLine[]; paidAt: Record<string,string>; cell: CellView; onOpen: (id:string)=>void;
 }) {
@@ -961,33 +1086,16 @@ export function OutstandingView({
         onOpen={onOpen}
         head="None block the MD registration. DC can boot a car with 2+ unpaid."
       />
-      <div className="ob-cols">
-        <OwedCol
-          tone="due"
-          title="Pay laters"
-          cell={cell}
-          onOpen={onOpen}
-          paidAt={paidAt}
-          groups={[["Pay later", parts.payLater]]}
-        />
-        <CashAdvanceSection cashAdv={parts.cashAdv} advances={parts.advances} paidAt={paidAt} cell={cell} onOpen={onOpen} />
-        <OwedCol
-          tone="plan"
-          title="Taxes / Legal"
-          cell={cell}
-          onOpen={onOpen}
-          paidAt={paidAt}
-          groups={[["Taxes", parts.taxes]]}
-        />
-        <OwedCol
-          tone="shop"
-          title="Projects / Required"
-          cell={cell}
-          onOpen={onOpen}
-          paidAt={paidAt}
-          groups={[["Projects", parts.projects]]}
-        />
-      </div>
+      <OwedBox
+        cell={cell}
+        onOpen={onOpen}
+        paidAt={paidAt}
+        groups={[
+          ["debts", "Debts", parts.debts],
+          ["personal", "Personal", parts.personal],
+          ["taxes", "Taxes / Legal", parts.taxes],
+        ]}
+      />
     </div>
   );
 }

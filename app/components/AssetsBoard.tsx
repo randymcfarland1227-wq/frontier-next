@@ -135,7 +135,8 @@ export function useAssetViews(model: MoneyModel, dues: BillDue[], monthDues: Bil
 /** Every Current liabilities line, labelled with its column (for linking). */
 function owedLines(parts: Parts): Array<OwedLine & { group: string }> {
   const groups: Array<[string, OwedLine[]]> = [
-    ['Projects / required', parts.projects],
+    ['Personal', parts.personal],
+    ['Debts', parts.debts],
     ['Taxes / legal', parts.taxes],
     ['Cash advances', [...parts.cashAdv, ...parts.advances]],
     ['Pay laters', parts.payLater],
@@ -298,7 +299,7 @@ function AssetTasks({ a, model, monthDues, paidAt }: { a: AssetView; model: Mone
         </select>
       </div>
       <div className="skm-as-add">
-        <input type="text" value={name} placeholder="New task (adds to Projects / required too)" onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} aria-label="New task" />
+        <input type="text" value={name} placeholder="New task (adds to Liabilities › Personal too)" onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} aria-label="New task" />
         <input type="text" inputMode="decimal" value={amt} placeholder="$ cost" onChange={e => setAmt(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} aria-label="Cost" className="is-amt" />
         <button type="button" className="sk-btn is-small" onClick={add} disabled={!name.trim()}>Add</button>
       </div>

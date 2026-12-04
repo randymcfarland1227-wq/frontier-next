@@ -6233,3 +6233,8 @@ button.ob-line-name { text-align: left; }
 .sk-app .ob-renew .ob-line { padding-left: 32px; }
 .sk-app .ob-howpay { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; opacity: .9; }
 .sk-app .ob-renew .ob-divide { margin-top: 14px; border-top: 2px dashed var(--sk-edge); border-bottom: 1px solid var(--sk-edge); opacity: .85; }
+/* Outstanding › Debts, personal and taxes (2026-12-04): same collapsible rows as the renew list; a row = open button · ✓ · amount */
+.sk-app .ob-owed .ob-owed-row { cursor: default; }
+.sk-app .ob-owed .ob-owed-open { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sk-app .ob-owed .ob-owed-row .ob-check { justify-self: end; }
+.sk-app .ob-owed .ob-owed-row .dbt-mark { flex: 0 0 auto; }

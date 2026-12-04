@@ -411,7 +411,8 @@ function useOwedLines(file: DebtFile | null, marks: DebtMarks, bills: BillDue[])
   const parts = outstandingParts(model, file, marks, bills, paidAt, owedDone);
   const out: Record<string, OwedRef> = {};
   const add = (xs: OwedLine[], group: string) => xs.forEach((x) => { if (x.key) out[x.key] = { ...x, group }; });
-  add(parts.projects, "Projects / Required");
+  add(parts.personal, "Personal");
+  add(parts.debts, "Debts");
   add(parts.taxes, "Taxes / Legal");
   add(parts.cashAdv, "Cash advances");
   add(parts.advances, "Older advances");

@@ -36,7 +36,7 @@ import { tagTone } from "../../lib/tagTone";
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from "../../lib/taskTags";
 import { loadSelfItems, setSelfHome } from "../../lib/adapters/self";
 import { moveItem, removeItem } from "../../lib/siteMoves";
-import { setRoleActive, shelfOf } from "../../lib/roleShelves";
+import { setRoleActive, setSiteBList, shelfOf } from "../../lib/roleShelves";
 import { DayMenu, shortDue } from "../components/DayMenu";
 import { useRowGesture } from "../components/RowMenu";
 import { SiteIcon } from "../components/SiteIcon";
@@ -790,6 +790,16 @@ function SiteShelves({ snapshot }: { snapshot: SourceSnapshot }) {
                         aria-label={`Make ${t.title} active`}
                       >
                         Active
+                      </button>
+                    ) : s.id === "blist" ? (
+                      <button
+                        type="button"
+                        className="sk-btn is-small"
+                        onClick={() => setSiteBList(snapshot.source, t.id, false)}
+                        title="Back to this site's main tasks"
+                        aria-label={`Move ${t.title} back to the main tasks`}
+                      >
+                        Back
                       </button>
                     ) : null}
                   </span>

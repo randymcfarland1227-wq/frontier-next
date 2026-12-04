@@ -76,6 +76,8 @@ export function withRoleShelves(snap: SourceSnapshot, active: RoleActive): Sourc
 export const TAGGED_SHELVES: Record<string, { label: string; metric: string }> = {
   prep: { label: 'Decisions to make', metric: 'decisions' },
   waiting: { label: 'Waiting on offers', metric: 'waitingOnOffers' },
+  // Venture Lab: an Overview to-do marked Reminder (not a task).
+  reminder: { label: 'Reminders', metric: 'reminders' },
 };
 
 export function withTaggedShelves(snap: SourceSnapshot): SourceSnapshot {
@@ -87,12 +89,40 @@ export function withTaggedShelves(snap: SourceSnapshot): SourceSnapshot {
     const items = tagged.filter(t => t.shelf === id);
     metrics[s.metric] = items.length;
     return { id, label: s.label, items };
-  });
+  }).filter(s => s.items.length);
   return {
     ...snap,
     tasks: snap.tasks.filter(t => !ids.has(t.id)),
     featured: snap.featured.filter(f => !ids.has(f.id)),
     metrics,
     shelves: [...(snap.shelves || []), ...shelves],
+  };
+}
+
+/**
+ * B-list for site items (2026-12-04, Venture Lab first): not a priority, kept on the site's "B-list"
+ * shelf and off its open count. Rides the same cloud-synced map as roleActive, under `bl:<site>:<id>`.
+ */
+export const BLIST_SITES: readonly string[] = ['income'];
+const blKey = (source: string, id: string) => `bl:${source}:${id}`;
+
+export function setSiteBList(source: string, id: string, on: boolean) {
+  const all = loadRoleActive();
+  all[blKey(source, id)] = { mark: on ? 'blist' : null, at: new Date().toISOString() };
+  writeSaved(STORAGE_KEYS.roleActive, all);
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(ROLE_ACTIVE_EVENT));
+}
+
+export function withSiteBList(snap: SourceSnapshot, source: string, marks: RoleActive): SourceSnapshot {
+  const on = (id: string) => marks[blKey(source, id)]?.mark === 'blist';
+  const items = snap.tasks.filter(t => on(t.id) && t.status !== 'done');
+  if (!items.length) return snap;
+  const ids = new Set(items.map(t => t.id));
+  return {
+    ...snap,
+    tasks: snap.tasks.filter(t => !ids.has(t.id)),
+    featured: snap.featured.filter(f => !ids.has(f.id)),
+    metrics: { ...snap.metrics, bList: items.length },
+    shelves: [...(snap.shelves || []), { id: 'blist', label: 'B-list', items }],
   };
 }

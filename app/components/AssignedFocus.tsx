@@ -1,18 +1,23 @@
 'use client';
-import { assignedFocusLists, FOCUS_SECTION_LABELS, type FocusTarget } from '../../lib/focusRouting';
+import { assignedFocusLists, focusListView, FOCUS_SECTION_LABELS, type FocusTarget } from '../../lib/focusRouting';
 import { sourceById } from '../../lib/sources';
 import type { BillDue } from '../../lib/schedule';
-import type { SourceId } from '../../lib/types';
+import type { SourceId, SourceSnapshot } from '../../lib/types';
+import { activePursuits } from '../../lib/goalLinks';
 import { Group } from '../sticker/kit';
 import { FocusCards, type LinkItem, type OpenFinance } from './FocusCards';
 import { useShortTermFocus, type Entry } from './FocusSection';
 import { localDayKey } from '../../lib/dayKey';
 
-export function AssignedFocus({ target, focus, events = [], bills = [], openFinance }: {
+export function AssignedFocus({ target, focus, events = [], bills = [], openFinance, income }: {
   target: FocusTarget; focus: ReturnType<typeof useShortTermFocus>;
   events?: LinkItem[]; bills?: BillDue[]; openFinance?: OpenFinance;
+  /** Venture Lab snapshot: a pursuit card whose idea is no longer active (or was combined into another) hides */
+  income?: SourceSnapshot;
 }) {
-  const lists = assignedFocusLists(focus, target);
+  const pursuits = activePursuits(income).filter(p => p.id.startsWith('pursuit:'));
+  const liveIdeas = new Set(pursuits.map(p => p.id.slice(8)));
+  const lists = assignedFocusLists(focus, target).map(l => pursuits.length ? focusListView(l, i => !i.venture || liveIdeas.has(i.venture)) : l);
   const isSection = target in FOCUS_SECTION_LABELS;
   const name = isSection ? FOCUS_SECTION_LABELS[target as keyof typeof FOCUS_SECTION_LABELS] : sourceById[target as SourceId].name;
   const moving = target === 'move';

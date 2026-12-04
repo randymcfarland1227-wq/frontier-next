@@ -528,7 +528,7 @@ export function HomeView({
             {id === 'self' ? (
               capturesPanel
             ) : id === 'radall' ? (bills.length ? financeBills : null) : id === 'ticktick' ? ticktickRings : null}
-            {id === 'self' ? null : <AssignedFocus target={id} focus={shortTerm} events={linkItems} bills={bills} openFinance={(debtId, tab) => { requestOpenDebt(debtId, tab); enter("money"); }} />}
+            {id === 'self' ? null : <AssignedFocus target={id} focus={shortTerm} income={snapshots.income} events={linkItems} bills={bills} openFinance={(debtId, tab) => { requestOpenDebt(debtId, tab); enter("money"); }} />}
           </div>]));
   const renderTab = (t: TodayTab, pane = 0) =>
         t === "worksheet" ? (

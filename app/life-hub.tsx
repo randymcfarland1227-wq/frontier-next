@@ -1461,7 +1461,7 @@ goalsData ? (
         <SourceView
           sourceId={active}
           capturesPanel={capturesPanelEl}
-          focusGoals={<SiteFocus target={active} events={(schedule?.events || []).map(e => ({ id: e.id, title: e.title, start: e.start, allDay: e.allDay }))} bills={moneyDues} openFinance={(id, tab) => { requestOpenDebt(id, tab); enter('money'); }} />}
+          focusGoals={<SiteFocus target={active} income={visibleSnapshots.income} events={(schedule?.events || []).map(e => ({ id: e.id, title: e.title, start: e.start, allDay: e.allDay }))} bills={moneyDues} openFinance={(id, tab) => { requestOpenDebt(id, tab); enter('money'); }} />}
           snapshot={visibleSnapshots[active]}
           openSource={() => openSource(active)}
           onCompleteFeatured={(item: FeaturedItem) => completeOnHub(active, item.id)}

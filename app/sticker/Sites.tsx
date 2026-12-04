@@ -1212,7 +1212,7 @@ function typeOf(sid: SourceId, t: TaskItem): { icon: IconName; label: string } {
 }
 
 /** Open projects by site (shared focus record), kept fresh when a project changes anywhere. */
-type ProjectRow = { id: string; title: string; site?: string; kind?: string; done?: boolean };
+type ProjectRow = { id: string; title: string; site?: string; kind?: string; done?: boolean; venture?: string };
 function useOpenProjects(): Record<string, ProjectRow[]> {
   const read = () =>
     ["lifehub-focus-now2", "lifehub-focus-weeks2", "lifehub-focus-ongoing"].flatMap(
@@ -1231,7 +1231,8 @@ function useOpenProjects(): Record<string, ProjectRow[]> {
     };
   }, []);
   const out: Record<string, ProjectRow[]> = {};
-  for (const p of items) if (p && !p.done && isProject(p) && p.title) (out[p.site || "self"] ||= []).push(p);
+  // Venture Lab pursuit cards live only under Active Pursuits (below Short-term focus), never here.
+  for (const p of items) if (p && !p.done && !p.venture && isProject(p) && p.title) (out[p.site || "self"] ||= []).push(p);
   return out;
 }
 

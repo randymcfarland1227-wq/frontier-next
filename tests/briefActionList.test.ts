@@ -28,3 +28,18 @@ test('partially pinned bill groups show remaining members, names and total only'
   assert.deepEqual(withoutActionListRows([group], () => true), []);
   assert.equal(withoutActionListRows([group], () => false)[0], group);
 });
+
+test('TickTick tasks due today fold into one list row; a sent member leaves it', async () => {
+  const { briefBuckets } = await import('../lib/dailyBrief');
+  const t = (id: string, note: string) => ({ id: `task:ticktick:${id}`, title: id, note, go: 'ticktick' as const, pin: `ticktick:${id}` });
+  const sections = [{ id: 'tasks' as const, label: '', rows: [t('a', 'TickTick · today'), t('b', 'TickTick · 2d overdue'), { id: 'task:self:c', title: 'c', note: 'Self · today', go: 'self' as const, pin: 'self:c' }] }];
+  const [today] = briefBuckets(sections as never, [], [], [], []);
+  const tick = today.rows.find(r => r.id === 'g:tick')!;
+  assert.equal(tick.title, 'TickTick · 2 today');
+  assert.equal(tick.tone, 'late');
+  assert.deepEqual(tick.pins, ['ticktick:a', 'ticktick:b']);
+  assert.ok(today.rows.some(r => r.id === 'task:self:c'), 'other sites stay single');
+  const [left] = withoutActionListRows([tick], k => k === 'ticktick:a');
+  assert.equal(left.title, 'TickTick · 1 today');
+  assert.equal(left.pinTitle, 'TickTick today');
+});

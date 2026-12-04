@@ -187,6 +187,8 @@ const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 const names = (rows: BucketRow[], n = 3) => rows.slice(0, n).map(r => r.title.replace(/^Pay /, '')).join(', ') + (rows.length > n ? ` +${rows.length - n}` : '');
 const sum = (rows: BucketRow[]) => rows.reduce((t, r) => t + (r.amount || 0), 0);
 
+const tickLabel = (n: number) => `TickTick · ${n} today`;
+
 function group(id: string, label: string, tag: BucketTag, tone: BucketRow['tone'], rows: BucketRow[]): BucketRow[] {
   if (rows.length < 2) return rows;
   const total = sum(rows);
@@ -236,6 +238,12 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
   const late = fold(open.filter(d => d.days < 0), 'late');
   const due = fold(open.filter(d => d.days === 0), 'due');
   const tasks: BucketRow[] = rows('tasks').map(r => ({ id: r.id, tag: 'task', tone: 'today', title: r.title, note: r.note, pins: r.pin ? [r.pin] : [], ids: [r.id], openPin: r.pin, go: r.go, off: r.off }));
+  // TickTick tasks due today / overdue fold into one list row (2026-12-04, Randy): sending it puts them on the
+  // Action List as one list; a single one only goes on its own when sent from inside the unfolded list. Even one task is a list row.
+  const tick = tasks.filter(r => r.go === 'ticktick');
+  const tickRows: BucketRow[] = !tick.length ? [] : [{ id: 'g:tick', tag: 'task', tone: tick.some(r => /overdue/.test(r.note || '')) ? 'late' : 'today',
+    title: tickLabel(tick.length), pinTitle: 'TickTick today', note: names(tick), pins: tick.flatMap(r => r.pins), ids: tick.flatMap(r => r.ids), children: tick }];
+  const otherTasks = tasks.filter(r => r.go !== 'ticktick');
   const replies: BucketRow[] = rows('roles').map(r => ({ id: r.id, tag: 'reply', tone: 'today', title: r.title, note: r.note, pins: r.pin ? [r.pin] : [], ids: [r.id], openPin: r.pin, go: r.go }));
   // This week: events in the next 7 days; a "visit on 11/20" email folds into its appointment.
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7).getTime();
@@ -264,7 +272,7 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
     focus.push({ id: `fstep:${s.id}`, tag: 'focus', title: s.title, note: s.detail, pins: [`self:${s.id}`], ids: [`fstep:${s.id}`], openPin: `self:${s.id}` });
   }
   return [
-    { id: 'today', title: 'Do today', hint: 'Ship, pay, reply, do', rows: [...ship, ...group('g:late', `${late.length} overdue`, '$', 'late', late), ...group('g:due', `${due.length} due today`, '$', 'today', due), ...replies, ...tasks] },
+    { id: 'today', title: 'Do today', hint: 'Ship, pay, reply, do', rows: [...ship, ...group('g:late', `${late.length} overdue`, '$', 'late', late), ...group('g:due', `${due.length} due today`, '$', 'today', due), ...replies, ...tickRows, ...otherTasks] },
     { id: 'week', title: 'This week', hint: 'Next 7 days', rows: [...week, ...group('g:mail', `${other.length} other mail`, 'mail', undefined, other)] },
     { id: 'focus', title: 'Focus next steps', hint: 'Next open task per focus card', rows: focus },
   ];
@@ -335,9 +343,9 @@ export function withoutActionListRows(rows: BucketRow[], isOnList: (pin: string)
     const children = withoutActionListRows(row.children, isOnList);
     if (!children.length) return [];
     if (children.every((child, i) => child === row.children![i]) && children.length === row.children.length) return [row];
-    const label = row.id === 'g:late' ? `${children.length} overdue` : row.id === 'g:due' ? `${children.length} due today` : row.title;
+    const label = row.id === 'g:late' ? `${children.length} overdue` : row.id === 'g:due' ? `${children.length} due today` : row.id === 'g:tick' ? tickLabel(children.length) : row.title;
     return [{ ...row, title: label, children, amount: children.reduce((sum, child) => sum + (child.amount || 0), 0),
-      pinTitle: `${label}${row.tag === '$' ? ' bills' : ''}`,
+      pinTitle: row.id === 'g:tick' ? row.pinTitle : `${label}${row.tag === '$' ? ' bills' : ''}`,
       note: [names(children), sum(children) ? money(sum(children)) : ''].filter(Boolean).join(' · '),
       pins: children.flatMap(child => child.pins), ids: children.flatMap(child => child.ids) }];
   });

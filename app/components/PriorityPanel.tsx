@@ -450,13 +450,14 @@ export function PriorityPanel({
                     <MenuRow key={step.id} className={`${done ? 'is-done' : ''} is-linked`} title={ls?.title || step.text}
                       items={[
                         { label: 'Open its details', onSelect: () => openTaskPanel(pin) },
+                        { label: step.locks ? '🔓 Stop locking this task' : '🔒 Lock this task until it’s done', onSelect: () => setSubs(subs.map(b => (b.id === step.id ? { ...b, locks: !b.locks || undefined } : b))) },
                         { label: 'Unlink (back to its own site)', danger: true, onSelect: () => unlinkSubtask(pin) },
                       ]}>
                       <label title={done ? 'Done on its site' : `Check off on ${ls?.site || 'its site'}`}>
                         <input type="checkbox" checked={done} disabled={done || !links} onChange={() => links?.finish(pin)} />
                         <span>{ls?.title || step.text}</span>
                       </label>
-                      <small className="plan-fin-tag">↳ linked · {ls?.site || 'site'}</small>
+                      <small className="plan-fin-tag">↳ linked · {ls?.site || 'site'}{step.locks && !done ? ' · 🔒 locks this task' : ''}</small>
                     </MenuRow>
                   );
                 }
@@ -468,6 +469,7 @@ export function PriorityPanel({
                   items={[
                     ...(step.fin || done ? [] : [{ label: '→ Move to Action List', onSelect: () => moveToActionList(step) }]),
                     ...(step.fin ? [] : [{ label: '🛒 Make it a task purchase', onSelect: () => makePurchase(step) }]),
+                    { label: step.locks ? '🔓 Stop locking this task' : '🔒 Lock this task until it’s done', onSelect: () => setSubs(subs.map(b => (b.id === step.id ? { ...b, locks: !b.locks || undefined } : b))) },
                     { label: 'Remove', danger: true, onSelect: () => setSubs(subs.filter(b => b.id !== step.id)) },
                   ]}>
                   <label title={step.fin && !settable ? 'Clears when the bill is paid in Money' : undefined}>
@@ -483,6 +485,7 @@ export function PriorityPanel({
                     />
                     <span>{step.text}</span>
                   </label>
+                  {step.locks && !done ? <small className="plan-fin-tag" title="This task stays out of the All tab until this step is done">🔒 locks</small> : null}
                   {st ? (
                     <small className="plan-fin-tag">
                       {st.buy ? '🛒 purchase' : step.fin!.key.startsWith('owed:') ? 'liability' : step.fin!.key.startsWith('bill:') ? 'bill' : 'money'} · {st.text}

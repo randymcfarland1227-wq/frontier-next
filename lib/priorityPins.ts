@@ -69,6 +69,8 @@ export type BeforeStep = {
   /** A task from any site linked in as this subtask (its pin key). It stays on its own site, marked
    *  "Linked to …", and leaves every count there: only the parent counts. Its done state is its site's. */
   pin?: string;
+  /** Locks its task: until this step is done, the task stays out of the All tab (it still shows on its site) */
+  locks?: boolean;
 };
 
 export type LaneEntry = {

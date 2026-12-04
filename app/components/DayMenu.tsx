@@ -2,9 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 import { useId, useState } from 'react';
-import { DECK, linkedChildren, openParentPicker, placePin, unlinkSubtask, updatePinDetails, usePriorityPins } from '../../lib/priorityPins';
+import { DECK, linkedChildren, openParentPicker, placePin, unlinkSubtask, unpin, updatePinDetails, usePriorityPins } from '../../lib/priorityPins';
 import { MOVE_TARGETS } from '../../lib/siteMoves';
 import { setSelfBList } from '../../lib/adapters/self';
+import { BLIST_SITES, setSiteBList } from '../../lib/roleShelves';
 import { openResearch } from '../../lib/research';
 import { isHabitTask, logTickTick, type LogOutcome } from '../../lib/ticktickLog';
 import { readSaved, STORAGE_KEYS } from '../../lib/storage';
@@ -179,6 +180,7 @@ export function DayMenu({
           ↩ Back to Self
         </button>
       ) : null}
+      {BLIST_SITES.includes(itemKey.slice(0, itemKey.indexOf(':'))) && !itemKey.includes(':self:') ? (<button type="button" className="day-menu-btn" onClick={() => { const at = itemKey.indexOf(':'); setSiteBList(itemKey.slice(0, at), itemKey.slice(at + 1), true); unpin(itemKey); onClose(); }} title="Not a priority: keep it on this site's B-list, off its count">↓ Move to B-list</button>) : null}
       {backToSelf && itemKey.includes(':self:') ? (
         <button
           type="button"

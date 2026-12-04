@@ -123,7 +123,7 @@ import { ResearchHost } from './components/ResearchPanel';
 import { DebtPopHost } from './components/DebtPop';
 import { applySiteLists, siteListForTask, withShippingLists, openSiteList, SiteListsContext, useSiteListStore } from '../lib/siteLists';
 import { FOCUS_LIST_EVENT, moveFitnessToOngoing, ONGOING_KEY, readOngoingIds, seedOngoingGoals } from '../lib/ongoingGoals';
-import { useRoleActive, withRoleShelves, withTaggedShelves } from '../lib/roleShelves';
+import { useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
 import { LogsView } from './components/LogsView';
 import { UpdateNotice } from './components/UpdateNotice';
 import { BackupGuard } from './components/BackupGuard';
@@ -723,6 +723,8 @@ export function LifeHub() {
     if (out.role) out.role = withRoleShelves(out.role, roleActive);
     // Resale: Item prep decisions and price cuts waiting on an offer don't count as open.
     if (out.resale) out.resale = withTaggedShelves(out.resale);
+    // Venture Lab: reminders and B-listed items sit on their own shelves, off the open count.
+    if (out.income) out.income = withSiteBList(withTaggedShelves(out.income), 'income', roleActive);
     for (const item of selfItems) {
       const home = item.home as SourceId | undefined;
       if (!home || home === 'self' || !out[home]) continue;

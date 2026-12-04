@@ -43,11 +43,15 @@ export function siteListForTask(store: SiteListStore, site: SourceId, taskId: st
 
 export const isShippingTask = (task: TaskItem) => task.kind === 'ship' || task.briefKind === 'shipping' || /^ship(?:ping)?(?:\b|$)/i.test(task.tag || '') || /^ship\b/i.test(task.title);
 
+const SHIPPED_KEEP_MS = 3 * 864e5;
+
 /** Read-only view: shipment rows stay source tasks; their container counts as one. */
 export function withShippingLists(snapshots: Partial<Record<SourceId, SourceSnapshot>>, saved: SiteListStore): SiteListStore {
   const store = { ...saved };
   for (const [site, snap] of Object.entries(snapshots) as Array<[SourceId,SourceSnapshot]>) {
-    const tasks = snap.tasks.filter(t => isShippingTask(t) && !listOfTask(saved,site,t.id));
+    // Shipped rows stay a few days (so the list shows progress), then drop off; rows with no done time drop at once.
+    const recent = (t: TaskItem) => t.status !== 'done' || (Boolean(t.completedAt) && Date.now() - Date.parse(t.completedAt!) < SHIPPED_KEEP_MS);
+    const tasks = snap.tasks.filter(t => isShippingTask(t) && recent(t) && !listOfTask(saved,site,t.id));
     if (!tasks.some(t => t.status !== 'done')) continue;
     const id = `shipping:${site}`;
     store[id] = { id, site, name:'Ship Items', tasks:tasks.map(t=>t.id), at:'', auto:'shipping' };

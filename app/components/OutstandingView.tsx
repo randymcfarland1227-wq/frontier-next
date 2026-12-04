@@ -394,7 +394,53 @@ function RenewList({
 }) {
   const c = renewCost(file, marks);
   const reg = file.registration;
+  const byPlace = (a: DebtItem, b: DebtItem) => srcRank(a) - srcRank(b) || (a.ticket?.date || "").localeCompare(b.ticket?.date || "");
   const flagList = file.items.find((i) => i.ticket?.mvaList)?.ticket?.mvaList;
+  const [open, setOpenState] = useState<Record<string, boolean>>(() => readSaved(OPEN_KEY, {}));
+  const toggle = (id: string) => {
+    const next = { ...open, [id]: !open[id] };
+    setOpenState(next);
+    writeSaved(OPEN_KEY, next);
+  };
+  const steps = file.registration?.steps || [];
+  /** Group key + label: one collapsible row per source (City, County, CCU, MDTA, SafeZones, Old WV plate). */
+  const groupOf = (i: DebtItem): [string, string] =>
+    i.group === "wv" ? ["wv", "Old WV plate (2025)"] : [i.step || "other", SRC_LABEL[i.step || ""] || "Other MD"];
+  const groups = (xs: DebtItem[], part: string) => {
+    const by = new Map<string, { label: string; items: DebtItem[] }>();
+    for (const i of [...xs].sort(byPlace)) {
+      const [k, label] = groupOf(i);
+      if (!by.has(k)) by.set(k, { label, items: [] });
+      by.get(k)!.items.push(i);
+    }
+    return [...by.entries()].map(([k, g]) => {
+      const id = `${part}:${k}`;
+      const isOpen = Boolean(open[id]);
+      const sum = g.items.reduce((n, i) => n + (i.amount || 0), 0);
+      const unknown = g.items.some((i) => i.amount === null);
+      const how = steps.find((st) => st.id === k)?.where;
+      return (
+        <div key={id} className={`ob-src${isOpen ? " is-open" : ""}`}>
+          <button type="button" className="ob-r ob-srow" role="row" aria-expanded={isOpen} onClick={() => toggle(id)}>
+            <span className="ob-name">
+              <Icon name="chevron" className="ob-chev" />
+              {g.label}
+            </span>
+            <span className="num">{g.items.length}</span>
+            <span className="num">
+              <b>{unk(sum, unknown)}</b>
+            </span>
+          </button>
+          {isOpen ? (
+            <div className="ob-tickets">
+              {how ? <p className="ob-how">{how}</p> : null}
+              {g.items.map(row)}
+            </div>
+          ) : null}
+        </div>
+      );
+    });
+  };
   const row = (i: DebtItem) => {
     const settled = isSettled(marks[i.id]);
     return (
@@ -410,17 +456,16 @@ function RenewList({
             {isFlagged(i) ? "⚑" : ""}
           </i>
           <b className="ob-date">{i.ticket?.date ? md(i.ticket.date) : ""}</b>
-          <span className="ob-src-tag">{SRC_LABEL[i.step || ""] || (i.group === "wv" ? "Old WV plate" : "")}</span>
           <span className="ob-where">
             {i.name.replace(/ — (\d+) in a (\d+)/, " · $1/$2").replace(/ \((\w{3} \d+[^)]*)\)$/, "")}
           </span>
           {marks[i.id] ? <em className={`dbt-mark is-${marks[i.id].status}`}>{marks[i.id].status}</em> : null}
         </span>
+        <span />
         <span className="num">{i.amount === null ? "?" : usd(i.amount)}</span>
       </button>
     );
   };
-  const byPlace = (a: DebtItem, b: DebtItem) => srcRank(a) - srcRank(b) || (a.ticket?.date || "").localeCompare(b.ticket?.date || "");
   return (
     <section className="sk-group tone-owed skm-sec ob-box ob-renew">
       <header className="sk-ghead skm-head">
@@ -448,16 +493,29 @@ function RenewList({
         <div className="ob-t" role="table" aria-label="Needed to renew">
           <div className="ob-r ob-h" role="row">
             <span>Needed to renew</span>
+            <span className="num">Tickets</span>
             <span className="num">Amount</span>
           </div>
-          {[...c.tickets].sort(byPlace).map(row)}
-          <div className="ob-r ob-line" role="row">
-            <span className="ob-name">MVA flag fees · {c.flags} × {usd(FLAG_FEE)}</span>
-            <span className="num">{usd(c.mva)}</span>
+          {groups(c.tickets, "renew")}
+          <div className="ob-r ob-srow ob-line" role="row">
+            <span className="ob-name">MVA flag fees · {c.flags} × {usd(FLAG_FEE)} (after the tickets post)</span>
+            <span className="num">{c.flags}</span>
+            <span className="num">
+              <b>{usd(c.mva)}</b>
+            </span>
           </div>
-          {c.fee.map(row)}
+          {c.fee.map((i) => (
+            <button key={i.id} type="button" className="ob-r ob-srow ob-line" onClick={() => onOpen(i.id)}>
+              <span className="ob-name">Registration renewal fee (last)</span>
+              <span className="num">—</span>
+              <span className="num">
+                <b>{i.amount === null ? "?" : usd(i.amount)}</b>
+              </span>
+            </button>
+          ))}
           <div className="ob-r ob-foot" role="row">
             <span>Total to renew</span>
+            <span className="num">{c.tickets.length}</span>
             <span className="num">
               <b>{unk(c.total, c.unknown)}</b>
             </span>
@@ -466,9 +524,10 @@ function RenewList({
             <>
               <div className="ob-r ob-h ob-divide" role="row">
                 <span>Not needed to renew · not on the MVA flag list</span>
+                <span className="num">{c.rest.length}</span>
                 <span className="num">{usd(c.restSum)}</span>
               </div>
-              {[...c.rest].sort(byPlace).map(row)}
+              {groups(c.rest, "rest")}
             </>
           ) : null}
         </div>

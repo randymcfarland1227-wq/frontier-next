@@ -54,7 +54,7 @@ import {
   type DebtItem,
   type DebtMarks,
 } from "../../lib/debtFile";
-import { FLAG_FEE, isFlagged, mdSources, oosSources, outstandingParts, type OwedLine } from "./OutstandingView";
+import { FLAG_FEE, isFlagged, mdSources, oosSources, outstandingParts, renewCost, type OwedLine } from "./OutstandingView";
 import { LinkedWorksheets } from "./LinkedWorksheet";
 import { worksheetLinkPatch } from "../../lib/worksheets";
 import { isTaskList, SendToDoing, type Entry, type SubList, type SubListKind, type SubTask } from "./FocusSection";
@@ -2332,8 +2332,58 @@ const REG_SEED = "reg-lists-v1";
 /** v2 (11/20 MVA list): every flag as its own payment task with its full cost, then what to pay before it flags. */
 const REG_FLAGS_SEED = "reg-flags-1120";
 const isRegCard = (x: Entry) => !x.done && /registration\s+renew/i.test(x.title);
-const needsRegSeed = (x: Entry) =>
-  isRegCard(x) && (!(x.seeded || []).includes(REG_SEED) || !(x.seeded || []).includes(REG_FLAGS_SEED));
+/** v3 (Randy 2026-12-04): the card holds only the checked findings: pay order, real amounts, no old lists. */
+const REG_DEC4_SEED = "reg-checked-1204";
+const needsRegSeed = (x: Entry) => isRegCard(x) && !(x.seeded || []).includes(REG_DEC4_SEED);
+
+/** The Dec 4 findings as the card's whole content: scope, notes and three lists in the order to pay. */
+function regCheckedCard(x: Entry, file: DebtFile): Entry {
+  const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+  const c = renewCost(file, {});
+  const label: Record<string, string> = { city: "City", county: "County", ccu: "CCU", mdta: "MDTA" };
+  const order = ["city", "county", "ccu", "mdta"];
+  const num = (i: DebtFile["items"][number]) => (i.sub || "").split("·").pop()!.replace(/→.*$/, "").trim();
+  const fin = (key: string, text: string, name: string): SubTask => ({ id: uid(), text, done: false, fin: { key, label: name } });
+  const tickets = [...c.tickets].sort(
+    (a, b) => order.indexOf(a.step || "") - order.indexOf(b.step || "") || (a.ticket?.date || "").localeCompare(b.ticket?.date || ""),
+  );
+  const by = (step: string) => tickets.filter((i) => i.step === step).reduce((n, i) => n + (i.amount || 0), 0);
+  const fee = c.fee[0];
+  const feeAmt = fee?.amount || 120;
+  const scope =
+    `To renew: ${usd(c.total)} (sources checked Dec 4; the Nov 20 MVA flag list is the source of truth). ` +
+    `City ${usd(by("city"))} · County ${usd(by("county"))} · CCU ${usd(by("ccu"))} · MDTA ${usd(by("mdta"))} · ` +
+    `MVA flag fees ${c.flags} × $30 = ${usd(c.mva)} · renewal ${usd(feeAmt)}.`;
+  const notes = [
+    "How to pay, in order:",
+    "1. Pay every ticket on its own site: Baltimore City at pay.baltimorecity.gov (search the plate; the city lifts its hold only when every city ticket is paid), Baltimore County at ViolationInfo.com (transferred to Red and Speed – Verra; pay at the Cashier's Office if the basket won't take them), CCU at ccuportal.md.gov (both accounts), MDTA at DriveEzMD.com (plate + ZIP; the $43 there includes two $6 tunnel tolls).",
+    "2. Give each a few business days to post: a flag only clears once that agency reports the payment.",
+    `3. Pay the ${c.flags} MVA flag fees on myMVA (Administrative Flags).`,
+    `4. Renew last (${usd(feeAmt)}).`,
+    "",
+    `Not needed to renew (not on the MVA flag list): ${usd(c.restSum)}. SafeZones notices and the $280 citation, the two $6 tunnel tolls, and the old WV plate. They're in Money › Outstanding.`,
+  ].join("\n");
+  const ticketSum = tickets.reduce((n, i) => n + (i.amount || 0), 0);
+  const lists: SubList[] = [
+    {
+      id: uid(),
+      name: `1 · Pay the tickets (${usd(ticketSum)})`,
+      tasks: tickets.map((i) => fin(`item:${i.id}`, `${label[i.step || ""] || ""} ${num(i)} · ${i.amount === null ? "?" : usd(i.amount)}`.trim(), i.name)),
+    },
+    {
+      id: uid(),
+      name: `2 · After they post: MVA flag fees (${usd(c.mva)})`,
+      tasks: [fin("own:mva-flag-fees", `MVA flag fees · ${c.flags} × $30 = ${usd(c.mva)}`, `MVA flag fees (${c.flags} × $30)`)],
+    },
+    {
+      id: uid(),
+      name: `3 · Renew (${usd(feeAmt)})`,
+      tasks: [fin(fee ? `item:${fee.id}` : "own:reg-renewal-fee", `Registration renewal fee · ${usd(feeAmt)}`, "Registration renewal fee")],
+    },
+  ];
+  const seeded = [...new Set([...(x.seeded || []), REG_SEED, REG_FLAGS_SEED, REG_DEC4_SEED])];
+  return { ...x, note: scope, notes, lists, seeded };
+}
 
 function regFlagLists(file: DebtFile): SubList[] {
   const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
@@ -2367,6 +2417,7 @@ function regFlagLists(file: DebtFile): SubList[] {
 
 /** Research → Payments (tickets) → MD state tax, flags & renewal fee, with research tasks wired to what they fill in. */
 function seedRegistration(x0: Entry, file: DebtFile): Entry {
+  if (file.asOf >= "2026-12-04") return regCheckedCard(x0, file);
   const x = (x0.seeded || []).includes(REG_SEED) ? x0 : seedRegistrationV1(x0, file);
   if ((x.seeded || []).includes(REG_FLAGS_SEED)) return x;
   const lists = x.lists || [];

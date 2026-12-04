@@ -4302,7 +4302,7 @@ export function MoneyPage({
   const dashOwed = [
     { label: 'Pay later', sum: parts.sum(parts.payLater), go: 'owed' },
     { label: 'Cash advance', sum: parts.sum(parts.cashAdv) + parts.sum(parts.advances), go: 'owed' },
-    { label: 'MD tickets', sum: tix.mdFlag, note: `${money(tix.md)} + MVA flag fees`, go: 'owed' },
+    { label: 'MD tickets', sum: tix.mdFlag, note: 'to renew the registration', go: 'owed' },
     { label: 'OOS tickets', sum: tix.oosFee, note: `${money(tix.oos)} + late fees`, go: 'owed' },
     { label: 'Misc', sum: parts.sum(parts.taxes) + parts.sum(parts.projects), note: 'Taxes / legal + projects / required', go: 'owed' },
   ];

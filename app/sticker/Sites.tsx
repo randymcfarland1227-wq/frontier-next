@@ -1212,6 +1212,8 @@ function typeOf(sid: SourceId, t: TaskItem): { icon: IconName; label: string } {
 }
 
 /** Open projects by site (shared focus record), kept fresh when a project changes anywhere. */
+type AllShow = "tasks" | "projects" | "both";
+const ALL_SHOW_KEY = "lifehub-all-show";
 type ProjectRow = { id: string; title: string; site?: string; kind?: string; done?: boolean; venture?: string };
 function useOpenProjects(): Record<string, ProjectRow[]> {
   const read = () =>
@@ -1247,6 +1249,23 @@ function AllTasks({
 }) {
   const { lanes } = usePriorityPins();
   const projects = useOpenProjects();
+  // Show filter: tasks only, projects only, or both (remembered on this device).
+  const [show, setShowRaw] = useState<AllShow>(() => {
+    try {
+      const v = localStorage.getItem(ALL_SHOW_KEY);
+      return v === "tasks" || v === "projects" ? v : "both";
+    } catch {
+      return "both";
+    }
+  });
+  const setShow = (v: AllShow) => {
+    setShowRaw(v);
+    try {
+      localStorage.setItem(ALL_SHOW_KEY, v);
+    } catch {
+      /* private mode */
+    }
+  };
   const ids = SITE_ROWS.flatMap((r) => r.ids);
   const byDue = (a: TaskItem, b: TaskItem) =>
     (a.due ? a.due.slice(0, 10) : "9999").localeCompare(b.due ? b.due.slice(0, 10) : "9999");
@@ -1254,10 +1273,13 @@ function AllTasks({
   const boxes = ids
     .map((sid) => ({
       sid,
-      tasks: (snapshots[sid]?.tasks || [])
-        .filter((t) => t.status !== "done" && !isHabit(t) && !lanes[pinKey(sid, t.id)]?.lane)
-        .sort(byDue),
-      projects: projects[sid] || [],
+      tasks:
+        show === "projects"
+          ? []
+          : (snapshots[sid]?.tasks || [])
+              .filter((t) => t.status !== "done" && !isHabit(t) && !lanes[pinKey(sid, t.id)]?.lane)
+              .sort(byDue),
+      projects: show === "tasks" ? [] : projects[sid] || [],
     }))
     .filter((b) => b.tasks.length || b.projects.length);
   const total = boxes.reduce((n, b) => n + b.tasks.length + b.projects.length, 0);
@@ -1268,6 +1290,21 @@ function AllTasks({
       className="sk-dense sk-alltasks"
       title="All tasks"
       meta={`${total} open across ${plural(boxes.length, "site")} · habits stay in TickTick`}
+      actions={
+        <div className="sk-seg sk-all-show" role="group" aria-label="Show">
+          {(
+            [
+              ["tasks", "Tasks"],
+              ["projects", "Projects"],
+              ["both", "Projects & tasks"],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      }
     >
       {boxes.length ? (
         <div className="sk-all-boxes">

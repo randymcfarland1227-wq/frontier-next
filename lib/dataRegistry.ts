@@ -13,6 +13,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-theme-auto-day', backup: 'device', note: 'Auto dark at 7pm: the day it last switched' },
   { key: 'lifehub-being', backup: 'cloud', note: 'Why › Being: reflection items, their questions and every dated entry — cloud-synced' },
   { key: 'lifehub-being-open', backup: 'device', note: 'Why › Being: which reflection / entry is open' },
+  { key: 'lifehub-all-show', backup: 'device', note: 'All tab filter: Tasks / Projects / Projects & tasks' },
   { key: 'lifehub-forecaster', backup: 'cloud', note: 'Money › Ledger › Forecaster: weekly income, items moved to the Pool, solve charts and planned advances — cloud-synced' },
   { key: 'lifehub-worksheets', backup: 'cloud', note: 'Existing worksheet documents' },
   { key: 'lifehub-site-map', backup: 'cloud', note: 'Map board: island spots + notes — cloud-synced' },

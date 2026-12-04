@@ -34,7 +34,7 @@ import { isProject, openProject } from "../../lib/selfProjects";
 import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { tagTone } from "../../lib/tagTone";
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from "../../lib/taskTags";
-import { setSelfHome } from "../../lib/adapters/self";
+import { loadSelfItems, setSelfHome } from "../../lib/adapters/self";
 import { moveItem, removeItem } from "../../lib/siteMoves";
 import { setRoleActive, shelfOf } from "../../lib/roleShelves";
 import { DayMenu, shortDue } from "../components/DayMenu";
@@ -1211,6 +1211,26 @@ function typeOf(sid: SourceId, t: TaskItem): { icon: IconName; label: string } {
   return { icon: "check", label: "Task" };
 }
 
+/** Self B-list: open B-list tasks and lists, for the All tab's Self box. */
+function useSelfBList(): Array<{ id: string; title: string; list?: boolean }> {
+  const store = useSiteListStore();
+  const [items, setItems] = useState(() => loadSelfItems());
+  useEffect(() => {
+    const on = () => setItems(loadSelfItems());
+    window.addEventListener("storage", on);
+    window.addEventListener("lifehub:local-write", on);
+    return () => {
+      window.removeEventListener("storage", on);
+      window.removeEventListener("lifehub:local-write", on);
+    };
+  }, []);
+  const tasks = items.filter((i) => i.blist && !i.done && !i.home).map((i) => ({ id: i.id, title: i.title }));
+  const lists = Object.values(store)
+    .filter((l) => l.site === "self" && l.blist && !l.gone)
+    .map((l) => ({ id: l.id, title: l.name, list: true }));
+  return [...lists, ...tasks];
+}
+
 /** Open projects by site (shared focus record), kept fresh when a project changes anywhere. */
 type AllShow = "tasks" | "projects" | "both";
 const ALL_SHOW_KEY = "lifehub-all-show";
@@ -1243,12 +1263,17 @@ function useOpenProjects(): Record<string, ProjectRow[]> {
 function AllTasks({
   snapshots,
   onCompleteTask,
+  onOpenSite,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
   onCompleteTask: (source: SourceId, task: TaskItem) => void;
+  /** B-list tasks aren't in the task panel: they open the Self page, where the B-list lives. */
+  onOpenSite?: (id: SourceId) => void;
 }) {
   const { lanes } = usePriorityPins();
   const projects = useOpenProjects();
+  const bList = useSelfBList();
+  const [groupOpen, setGroupOpen] = useState(false);
   // Show filter: tasks only, projects only, or both (remembered on this device).
   const [show, setShowRaw] = useState<AllShow>(() => {
     try {
@@ -1281,8 +1306,52 @@ function AllTasks({
               .sort(byDue),
       projects: show === "tasks" ? [] : projects[sid] || [],
     }))
-    .filter((b) => b.tasks.length || b.projects.length);
-  const total = boxes.reduce((n, b) => n + b.tasks.length + b.projects.length, 0);
+    .map((b) => {
+      // Candle: its lists sit together under one project, Launch Peculiar (Projects view and both).
+      const isGroupList = (t: TaskItem) => b.sid === "candle" && (t.kind === "list" || t.kind === "mix");
+      const all = (snapshots[b.sid]?.tasks || []).filter(
+        (t) => t.status !== "done" && !isHabit(t) && !lanes[pinKey(b.sid, t.id)]?.lane && isGroupList(t),
+      );
+      return {
+        ...b,
+        tasks: b.tasks.filter((t) => !isGroupList(t)),
+        group: show === "tasks" ? [] : all.sort(byDue),
+        blist: b.sid === "self" && show !== "projects" ? bList : [],
+      };
+    })
+    .filter((b) => b.tasks.length || b.projects.length || b.group.length || b.blist.length);
+  const total = boxes.reduce(
+    (n, b) => n + b.tasks.length + b.projects.length + (b.group.length ? 1 : 0) + b.blist.length,
+    0,
+  );
+  const row = (sid: SourceId, t: TaskItem, extra = "") => {
+    const key = pinKey(sid, t.id);
+    const when = whenOf(t);
+    const type = typeOf(sid, t);
+    const isList = t.kind === "list";
+    const open = () => (isList ? openSiteList(t.id.slice(5)) : openTaskPanel(key));
+    return (
+      <div key={key} className={`sk-all-row${extra}`} {...dragFrom(key)}>
+        {isList ? (
+          <span className="sk-all-lead" aria-hidden="true" />
+        ) : (
+          <Circle onDone={() => onCompleteTask(sid, t)} label={`Done: ${t.title}`} />
+        )}
+        <button
+          type="button"
+          className="sk-all-main"
+          onClick={open}
+          title={[t.title, type.label, when.text].filter(Boolean).join(" · ")}
+        >
+          <span className="sk-all-type" aria-label={type.label} title={type.label}>
+            <Icon name={type.icon} size={12} />
+          </span>
+          <span className="sk-all-t">{t.title}</span>
+        </button>
+        {when.text ? <span className={`sk-all-when${when.late ? " is-late" : ""}`}>{when.text}</span> : null}
+      </div>
+    );
+  };
   return (
     <Group
       tone="open"
@@ -1308,11 +1377,11 @@ function AllTasks({
     >
       {boxes.length ? (
         <div className="sk-all-boxes">
-          {boxes.map(({ sid, tasks, projects: projs }) => (
+          {boxes.map(({ sid, tasks, projects: projs, group, blist }) => (
             <section key={sid} className="sk-all-box" data-site={sid}>
               <h4 className="sk-all-boxh">
                 <span>{sourceById[sid].shortName}</span>
-                <span className="sk-all-n">{tasks.length + projs.length}</span>
+                <span className="sk-all-n">{tasks.length + projs.length + (group.length ? 1 : 0) + blist.length}</span>
               </h4>
               {projs.map((p) => (
                 <div key={`p-${p.id}`} className="sk-all-row is-project">
@@ -1325,36 +1394,56 @@ function AllTasks({
                   </button>
                 </div>
               ))}
-              {tasks.map((t) => {
-                const key = pinKey(sid, t.id);
-                const when = whenOf(t);
-                const type = typeOf(sid, t);
-                const isList = t.kind === "list";
-                const open = () => (isList ? openSiteList(t.id.slice(5)) : openTaskPanel(key));
-                return (
-                  <div key={key} className="sk-all-row" {...dragFrom(key)}>
-                    {isList ? (
-                      <span className="sk-all-lead" aria-hidden="true" />
-                    ) : (
-                      <Circle onDone={() => onCompleteTask(sid, t)} label={`Done: ${t.title}`} />
-                    )}
+              {group.length ? (
+                <>
+                  <div className="sk-all-row is-project">
+                    <span className="sk-all-lead" aria-hidden="true" />
                     <button
                       type="button"
                       className="sk-all-main"
-                      onClick={open}
-                      title={[t.title, type.label, when.text].filter(Boolean).join(" · ")}
+                      aria-expanded={groupOpen}
+                      onClick={() => setGroupOpen((v) => !v)}
+                      title={`Launch Peculiar · Project · ${plural(group.length, "list")}`}
                     >
-                      <span className="sk-all-type" aria-label={type.label} title={type.label}>
-                        <Icon name={type.icon} size={12} />
+                      <span className="sk-all-type" aria-label="Project" title="Project">
+                        <Icon name="folder" size={12} />
                       </span>
-                      <span className="sk-all-t">{t.title}</span>
+                      <span className="sk-all-t">Launch Peculiar</span>
                     </button>
-                    {when.text ? (
-                      <span className={`sk-all-when${when.late ? " is-late" : ""}`}>{when.text}</span>
-                    ) : null}
+                    <span className="sk-all-when">{plural(group.length, "list")}</span>
                   </div>
-                );
-              })}
+                  {groupOpen ? group.map((t) => row(sid, t, " is-sub")) : null}
+                </>
+              ) : null}
+              {tasks.map((t) => row(sid, t))}
+              {blist.length ? (
+                <>
+                  <h5 className="sk-all-subh">B-list</h5>
+                  {blist.map((b) =>
+                    b.list ? (
+                      <div key={`bl-${b.id}`} className="sk-all-row">
+                        <span className="sk-all-lead" aria-hidden="true" />
+                        <button type="button" className="sk-all-main" onClick={() => openSiteList(b.id)} title={`${b.title} · B-list list`}>
+                          <span className="sk-all-type" aria-label="List" title="List">
+                            <Icon name="steps" size={12} />
+                          </span>
+                          <span className="sk-all-t">{b.title}</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div key={`bt-${b.id}`} className="sk-all-row">
+                        <span className="sk-all-lead" aria-hidden="true" />
+                        <button type="button" className="sk-all-main" onClick={() => onOpenSite?.("self")} title={`${b.title} · B-list task · opens Self`}>
+                          <span className="sk-all-type" aria-label="Task" title="Task">
+                            <Icon name="check" size={12} />
+                          </span>
+                          <span className="sk-all-t">{b.title}</span>
+                        </button>
+                      </div>
+                    ),
+                  )}
+                </>
+              ) : null}
             </section>
           ))}
         </div>
@@ -1445,7 +1534,7 @@ export function SitesTabs({
       </div>
       {shut ? null : <div className="sk-pane" key={id}>
         {id === "all" ? (
-          <AllTasks snapshots={snapshots} onCompleteTask={onCompleteTask} />
+          <AllTasks snapshots={snapshots} onCompleteTask={onCompleteTask} onOpenSite={openSource} />
         ) : (
           <SiteBlock
             tabbed
@@ -1537,7 +1626,7 @@ export function SitePicker({
         <div className="sk-pane" key={DOING_NOW}>{doingNow}</div>
       ) : showAll ? (
         <div className="sk-pane" key={ALL_SITES}>
-          <AllTasks snapshots={snapshots} onCompleteTask={onCompleteTask} />
+          <AllTasks snapshots={snapshots} onCompleteTask={onCompleteTask} onOpenSite={openSource} />
         </div>
       ) : id ? (
         <div className="sk-pane" key={id}>

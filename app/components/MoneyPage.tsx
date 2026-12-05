@@ -395,7 +395,7 @@ function ShopRow({ row, table, cols, onSave, list, tag, extra = [] }: { row: Cel
 const needSlug = (t: string) => (t.trim() || 'none').toLowerCase().replace(/\s+/g, '-');
 
 /** A re-occurring item as a list row: Needed? dropdown first (one tap to change), then item · brand · where · amount. */
-function RestockRow({ row, table, onSave }: { row: Cell[]; table: Table; onSave: Save }) {
+function RestockRow({ row, table, onSave, extra = [] }: { row: Cell[]; table: Table; onSave: Save; extra?: RowMenuItem[] }) {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const cell = row[0];
@@ -417,6 +417,7 @@ function RestockRow({ row, table, onSave }: { row: Cell[]; table: Table; onSave:
     { label: 'Details & research', onSelect: () => openResearch(sheetBuyKey(name), name, 'Money › Restock') },
     { label: editing ? 'Close the fields' : 'Edit fields', onSelect: () => setEditing(v => !v) },
     { label: 'Open link ↗', href: isUrl(where) ? where : undefined, hidden: !isUrl(where) },
+    ...extra,
   ], name);
   return (
     <li className={`shop-row rs-row is-${needSlug(need)}${busy ? ' is-busy' : ''}`} {...bind}>
@@ -437,7 +438,7 @@ function RestockRow({ row, table, onSave }: { row: Cell[]; table: Table; onSave:
 }
 
 /** Restock lane body: Needed now on top, then every item grouped by its category. */
-function RestockBoard({ table, onSave }: { table: Table; onSave: Save }) {
+function RestockBoard({ table, onSave, extra }: { table: Table; onSave: Save; extra?: (r: Cell[]) => RowMenuItem[] }) {
   const lit = (r: Cell[]) => /^(yes|y\s*low|ordered)$/i.test(r[0]?.text.trim() || '');
   const now = table.rows.filter(lit).sort((a, b) => NEEDED_OPTIONS.indexOf(a[0].text.trim()) - NEEDED_OPTIONS.indexOf(b[0].text.trim()));
   const groups = new Map<string, Cell[][]>();
@@ -451,12 +452,12 @@ function RestockBoard({ table, onSave }: { table: Table; onSave: Save }) {
     <div className="rs-board">
       <div className="rs-now">
         <div className="shop-subhead"><b>Needed now</b><span>{now.length ? `${now.length}` : 'Nothing marked — set Yes or Y Low below when you run low'}</span></div>
-        {now.length ? <ul className="shop-list rs-list">{now.map(r => <RestockRow key={r[0].r} row={r} table={table} onSave={onSave} />)}</ul> : null}
+        {now.length ? <ul className="shop-list rs-list">{now.map(r => <RestockRow key={r[0].r} row={r} table={table} onSave={onSave} extra={extra?.(r)} />)}</ul> : null}
       </div>
       {order.map(([g, rows]) => (
         <div key={g} className="rs-group">
           <div className="shop-subhead"><b>{g}</b><span>{rows.length}</span></div>
-          <ul className="shop-list rs-list">{rows.map(r => <RestockRow key={r[0].r} row={r} table={table} onSave={onSave} />)}</ul>
+          <ul className="shop-list rs-list">{rows.map(r => <RestockRow key={r[0].r} row={r} table={table} onSave={onSave} extra={extra?.(r)} />)}</ul>
         </div>
       ))}
     </div>
@@ -4763,16 +4764,24 @@ export function MoneyPage({
               onSelect: () => void save([{ tab: row[0].tab, r: row[0].r, c: row[0].c, c1: row[0].c, c2: row[row.length - 1].c, expect: row[0].text, moveAfter: after! }]),
             };
           };
-          const delItem = (row: Cell[]): RowMenuItem => ({
+          // Delete any sheet shopping row: later items in that list move up (no hole); formula rows stay sheet-only.
+          const delFrom = (table: Table | null, label: string) => (row: Cell[]): RowMenuItem => ({
             label: 'Delete from the sheet',
             danger: true,
+            hidden: !table || !table.rows.includes(row),
             onSelect: () => {
-              if (!tp) return;
+              if (!table) return;
+              const i = table.rows.indexOf(row);
               const name = row.find(c => c.text && amountOf(c.text) === undefined)?.text || 'this item';
-              if (!window.confirm(`Delete ${name} from To purchase? It’s removed from the sheet and the items under it move up.`)) return;
-              void sheetResult(save(purchaseDeleteEdits(tp, tp.rows.indexOf(row))), 'the delete').then(bad => bad && window.alert(bad));
+              if (table.rows.slice(i).some(r => r.some(c => c.formula))) { window.alert(`${label} has formulas under ${name}, so delete it in the sheet (Sheet ↗).`); return; }
+              if (!window.confirm(`Delete ${name} from ${label}? It’s removed from the sheet and the items under it move up.`)) return;
+              void sheetResult(save(purchaseDeleteEdits(table, i)), 'the delete').then(bad => bad && window.alert(bad));
             },
           });
+          const delItem = delFrom(tp, 'To purchase');
+          const delNeeded = delFrom(model.restockNeeded, 'Needed');
+          const delWant = delFrom(model.wants, 'Wants');
+          const delRestock = delFrom(model.recurring, 'Restock');
           const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           const stats = [
             { id: 'shop-restock', tone: 'is-restock', n: String(neededNow.length), label: 'restock needed', sub: ordered ? `${ordered} ordered` : money(restockCost) || 'nothing low' },
@@ -4798,7 +4807,7 @@ export function MoneyPage({
                     {model.recurring ? (
                       <>
                         <RecurringAdd table={model.recurring} onSave={save} />
-                        <RestockBoard table={model.recurring} onSave={save} />
+                        <RestockBoard table={model.recurring} onSave={save} extra={r => [delRestock(r)]} />
                       </>
                     ) : <p className="mny-empty">The re-occurring list isn’t in the sheet snapshot.</p>}
                   </Section>
@@ -4820,7 +4829,7 @@ export function MoneyPage({
                     {tpOpen.length || openNeeded?.rows.length ? (
                       <ul className="shop-list">
                         {tp && tpCols ? tpOpen.map(r => <ShopRow key={`tp${r[0].r}`} row={r} table={tp} cols={tpCols} onSave={save} list="To purchase" tag="To purchase" extra={[delItem(r)]} />) : null}
-                        {openNeeded && needCols ? openNeeded.rows.map(r => <ShopRow key={`nd${r[0].r}`} row={r} table={openNeeded} cols={needCols} onSave={save} list="Needed" tag="Needed" extra={[moveItem(r, model.wants, 'Wants')]} />) : null}
+                        {openNeeded && needCols ? openNeeded.rows.map(r => <ShopRow key={`nd${r[0].r}`} row={r} table={openNeeded} cols={needCols} onSave={save} list="Needed" tag="Needed" extra={[moveItem(r, model.wants, 'Wants'), delNeeded(r)]} />) : null}
                       </ul>
                     ) : (
                       <p className="mny-empty">Nothing on the list. Add it above, or move a want over.</p>
@@ -4842,7 +4851,7 @@ export function MoneyPage({
                   <Section tone="shop" className="shop-lane is-want" title="Wants" hint="Not urgent. Move one to To buy when it’s time." figure={String(wantCount)} figureLabel="open">
                     {openWants && wantCols && openWants.rows.length ? (
                       <ul className="shop-list">
-                        {openWants.rows.map(r => <ShopRow key={`wn${r[0].r}`} row={r} table={openWants} cols={wantCols} onSave={save} list="Wants" extra={[moveItem(r, model.restockNeeded, 'To buy (Needed)')]} />)}
+                        {openWants.rows.map(r => <ShopRow key={`wn${r[0].r}`} row={r} table={openWants} cols={wantCols} onSave={save} list="Wants" extra={[moveItem(r, model.restockNeeded, 'To buy (Needed)'), delWant(r)]} />)}
                       </ul>
                     ) : null}
                     <div className="shop-sub-block">
@@ -4856,7 +4865,7 @@ export function MoneyPage({
                 <Fold title="Bought" meta={`${boughtCount} crossed off · tap a circle to un-cross`}>
                   <ul className="shop-list is-bought">
                     {tp && tpCols ? tpBought.map(r => <ShopRow key={`tpb${r[0].r}`} row={r} table={tp} cols={tpCols} onSave={save} list="To purchase" tag="To purchase" extra={[delItem(r)]} />) : null}
-                    {bought && wantCols ? bought.rows.map(r => <ShopRow key={`b${r[0].r}`} row={r} table={bought} cols={wantCols} onSave={save} list="Bought" />) : null}
+                    {bought && wantCols ? bought.rows.map(r => <ShopRow key={`b${r[0].r}`} row={r} table={bought} cols={wantCols} onSave={save} list="Bought" extra={[delNeeded(r), delWant(r)]} />) : null}
                   </ul>
                   {taskBuys.bought.length ? <TaskPurchaseList items={taskBuys.bought} /> : null}
                 </Fold>

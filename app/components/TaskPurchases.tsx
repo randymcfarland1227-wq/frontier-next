@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { addOwnItem, ownItems, removeFinding, setFinding, useFindings, type Finding } from "../../lib/finFindings";
-import { ResearchButton } from "./ResearchPanel";
+import { useRowMenu, type RowMenuItem } from "./RowMenu";
 import { openResearch } from "../../lib/research";
 
 const usd = (n?: number | null) =>
@@ -26,12 +26,13 @@ export function useWishItems() {
   return { need: all.filter((f) => f.wish === "need"), want: all.filter((f) => f.wish === "want") };
 }
 
-/** Life Hub needs or wants (not in the sheet): bought tick, cost, where, research, move to the other list. */
+/** Life Hub needs or wants (not in the sheet): same rows as the sheet's lists (circle · item · cost · ⋯). */
 export function WishList({ kind, items }: { kind: "need" | "want"; items: Finding[] }) {
   const [name, setName] = useState("");
   const open = items.filter((f) => !f.paid);
   const bought = items.filter((f) => f.paid);
-  const other = kind === "need" ? "want" : "need";
+  const other = kind === "need" ? "Wants" : "To buy (Needed)";
+  const move = (f: Finding): RowMenuItem => ({ label: `Move to ${other}`, onSelect: () => setFinding(f.key, { wish: kind === "need" ? "want" : "need" }) });
   const add = () => {
     if (!name.trim()) return;
     addOwnItem(name, { buy: true, wish: kind });
@@ -39,22 +40,7 @@ export function WishList({ kind, items }: { kind: "need" | "want"; items: Findin
   };
   return (
     <div className="tp tp-wish">
-      {open.length ? (
-        <div className="mtable-wrap">
-          <table className="mtable tp-wish-table">
-            <tbody>
-              {open.map((f) => (
-                <WishRow key={f.key} f={f} extra={
-                  <>
-                    <button type="button" className="sk-btn is-small" title={`Move it to ${other === "need" ? "Needed" : "Wants"}`} aria-label={`Move ${f.name} to ${other === "need" ? "Needed" : "Wants"}`} onClick={() => setFinding(f.key, { wish: other })}>→</button>
-                    <button type="button" className="row-action ghost" aria-label={`Delete ${f.name}`} title="Delete" onClick={() => window.confirm(`Delete ${f.name}?`) && removeFinding(f.key)}>✕</button>
-                  </>
-                } />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+      {open.length ? <ul className="shop-list">{open.map((f) => <LhShopRow key={f.key} f={f} extra={[move(f)]} />)}</ul> : null}
       <form className="tp-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === "need" ? "＋ Add a need (on Life Hub)" : "＋ Add a want (on Life Hub)"} aria-label={kind === "need" ? "Add a need" : "Add a want"} />
         {name.trim() ? <button type="submit" className="sk-btn is-small">Add</button> : null}
@@ -62,80 +48,53 @@ export function WishList({ kind, items }: { kind: "need" | "want"; items: Findin
       {bought.length ? (
         <details className="tp-done">
           <summary>{bought.length} bought</summary>
-          <div className="mtable-wrap"><table className="mtable tp-wish-table"><tbody>{bought.map((f) => <WishRow key={f.key} f={f} />)}</tbody></table></div>
+          <ul className="shop-list">{bought.map((f) => <LhShopRow key={f.key} f={f} />)}</ul>
         </details>
       ) : null}
     </div>
   );
 }
 
-/** A Life Hub need / want, laid out like the sheet's rows: Bought · item (tap for its details pop-out) · cost · tools. */
-function WishRow({ f, extra }: { f: Finding; extra?: React.ReactNode }) {
-  const [amt, setAmt] = useState(f.amount != null ? String(f.amount) : "");
-  const sub = `Money › Purchases › ${f.wish === "need" ? "Needed" : "Wants"}`;
-  const name = f.name || "Untitled";
-  return (
-    <tr className={f.paid ? "is-struck" : ""}>
-      <td className="mtable-check">
-        <input type="checkbox" checked={Boolean(f.paid)} aria-label={`Bought: ${name}`} title={f.paid ? "Bought — tap to undo" : "Mark bought"} onChange={(e) => setFinding(f.key, { paid: e.target.checked })} />
-      </td>
-      <td>
-        <button type="button" className="mcell tp-wish-name" title="Open: notes, links and prices" onClick={() => openResearch(f.rkey || f.key, name, sub)}>
-          {name}
-          {f.where ? <small> · {f.where}</small> : null}
-        </button>
-        <input
-          className="tp-amt"
-          inputMode="decimal"
-          placeholder="$ cost"
-          value={amt}
-          onChange={(e) => setAmt(e.target.value)}
-          onBlur={() => {
-            const n = Number(amt.replace(/[^0-9.]/g, ""));
-            setFinding(f.key, { amount: amt.trim() && Number.isFinite(n) ? n : null });
-          }}
-          aria-label={`Cost of ${name}`}
-        />
-      </td>
-      <td className="mtable-act">
-        <ResearchButton rkey={f.rkey || f.key} title={name} sub={sub} />
-        {extra}
-      </td>
-    </tr>
-  );
-}
-
-function Row({ f, extra }: { f: Finding; extra?: React.ReactNode }) {
+/**
+ * A Life Hub need / want / task purchase, laid out exactly like the sheet's shopping rows:
+ * Bought circle · item (+ where / task) · cost · ⋯ (details, cost & where, move, delete). Right-click / long-press too.
+ */
+function LhShopRow({ f, extra = [] }: { f: Finding; extra?: RowMenuItem[] }) {
+  const [editing, setEditing] = useState(false);
   const [amt, setAmt] = useState(f.amount != null ? String(f.amount) : "");
   const [where, setWhere] = useState(f.where || "");
+  const name = f.name || "Untitled";
+  const sub = f.wish ? `Money › Purchases › ${f.wish === "need" ? "Needed" : "Wants"}` : `Task purchase${f.task ? ` · ${f.task}` : ""}`;
+  const toggle = () => setFinding(f.key, { paid: !f.paid });
+  const research = () => openResearch(f.rkey || f.key, name, sub);
+  const { bind, menu, open } = useRowMenu(() => [
+    { label: f.paid ? "Not bought — undo" : "Bought — tick it off", onSelect: toggle },
+    { label: "Details & research", onSelect: research },
+    { label: editing ? "Close the fields" : "Edit cost & where", onSelect: () => setEditing((v) => !v) },
+    ...extra,
+    { label: "Delete", danger: true, onSelect: () => { if (window.confirm(`Delete ${name}?`)) removeFinding(f.key); } },
+  ], name);
+  const saveAmt = () => {
+    const n = Number(amt.replace(/[^0-9.]/g, ""));
+    setFinding(f.key, { amount: amt.trim() && Number.isFinite(n) ? n : null });
+  };
   return (
-    <li className={`tp-row${f.paid ? " is-bought" : ""}`}>
-      <label className="tp-check" title={f.paid ? "Bought — tap to undo" : "Mark bought (checks it off in the task too)"}>
-        <input type="checkbox" checked={Boolean(f.paid)} onChange={(e) => setFinding(f.key, { paid: e.target.checked })} />
-        <span>{f.name}</span>
-      </label>
-      <input
-        className="tp-amt"
-        inputMode="decimal"
-        placeholder="$ cost"
-        value={amt}
-        onChange={(e) => setAmt(e.target.value)}
-        onBlur={() => {
-          const n = Number(amt.replace(/[^0-9.]/g, ""));
-          setFinding(f.key, { amount: amt.trim() && Number.isFinite(n) ? n : null });
-        }}
-        aria-label={`Cost of ${f.name}`}
-      />
-      <input
-        className="tp-where"
-        placeholder="Where (store / link)"
-        value={where}
-        onChange={(e) => setWhere(e.target.value)}
-        onBlur={() => setFinding(f.key, { where: where.trim() || undefined })}
-        aria-label={`Where to buy ${f.name}`}
-      />
-      <ResearchButton rkey={f.rkey || f.key} title={f.name || "Purchase"} sub={f.wish ? `Money › Purchases › ${f.wish === "need" ? "Needed" : "Wants"}` : `Task purchase${f.task ? ` · ${f.task}` : ""}`} />
-      {extra}
+    <li className={`shop-row${f.paid ? " is-struck" : ""}`} {...bind}>
+      <button type="button" className="shop-check" role="checkbox" aria-checked={Boolean(f.paid)} aria-label={`Bought: ${name}`} title={f.paid ? "Bought — tap to undo" : "Mark bought"} onClick={toggle} />
+      <div className="shop-main">
+        <button type="button" className="shop-name shop-name-btn" title="Open: notes, links and prices" onClick={research}>{name}</button>
+        {f.where ? <span className="shop-sub">{f.where}</span> : null}
+      </div>
+      {f.amount != null ? <span className="shop-amt">{usd(f.amount)}</span> : <button type="button" className="shop-amt is-rough shop-amt-add" onClick={() => setEditing(true)}>+ cost</button>}
+      <button type="button" className="shop-more" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={(e) => open(e.currentTarget)}>⋯</button>
+      {editing ? (
+        <div className="shop-edit" onContextMenu={(e) => e.stopPropagation()}>
+          <label><span>Cost</span><input inputMode="decimal" placeholder="$" value={amt} onChange={(e) => setAmt(e.target.value)} onBlur={saveAmt} aria-label={`Cost of ${name}`} /></label>
+          <label><span>Where</span><input placeholder="Store / link" value={where} onChange={(e) => setWhere(e.target.value)} onBlur={() => setFinding(f.key, { where: where.trim() || undefined })} aria-label={`Where to buy ${name}`} /></label>
+          <button type="button" className="sk-btn is-small" onClick={() => { saveAmt(); setEditing(false); }}>Done</button>
+        </div>
+      ) : null}
+      {menu}
     </li>
   );
 }
@@ -155,9 +114,9 @@ export function TaskPurchaseList({ items }: { items: Finding[] }) {
             <span>🛒 {task}</span>
             <b>{usd(list.reduce((s, f) => s + (f.amount || 0), 0))}</b>
           </div>
-          <ul>
+          <ul className="shop-list">
             {list.map((f) => (
-              <Row key={f.key} f={f} />
+              <LhShopRow key={f.key} f={f} />
             ))}
           </ul>
         </div>

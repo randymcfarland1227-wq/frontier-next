@@ -48,8 +48,9 @@ type CellView = (c: Cell | undefined, placeholder?: string) => ReactNode;
 /** MVA administrative flag fee per flagged ticket (the 10/15 MVA letter: 13 × $30). */
 export const FLAG_FEE = 30;
 const OPEN_KEY = "lifehub-outstanding-open";
-/** Past-due accounts (Credit › Past due) Randy asked to keep as a liability (2026-12-04: "leave that as a liability"). */
-const KEEP_AS_LIABILITY = new Set(["progressive-now"]);
+/** Past-due accounts Randy keeps as a liability (Debts) instead of Credit › Past due (2026-12-05: Progressive only in Debts;
+ * Verizon stays in Credit). */
+export const KEEP_AS_LIABILITY = new Set(["progressive-now"]);
 
 const usd = (n?: number | null) =>
   n === undefined || n === null ? "?" : money(n);

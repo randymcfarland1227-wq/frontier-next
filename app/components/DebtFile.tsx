@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Cell, MoneyModel } from "../../lib/money";
 import type { BillDue } from "../../lib/schedule";
 import { FinanceDrawer, FinanceLabel, FinanceName, useFinanceLabel } from "./FinanceDrawer";
-import { OutstandingView } from "./OutstandingView";
+import { KEEP_AS_LIABILITY, OutstandingView } from "./OutstandingView";
 import { clearPendingDebt, pendingDebt } from "../../lib/finLinks";
 import {
   isSettled,
@@ -222,7 +222,8 @@ function CreditView({
   extra?: ReactNode;
 }) {
   const credit = file.items.filter((i) => i.group === "credit");
-  const behind = file.items.filter((i) => i.group === "behind");
+  // Progressive lives only in Current liabilities › Debts (Randy 2026-12-05).
+  const behind = file.items.filter((i) => i.group === "behind" && !KEEP_AS_LIABILITY.has(i.id));
   const live = credit.filter((i) => !isSettled(marks[i.id]));
   const rows = [...credit].sort(
     (a, b) =>

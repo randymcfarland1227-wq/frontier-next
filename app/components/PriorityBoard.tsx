@@ -457,7 +457,7 @@ export function PriorityBoard({
   const levelClass = (item: PriorityItem) =>
     `${dragging === item.key ? " is-dragging" : ""}${over === item.key ? " is-over" : ""}${isCritical(item.source, item.id) ? " is-critical" : ""}`;
 
-  /** Title + one secondary line: level, site, type, waiting, steps and plan note — then the day or Critical on the right. */
+  /** Title (level dot · title · site) + one compact line for type, waiting, steps and plan note — then the day or Critical on the right. */
   const rowBody = (item: PriorityItem, showSite: boolean) => {
     const entry = lanes[item.key];
     const blocked = openBefore(entry);
@@ -466,9 +466,8 @@ export function PriorityBoard({
     const level = levelOf(item.source, item.id);
     const subTotal = entry?.subs?.length || 0;
     const day = entry?.due ? dueChip(entry.due) : "";
-    const hasSub = Boolean(
-      level || showSite || item.tag || blocked || entry?.note || subTotal || lock,
-    );
+    // One compact line under the title, only for facts that aren't already on the title line.
+    const hasSub = Boolean(item.tag || blocked || entry?.note || subTotal || lock);
     return (
       <>
         <button
@@ -483,20 +482,23 @@ export function PriorityBoard({
             .filter(Boolean)
             .join(" — ")}
         >
+          {/* Title wraps as far as it needs; the level dot leads it and the site rides on the end ("Wash Clothes · TickTick"). */}
           {item.source === "ticktick" && ttOff[item.id] ? (
             <span className="sk-rt">
+              {level ? <Dot tone={level} hint={`Level: ${level}`} /> : null}
               <span className="is-ttoff">{item.title}</span>
               <em className="sk-tt-offtag">{LOG_LABEL[ttOff[item.id]]}</em>
+              {showSite ? <span className="sk-rt-site"> · {sourceById[item.source].shortName}</span> : null}
             </span>
           ) : (
-            <span className="sk-rt">{item.title}</span>
+            <span className="sk-rt">
+              {level ? <Dot tone={level} hint={`Level: ${level}`} /> : null}
+              {item.title}
+              {showSite ? <span className="sk-rt-site"> · {sourceById[item.source].shortName}</span> : null}
+            </span>
           )}
           {hasSub ? (
-            <span className="sk-rs sk-facts">
-              {level ? <Dot tone={level} hint={`Level: ${level}`} /> : null}
-              {showSite ? (
-                <span>{sourceById[item.source].shortName}</span>
-              ) : null}
+            <span className="sk-rs sk-facts sk-facts-inline">
               {item.tag ? (
                 <span
                   className={`sk-tag kind-${tagTone(item.tag)}`}
@@ -533,7 +535,6 @@ export function PriorityBoard({
                   aria-label="Has a plan note"
                 >
                   <Icon name="pencil" size={12} />
-                  Note
                 </span>
               ) : null}
             </span>

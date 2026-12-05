@@ -6265,3 +6265,16 @@ button.ob-line-name { text-align: left; }
 .sk-app .shop-name-btn:hover { text-decoration: underline; }
 .sk-app .shop-amt-add { padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }
 .sk-app .shop-edit input { min-width: 0; padding: 3px 7px; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 7px; background: transparent; color: inherit; font: 12px "DM Sans", system-ui, sans-serif; }
+/* Resale tab › Vinted checklist (2026-12-05) */
+.sk-app .sk-vinted { margin-top: 10px; }
+.sk-app .sk-vinted-add { display: flex; gap: 6px; margin-bottom: 6px; }
+.sk-app .sk-vinted-add input { flex: 1; min-width: 0; padding: 5px 8px; border: 1.5px solid var(--sk-edge); border-radius: 8px; background: var(--sk-paper); color: inherit; font: inherit; font-size: 13.5px; }
+.sk-app .sk-vinted-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 14px; }
+.sk-app .sk-vinted-row { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13.5px; border-bottom: 1px solid var(--sk-line); }
+.sk-app .sk-vinted-row label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.sk-app .sk-vinted-row label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .sk-vinted-row.is-done label span { text-decoration: line-through; opacity: .55; }
+.sk-app .sk-vinted-x { border: 0; background: none; color: inherit; opacity: .45; cursor: pointer; font-size: 16px; line-height: 1; padding: 0 4px; }
+.sk-app .sk-vinted-x:hover { opacity: 1; }
+.sk-app .sk-vinted-empty { margin: 2px 0; font-size: 13px; opacity: .7; }
+.sk-app .sk-vinted-donebtn { margin-top: 6px; border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; font-weight: 600; opacity: .75; cursor: pointer; padding: 2px 0; }

@@ -62,6 +62,7 @@ import { AssignedFocus } from "./AssignedFocus";
 import { GoalsView } from "./GoalsView";
 import { SITE_ROWS, SitesTabs, SitePicker } from "../sticker/Sites";
 import { WorksheetTab, type MentionOpt } from "./Worksheet";
+import { VintedList } from "./VintedList";
 import { useFinLinker } from "./FocusCards";
 import { openTaskPanel } from "../../lib/priorityPins";
 
@@ -529,6 +530,7 @@ export function HomeView({
               capturesPanel
             ) : id === 'radall' ? (bills.length ? financeBills : null) : id === 'ticktick' ? ticktickRings : null}
             {id === 'self' ? null : <AssignedFocus target={id} focus={shortTerm} income={snapshots.income} events={linkItems} bills={bills} openFinance={(debtId, tab) => { requestOpenDebt(debtId, tab); enter("money"); }} />}
+            {id === 'resale' ? <VintedList /> : null}
           </div>]));
   const renderTab = (t: TodayTab, pane = 0) =>
         t === "worksheet" ? (

@@ -5,6 +5,7 @@ import { LinkDevicePrompt } from './LinkDevicePrompt';
 import { FinanceDrawer as Modal, FinanceLabel, FinanceName, FinanceType, useFinanceLabel } from './FinanceDrawer';
 import { MoneyZoom } from './MoneyZoom';
 import { TaskPurchaseList, WishList, useTaskPurchases, useWishItems } from './TaskPurchases';
+import { addOwnItem, removeFinding, setFinding, type Finding } from '../../lib/finFindings';
 import { GroceryNeedsBlock } from './GroceryNeeds';
 import { openResearch, sheetBuyKey } from '../../lib/research';
 import { useRowMenu, type RowMenuItem } from './RowMenu';
@@ -32,7 +33,7 @@ import { bankRows, type LoanRow } from './MoneyBoards';
 import { loanLog, loanLogKey, loanPayoff, requestLoanAdjust } from '../../lib/loanLog';
 import type { LoanLogEntry } from '../../lib/moneyMeta';
 import { UpdateFiguresButton } from './UpdateFigures';
-import { BrandLogo } from './BrandLogo';
+import { BrandLogo, BrandMark } from './BrandLogo';
 import { Icon } from '../sticker/Icon';
 import { ListHead, PaneHeadContext } from '../sticker/kit';
 import { useFold } from './Collapsible';
@@ -258,73 +259,41 @@ function BalancingAdd({ table, onSave }: { table: Table; onSave: Save }) {
 
 /** Add an item to the sheet's re-occurring list. It lands under the last item, above the "Sum of Yes and Low" row. */
 const recurringAddEdit = (table: Table, vals: string[]): CellEdit => ({ tab: table.tab, addRows: true, title: 'Needed Re-Occurring/Restock', width: 7, moveWidth: 8, rows: [vals] });
+const RESTOCK_CATS_KEY = 'shop:restock-cats';
 
-function RecurringAdd({ table, onSave }: { table: Table; onSave: Save }) {
-  const blank = { needed: 'No', item: '', use: '', routine: '', amount: '', where: '', category: '' };
-  const [open, setOpen] = useState(false);
-  const [f, setF] = useState(blank);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const categories = [...new Set(table.rows.map(r => r[6]?.text.trim()).filter(Boolean))];
-  const set = (k: keyof typeof blank) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
-  const cancel = () => { if (!busy) { setOpen(false); setF(blank); setErr(''); } };
-  if (!open) {
-    return (
-      <QuickAdd
-        label="Add a re-occurring item"
-        placeholder="Add a re-occurring item — e.g. Peanut Butter 4.99"
-        onAdd={async (item, amount) => sheetResult(onSave([recurringAddEdit(table, ['No', item, '', '', amount, '', ''])]), 'it')}
-        onMore={(item, amount) => { setF({ ...blank, item, amount }); setOpen(true); }}
-      />
-    );
-  }
-  return (
-    <form
-      className="sub-form"
-      onKeyDown={e => { if (e.key === 'Escape') cancel(); }}
-      onSubmit={async e => {
-        e.preventDefault();
-        if (busy) return;
-        const vals = [f.needed, f.item, f.use, f.routine, f.amount, f.where, f.category].map(v => v.trim());
-        if (!vals[1]) return setErr('Enter the item.');
-        if (vals.some(v => /^[=+@]/.test(v))) return setErr('Entries can’t start with =, + or @.');
-        if (vals[4]) {
-          const n = amountOf(vals[4]);
-          if (n === undefined) return setErr('Enter a valid amount, such as 4.99.');
-          vals[4] = String(n);
-        }
-        setBusy(true); setErr('');
-        try {
-          const res = await onSave([recurringAddEdit(table, vals)]);
-          const bad = res.results.find(x => !x.ok);
-          if (!res.ok || bad) setErr(`The sheet didn’t take it (${bad?.error || res.error || 'error'}). Your entries are kept so you can try again.`);
-          else { setOpen(false); setF(blank); }
-        } catch { setErr('Couldn’t add the item. Try again.'); }
-        finally { setBusy(false); }
-      }}
-    >
-      <label><span>Needed?</span><select value={f.needed} disabled={busy} onChange={set('needed')}>{NEEDED_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></label>
-      <label className="sub-form-wide"><span>Item</span><input autoFocus required maxLength={200} disabled={busy} value={f.item} onChange={set('item')} placeholder="e.g. Peanut Butter" /></label>
-      <label className="sub-form-wide"><span>What do I use</span><input maxLength={200} disabled={busy} value={f.use} onChange={set('use')} placeholder="Brand, optional" /></label>
-      <label className="sub-form-wide"><span>Allows routine</span><input maxLength={200} disabled={busy} value={f.routine} onChange={set('routine')} placeholder="Optional" /></label>
-      <label><span>Amount</span><input inputMode="decimal" disabled={busy} value={f.amount} onChange={set('amount')} placeholder="$" /></label>
-      <label><span>Where</span><input maxLength={200} disabled={busy} value={f.where} onChange={set('where')} placeholder="e.g. Amazon" /></label>
-      <label><span>Category</span><input list="recur-cats" maxLength={200} disabled={busy} value={f.category} onChange={set('category')} /></label>
-      <datalist id="recur-cats">{categories.map(c => <option key={c} value={c} />)}</datalist>
-      {err ? <p role="alert" className="sub-form-wide">{err}</p> : null}
-      <div className="sub-form-actions"><button type="submit" className="sk-btn is-small is-prominent" disabled={busy}>{busy ? 'Adding…' : 'Add to sheet'}</button><button type="button" className="sk-btn is-small" disabled={busy} onClick={cancel}>Cancel</button></div>
-    </form>
-  );
+function mergedRestockCategories(table: Table | null, custom: string[] = []): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const push = (raw?: string) => {
+    const t = (raw || '').trim();
+    if (!t || /^everything else$/i.test(t)) return;
+    const k = t.toLowerCase();
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(t);
+  };
+  (table?.rows || []).forEach((r, i) => {
+    push(r[6]?.text);
+    push(table?.groups?.[i]);
+  });
+  custom.forEach(push);
+  return out;
 }
 
 // ---------------------------------------------------------------------------
-// Shopping (Money › Outgoing › Shopping): Restock chips → To buy → Wants → Bought.
-// Rows show the item first; tools live in the right-click / long-press menu (or ⋯).
-// Every write is the same sheet edit the old tables made (cell value, strike, moveAfter,
-// addRows, purchaseAddEdits / purchaseDeleteEdits).
+// Shopping (Money › Outgoing › Shopping): Restock → To buy → Wants → Bought.
+// Consistent 1-line headers, 1-line pop-out triggers, and full Restock category control.
 // ---------------------------------------------------------------------------
 
 type ShopCols = { name: number; amt: number; subs: number[]; edit: number[] };
+
+type ShopDialogState =
+  | { mode: 'add-restock'; category?: string }
+  | { mode: 'edit-restock'; row: Cell[] }
+  | { mode: 'new-category' }
+  | { mode: 'add-buy'; kind: 'need' | 'want' }
+  | { mode: 'edit-sheet-buy'; row: Cell[]; table: Table; cols: ShopCols; list: string }
+  | { mode: 'edit-lh-buy'; finding: Finding };
 
 /** Which column is the item, which is the amount, and which make up the small detail line. */
 function shopCols(table: Table, hide: number[]): ShopCols {
@@ -341,24 +310,31 @@ function shopCols(table: Table, hide: number[]): ShopCols {
 const isUrl = (t?: string) => /^https?:\/\//i.test((t || '').trim());
 const shopAmount = (row: Cell[], col: number) => (col >= 0 ? amountOf(row[col]?.text || '') || 0 : 0);
 
-/** The row's editable fields, labelled with the sheet's own headers (same cell edits as the old table). */
-function ShopFields({ row, table, cols, onSave, onDone }: { row: Cell[]; table: Table; cols: number[]; onSave: Save; onDone: () => void }) {
-  return (
-    <div className="shop-edit" onContextMenu={e => e.stopPropagation()}>
-      {cols.map(i => (row[i] ? (
-        <label key={i}>
-          <span>{table.header[i] || `Column ${i + 1}`}</span>
-          <EditCell cell={row[i]} onSave={onSave} placeholder="—" />
-        </label>
-      ) : null))}
-      <button type="button" className="sk-btn is-small" onClick={onDone}>Done</button>
-    </div>
-  );
+/** Turn an onSave result into an error line (or null when every edit landed). */
+async function sheetResult(p: ReturnType<Save>, what: string) {
+  const res = await p;
+  const bad = res.results.find(x => !x.ok);
+  return !res.ok || bad ? `The sheet didn’t take ${what} (${bad?.error || res.error || 'error'}). Refresh and check the sheet.` : null;
 }
 
-/** One sheet shopping row: Bought circle · item (2 lines max) + detail line · amount · ⋯ menu. */
-function ShopRow({ row, table, cols, onSave, list, tag, extra = [] }: { row: Cell[]; table: Table; cols: ShopCols; onSave: Save; list: string; tag?: string; extra?: RowMenuItem[] }) {
-  const [editing, setEditing] = useState(false);
+/** One sheet shopping row: Bought circle · clickable item title + detail line · amount · ⋯ menu. */
+function ShopRow({
+  row,
+  cols,
+  onSave,
+  list,
+  tag,
+  onEdit,
+  extra = [],
+}: {
+  row: Cell[];
+  cols: ShopCols;
+  onSave: Save;
+  list: string;
+  tag?: string;
+  onEdit?: () => void;
+  extra?: RowMenuItem[];
+}) {
   const struck = row.some(c => c.struck);
   const name = row[cols.name]?.text || row.find(c => c.text && amountOf(c.text) === undefined)?.text || '—';
   const sub = cols.subs.map(i => row[i]?.text?.trim()).filter(t => t && !isUrl(t)).join(' · ');
@@ -367,8 +343,8 @@ function ShopRow({ row, table, cols, onSave, list, tag, extra = [] }: { row: Cel
   const toggle = () => void onSave([strikeEdit(row, !struck)]);
   const { bind, menu, open } = useRowMenu(() => [
     { label: struck ? 'Not bought — un-cross it' : 'Bought — cross it out', onSelect: toggle },
-    { label: 'Details & research', onSelect: () => openResearch(sheetBuyKey(name), name, `Money › Purchases › ${list}`) },
-    { label: editing ? 'Close the fields' : 'Edit fields', onSelect: () => setEditing(v => !v) },
+    { label: 'Edit details…', hidden: !onEdit, onSelect: () => onEdit?.() },
+    { label: 'Notes & price research', onSelect: () => openResearch(sheetBuyKey(name), name, `Money › Purchases › ${list}`) },
     { label: 'Open link ↗', href: url, hidden: !url },
     ...extra,
   ], name);
@@ -376,7 +352,13 @@ function ShopRow({ row, table, cols, onSave, list, tag, extra = [] }: { row: Cel
     <li className={`shop-row${struck ? ' is-struck' : ''}`} {...bind}>
       <button type="button" className="shop-check" role="checkbox" aria-checked={struck} aria-label={`Bought: ${name}`} title={struck ? 'Un-cross it in the sheet' : 'Bought — crosses it out in the sheet'} onClick={toggle} />
       <div className="shop-main">
-        <span className="shop-name">{name}</span>
+        {onEdit ? (
+          <button type="button" className="shop-name shop-name-btn" onClick={onEdit} title="Edit item details">
+            {name}
+          </button>
+        ) : (
+          <span className="shop-name">{name}</span>
+        )}
         {sub || tag ? (
           <span className="shop-sub">
             {tag ? <em className="shop-tag">{tag}</em> : null}
@@ -384,9 +366,8 @@ function ShopRow({ row, table, cols, onSave, list, tag, extra = [] }: { row: Cel
           </span>
         ) : null}
       </div>
-      {amt ? <span className={`shop-amt${amountOf(amt) === undefined ? ' is-rough' : ''}`}>{amountOf(amt) === undefined ? amt : money(amountOf(amt))}</span> : null}
+      {amt ? <span className={`shop-amt${amountOf(amt) === undefined ? ' is-rough' : ''}`}>{amountOf(amt) === undefined ? amt : money(amountOf(amt))}</span> : <span />}
       <button type="button" className="shop-more" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
-      {editing ? <ShopFields row={row} table={table} cols={cols.edit} onSave={onSave} onDone={() => setEditing(false)} /> : null}
       {menu}
     </li>
   );
@@ -394,13 +375,25 @@ function ShopRow({ row, table, cols, onSave, list, tag, extra = [] }: { row: Cel
 
 const needSlug = (t: string) => (t.trim() || 'none').toLowerCase().replace(/\s+/g, '-');
 
-/** A re-occurring item as a list row: Needed? dropdown first (one tap to change), then item · brand · where · amount. */
-function RestockRow({ row, table, onSave, extra = [] }: { row: Cell[]; table: Table; onSave: Save; extra?: RowMenuItem[] }) {
+/** A re-occurring item as a list row: Needed? dropdown first, clickable item name (opens details/category pop-out), amount, ⋯ menu. */
+function RestockRow({
+  row,
+  onSave,
+  categories,
+  onEdit,
+  extra = [],
+}: {
+  row: Cell[];
+  onSave: Save;
+  categories: string[];
+  onEdit: () => void;
+  extra?: RowMenuItem[];
+}) {
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
   const cell = row[0];
   const need = (cell?.text || '').trim();
   const name = row[1]?.text || '—';
+  const curCat = (row[6]?.text || '').trim();
   const blank = (t?: string) => (t && !/^[-–—]$|^n\/?a$/i.test(t) ? t : undefined);
   const use = blank(row[2]?.text?.trim());
   const where = blank(row[5]?.text?.trim());
@@ -413,9 +406,20 @@ function RestockRow({ row, table, onSave, extra = [] }: { row: Cell[]; table: Ta
     await onSave([{ tab: cell.tab, r: cell.r, c: cell.c, expect: cell.text, value: v }]);
     setBusy(false);
   };
+  const setCategory = async (cat: string) => {
+    if (!cell || busy || cat === curCat) return;
+    setBusy(true);
+    await onSave([{ tab: cell.tab, r: cell.r, c: cell.c + 6, expect: row[6]?.text ?? '', value: cat }]);
+    setBusy(false);
+  };
+  const catMoves: RowMenuItem[] = categories
+    .filter(c => c.toLowerCase() !== curCat.toLowerCase())
+    .slice(0, 6)
+    .map(c => ({ label: `Category → ${c}`, onSelect: () => void setCategory(c) }));
   const { bind, menu, open } = useRowMenu(() => [
-    { label: 'Details & research', onSelect: () => openResearch(sheetBuyKey(name), name, 'Money › Restock') },
-    { label: editing ? 'Close the fields' : 'Edit fields', onSelect: () => setEditing(v => !v) },
+    { label: 'Edit item & category…', onSelect: onEdit },
+    ...catMoves,
+    { label: 'Notes & price research', onSelect: () => openResearch(sheetBuyKey(name), name, 'Money › Restock') },
     { label: 'Open link ↗', href: isUrl(where) ? where : undefined, hidden: !isUrl(where) },
     ...extra,
   ], name);
@@ -426,117 +430,534 @@ function RestockRow({ row, table, onSave, extra = [] }: { row: Cell[]; table: Ta
         {options.map(o => <option key={o} value={o}>{o}</option>)}
       </select>
       <div className="shop-main">
-        <span className="shop-name">{name}</span>
+        <button type="button" className="shop-name shop-name-btn" onClick={onEdit} title="Edit item, category, brand or price">
+          {name}
+        </button>
         {use || (where && !isUrl(where)) ? <span className="shop-sub">{[use, isUrl(where) ? '' : where].filter(Boolean).join(' · ')}</span> : null}
       </div>
       {amt ? <span className={`shop-amt${n === undefined ? ' is-rough' : ''}`}>{n === undefined ? amt : money(n)}</span> : <span />}
       <button type="button" className="shop-more" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
-      {editing ? <ShopFields row={row} table={table} cols={[0, 1, 2, 3, 4, 5, 6].filter(i => row[i])} onSave={onSave} onDone={() => setEditing(false)} /> : null}
       {menu}
     </li>
   );
 }
 
-/** Restock lane body: Needed now on top, then every item grouped by its category. */
-function RestockBoard({ table, onSave, extra }: { table: Table; onSave: Save; extra?: (r: Cell[]) => RowMenuItem[] }) {
+/** Restock lane body: Needed now on top, then every category (including custom empty categories) with a 1-click "+ Add" button per category. */
+function RestockBoard({
+  table,
+  categories,
+  customCats,
+  onSave,
+  onAddInCategory,
+  onEditRow,
+  onRemoveCategory,
+  extra,
+}: {
+  table: Table;
+  categories: string[];
+  customCats: string[];
+  onSave: Save;
+  onAddInCategory: (cat: string) => void;
+  onEditRow: (r: Cell[]) => void;
+  onRemoveCategory: (cat: string) => void;
+  extra?: (r: Cell[]) => RowMenuItem[];
+}) {
   const lit = (r: Cell[]) => /^(yes|y\s*low|ordered)$/i.test(r[0]?.text.trim() || '');
   const now = table.rows.filter(lit).sort((a, b) => NEEDED_OPTIONS.indexOf(a[0].text.trim()) - NEEDED_OPTIONS.indexOf(b[0].text.trim()));
   const groups = new Map<string, Cell[][]>();
+  for (const c of categories) groups.set(c, []);
   table.rows.forEach((r, i) => {
     if (lit(r)) return;
-    const g = r[6]?.text.trim() || table.groups?.[i]?.trim() || 'Everything else';
-    groups.set(g, [...(groups.get(g) || []), r]);
+    const raw = r[6]?.text.trim() || table.groups?.[i]?.trim() || 'Everything else';
+    const match = [...groups.keys()].find(k => k.toLowerCase() === raw.toLowerCase()) || raw;
+    groups.set(match, [...(groups.get(match) || []), r]);
   });
   const order = [...groups].sort((a, b) => Number(a[0] === 'Everything else') - Number(b[0] === 'Everything else'));
+  const customSet = new Set(customCats.map(c => c.toLowerCase()));
   return (
     <div className="rs-board">
       <div className="rs-now">
-        <div className="shop-subhead"><b>Needed now</b><span>{now.length ? `${now.length}` : 'Nothing marked — set Yes or Y Low below when you run low'}</span></div>
-        {now.length ? <ul className="shop-list rs-list">{now.map(r => <RestockRow key={r[0].r} row={r} table={table} onSave={onSave} extra={extra?.(r)} />)}</ul> : null}
-      </div>
-      {order.map(([g, rows]) => (
-        <div key={g} className="rs-group">
-          <div className="shop-subhead"><b>{g}</b><span>{rows.length}</span></div>
-          <ul className="shop-list rs-list">{rows.map(r => <RestockRow key={r[0].r} row={r} table={table} onSave={onSave} extra={extra?.(r)} />)}</ul>
+        <div className="shop-subhead">
+          <b>Needed now</b>
+          <span>{now.length ? `${now.length}` : 'None marked Yes / Y Low'}</span>
         </div>
-      ))}
+        {now.length ? (
+          <ul className="shop-list rs-list">
+            {now.map(r => (
+              <RestockRow key={r[0].r} row={r} onSave={onSave} categories={categories} onEdit={() => onEditRow(r)} extra={extra?.(r)} />
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      {order.map(([g, rows]) => {
+        const isEmptyCustom = rows.length === 0 && customSet.has(g.toLowerCase());
+        return (
+          <div key={g} className="rs-group">
+            <div className="shop-subhead rs-cat-head">
+              <b>{g}</b>
+              <span>{rows.length}</span>
+              <span className="rs-cat-actions">
+                {g !== 'Everything else' ? (
+                  <button type="button" className="rs-cat-add" onClick={() => onAddInCategory(g)} title={`Add an item to ${g}`}>
+                    + Add
+                  </button>
+                ) : null}
+                {isEmptyCustom ? (
+                  <button type="button" className="rs-cat-del" onClick={() => onRemoveCategory(g)} aria-label={`Remove empty category ${g}`} title="Remove empty category">
+                    ×
+                  </button>
+                ) : null}
+              </span>
+            </div>
+            {rows.length ? (
+              <ul className="shop-list rs-list">
+                {rows.map(r => (
+                  <RestockRow key={r[0].r} row={r} onSave={onSave} categories={categories} onEdit={() => onEditRow(r)} extra={extra?.(r)} />
+                ))}
+              </ul>
+            ) : (
+              <p className="mny-empty rs-cat-empty">No items yet — click + Add to put one in {g}.</p>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-/** "Peanut Butter 4.99" → item + amount. */
-function splitQuick(text: string) {
-  const m = text.trim().match(/^(.*?)\s+\$?(\d+(?:\.\d{1,2})?)$/);
-  return m && m[1].trim() ? { item: m[1].trim(), amount: m[2] } : { item: text.trim(), amount: '' };
-}
-
-/** One-line add: type the item (and a price at the end), Enter writes it. "More" opens the full form. */
-function QuickAdd({ placeholder, onAdd, onMore, label }: { placeholder: string; label: string; onAdd: (item: string, amount: string) => Promise<string | null>; onMore?: (item: string, amount: string) => void }) {
-  const [text, setText] = useState('');
+/** Unified slide-over pop-out for adding/editing Restock items, Restock categories, To buy items, and Wants. */
+function ShopPopOut({
+  state,
+  model,
+  categories,
+  onAddCategory,
+  onSave,
+  onClose,
+}: {
+  state: ShopDialogState;
+  model: MoneyModel;
+  categories: string[];
+  onAddCategory: (cat: string) => void;
+  onSave: Save;
+  onClose: () => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  return (
-    <form
-      className="shop-quick"
-      onSubmit={async e => {
-        e.preventDefault();
-        const { item, amount } = splitQuick(text);
-        if (!item || busy) return;
-        if (/^[=+@]/.test(item)) return setErr('Entries can’t start with =, + or @.');
-        setBusy(true); setErr('');
-        const bad = await onAdd(item, amount).catch(() => 'Couldn’t add it. Try again.');
-        setBusy(false);
-        if (bad) setErr(bad);
-        else setText('');
-      }}
-    >
-      <input value={text} disabled={busy} maxLength={200} onChange={e => setText(e.target.value)} placeholder={placeholder} aria-label={label} />
-      <button type="submit" className="sk-btn is-small is-prominent" disabled={busy || !text.trim()}>{busy ? 'Adding…' : 'Add'}</button>
-      {onMore ? <button type="button" className="sk-btn is-small" disabled={busy} onClick={() => { const q = splitQuick(text); onMore(q.item, q.amount); setText(''); }}>More…</button> : null}
-      {err ? <p role="alert" className="shop-err">{err}</p> : null}
-    </form>
-  );
-}
 
-/** Turn an onSave result into an error line (or null when every edit landed). */
-async function sheetResult(p: ReturnType<Save>, what: string) {
-  const res = await p;
-  const bad = res.results.find(x => !x.ok);
-  return !res.ok || bad ? `The sheet didn’t take ${what} (${bad?.error || res.error || 'error'}). Refresh and check the sheet.` : null;
-}
+  // Restock add / edit state
+  const editRow = state.mode === 'edit-restock' ? state.row : null;
+  const initCat = state.mode === 'add-restock' ? state.category || categories[0] || '' : editRow ? (editRow[6]?.text || '').trim() : '';
+  const [rNeeded, setRNeeded] = useState(() => (editRow ? (editRow[0]?.text || 'No').trim() || 'No' : 'No'));
+  const [rItem, setRItem] = useState(() => (editRow ? (editRow[1]?.text || '').trim() : ''));
+  const [rUse, setRUse] = useState(() => (editRow ? (editRow[2]?.text || '').trim() : ''));
+  const [rRoutine, setRRoutine] = useState(() => (editRow ? (editRow[3]?.text || '').trim() : ''));
+  const [rAmt, setRAmt] = useState(() => (editRow ? (editRow[4]?.text || '').trim() : ''));
+  const [rWhere, setRWhere] = useState(() => (editRow ? (editRow[5]?.text || '').trim() : ''));
+  const [rCat, setRCat] = useState(() => (initCat && categories.some(c => c.toLowerCase() === initCat.toLowerCase()) ? categories.find(c => c.toLowerCase() === initCat.toLowerCase())! : initCat));
+  const [rNewCat, setRNewCat] = useState('');
 
-/** To purchase: the full form behind the quick add's "More…". */
-function PurchaseForm({ table, onSave, start, onClose }: { table: Table; onSave: Save; start: { item: string; cost: string }; onClose: () => void }) {
-  const [f, setF] = useState({ item: start.item, why: '', cost: start.cost, where: '', priority: '' });
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  // New category state
+  const [catName, setCatName] = useState('');
+  const [catFirstItem, setCatFirstItem] = useState('');
+  const [catFirstAmt, setCatFirstAmt] = useState('');
+  const [catFirstNeeded, setCatFirstNeeded] = useState('No');
+
+  // To buy / Wants add state
+  const [bKind, setBKind] = useState<'need' | 'want'>(state.mode === 'add-buy' ? state.kind : 'need');
+  const [bItem, setBItem] = useState('');
+  const [bCost, setBCost] = useState('');
+  const [bWhere, setBWhere] = useState('');
+  const [bWhy, setBWhy] = useState('');
+  const [bPriority, setBPriority] = useState('');
+  const [bDest, setBDest] = useState<'sheet' | 'hub'>(() => (model.toPurchase || model.restockNeeded || model.wants ? 'sheet' : 'hub'));
+
+  // Sheet buy / want edit state
+  const sheetEdit = state.mode === 'edit-sheet-buy' ? state : null;
+  const [sVals, setSVals] = useState<Record<number, string>>(() => {
+    if (!sheetEdit) return {};
+    const m: Record<number, string> = {};
+    sheetEdit.cols.edit.forEach(i => { m[i] = sheetEdit.row[i]?.text || ''; });
+    return m;
+  });
+
+  // Life Hub buy / want edit state
+  const lhEdit = state.mode === 'edit-lh-buy' ? state.finding : null;
+  const [lhName, setLhName] = useState(() => lhEdit?.name || '');
+  const [lhAmt, setLhAmt] = useState(() => (lhEdit?.amount != null ? String(lhEdit.amount) : ''));
+  const [lhWhere, setLhWhere] = useState(() => lhEdit?.where || '');
+  const [lhKind, setLhKind] = useState<'need' | 'want'>(() => (lhEdit?.wish === 'want' ? 'want' : 'need'));
+
+  if (state.mode === 'new-category') {
+    return (
+      <Modal label="New restock category" onClose={onClose}>
+        <div className="bal-drw-head">
+          <FinanceType>Restock category</FinanceType>
+          <div className="finance-name-title"><h3>Create a category</h3></div>
+        </div>
+        <form
+          className="shop-modal-form"
+          onSubmit={async e => {
+            e.preventDefault();
+            const cleanCat = catName.trim();
+            if (!cleanCat || busy) return;
+            if (/^[=+@]/.test(cleanCat) || /^[=+@]/.test(catFirstItem.trim())) return setErr('Entries cannot start with =, + or @.');
+            onAddCategory(cleanCat);
+            if (catFirstItem.trim() && model.recurring) {
+              let cleanAmt = catFirstAmt.trim();
+              if (cleanAmt) {
+                const n = amountOf(cleanAmt);
+                if (n === undefined) return setErr('Enter a valid price, such as 6.99.');
+                cleanAmt = String(n);
+              }
+              setBusy(true); setErr('');
+              const bad = await sheetResult(onSave([recurringAddEdit(model.recurring, [catFirstNeeded, catFirstItem.trim(), '', '', cleanAmt, '', cleanCat])]), 'the item');
+              setBusy(false);
+              if (bad) return setErr(bad);
+            }
+            onClose();
+          }}
+        >
+          <label className="is-wide">
+            <span>Category name</span>
+            <input autoFocus required maxLength={120} value={catName} onChange={e => setCatName(e.target.value)} placeholder="e.g. Cleaning Supplies" />
+          </label>
+          <div className="shop-modal-divider">Optional: add a first item right away</div>
+          <label className="is-wide">
+            <span>First item (optional)</span>
+            <input maxLength={200} value={catFirstItem} onChange={e => setCatFirstItem(e.target.value)} placeholder="e.g. Dish Soap, Paper Towels…" />
+          </label>
+          <label>
+            <span>Price</span>
+            <input inputMode="decimal" value={catFirstAmt} onChange={e => setCatFirstAmt(e.target.value)} placeholder="$" />
+          </label>
+          <label>
+            <span>Needed now?</span>
+            <select value={catFirstNeeded} onChange={e => setCatFirstNeeded(e.target.value)}>
+              {NEEDED_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+            </select>
+          </label>
+          {err ? <p role="alert" className="shop-modal-err">{err}</p> : null}
+          <div className="bal-dlg-actions">
+            <button type="submit" className="sk-btn is-small is-prominent" disabled={busy || !catName.trim()}>
+              {busy ? 'Saving…' : catFirstItem.trim() ? 'Create category & add item' : 'Create category'}
+            </button>
+            <button type="button" className="sk-btn is-small" onClick={onClose} disabled={busy}>Cancel</button>
+          </div>
+        </form>
+      </Modal>
+    );
+  }
+
+  if (state.mode === 'add-restock' || state.mode === 'edit-restock') {
+    const table = model.recurring;
+    const isEdit = state.mode === 'edit-restock';
+    return (
+      <Modal label={isEdit ? `Edit ${rItem || 'restock item'}` : 'Add restock item'} onClose={onClose}>
+        <div className="bal-drw-head">
+          <FinanceType>Restock</FinanceType>
+          <div className="finance-name-title"><h3>{isEdit ? rItem || 'Edit item' : 'Add restock item'}</h3></div>
+        </div>
+        <form
+          className="shop-modal-form"
+          onSubmit={async e => {
+            e.preventDefault();
+            if (!table || busy) return;
+            const finalCat = (rCat === '__new__' ? rNewCat : rCat).trim();
+            const vals = [rNeeded, rItem, rUse, rRoutine, rAmt, rWhere, finalCat].map(v => v.trim());
+            if (!vals[1]) return setErr('Enter the item name.');
+            if (vals.some(v => /^[=+@]/.test(v))) return setErr('Entries cannot start with =, + or @.');
+            if (vals[4] && !isEdit) {
+              const n = amountOf(vals[4]);
+              if (n === undefined) return setErr('Enter a valid amount, such as 4.99.');
+              vals[4] = String(n);
+            }
+            if (finalCat) onAddCategory(finalCat);
+            setBusy(true); setErr('');
+            if (!isEdit) {
+              const bad = await sheetResult(onSave([recurringAddEdit(table, vals)]), 'the item');
+              setBusy(false);
+              if (bad) return setErr(bad);
+              onClose();
+              return;
+            }
+            const row = editRow!;
+            const base = row[0];
+            const edits: CellEdit[] = [];
+            vals.forEach((val, idx) => {
+              const prev = row[idx]?.text ?? '';
+              if (prev !== val && !row[idx]?.formula) {
+                edits.push({ tab: base.tab, r: base.r, c: base.c + idx, expect: prev, value: val });
+              }
+            });
+            if (!edits.length) { setBusy(false); onClose(); return; }
+            const bad = await sheetResult(onSave(edits), 'your changes');
+            setBusy(false);
+            if (bad) return setErr(bad);
+            onClose();
+          }}
+        >
+          <label className="is-wide">
+            <span>Item</span>
+            <input autoFocus required maxLength={200} value={rItem} onChange={e => setRItem(e.target.value)} placeholder="e.g. Whitening Strips" />
+          </label>
+          <label>
+            <span>Category</span>
+            <select value={rCat} onChange={e => setRCat(e.target.value)}>
+              <option value="">Uncategorized</option>
+              {categories.map(c => <option key={c} value={c}>{c}</option>)}
+              <option value="__new__">+ New category…</option>
+            </select>
+          </label>
+          <label>
+            <span>Needed now?</span>
+            <select value={rNeeded} onChange={e => setRNeeded(e.target.value)}>
+              {NEEDED_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+            </select>
+          </label>
+          {rCat === '__new__' ? (
+            <label className="is-wide">
+              <span>New category name</span>
+              <input required maxLength={120} value={rNewCat} onChange={e => setRNewCat(e.target.value)} placeholder="e.g. Cleaning Supplies" />
+            </label>
+          ) : null}
+          <label>
+            <span>Amount / price</span>
+            <input inputMode="decimal" value={rAmt} onChange={e => setRAmt(e.target.value)} placeholder="$" />
+          </label>
+          <label>
+            <span>Where / link</span>
+            <input maxLength={200} value={rWhere} onChange={e => setRWhere(e.target.value)} placeholder="e.g. Amazon, Target" />
+          </label>
+          <label className="is-wide">
+            <span>Brand / what I use</span>
+            <input maxLength={200} value={rUse} onChange={e => setRUse(e.target.value)} placeholder="Optional — e.g. Crest 3D White" />
+          </label>
+          <label className="is-wide">
+            <span>Routine / why</span>
+            <input maxLength={200} value={rRoutine} onChange={e => setRRoutine(e.target.value)} placeholder="Optional" />
+          </label>
+          {err ? <p role="alert" className="shop-modal-err">{err}</p> : null}
+          <div className="bal-dlg-actions">
+            <button type="submit" className="sk-btn is-small is-prominent" disabled={busy || !rItem.trim()}>
+              {busy ? 'Saving…' : isEdit ? 'Save changes' : 'Add to Restock'}
+            </button>
+            {isEdit ? (
+              <button type="button" className="sk-btn is-small" onClick={() => { onClose(); openResearch(sheetBuyKey(rItem || 'Item'), rItem || 'Item', 'Money › Restock'); }}>
+                Notes &amp; research
+              </button>
+            ) : null}
+            <button type="button" className="sk-btn is-small" onClick={onClose} disabled={busy}>Cancel</button>
+          </div>
+        </form>
+      </Modal>
+    );
+  }
+
+  if (state.mode === 'add-buy') {
+    const todayNow = new Date();
+    const md = `${String(todayNow.getMonth() + 1).padStart(2, '0')}/${String(todayNow.getDate()).padStart(2, '0')}`;
+    return (
+      <Modal label={bKind === 'need' ? 'Add item to buy' : 'Add want'} onClose={onClose}>
+        <div className="bal-drw-head">
+          <FinanceType>{bKind === 'need' ? 'To buy' : 'Wants'}</FinanceType>
+          <div className="finance-name-title"><h3>{bKind === 'need' ? 'Add item to buy' : 'Add want'}</h3></div>
+        </div>
+        <form
+          className="shop-modal-form"
+          onSubmit={async e => {
+            e.preventDefault();
+            const item = bItem.trim();
+            if (!item || busy) return;
+            if ([item, bCost, bWhere, bWhy, bPriority].some(v => /^[=+@]/.test(v.trim()))) return setErr('Entries cannot start with =, + or @.');
+            if (bDest === 'hub') {
+              const parsed = Number(bCost.replace(/[^0-9.]/g, ''));
+              addOwnItem(item, {
+                buy: true,
+                wish: bKind,
+                amount: bCost.trim() && Number.isFinite(parsed) ? parsed : null,
+                where: [bWhere.trim(), bWhy.trim()].filter(Boolean).join(' · ') || undefined,
+              });
+              onClose();
+              return;
+            }
+            setBusy(true); setErr('');
+            let edits: CellEdit[] = [];
+            if (bKind === 'need') {
+              if (model.toPurchase) {
+                edits = purchaseAddEdits(model.toPurchase, { item, why: bWhy.trim(), cost: bCost.trim(), where: bWhere.trim(), priority: bPriority.trim() });
+              } else if (model.restockNeeded) {
+                edits = [{ tab: model.restockNeeded.tab, addRows: true, title: 'Needed Purchases', under: 'Date', width: 7, wholeRows: true, rows: [[md, item, bWhere.trim(), bWhy.trim(), bCost.trim(), '', bPriority.trim()]] }];
+              }
+            } else if (model.wants) {
+              edits = [{ tab: model.wants.tab, addRows: true, title: 'Wants', under: 'Date', width: 7, wholeRows: true, rows: [[md, item, bWhere.trim(), bWhy.trim(), bCost.trim(), '', bPriority.trim()]] }];
+            }
+            if (!edits.length) {
+              const parsed = Number(bCost.replace(/[^0-9.]/g, ''));
+              addOwnItem(item, { buy: true, wish: bKind, amount: bCost.trim() && Number.isFinite(parsed) ? parsed : null, where: bWhere.trim() || undefined });
+              setBusy(false);
+              onClose();
+              return;
+            }
+            const bad = await sheetResult(onSave(edits), 'the item');
+            setBusy(false);
+            if (bad) return setErr(bad);
+            onClose();
+          }}
+        >
+          <label>
+            <span>Column</span>
+            <select value={bKind} onChange={e => setBKind(e.target.value as 'need' | 'want')}>
+              <option value="need">To buy</option>
+              <option value="want">Wants</option>
+            </select>
+          </label>
+          <label>
+            <span>Save in</span>
+            <select value={bDest} onChange={e => setBDest(e.target.value as 'sheet' | 'hub')}>
+              <option value="sheet">Radall Sheet</option>
+              <option value="hub">Life Hub only</option>
+            </select>
+          </label>
+          <label className="is-wide">
+            <span>Item</span>
+            <input autoFocus required maxLength={200} value={bItem} onChange={e => setBItem(e.target.value)} placeholder={bKind === 'need' ? 'e.g. Drill bits, Sun Glasses Case' : 'e.g. Studio Headphones'} />
+          </label>
+          <label>
+            <span>Estimated cost</span>
+            <input inputMode="decimal" value={bCost} onChange={e => setBCost(e.target.value)} placeholder="$" />
+          </label>
+          <label>
+            <span>Where / note</span>
+            <input maxLength={200} value={bWhere} onChange={e => setBWhere(e.target.value)} placeholder="e.g. Amazon, Goodwill" />
+          </label>
+          <label>
+            <span>Why / justification</span>
+            <input maxLength={200} value={bWhy} onChange={e => setBWhy(e.target.value)} placeholder="Optional" />
+          </label>
+          <label>
+            <span>Priority</span>
+            <input maxLength={40} value={bPriority} onChange={e => setBPriority(e.target.value)} placeholder="Optional (1–5)" />
+          </label>
+          {err ? <p role="alert" className="shop-modal-err">{err}</p> : null}
+          <div className="bal-dlg-actions">
+            <button type="submit" className="sk-btn is-small is-prominent" disabled={busy || !bItem.trim()}>
+              {busy ? 'Adding…' : bKind === 'need' ? 'Add to To buy' : 'Add to Wants'}
+            </button>
+            <button type="button" className="sk-btn is-small" onClick={onClose} disabled={busy}>Cancel</button>
+          </div>
+        </form>
+      </Modal>
+    );
+  }
+
+  if (sheetEdit) {
+    const { row, table, cols, list } = sheetEdit;
+    const itemTitle = row[cols.name]?.text || 'Shopping item';
+    return (
+      <Modal label={`Edit ${itemTitle}`} onClose={onClose}>
+        <div className="bal-drw-head">
+          <FinanceType>{list}</FinanceType>
+          <div className="finance-name-title"><h3>{itemTitle}</h3></div>
+        </div>
+        <form
+          className="shop-modal-form"
+          onSubmit={async e => {
+            e.preventDefault();
+            if (busy) return;
+            const edits: CellEdit[] = [];
+            for (const idx of cols.edit) {
+              const cell = row[idx];
+              const next = (sVals[idx] ?? '').trim();
+              if (!cell || cell.formula || cell.text === next) continue;
+              if (/^[=+@]/.test(next)) return setErr('Entries cannot start with =, + or @.');
+              edits.push({ tab: cell.tab, r: cell.r, c: cell.c, expect: cell.text, value: next });
+            }
+            if (!edits.length) { onClose(); return; }
+            setBusy(true); setErr('');
+            const bad = await sheetResult(onSave(edits), 'your changes');
+            setBusy(false);
+            if (bad) return setErr(bad);
+            onClose();
+          }}
+        >
+          {cols.edit.map(idx => (
+            <label key={idx} className={idx === cols.name ? 'is-wide' : undefined}>
+              <span>{table.header[idx] || `Field ${idx + 1}`}</span>
+              <input
+                value={sVals[idx] ?? ''}
+                disabled={Boolean(row[idx]?.formula)}
+                onChange={e => setSVals(cur => ({ ...cur, [idx]: e.target.value }))}
+              />
+            </label>
+          ))}
+          {err ? <p role="alert" className="shop-modal-err">{err}</p> : null}
+          <div className="bal-dlg-actions">
+            <button type="submit" className="sk-btn is-small is-prominent" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+            <button type="button" className="sk-btn is-small" onClick={() => { onClose(); openResearch(sheetBuyKey(itemTitle), itemTitle, `Money › Purchases › ${list}`); }}>
+              Notes &amp; research
+            </button>
+            <button type="button" className="sk-btn is-small" onClick={onClose} disabled={busy}>Cancel</button>
+          </div>
+        </form>
+      </Modal>
+    );
+  }
+
   return (
-    <form
-      className="sub-form"
-      onKeyDown={e => e.key === 'Escape' && !busy && onClose()}
-      onSubmit={async e => {
-        e.preventDefault();
-        const edits = purchaseAddEdits(table, f);
-        if (!edits.length || busy) return;
-        setBusy(true); setErr('');
-        const bad = await sheetResult(onSave(edits), 'all of it');
-        setBusy(false);
-        if (bad) setErr(bad);
-        else onClose();
-      }}
-    >
-      <label className="sub-form-wide"><span>Item</span><input autoFocus value={f.item} onChange={set('item')} required /></label>
-      <label className="sub-form-wide"><span>Why</span><input value={f.why} onChange={set('why')} placeholder="Optional" /></label>
-      <label><span>Cost</span><input inputMode="decimal" value={f.cost} onChange={set('cost')} placeholder="$" /></label>
-      <label><span>Where / note</span><input value={f.where} onChange={set('where')} /></label>
-      <label><span>Priority</span><input value={f.priority} onChange={set('priority')} /></label>
-      {err ? <p role="alert" className="sub-form-wide">{err}</p> : null}
-      <div className="sub-form-actions">
-        <button type="submit" className="sk-btn is-small is-prominent" disabled={busy}>{busy ? 'Adding…' : 'Add to sheet'}</button>
-        <button type="button" className="sk-btn is-small" disabled={busy} onClick={onClose}>Cancel</button>
+    <Modal label={`Edit ${lhEdit?.name || 'item'}`} onClose={onClose}>
+      <div className="bal-drw-head">
+        <FinanceType>{lhKind === 'need' ? 'To buy · Life Hub' : 'Wants · Life Hub'}</FinanceType>
+        <div className="finance-name-title"><h3>{lhEdit?.name || 'Edit item'}</h3></div>
       </div>
-    </form>
+      <form
+        className="shop-modal-form"
+        onSubmit={e => {
+          e.preventDefault();
+          if (!lhEdit || !lhName.trim()) return;
+          const n = Number(lhAmt.replace(/[^0-9.]/g, ''));
+          setFinding(lhEdit.key, {
+            name: lhName.trim(),
+            wish: lhKind,
+            amount: lhAmt.trim() && Number.isFinite(n) ? n : null,
+            where: lhWhere.trim() || undefined,
+          });
+          onClose();
+        }}
+      >
+        <label className="is-wide">
+          <span>Item</span>
+          <input autoFocus required value={lhName} onChange={e => setLhName(e.target.value)} />
+        </label>
+        <label>
+          <span>Column</span>
+          <select value={lhKind} onChange={e => setLhKind(e.target.value as 'need' | 'want')}>
+            <option value="need">To buy</option>
+            <option value="want">Wants</option>
+          </select>
+        </label>
+        <label>
+          <span>Estimated cost</span>
+          <input inputMode="decimal" value={lhAmt} onChange={e => setLhAmt(e.target.value)} placeholder="$" />
+        </label>
+        <label className="is-wide">
+          <span>Where / note</span>
+          <input value={lhWhere} onChange={e => setLhWhere(e.target.value)} placeholder="Store, link or note" />
+        </label>
+        <div className="bal-dlg-actions">
+          <button type="submit" className="sk-btn is-small is-prominent">Save changes</button>
+          {lhEdit ? (
+            <button type="button" className="sk-btn is-small" onClick={() => { onClose(); openResearch(lhEdit.rkey || lhEdit.key, lhName || 'Item', `Money › Purchases`); }}>
+              Notes &amp; research
+            </button>
+          ) : null}
+          {lhEdit ? (
+            <button type="button" className="sk-btn is-small is-danger" onClick={() => { if (window.confirm(`Delete ${lhEdit.name || 'this item'}?`)) { removeFinding(lhEdit.key); onClose(); } }}>
+              Delete
+            </button>
+          ) : null}
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -744,43 +1165,48 @@ function Fold({
 // Due list: dated money items grouped by day (this week) or by week (the next five)
 // ---------------------------------------------------------------------------
 
-/** One payment: kind · name · amount · Paid · Pin · Change (skip / move / amount, logged on Life Hub). */
+/** One payment: compact row with BrandMark · name + inline meta · amount · one primary Paid button + ⋯ menu. */
 function DueRow({ d, onPaid, showDay }: { d: BillDue; onPaid: (d: BillDue) => void; showDay: boolean }) {
   const [changing, setChanging] = useState(false);
+  const panels = useMoneyPanels();
+  const from = usePayFrom()(d);
   const kind = d.bill.kind;
   const [, provider, installment] = (d.bill.notes || '').split(' · ');
   const changed = billChangeText(d);
+  const kindText = d.skipped ? 'Skipped' : kind === 'paylater' ? provider || 'Pay later' : kind ? MONEY_KINDS[kind].label : 'Bill';
+  const metaParts = [
+    showDay ? fromDayKey(d.due).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '',
+    d.days < 0 && !d.skipped ? `${-d.days}d late` : d.days === 0 ? 'Today' : '',
+    kindText,
+    installment || '',
+    from ? withLast4(from) : '',
+    changed || '',
+  ].filter(Boolean);
+  const { bind, menu, open } = useRowMenu(() => [
+    { label: 'Details & history', onSelect: () => panels.openDue(d.key) },
+    { label: changing ? 'Close quick edit' : 'Edit amount, date or skip', onSelect: () => setChanging(v => !v) },
+    { label: 'Mark paid', onSelect: () => onPaid(d), hidden: Boolean(d.skipped) },
+  ], d.bill.name);
   return (
     <>
-      <li className={d.skipped ? 'is-skipped' : d.days < 0 ? `is-overdue${d.bill.nonCritical ? ' is-noncritical' : ''}${d.bill.priority ? ' is-priority' : ''}` : ''} style={{ '--ev': kind ? MONEY_KINDS[kind].color : '#a8632a' } as React.CSSProperties}>
-        {showDay ? <span className="mny-due-day">{fromDayKey(d.due).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</span> : null}
-        <span className="mny-due-kind">{d.skipped ? 'Skipped' : kind === 'paylater' ? provider || 'Pay later' : kind ? MONEY_KINDS[kind].label : 'Bill'}</span>
+      <li className={`mny-compact-row${d.skipped ? ' is-skipped' : d.days < 0 ? ` is-overdue${d.bill.nonCritical ? ' is-noncritical' : ''}${d.bill.priority ? ' is-priority' : ''}` : ''}`} style={{ '--ev': kind ? MONEY_KINDS[kind].color : '#a8632a' } as React.CSSProperties} {...bind}>
+        <BrandMark name={`${d.bill.name} ${d.bill.notes || ''}`} size={18} />
         <span className="mny-due-name">
-          <BrandLogo name={`${d.bill.name} ${d.bill.notes || ''}`} />
           <ItemName id={d.key}>{d.bill.name}</ItemName>
-          {installment ? <small> · {installment}</small> : null}
-          {changed ? <small className="mny-due-change"> · {changed}</small> : null}
           <FlagBadges d={d} />
+          {metaParts.length ? <small className="mny-row-sub">{metaParts.join(' · ')}</small> : null}
         </span>
         <span className="mny-due-amt">{money(d.bill.amount) || '?'}</span>
         <span className="mny-due-tools">
           {d.skipped ? null : (
-            <button type="button" className="sk-btn is-small" onClick={() => onPaid(d)} aria-label={`Mark ${d.bill.name} paid`} title="Mark paid on Life Hub">
+            <button type="button" className="sk-btn is-small mny-pay-btn" onClick={() => onPaid(d)} aria-label={`Mark ${d.bill.name} paid`} title="Mark paid on Life Hub">
               Paid
             </button>
           )}
-          {d.skipped ? null : <BillPinButton due={d} className="sk-btn is-small" />}
-          <button
-            type="button"
-            className="sk-btn is-small"
-            aria-expanded={changing}
-            onClick={() => setChanging(v => !v)}
-            aria-label={`Change ${d.bill.name}: skip, move or amount`}
-            title="Skip, move or change the amount this time"
-          >
-            Change
-          </button>
+          {d.skipped ? null : <BillPinButton due={d} className="sk-btn is-small mny-pin-btn" />}
+          <button type="button" className="shop-more" aria-label={`More for ${d.bill.name}`} title="More (or right-click / long-press)" onClick={e => open(e.currentTarget)}>⋯</button>
         </span>
+        {menu}
       </li>
       {changing ? (
         <li className="mny-due-edit">
@@ -995,44 +1421,57 @@ function kindLabel(d: BillDue): string {
 }
 
 function MonthRow({ d, paidAt, onPaid, fullDate = false }: { d: BillDue; paidAt: Record<string, string>; onPaid: (d: BillDue) => void; fullDate?: boolean }) {
+  const panels = useMoneyPanels();
   const state = monthState(d, paidAt);
   const day = fromDayKey(d.due);
   const done = state === 'paid' || state === 'crossed' || state === 'charged' || state === 'skipped';
   const installment = d.bill.kind === 'paylater' ? (d.bill.notes || '').split(' · ')[2] : '';
   const from = usePayFrom()(d);
+  const canUndo = state === 'paid' || state === 'crossed';
+  const subParts = [
+    kindLabel(d),
+    installment || '',
+    from ? withLast4(from) : '',
+    billChangeText(d) || '',
+    state === 'late' ? `${-d.days}d late` : state === 'today' ? 'Due today' : done ? STATE_TEXT[state](d, paidAt) : '',
+  ].filter(Boolean);
+  const { bind, menu, open } = useRowMenu(() => [
+    { label: 'Details & edit', onSelect: () => panels.openDue(d.key) },
+    { label: 'Mark paid', onSelect: () => onPaid(d), hidden: done },
+    { label: 'Undo paid', onSelect: () => requestUnpayBill(d.key), hidden: !canUndo },
+  ], d.bill.name);
   return (
-    <li className={`mm-row is-${state}${d.bill.nonCritical ? ' is-noncritical' : ''}${d.bill.priority ? ' is-priority' : ''}`} style={{ '--ev': d.bill.kind ? MONEY_KINDS[d.bill.kind].color : '#a8632a' } as React.CSSProperties}>
+    <li className={`mm-row is-${state}${d.bill.nonCritical ? ' is-noncritical' : ''}${d.bill.priority ? ' is-priority' : ''}`} style={{ '--ev': d.bill.kind ? MONEY_KINDS[d.bill.kind].color : '#a8632a' } as React.CSSProperties} {...bind}>
       <span className="mm-day" aria-label={day.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}>
         <b>{day.getDate()}</b>
         <small>{day.toLocaleDateString([], fullDate ? { month: 'short' } : { weekday: 'short' })}</small>
       </span>
-      <span className="mm-kind">{kindLabel(d)}</span>
+      <BrandMark name={`${d.bill.name} ${d.bill.notes || ''}`} size={18} />
       <span className="mm-name">
-        <BrandLogo name={`${d.bill.name} ${d.bill.notes || ''}`} />
-        <ItemName id={d.key}>{d.bill.name}</ItemName>
-        {installment ? <small> · {installment}</small> : null}
-        {from ? <small className="mm-from"> · {withLast4(from)}</small> : null}
-        {billChangeText(d) ? <small> · {billChangeText(d)}</small> : null}
-        <FlagBadges d={d} />
+        <span className="mm-title-line">
+          <ItemName id={d.key}>{d.bill.name}</ItemName>
+          <FlagBadges d={d} />
+        </span>
+        {subParts.length ? <small className="mm-sub">{subParts.join(' · ')}</small> : null}
       </span>
       <span className="mm-amt">{money(d.bill.amount) || '?'}</span>
-      <span className="mm-state">
-        {state === 'paid' || state === 'crossed' || state === 'charged' ? '✓ ' : ''}
-        {STATE_TEXT[state](d, paidAt)}
-      </span>
       <span className="mm-tools">
         {done ? (
-          state === 'paid' || state === 'crossed' ? (
-            <button type="button" className="sk-btn is-small" onClick={() => requestUnpayBill(d.key)} aria-label={`Undo paid for ${d.bill.name}`} title={d.days < 0 ? 'Not paid after all: back to Overdue' : 'Not paid after all: back to the list'}>
-              Undo
+          canUndo ? (
+            <button type="button" className="mny-paid-pill" onClick={() => requestUnpayBill(d.key)} aria-label={`Undo paid for ${d.bill.name}`} title="Paid — click to undo">
+              ✓ Paid
             </button>
-          ) : null
+          ) : (
+            <span className="mny-paid-pill is-static">✓</span>
+          )
         ) : (
-          <button type="button" className="sk-btn is-small" onClick={() => onPaid(d)} aria-label={`Mark ${d.bill.name} paid`}>
+          <button type="button" className={`sk-btn is-small mny-pay-btn${state === 'late' ? ' is-late' : ''}`} onClick={() => onPaid(d)} aria-label={`Mark ${d.bill.name} paid`}>
             Paid
           </button>
         )}
+        <button type="button" className="shop-more" aria-label={`More for ${d.bill.name}`} title="More (or right-click / long-press)" onClick={e => open(e.currentTarget)}>⋯</button>
       </span>
+      {menu}
     </li>
   );
 }
@@ -1601,7 +2040,106 @@ function AddBar({ kind }: { kind: 'bill' | 'loan' | 'card' }) {
   );
 }
 
-function SubsView({ model, lifeSubs: allLifeSubs, paidAt, dues, onSave }: { model: MoneyModel; lifeSubs: LifeSub[]; paidAt: Record<string, string>; dues: BillDue[]; onSave: Save }) {
+function SubRowItem({
+  r,
+  displayName,
+  st,
+  charged,
+  due,
+  onPaid,
+  onSave,
+  onOpen,
+  onDeleteSheet,
+}: {
+  r: SubRow;
+  displayName: string;
+  st: { text: string; tone: string };
+  charged: boolean;
+  due?: BillDue;
+  onPaid: (d: BillDue) => void;
+  onSave: Save;
+  onOpen: () => void;
+  onDeleteSheet: () => void;
+}) {
+  const from = usePayFrom();
+  const payAcct = due ? from(due) : '';
+  const dayLabel = r.day
+    ? `${ordinal(r.day)}${r.sub?.cycle === 'yearly' ? ` ${new Date(2026, r.sub.month ?? 0, 1).toLocaleDateString([], { month: 'short' })}` : ''}`
+    : '';
+  const subParts = [
+    dayLabel ? `Due ${dayLabel}` : '',
+    payAcct ? withLast4(payAcct) : '',
+    r.sub?.note ? r.sub.note : '',
+  ].filter(Boolean);
+  const togglePaid = () => {
+    if (charged) {
+      if (due && !due.bill.id.startsWith(CROSSED)) requestUnpayBill(due.key);
+      else if (r.from === 'sheet' && r.row) void onSave([strikeEdit(r.row, false)]);
+      return;
+    }
+    if (due) onPaid(due);
+    else if (r.from === 'sheet' && r.row) void onSave([strikeEdit(r.row, true)]);
+  };
+  const { bind, menu, open } = useRowMenu(() => [
+    { label: 'Details, paid-from & history', onSelect: onOpen },
+    { label: charged ? 'Mark not paid this month' : 'Mark paid this month', onSelect: togglePaid, hidden: !(due || (r.from === 'sheet' && r.row)) },
+    ...(r.sub
+      ? (['active', 'trial', 'paused', 'cancelled'] as const)
+          .filter(s => s !== r.sub!.status)
+          .map(s => ({
+            label: `Status → ${s.charAt(0).toUpperCase() + s.slice(1)}`,
+            onSelect: () => updateLifeSub(r.sub!.id, { status: s }),
+          }))
+      : []),
+    {
+      label: 'Delete subscription',
+      danger: true,
+      onSelect: () => {
+        if (r.sub) {
+          if (window.confirm(`Remove ${displayName} from Life Hub?`)) updateLifeSub(r.sub.id, { removed: true });
+        } else {
+          onDeleteSheet();
+        }
+      },
+    },
+  ], displayName);
+
+  return (
+    <li className={`subs-row is-${r.status}${charged ? ' is-charged' : ''}`} {...bind}>
+      <BrandMark name={displayName} size={18} />
+      <span className="subs-name">
+        <button type="button" className="mny-item-link subs-title" onClick={onOpen} title="Subscription details">
+          {displayName}
+        </button>
+        {subParts.length ? <small className="subs-meta">{subParts.join(' · ')}</small> : null}
+      </span>
+      <span className={`subs-state ${st.tone}`}>{st.text}</span>
+      <span className="subs-amt">
+        {money(r.amount) || '?'}
+        <small>{r.sub?.cycle === 'yearly' ? '/yr' : '/mo'}</small>
+      </span>
+      <span className="subs-tools">
+        {due || (r.from === 'sheet' && r.row) ? (
+          charged ? (
+            <button type="button" className="mny-paid-pill" onClick={togglePaid} title="Paid this month — click to undo">
+              ✓ Paid
+            </button>
+          ) : (
+            <button type="button" className="sk-btn is-small mny-pay-btn" onClick={togglePaid}>
+              Paid
+            </button>
+          )
+        ) : (
+          <span className="subs-status-pill">{r.status}</span>
+        )}
+        <button type="button" className="shop-more" aria-label={`More for ${displayName}`} title="More (or right-click / long-press)" onClick={e => open(e.currentTarget)}>⋯</button>
+      </span>
+      {menu}
+    </li>
+  );
+}
+
+function SubsView({ model, lifeSubs: allLifeSubs, paidAt, dues, onPaid, onSave, sheetHref }: { model: MoneyModel; lifeSubs: LifeSub[]; paidAt: Record<string, string>; dues: BillDue[]; onPaid: (d: BillDue) => void; onSave: Save; sheetHref?: string }) {
   const [adding, setAdding] = useState(false);
   const panels = useMoneyPanels();
   const lifeSubs = allLifeSubs.filter(x => !x.kind || x.kind === 'sub');
@@ -1609,14 +2147,18 @@ function SubsView({ model, lifeSubs: allLifeSubs, paidAt, dues, onSave }: { mode
   const [, bump] = useState(0);
   const endRules = loadBillDays();
   const deleted = Object.entries(endRules).filter(([k, v]) => k.startsWith('sub:') && v.endFrom);
+  const findSheetDue = (rawName: string) =>
+    dues.find(d => d.bill.kind === 'sub' && !d.key.startsWith('money:lhsub:') && [d.bill.origName, d.bill.nameBeforeLabel ?? d.bill.name].some(n => n?.trim().toLowerCase() === rawName.toLowerCase()) && fromDayKey(d.due).getMonth() === today.getMonth() && fromDayKey(d.due).getFullYear() === today.getFullYear());
   const sheetRows: SubRow[] = (model.subs?.rows || [])
     .filter(r => r[1]?.text && !isEnded(dayKey(today), endRules[billRuleKey({ name: r[1].text.trim(), kind: 'sub' })]))
     .map(r => {
-      const date = parseSheetDate(r[0]?.text || '', today);
+      const rawName = r[1].text.trim();
+      const due = findSheetDue(rawName);
+      const date = due?.due || parseSheetDate(r[0]?.text || '', today);
       return {
         key: `sheet:${r[1].r}`,
-        name: r[1].text.trim(),
-        amount: amountOf(r[2]?.text || ''),
+        name: rawName,
+        amount: due?.bill.amount ?? amountOf(r[2]?.text || ''),
         date,
         day: date ? fromDayKey(date).getDate() : undefined,
         status: r.some(c => c.struck) ? 'skipped' : 'active',
@@ -1631,134 +2173,123 @@ function SubsView({ model, lifeSubs: allLifeSubs, paidAt, dues, onSave }: { mode
     status: /trial/i.test(r[0].text) ? 'trial' : 'paused',
     from: 'sheet' as const,
   }));
-  const hubRows: SubRow[] = lifeSubs.map(s => {
-    const due = dues.find(d => d.key.startsWith(`money:lhsub:${s.id}:`) && fromDayKey(d.due).getMonth() === today.getMonth());
-    return { key: `hub:${s.id}`, name: s.name, amount: s.amount, day: s.day, date: due?.due, status: s.status, from: 'hub' as const, sub: s };
-  });
+  const subNormKey = (n: string) => metaName(n.replace(/\s*sub(scription)?$/i, ''));
+  const sheetSubNames = new Set([...sheetRows, ...otherRows].map(r => subNormKey(r.name)));
+  const hubRows: SubRow[] = [...lifeSubs]
+    .sort((a, b) => (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1) || b.name.length - a.name.length)
+    .filter(s => {
+      const k = subNormKey(s.name);
+      if (!k || sheetSubNames.has(k)) return false;
+      sheetSubNames.add(k);
+      return true;
+    })
+    .map(s => {
+      const due = dues.find(d => d.key.startsWith(`money:lhsub:${s.id}:`) && fromDayKey(d.due).getMonth() === today.getMonth() && fromDayKey(d.due).getFullYear() === today.getFullYear());
+      return {
+        key: `hub:${s.id}`,
+        name: s.name,
+        amount: due?.bill.amount ?? s.amount,
+        day: due ? fromDayKey(due.due).getDate() : s.day,
+        date: due?.due,
+        status: s.status,
+        from: 'hub' as const,
+        sub: s,
+      };
+    });
   const all = [...sheetRows, ...hubRows, ...otherRows];
-  // Crossed off in the sheet = handled this month; it still costs you every month.
   const live = (r: SubRow) => r.status === 'active' || r.status === 'skipped';
   const charging = all.filter(r => live(r) || r.status === 'trial');
   const monthly = all
     .filter(r => live(r) && (r.from === 'sheet' || r.sub?.cycle !== 'yearly'))
     .reduce((s, r) => s + (r.amount || 0), 0);
   const yearlyOnly = lifeSubs.filter(s => s.status === 'active' && s.cycle === 'yearly').reduce((s, x) => s + (x.amount || 0), 0);
-  // Charged = you marked it (Paid on Life Hub) or crossed it off in the sheet. A passed date alone is not a charge.
   const matchesSub = (d: BillDue, r: SubRow) => d.bill.kind === 'sub' && (
     r.sub ? d.key.startsWith(`money:lhsub:${r.sub.id}:`) :
       [d.bill.origName, d.bill.nameBeforeLabel ?? d.bill.name].some(name => name?.trim().toLowerCase() === r.name.toLowerCase())
   );
-  // A sheet row's date is its last charge; this month's charge is the projected copy, so match by name in this month.
   const monthDueOf = (r: SubRow) =>
-    r.from === 'hub' ? undefined : dues.find(d => matchesSub(d, r) && fromDayKey(d.due).getMonth() === today.getMonth() && fromDayKey(d.due).getFullYear() === today.getFullYear());
-  const paidKeyOf = (r: SubRow) => (r.from === 'hub' ? `money:lhsub:${r.sub!.id}:${r.date}` : monthDueOf(r)?.key);
-  const isCharged = (r: SubRow) => r.status === 'skipped' || monthDueOf(r)?.bill.id.startsWith(CROSSED) || Boolean(r.date && paidAt[paidKeyOf(r) || '']);
+    dues.find(d => matchesSub(d, r) && fromDayKey(d.due).getMonth() === today.getMonth() && fromDayKey(d.due).getFullYear() === today.getFullYear());
+  const paidKeyOf = (r: SubRow) => (r.from === 'hub' ? (r.date ? `money:lhsub:${r.sub!.id}:${r.date}` : undefined) : monthDueOf(r)?.key);
+  const isCharged = (r: SubRow) => r.status === 'skipped' || monthDueOf(r)?.bill.id.startsWith(CROSSED) || Boolean(paidKeyOf(r) && paidAt[paidKeyOf(r)!]);
   const chargedSoFar = all.filter(r => live(r) && isCharged(r)).reduce((s, r) => s + (r.amount || 0), 0);
+  const leftThisMonth = Math.max(0, monthly - chargedSoFar);
   const order = (r: SubRow) => (live(r) ? 0 : r.status === 'trial' ? 1 : 2);
   const sorted = [...all].sort((a, b) => order(a) - order(b) || (a.day ?? 99) - (b.day ?? 99) || a.name.localeCompare(b.name));
   const stateOf = (r: SubRow) => {
     if (r.status === 'paused') return { text: 'Paused', tone: 'is-quiet' };
     if (r.status === 'cancelled') return { text: 'Cancelled', tone: 'is-quiet' };
-    if (r.status === 'skipped') return { text: '✓ Paid', tone: 'is-paid' };
-    if (!r.date) return { text: r.status === 'trial' ? 'Free trial' : '—', tone: r.status === 'trial' ? 'is-trial' : '' };
+    if (isCharged(r)) {
+      const pk = paidKeyOf(r);
+      const paidIso = pk ? paidAt[pk] : undefined;
+      return { text: paidIso ? `Paid ${shortDate(dayKey(new Date(paidIso)))}` : 'Paid', tone: 'is-paid' };
+    }
+    if (!r.date) return { text: r.status === 'trial' ? 'Trial' : '—', tone: r.status === 'trial' ? 'is-trial' : '' };
     const when = monthDueOf(r)?.due || r.date;
     const days = Math.round((fromDayKey(when).getTime() - today.getTime()) / 86_400_000);
-    if (isCharged(r)) return { text: `✓ Paid ${shortDate(when)}`, tone: 'is-paid' };
-    if (days < 0) return { text: `Overdue · ${shortDate(when)}`, tone: 'is-late' };
-    if (days === 0) return { text: 'Charges today', tone: 'is-soon' };
-    return { text: `Charges ${shortDate(when)}`, tone: days <= 3 ? 'is-soon' : '' };
+    if (days < 0) return { text: `${-days}d late · ${shortDate(when)}`, tone: 'is-late' };
+    if (days === 0) return { text: 'Today', tone: 'is-soon' };
+    return { text: shortDate(when), tone: days <= 3 ? 'is-soon' : '' };
   };
   return (
     <div className="subs">
-      <div className="subs-top">
-        <div className="subs-fig">
-          <b>{money(monthly)}</b>
-          <span>a month</span>
+      <div className="subs-bar">
+        <div className="subs-stats">
+          <span><b>{money(monthly)}</b>/mo</span>
+          <span className="subs-sep">·</span>
+          <span><b>{money(monthly * 12 + yearlyOnly)}</b>/yr</span>
+          <span className="subs-sep">·</span>
+          <span><b>{charging.length}</b> active</span>
+          <span className="subs-sep">·</span>
+          <span className="is-paid"><b>{money(chargedSoFar)}</b> paid</span>
+          {leftThisMonth > 0.009 ? (
+            <>
+              <span className="subs-sep">·</span>
+              <span><b>{money(leftThisMonth)}</b> left</span>
+            </>
+          ) : null}
         </div>
-        <div className="subs-fig">
-          <b>{money(monthly * 12 + yearlyOnly)}</b>
-          <span>a year</span>
+        <div className="subs-bar-actions">
+          {sheetHref ? (
+            <a className="sk-btn is-small" href={sheetHref} target="_blank" rel="noopener noreferrer">
+              Sheet ↗
+            </a>
+          ) : null}
+          <button type="button" className="sk-btn is-small is-prominent subs-add" onClick={() => setAdding(v => !v)} aria-expanded={adding}>
+            {adding ? 'Close' : '+ Add'}
+          </button>
         </div>
-        <div className="subs-fig">
-          <b>{charging.length}</b>
-          <span>charging you</span>
-        </div>
-        <div className="subs-fig">
-          <b>{money(chargedSoFar)}</b>
-          <span>charged so far this month</span>
-        </div>
-        <button type="button" className="sk-btn is-small is-prominent subs-add" onClick={() => setAdding(v => !v)} aria-expanded={adding}>
-          + Add subscription
-        </button>
       </div>
       {adding ? <SubAdd onDone={() => setAdding(false)} /> : null}
       <ul className="subs-list">
         {sorted.map(r => {
           const st = stateOf(r);
+          const charged = live(r) && isCharged(r);
+          const due = monthDueOf(r);
+          const displayName = due?.bill.name ?? billDisplayName({ kind: 'sub', name: r.name }, endRules);
           return (
-            <li key={r.key} className={`subs-row is-${r.status}${live(r) && isCharged(r) ? ' is-charged' : ''}`}>
-              <span className="subs-avatar" aria-hidden="true" style={{ '--h': String((r.name.charCodeAt(0) * 37) % 360) } as React.CSSProperties}>
-                {r.name.charAt(0).toUpperCase()}
-              </span>
-              <span className="subs-name">
-                <BrandLogo name={r.name} />
-                <button type="button" className="mny-item-link" onClick={() => panels.openSub(r.name)} title="Subscription details">{dues.find(d => matchesSub(d, r))?.bill.name ?? billDisplayName({ kind: 'sub', name: r.name }, endRules)}</button>
-                {r.from === 'hub' ? <small>added here{r.sub?.note ? ` · ${r.sub.note}` : ''}</small> : null}
-              </span>
-              <span className="subs-day">{r.day ? `the ${ordinal(r.day)}${r.sub?.cycle === 'yearly' ? ` of ${new Date(2026, r.sub.month ?? 0, 1).toLocaleDateString([], { month: 'short' })}` : ''}` : ''}</span>
-              <span className="subs-amt">
-                {money(r.amount) || '?'}
-                <small>{r.sub?.cycle === 'yearly' ? '/yr' : '/mo'}</small>
-              </span>
-              <span className={`subs-state ${st.tone}`}>{st.text}</span>
-              <span className="subs-tools">
-                {r.from === 'sheet' && r.row ? (
-                  <button type="button" className="sk-btn is-small" onClick={() => void onSave([strikeEdit(r.row!, r.status !== 'skipped')])} title={r.status === 'skipped' ? 'Un-crosses it in the sheet (not paid this month)' : 'Crosses it out in the sheet = paid this month'}>
-                    {r.status === 'skipped' ? 'Not paid' : 'Paid'}
-                  </button>
-                ) : null}
-                {r.from === 'sheet' ? (
-                  <button
-                    type="button"
-                    className="sk-btn is-small"
-                    onClick={() => { if (window.confirm(`Delete ${r.name} for good? It comes off Life Hub (the sheet isn't changed).`)) { deleteForGood({ name: r.name, kind: 'sub' }, dayKey(today).slice(0, 7)); bump(n => n + 1); } }}
-                    aria-label={`Delete ${r.name}`}
-                    title="Delete for good (cancelled, never wanted)"
-                  >
-                    ✕
-                  </button>
-                ) : null}
-                {r.sub ? (
-                  <>
-                    <select
-                      className="sk-btn is-small"
-                      value={r.sub.status}
-                      aria-label={`Status of ${r.name}`}
-                      onChange={e => updateLifeSub(r.sub!.id, { status: e.target.value as LifeSub['status'] })}
-                    >
-                      <option value="active">Active</option>
-                      <option value="trial">Trial</option>
-                      <option value="paused">Paused</option>
-                      <option value="cancelled">Cancelled</option>
-                    </select>
-                    <button
-                      type="button"
-                      className="sk-btn is-small"
-                      onClick={() => window.confirm(`Remove ${r.name} from Life Hub?`) && updateLifeSub(r.sub!.id, { removed: true })}
-                      aria-label={`Remove ${r.name}`}
-                    >
-                      ✕
-                    </button>
-                  </>
-                ) : null}
-              </span>
-            </li>
+            <SubRowItem
+              key={r.key}
+              r={r}
+              displayName={displayName}
+              st={st}
+              charged={charged}
+              due={due}
+              onPaid={onPaid}
+              onSave={onSave}
+              onOpen={() => panels.openSub(r.name)}
+              onDeleteSheet={() => {
+                if (window.confirm(`Delete ${r.name} for good? It comes off Life Hub (the sheet isn't changed).`)) {
+                  deleteForGood({ name: r.name, kind: 'sub' }, dayKey(today).slice(0, 7));
+                  bump(n => n + 1);
+                }
+              }}
+            />
           );
         })}
       </ul>
       {deleted.length ? (
         <p className="mb-dim subs-deleted">
-          Deleted:{' '}
+          Hidden:{' '}
           {deleted.map(([k, v]) => (
             <button key={k} type="button" className="sk-btn is-small" onClick={() => { setBillEnd(k, null); bump(n => n + 1); }} title="Bring it back">
               {v.endName || k.slice(4)} · restore
@@ -3598,28 +4129,28 @@ function CardPanel({ name, model, dues, monthDues, paidAt, onPaid, onBack, onClo
         <span><small>used</small><b className={c.util !== undefined && c.util >= 90 ? 'mb-late' : ''}>{c.util !== undefined ? `${Math.round(c.util)}%` : '—'}</b></span>
         <span><small>minimum</small><b>{c.min !== undefined ? money(c.min) : '—'}</b></span>
       </div>
-      <CardPayoff key={c.key} c={c} m={m} paid={!!c.due && PAID_STATES.includes(monthState(c.due, paidAt))} />
       <h4 className="mb-cp-h">Upcoming &amp; this month</h4>
       {c.due ? (
         <>
           <button type="button" className="mb-cp-due" onClick={() => panels.openLine(c.due!.key)}>
-            <span>{c.due.bill.name}</span>
+            <span>{title.name}</span>
             <b>{money(c.due.bill.amount || 0)}</b>
             <small>due {longDate(c.due.due)} · {STATE_TEXT[monthState(c.due, paidAt)](c.due, paidAt)}</small>
           </button>
-      {c.due ? <ChangeThisOne due={c.due} onGone={onClose} /> : null}
-      {c.due ? <BillFlagsFields due={c.due} /> : null}
-          {PAID_STATES.includes(monthState(c.due, paidAt)) ? null : <button type="button" className="sk-btn is-small" onClick={() => { onPaid(c.due!); onClose(); }}>Mark paid</button>}
+          <ChangeThisOne due={c.due} onGone={onClose} />
+          <BillFlagsFields due={c.due} />
+          {PAID_STATES.includes(monthState(c.due, paidAt)) ? null : <button type="button" className="sk-btn is-small is-prominent" onClick={() => { onPaid(c.due!); onClose(); }}>Mark paid</button>}
         </>
       ) : (
         <p className="mny-empty">No payment on the schedule this month.</p>
       )}
-      <h4 className="mb-cp-h">Yours to edit</h4>
+      <h4 className="mb-cp-h">Card terms &amp; rule</h4>
       <div className="mb-cp-edit">
         <label>APR %<input type="number" step="0.01" defaultValue={m?.apr ?? ''} onBlur={e => keep({ apr: num(e.target.value) })} /></label>
         <label>Monthly fee<input type="number" step="0.01" defaultValue={m?.fee ?? ''} onBlur={e => keep({ fee: num(e.target.value) })} /></label>
         <label className="is-wide">Pay-off rule<input type="text" placeholder="e.g. pay in full every 1st; never above 30%" defaultValue={rule} onBlur={e => keep({ rule: e.target.value.trim() || undefined })} /></label>
       </div>
+      <CardPayoff key={c.key} c={c} m={m} paid={!!c.due && PAID_STATES.includes(monthState(c.due, paidAt))} />
       {c.hub ? (
         <>
           <h4 className="mb-cp-h">Card details</h4>
@@ -4208,7 +4739,7 @@ export function MoneyPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardSigs, model?.refreshedAt]);
   const taskBuys = useTaskPurchases();
-  const [buyForm, setBuyForm] = useState<{ item: string; cost: string } | null>(null);
+  const [shopDialog, setShopDialog] = useState<ShopDialogState | null>(null);
   const wishes = useWishItems();
   if (!model) {
     return (
@@ -4270,9 +4801,31 @@ export function MoneyPage({
   const monthCount = monthCountBase + crossedThisMonth;
   // Bills still to pay this month (not paid on Life Hub, not crossed off in the sheet).
   const billsLeft = monthDues.filter(d => (d.bill.kind || 'bill') === 'bill' && !d.skipped && !paidAt[d.key]).length;
+  const endRulesNow = loadBillDays();
+  const subsMonthlySeen = new Set<string>();
+  const subKeyNow = (n: string) => metaName(n.replace(/\s*sub(scription)?$/i, ''));
   const subsMonthly =
-    (model.subs?.rows || []).filter(r => r[1]?.text).reduce((s, r) => s + (amountOf(r[2]?.text || '') || 0), 0) +
-    lifeSubs.filter(x => x.status === 'active' && x.cycle === 'monthly').reduce((s, x) => s + (x.amount || 0), 0);
+    (model.subs?.rows || [])
+      .filter(r => r[1]?.text && !isEnded(dayKey(today), endRulesNow[billRuleKey({ name: r[1].text.trim(), kind: 'sub' })]))
+      .reduce((s, r) => {
+        const raw = r[1].text.trim();
+        subsMonthlySeen.add(subKeyNow(raw));
+        const due = monthDues.find(d => d.bill.kind === 'sub' && !d.key.startsWith('money:lhsub:') && [d.bill.origName, d.bill.nameBeforeLabel ?? d.bill.name].some(n => n?.trim().toLowerCase() === raw.toLowerCase()));
+        return s + (due?.bill.amount ?? amountOf(r[2]?.text || '') ?? 0);
+      }, 0) +
+    [...lifeSubs]
+      .filter(x => (!x.kind || x.kind === 'sub') && x.status === 'active' && x.cycle === 'monthly')
+      .sort((a, b) => b.name.length - a.name.length)
+      .filter(x => {
+        const k = subKeyNow(x.name);
+        if (!k || subsMonthlySeen.has(k)) return false;
+        subsMonthlySeen.add(k);
+        return true;
+      })
+      .reduce((s, x) => {
+        const due = monthDues.find(d => d.key.startsWith(`money:lhsub:${x.id}:`));
+        return s + (due?.bill.amount ?? x.amount ?? 0);
+      }, 0);
 
   const monthName = today.toLocaleDateString([], { month: 'long' });
   // Live "left this week" per breakdown — same weeks as the month list (1–7, 8–14, …): unpaid, not crossed off, not skipped.
@@ -4316,13 +4869,13 @@ export function MoneyPage({
     else setTab('owed');
   };
   const TABS: Array<{ id: TabId; tone: Tone; label: string; figure: string }> = [
-    { id: 'overview', tone: 'cash', label: 'Overview', figure: overdue.filter(d => !paidAt[d.key]).length ? `${overdue.filter(d => !paidAt[d.key]).length} overdue` : '' },
-    { id: 'flow', tone: 'due', label: 'Ledger', figure: overdue.length ? `${overdue.length} overdue · ${money(dueWeek)}` : money(dueWeek) },
-    { id: 'accounts', tone: 'cash', label: 'Balances', figure: model.cashOnHand?.text ? `${model.cashOnHand.text} on hand` : '' },
-    { id: 'spend', tone: 'sub', label: 'Outgoing', figure: `${billsLeft} bills left` },
-    { id: 'debts', tone: 'owed', label: 'Credit', figure: 'collections · past due · scores' },
-    { id: 'owed', tone: 'owed', label: 'Current liabilities', figure: money(dashOwed.reduce((t, o) => t + o.sum, 0)) },
-    { id: 'save', tone: 'save', label: 'Savings & move', figure: '' },
+    { id: 'overview', tone: 'cash', label: 'Overview', figure: overdueOpen.length ? `${overdueOpen.length} late` : '' },
+    { id: 'flow', tone: 'due', label: 'Ledger', figure: money(dueWeek) },
+    { id: 'accounts', tone: 'cash', label: 'Balances', figure: model.cashOnHand?.text || '' },
+    { id: 'spend', tone: 'sub', label: 'Outgoing', figure: `${billsLeft} left` },
+    { id: 'debts', tone: 'owed', label: 'Credit', figure: dashCredit.collections.n ? `${dashCredit.collections.n} open` : '' },
+    { id: 'owed', tone: 'owed', label: 'Liabilities', figure: money(dashOwed.reduce((t, o) => t + o.sum, 0)) },
+    { id: 'save', tone: 'save', label: 'Savings', figure: model.accounts?.total?.[2]?.text || '' },
   ];
 
   const financeTools = (
@@ -4350,23 +4903,43 @@ export function MoneyPage({
           </>
   );
   const financeTabs = (
-      <nav className="skm-tabs" role="tablist" aria-label="Money sections">
-        {TABS.map(t => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`skm-tab tone-${t.tone}${tab === t.id ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>
-            <i className="sk-sw" aria-hidden="true" />
-            <span className="skm-tab-l">{t.label}</span>
-            {t.figure ? <span className="skm-tab-f">{t.figure}</span> : null}
-          </button>
-        ))}
-      </nav>
+      <div className="skm-tabs">
+        <div className="skm-tablist" role="tablist" aria-label="Money sections">
+          {TABS.map(t => (
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`skm-tab tone-${t.tone}${tab === t.id ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>
+              <i className="sk-sw" aria-hidden="true" />
+              <span className="skm-tab-l">{t.label}</span>
+              {t.figure ? <span className="skm-tab-f">{t.figure}</span> : null}
+            </button>
+          ))}
+        </div>
+        {paneSlot !== undefined ? (
+          <div className="skm-tabs-tail" aria-label="Quick figures and sheet tools">
+            <span className="skm-tail-stat"><b>{model.cashOnHand?.text || '—'}</b> on hand</span>
+            <span className="skm-tail-dot" aria-hidden="true">·</span>
+            <span className="skm-tail-stat"><b>{money(dueWeek)}</b> due wk</span>
+            <UpdateFiguresButton model={model} monthDues={monthDues} onSave={save} />
+            {model.sheetUrl ? (
+              <a className="skm-tail-link" href={model.sheetUrl} target="_blank" rel="noopener noreferrer">
+                Sheet ↗
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
   );
 
   return (
     <PaneHeadContext.Provider value={undefined}>
     <MoneyPanelCtx.Provider value={panelApi}>
     <div className="settings-view money-view mny skm" data-finance-view={tab}>
-      {paneSlot === undefined ? <header className="mb-finance-toolbar"><h1 className="sk-large">Money</h1>{financeTools}</header> : paneSlot ? createPortal(<span className="skm-slot-top">{financeTools}</span>, paneSlot) : null}
+      {paneSlot === undefined ? <header className="mb-finance-toolbar"><h1 className="sk-large">Money</h1>{financeTools}</header> : null}
       {financeTabs}
+      {paneSlot !== undefined && note ? (
+        <p className={`money-note is-${note.tone}`} role="status">
+          {note.text}
+        </p>
+      ) : null}
 
 
       <div className="mny-panel" role="tabpanel">
@@ -4418,7 +4991,7 @@ export function MoneyPage({
             label="Spending"
             value={spendView}
             onChange={setSpendView}
-            options={[['out', 'Outgoing', `${money(weekLeft(OUT_KINDS))} this wk`], ['bills', 'Bills', `${billsLeft} left`], ['from', 'Pay from', 'which account pays'], ['paylater', 'Pay Later', money(payLaterOwedTotal(plOwed))], ['cash', 'Cash Advances', `${money(weekLeft(['cash']))} this wk`], ['subs', 'Subscriptions', `${money(subsMonthly)}/mo`], ['shop', 'Shopping', `${neededNow.length + (openNeeded?.rows.length || 0)} needed`]]}
+            options={[['out', 'All', money(weekLeft(OUT_KINDS))], ['bills', 'Bills', `${billsLeft}`], ['paylater', 'Pay Later', money(payLaterOwedTotal(plOwed))], ['cash', 'Advances', money(weekLeft(['cash']))], ['subs', 'Subscriptions', `${money(subsMonthly)}/mo`], ['from', 'Pay from', ''], ['shop', 'Shopping', `${neededNow.length + (openNeeded?.rows.length || 0)}`]]}
           />
         ) : null}
         {tab === 'flow' && flowView === 'week' ? (
@@ -4511,7 +5084,7 @@ export function MoneyPage({
                 </ul>
               </Section>
             ) : null}
-            <Section tone="due" title="Pay later in the sheet" figure={money(payLaterOwedTotal(plOwed))} figureLabel="owed" href={link('Randy')}>
+            <Fold title="Pay later sheet tables & full ledger" total={money(payLaterOwedTotal(plOwed))} meta="provider sums · upcoming installments">
                 {pay ? (
                   <div className="mny-providers">
                     {pay.rows.map(r => (
@@ -4540,7 +5113,7 @@ export function MoneyPage({
                     <SheetTable table={ledgerAhead} onSave={save} opts={{ limit: 12 }} />
                   </>
                 ) : null}
-            </Section>
+            </Fold>
           </div>
         ) : null}
 
@@ -4597,9 +5170,11 @@ export function MoneyPage({
         ) : null}
 
         {tab === 'spend' && spendView === 'subs' ? (
-          <Section tone="sub" title="Subscriptions" figure={money(weekLeft(['sub']))} figureLabel="left this week" href={link('Randy')}>
-            <SubsView model={model} lifeSubs={lifeSubs} paidAt={paidAt} dues={monthDues} onSave={save} />
-          </Section>
+          <section className="sk-group tone-sub skm-sec skm-subs-shell" aria-label="Subscriptions">
+            <div className="sk-gbody skm-body">
+              <SubsView model={model} lifeSubs={lifeSubs} paidAt={paidAt} dues={monthDues} onPaid={onPaid} onSave={save} sheetHref={link('Randy')} />
+            </div>
+          </section>
         ) : null}
 
         {tab === 'plan' ? (
@@ -4622,51 +5197,136 @@ export function MoneyPage({
           </Section>
         ) : null}
 
-        {tab === 'overview' && overviewView === 'overview' ? (
+        {tab === 'overview' && overviewView === 'overview' ? (() => {
+          const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          const scoreSummary = latestScores.map(x => x.s?.score).filter(Boolean).join(' / ') || 'View';
+          const tocGroups: Array<{ title: string; items: Array<{ label: string; meta: string; tone?: string; onClick: () => void }> }> = [
+            {
+              title: 'Ledger & Planning',
+              items: [
+                { label: 'Week balancing sheet', meta: money(dueWeek), onClick: () => go('flow', () => setFlowView('week')) },
+                { label: 'Month balancing sheet', meta: monthName, onClick: () => go('flow', () => setFlowView('month')) },
+                { label: 'Month ledger', meta: `${monthPaid}/${monthCount} paid`, onClick: () => go('flow', () => { setFlowView('ledger'); setLedgerView('date'); }) },
+                { label: 'Forecaster', meta: 'Weeks & Pool', onClick: () => go('flow', () => { setFlowView('ledger'); setLedgerView('forecast'); }) },
+                { label: 'Payment planner', meta: 'Payoff plans', onClick: () => setTab('plan') },
+              ],
+            },
+            {
+              title: 'Balances & Assets',
+              items: [
+                { label: 'Checking & savings', meta: model.cashOnHand?.text || '—', tone: 'is-ok', onClick: () => go('accounts', () => setAcctView('checking')) },
+                { label: 'Credit cards', meta: `${model.cards?.total?.[1]?.text || '—'}${cardsUsed !== undefined ? ` · ${cardsUsed}%` : ''}`, onClick: () => go('accounts', () => setAcctView('cards')) },
+                { label: 'Assets', meta: `${ASSETS.length} tracked`, onClick: () => go('accounts', () => setAcctView('assets')) },
+                { label: 'Savings & move', meta: model.accounts?.total?.[2]?.text || '—', onClick: () => setTab('save') },
+              ],
+            },
+            {
+              title: 'Outgoing',
+              items: [
+                { label: 'All outgoing', meta: `${money(weekLeft(OUT_KINDS))} wk`, onClick: () => go('spend', () => setSpendView('out')) },
+                { label: 'Bills & card mins', meta: `${billsLeft} left`, tone: billsLeft ? 'is-due' : '', onClick: () => go('spend', () => setSpendView('bills')) },
+                { label: 'Pay Later', meta: money(payLaterOwedTotal(plOwed)), onClick: () => go('spend', () => setSpendView('paylater')) },
+                { label: 'Cash advances', meta: `${money(weekLeft(['cash']))} wk`, onClick: () => go('spend', () => setSpendView('cash')) },
+                { label: 'Subscriptions', meta: `${money(subsMonthly)}/mo`, onClick: () => go('spend', () => setSpendView('subs')) },
+                { label: 'Pay from', meta: 'By account', onClick: () => go('spend', () => setSpendView('from')) },
+                { label: 'Shopping & restock', meta: `${neededNow.length + (openNeeded?.rows.length || 0)} open`, onClick: () => go('spend', () => setSpendView('shop')) },
+              ],
+            },
+            {
+              title: 'Credit & Liabilities',
+              items: [
+                { label: 'Credit & scores', meta: scoreSummary, onClick: () => setTab('debts') },
+                { label: 'Collections & past due', meta: `${dashCredit.collections.n} · ${money(dashCredit.collections.sum)}`, tone: dashCredit.collections.n ? 'is-late' : '', onClick: () => setTab('debts') },
+                { label: 'Current liabilities', meta: money(dashOwed.reduce((t, o) => t + o.sum, 0)), onClick: () => setTab('owed') },
+                { label: 'MD & OOS tickets', meta: money(tix.mdFlag + tix.oosFee), tone: tix.mdFlag ? 'is-late' : '', onClick: () => setTab('owed') },
+                { label: 'Summary grid', meta: '6 tiles', onClick: () => setOverviewView('summary') },
+              ],
+            },
+          ];
+          return (
           <div className="mny-stack">
-            <Section tone="due" title="Overdue" figure={overdueOpen.length ? money(sum(overdueOpen)) : undefined} figureLabel={overdueOpen.length ? `${overdueOpen.length} to pay` : undefined} hint="Only what is past its day and not paid — what is coming up is in Ledger › Week.">
-              {overdueOpen.length ? (
-                <div className="mny-due-group is-overdue-group">
-                  <ul>
-                    {overdueOpen.map(d => (
-                      <DueRow key={d.key} d={d} onPaid={onPaid} showDay />
-                    ))}
-                  </ul>
+            <nav className="sk-group tone-plan skm-sec mny-toc" aria-label="Finance table of contents">
+              <header className="sk-ghead skm-head">
+                <div className="skm-titles">
+                  <h2 className="sk-hl">Directory</h2>
                 </div>
-              ) : (
-                <p className="mny-empty">Nothing overdue.</p>
-              )}
-            </Section>
-            <Section tone="due" title="Month view" hint="Bills, card payments, pay later, cash advances and subscriptions for the month. Paid ones stay, struck through in green." href={link('Randy')}>
-              <MonthBoard duesFor={duesForMonth} thisMonth={monthDues} paidAt={paidAt} model={model} onPaid={onPaid} />
-            </Section>
-            {financeTasks ? (
-              <Section tone="plan" title="Financial focus" hint="The Radall tasks and what needs attention first — tickets, renewals, the big items.">
-                {financeTasks}
+                <div className="mny-toc-jumps" role="group" aria-label="Jump within Overview">
+                  <button type="button" className="mny-toc-pill" onClick={() => jumpTo('mny-ov-overdue')}>Overdue ({overdueOpen.length})</button>
+                  <button type="button" className="mny-toc-pill" onClick={() => jumpTo('mny-ov-month')}>Month view</button>
+                  {financeTasks ? <button type="button" className="mny-toc-pill" onClick={() => jumpTo('mny-ov-focus')}>Focus</button> : null}
+                  <button type="button" className="mny-toc-pill" onClick={() => jumpTo('mny-ov-accts')}>Accounts</button>
+                </div>
+              </header>
+              <div className="sk-gbody skm-body mny-toc-grid">
+                {tocGroups.map(g => (
+                  <div key={g.title} className="mny-toc-col">
+                    <h3 className="mny-toc-h">{g.title}</h3>
+                    <ul>
+                      {g.items.map(it => (
+                        <li key={it.label}>
+                          <button type="button" className="mny-toc-link" onClick={it.onClick}>
+                            <span className="mny-toc-l">{it.label}</span>
+                            <b className={`mny-toc-v${it.tone ? ` ${it.tone}` : ''}`}>{it.meta}</b>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </nav>
+            <div id="mny-ov-overdue">
+              <Section tone="due" title="Overdue" figure={overdueOpen.length ? money(sum(overdueOpen)) : undefined} figureLabel={overdueOpen.length ? `${overdueOpen.length} to pay` : undefined} hint="Only what is past its day and not paid — what is coming up is in Ledger › Week.">
+                {overdueOpen.length ? (
+                  <div className="mny-due-group is-overdue-group">
+                    <ul>
+                      {overdueOpen.map(d => (
+                        <DueRow key={d.key} d={d} onPaid={onPaid} showDay />
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <p className="mny-empty">Nothing overdue.</p>
+                )}
               </Section>
+            </div>
+            <div id="mny-ov-month">
+              <Section tone="due" title="Month view" hint="Bills, card payments, pay later, cash advances and subscriptions for the month. Paid ones stay, struck through in green." href={link('Randy')}>
+                <MonthBoard duesFor={duesForMonth} thisMonth={monthDues} paidAt={paidAt} model={model} onPaid={onPaid} />
+              </Section>
+            </div>
+            {financeTasks ? (
+              <div id="mny-ov-focus">
+                <Section tone="plan" title="Financial focus" hint="The Radall tasks and what needs attention first — tickets, renewals, the big items.">
+                  {financeTasks}
+                </Section>
+              </div>
             ) : null}
-            <Section tone="cash" title="Account balances" figure={model.cashOnHand?.text} figureLabel="on hand">
-              <table className="mb-table">
-                <thead>
-                  <tr>
-                    <th>Account</th>
-                    <th className="num">Avail</th>
-                    <th className="num">Pend</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bankRows(model).map(r => (
-                    <tr key={r.name}>
-                      <td>{r.label}</td>
-                      <td className="num">{money(r.now ?? 0)}</td>
-                      <td className="num">{r.pend ? money(r.pend) : '·'}</td>
+            <div id="mny-ov-accts">
+              <Section tone="cash" title="Account balances" figure={model.cashOnHand?.text} figureLabel="on hand">
+                <table className="mb-table">
+                  <thead>
+                    <tr>
+                      <th>Account</th>
+                      <th className="num">Avail</th>
+                      <th className="num">Pend</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Section>
+                  </thead>
+                  <tbody>
+                    {bankRows(model).map(r => (
+                      <tr key={r.name}>
+                        <td>{r.label}</td>
+                        <td className="num">{money(r.now ?? 0)}</td>
+                        <td className="num">{r.pend ? money(r.pend) : '·'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Section>
+            </div>
           </div>
-        ) : null}
+          );
+        })() : null}
 
         {tab === 'accounts' && acctView === 'assets' ? (
           <div className="mny-stack">
@@ -4746,6 +5406,18 @@ export function MoneyPage({
           const wantCols = listCols(model.wants);
           const wishNeed = wishes.need.filter(f => !f.paid);
           const wishWant = wishes.want.filter(f => !f.paid);
+          const customRestockCats = metaGet(RESTOCK_CATS_KEY)?.cats || [];
+          const restockCategories = mergedRestockCategories(model.recurring, customRestockCats);
+          const addRestockCat = (raw: string) => {
+            const c = raw.trim();
+            if (!c) return;
+            if (customRestockCats.some(x => x.toLowerCase() === c.toLowerCase())) return;
+            setMeta(RESTOCK_CATS_KEY, { cats: [...customRestockCats, c] });
+          };
+          const removeRestockCat = (raw: string) => {
+            const next = customRestockCats.filter(x => x.toLowerCase() !== raw.trim().toLowerCase());
+            setMeta(RESTOCK_CATS_KEY, { cats: next });
+          };
           const ordered = model.recurring ? model.recurring.rows.filter(r => /^ordered$/i.test(r[0].text.trim())).length : 0;
           const buyCount = tpOpen.length + (openNeeded?.rows.length || 0) + wishNeed.length + taskBuys.open.length;
           const wantCount = (openWants?.rows.length || 0) + wishWant.length;
@@ -4789,6 +5461,7 @@ export function MoneyPage({
             { id: 'shop-want', tone: 'is-want', n: String(wantCount), label: 'wants', sub: money(wantCost) ? `${money(wantCost)}+` : '—' },
             { id: 'shop-bought', tone: 'is-done', n: money(restockCost + buyCost) || '$0', label: 'planned spend', sub: `${boughtCount} bought` },
           ];
+          const resupplyText = model.upcomingSpend.rows.find(r => /resupply/i.test(r[0].text))?.[1]?.text || money(restockCost) || '$0';
           return (
             <div className="shop-page">
               <div className="shop-sum" role="list">
@@ -4803,73 +5476,126 @@ export function MoneyPage({
               </div>
               <div className="shop-lanes">
                 <div id="shop-restock" className="shop-lane-wrap">
-                  <Section tone="shop" className="shop-lane is-restock" title="Restock" hint="Set Needed? when you run low — Yes and Y Low rise to the top." figure={model.upcomingSpend.rows.find(r => /resupply/i.test(r[0].text))?.[1]?.text} figureLabel="resupply">
+                  <Section tone="shop" className="shop-lane is-restock" title="Restock" figure={resupplyText} figureLabel="resupply">
+                    <div className="shop-trigger-bar">
+                      <button type="button" className="shop-add-line" onClick={() => setShopDialog({ mode: 'add-restock', category: '' })}>
+                        <span>+ Add restock item…</span>
+                      </button>
+                      <button type="button" className="shop-cat-btn" onClick={() => setShopDialog({ mode: 'new-category' })} title="Create a new Restock category">
+                        + Category
+                      </button>
+                    </div>
                     {model.recurring ? (
-                      <>
-                        <RecurringAdd table={model.recurring} onSave={save} />
-                        <RestockBoard table={model.recurring} onSave={save} extra={r => [delRestock(r)]} />
-                      </>
+                      <RestockBoard
+                        table={model.recurring}
+                        categories={restockCategories}
+                        customCats={customRestockCats}
+                        onSave={save}
+                        onAddInCategory={cat => setShopDialog({ mode: 'add-restock', category: cat })}
+                        onEditRow={row => setShopDialog({ mode: 'edit-restock', row })}
+                        onRemoveCategory={removeRestockCat}
+                        extra={r => [delRestock(r)]}
+                      />
                     ) : <p className="mny-empty">The re-occurring list isn’t in the sheet snapshot.</p>}
                   </Section>
                 </div>
                 <div id="shop-buy" className="shop-lane-wrap">
-                  <Section tone="shop" className="shop-lane is-buy" title="To buy" hint="Tick the circle when it’s bought — it’s crossed out in the sheet." figure={money(buyCost) || undefined} figureLabel="planned">
-                    {tp ? (
-                      buyForm ? (
-                        <PurchaseForm table={tp} onSave={save} start={buyForm} onClose={() => setBuyForm(null)} />
-                      ) : (
-                        <QuickAdd
-                          label="Add to To purchase"
-                          placeholder="Add something to buy — e.g. Drill bits 12.99"
-                          onAdd={(item, cost) => sheetResult(save(purchaseAddEdits(tp, { item, cost })), 'it')}
-                          onMore={(item, cost) => setBuyForm({ item, cost })}
-                        />
-                      )
-                    ) : null}
+                  <Section tone="shop" className="shop-lane is-buy" title="To buy" figure={money(buyCost) || '$0'} figureLabel="planned">
+                    <div className="shop-trigger-bar">
+                      <button type="button" className="shop-add-line" onClick={() => setShopDialog({ mode: 'add-buy', kind: 'need' })}>
+                        <span>+ Add item to buy…</span>
+                      </button>
+                    </div>
                     {tpOpen.length || openNeeded?.rows.length ? (
                       <ul className="shop-list">
-                        {tp && tpCols ? tpOpen.map(r => <ShopRow key={`tp${r[0].r}`} row={r} table={tp} cols={tpCols} onSave={save} list="To purchase" tag="To purchase" extra={[delItem(r)]} />) : null}
-                        {openNeeded && needCols ? openNeeded.rows.map(r => <ShopRow key={`nd${r[0].r}`} row={r} table={openNeeded} cols={needCols} onSave={save} list="Needed" tag="Needed" extra={[moveItem(r, model.wants, 'Wants'), delNeeded(r)]} />) : null}
+                        {tp && tpCols ? tpOpen.map(r => (
+                          <ShopRow
+                            key={`tp${r[0].r}`}
+                            row={r}
+                            cols={tpCols}
+                            onSave={save}
+                            list="To purchase"
+                            tag="Sheet"
+                            onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: tp, cols: tpCols, list: 'To purchase' })}
+                            extra={[delItem(r)]}
+                          />
+                        )) : null}
+                        {openNeeded && needCols ? openNeeded.rows.map(r => (
+                          <ShopRow
+                            key={`nd${r[0].r}`}
+                            row={r}
+                            cols={needCols}
+                            onSave={save}
+                            list="Needed"
+                            tag="Needed"
+                            onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: openNeeded, cols: needCols, list: 'Needed' })}
+                            extra={[moveItem(r, model.wants, 'Wants'), delNeeded(r)]}
+                          />
+                        )) : null}
                       </ul>
-                    ) : (
-                      <p className="mny-empty">Nothing on the list. Add it above, or move a want over.</p>
-                    )}
-                    <div className="shop-sub-block">
-                      <div className="shop-subhead"><b>On Life Hub</b><span>needs typed here, not in the sheet</span></div>
-                      <WishList kind="need" items={wishes.need} />
-                    </div>
+                    ) : !wishNeed.length ? (
+                      <p className="mny-empty">Nothing to buy yet — click + Add item to buy above.</p>
+                    ) : null}
+                    <WishList kind="need" items={wishes.need} hideInput onOpenItem={f => setShopDialog({ mode: 'edit-lh-buy', finding: f })} />
                     {taskBuys.open.length ? (
                       <div className="shop-sub-block">
                         <div className="shop-subhead"><b>For tasks</b><span>{taskBuys.open.length} open</span></div>
                         <TaskPurchaseList items={taskBuys.open} />
                       </div>
                     ) : null}
-                    <GroceryNeedsBlock />
+                    <Fold title="Groceries (Body › Food)" meta="shared food list">
+                      <GroceryNeedsBlock />
+                    </Fold>
                   </Section>
                 </div>
                 <div id="shop-want" className="shop-lane-wrap">
-                  <Section tone="shop" className="shop-lane is-want" title="Wants" hint="Not urgent. Move one to To buy when it’s time." figure={String(wantCount)} figureLabel="open">
+                  <Section tone="shop" className="shop-lane is-want" title="Wants" figure={String(wantCount)} figureLabel="open">
+                    <div className="shop-trigger-bar">
+                      <button type="button" className="shop-add-line" onClick={() => setShopDialog({ mode: 'add-buy', kind: 'want' })}>
+                        <span>+ Add want…</span>
+                      </button>
+                    </div>
                     {openWants && wantCols && openWants.rows.length ? (
                       <ul className="shop-list">
-                        {openWants.rows.map(r => <ShopRow key={`wn${r[0].r}`} row={r} table={openWants} cols={wantCols} onSave={save} list="Wants" extra={[moveItem(r, model.restockNeeded, 'To buy (Needed)'), delWant(r)]} />)}
+                        {openWants.rows.map(r => (
+                          <ShopRow
+                            key={`wn${r[0].r}`}
+                            row={r}
+                            cols={wantCols}
+                            onSave={save}
+                            list="Wants"
+                            onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: openWants, cols: wantCols, list: 'Wants' })}
+                            extra={[moveItem(r, model.restockNeeded, 'To buy (Needed)'), delWant(r)]}
+                          />
+                        ))}
                       </ul>
+                    ) : !wishWant.length ? (
+                      <p className="mny-empty">No wants listed yet — click + Add want above.</p>
                     ) : null}
-                    <div className="shop-sub-block">
-                      <div className="shop-subhead"><b>On Life Hub</b><span>wants typed here</span></div>
-                      <WishList kind="want" items={wishes.want} />
-                    </div>
+                    <WishList kind="want" items={wishes.want} hideInput onOpenItem={f => setShopDialog({ mode: 'edit-lh-buy', finding: f })} />
                   </Section>
                 </div>
               </div>
               <div id="shop-bought">
                 <Fold title="Bought" meta={`${boughtCount} crossed off · tap a circle to un-cross`}>
                   <ul className="shop-list is-bought">
-                    {tp && tpCols ? tpBought.map(r => <ShopRow key={`tpb${r[0].r}`} row={r} table={tp} cols={tpCols} onSave={save} list="To purchase" tag="To purchase" extra={[delItem(r)]} />) : null}
-                    {bought && wantCols ? bought.rows.map(r => <ShopRow key={`b${r[0].r}`} row={r} table={bought} cols={wantCols} onSave={save} list="Bought" extra={[delNeeded(r), delWant(r)]} />) : null}
+                    {tp && tpCols ? tpBought.map(r => <ShopRow key={`tpb${r[0].r}`} row={r} cols={tpCols} onSave={save} list="To purchase" tag="Sheet" onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: tp, cols: tpCols, list: 'To purchase' })} extra={[delItem(r)]} />) : null}
+                    {bought && wantCols ? bought.rows.map(r => <ShopRow key={`b${r[0].r}`} row={r} cols={wantCols} onSave={save} list="Bought" onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: bought, cols: wantCols, list: 'Bought' })} extra={[delNeeded(r), delWant(r)]} />) : null}
                   </ul>
                   {taskBuys.bought.length ? <TaskPurchaseList items={taskBuys.bought} /> : null}
                 </Fold>
               </div>
+              {shopDialog ? (
+                <ShopPopOut
+                  key={JSON.stringify([shopDialog.mode, 'category' in shopDialog ? shopDialog.category : '', 'kind' in shopDialog ? shopDialog.kind : '', 'row' in shopDialog ? shopDialog.row[0]?.r : '', 'finding' in shopDialog ? shopDialog.finding.key : ''])}
+                  state={shopDialog}
+                  model={model}
+                  categories={restockCategories}
+                  onAddCategory={addRestockCat}
+                  onSave={save}
+                  onClose={() => setShopDialog(null)}
+                />
+              ) : null}
             </div>
           );
         })() : null}

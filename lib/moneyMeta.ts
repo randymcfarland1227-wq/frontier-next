@@ -53,6 +53,8 @@ export type MetaEntry = {
   paidKind?: string;
   /** Update Figures: chosen cell ids */
   picks?: string[];
+  /** shop:restock-cats → custom Restock categories created on Life Hub */
+  cats?: string[];
   /** figs:<card> → the card's figures signature and the sheet read that first showed them (lib/cardFresh.ts) */
   sig?: string;
   seenAt?: string;

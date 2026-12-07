@@ -27,7 +27,7 @@ export function useWishItems() {
 }
 
 /** Life Hub needs or wants (not in the sheet): same rows as the sheet's lists (circle · item · cost · ⋯). */
-export function WishList({ kind, items }: { kind: "need" | "want"; items: Finding[] }) {
+export function WishList({ kind, items, hideInput = false, onOpenItem }: { kind: "need" | "want"; items: Finding[]; hideInput?: boolean; onOpenItem?: (f: Finding) => void }) {
   const [name, setName] = useState("");
   const open = items.filter((f) => !f.paid);
   const bought = items.filter((f) => f.paid);
@@ -38,17 +38,20 @@ export function WishList({ kind, items }: { kind: "need" | "want"; items: Findin
     addOwnItem(name, { buy: true, wish: kind });
     setName("");
   };
+  if (hideInput && !open.length && !bought.length) return null;
   return (
     <div className="tp tp-wish">
-      {open.length ? <ul className="shop-list">{open.map((f) => <LhShopRow key={f.key} f={f} extra={[move(f)]} />)}</ul> : null}
-      <form className="tp-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === "need" ? "＋ Add a need (on Life Hub)" : "＋ Add a want (on Life Hub)"} aria-label={kind === "need" ? "Add a need" : "Add a want"} />
-        {name.trim() ? <button type="submit" className="sk-btn is-small">Add</button> : null}
-      </form>
+      {open.length ? <ul className="shop-list">{open.map((f) => <LhShopRow key={f.key} f={f} extra={[move(f)]} onOpenItem={onOpenItem} />)}</ul> : null}
+      {hideInput ? null : (
+        <form className="tp-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === "need" ? "＋ Add a need (on Life Hub)" : "＋ Add a want (on Life Hub)"} aria-label={kind === "need" ? "Add a need" : "Add a want"} />
+          {name.trim() ? <button type="submit" className="sk-btn is-small">Add</button> : null}
+        </form>
+      )}
       {bought.length ? (
         <details className="tp-done">
           <summary>{bought.length} bought</summary>
-          <ul className="shop-list">{bought.map((f) => <LhShopRow key={f.key} f={f} />)}</ul>
+          <ul className="shop-list">{bought.map((f) => <LhShopRow key={f.key} f={f} onOpenItem={onOpenItem} />)}</ul>
         </details>
       ) : null}
     </div>
@@ -59,7 +62,7 @@ export function WishList({ kind, items }: { kind: "need" | "want"; items: Findin
  * A Life Hub need / want / task purchase, laid out exactly like the sheet's shopping rows:
  * Bought circle · item (+ where / task) · cost · ⋯ (details, cost & where, move, delete). Right-click / long-press too.
  */
-function LhShopRow({ f, extra = [] }: { f: Finding; extra?: RowMenuItem[] }) {
+export function LhShopRow({ f, extra = [], onOpenItem }: { f: Finding; extra?: RowMenuItem[]; onOpenItem?: (f: Finding) => void }) {
   const [editing, setEditing] = useState(false);
   const [amt, setAmt] = useState(f.amount != null ? String(f.amount) : "");
   const [where, setWhere] = useState(f.where || "");
@@ -67,10 +70,11 @@ function LhShopRow({ f, extra = [] }: { f: Finding; extra?: RowMenuItem[] }) {
   const sub = f.wish ? `Money › Purchases › ${f.wish === "need" ? "Needed" : "Wants"}` : `Task purchase${f.task ? ` · ${f.task}` : ""}`;
   const toggle = () => setFinding(f.key, { paid: !f.paid });
   const research = () => openResearch(f.rkey || f.key, name, sub);
+  const openEdit = () => (onOpenItem ? onOpenItem(f) : setEditing((v) => !v));
   const { bind, menu, open } = useRowMenu(() => [
     { label: f.paid ? "Not bought — undo" : "Bought — tick it off", onSelect: toggle },
-    { label: "Details & research", onSelect: research },
-    { label: editing ? "Close the fields" : "Edit cost & where", onSelect: () => setEditing((v) => !v) },
+    { label: "Edit details…", onSelect: openEdit },
+    { label: "Notes & price research", onSelect: research },
     ...extra,
     { label: "Delete", danger: true, onSelect: () => { if (window.confirm(`Delete ${name}?`)) removeFinding(f.key); } },
   ], name);
@@ -82,10 +86,10 @@ function LhShopRow({ f, extra = [] }: { f: Finding; extra?: RowMenuItem[] }) {
     <li className={`shop-row${f.paid ? " is-struck" : ""}`} {...bind}>
       <button type="button" className="shop-check" role="checkbox" aria-checked={Boolean(f.paid)} aria-label={`Bought: ${name}`} title={f.paid ? "Bought — tap to undo" : "Mark bought"} onClick={toggle} />
       <div className="shop-main">
-        <button type="button" className="shop-name shop-name-btn" title="Open: notes, links and prices" onClick={research}>{name}</button>
+        <button type="button" className="shop-name shop-name-btn" title="Open item details" onClick={onOpenItem ? () => onOpenItem(f) : research}>{name}</button>
         {f.where ? <span className="shop-sub">{f.where}</span> : null}
       </div>
-      {f.amount != null ? <span className="shop-amt">{usd(f.amount)}</span> : <button type="button" className="shop-amt is-rough shop-amt-add" onClick={() => setEditing(true)}>+ cost</button>}
+      {f.amount != null ? <span className="shop-amt">{usd(f.amount)}</span> : <button type="button" className="shop-amt is-rough shop-amt-add" onClick={openEdit}>+ cost</button>}
       <button type="button" className="shop-more" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={(e) => open(e.currentTarget)}>⋯</button>
       {editing ? (
         <div className="shop-edit" onContextMenu={(e) => e.stopPropagation()}>

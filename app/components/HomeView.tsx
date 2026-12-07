@@ -2,7 +2,7 @@
 
 import { inFocusPlan, useFocusLinks } from "../../lib/focusLinks";
 import { LinkDevicePrompt } from "./LinkDevicePrompt";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type {
   FeaturedItem,
   SourceId,
@@ -49,7 +49,6 @@ import {
   useShortTermFocus,
 } from "./FocusSection";
 import { HomeTop } from "../sticker/HomeTop";
-import { MoneyZoom } from "./MoneyZoom";
 import { FitZoom } from "./FitZoom";
 import { HubBoard } from "./HubBoard";
 import { ListHead, PaneHeadContext, PaneToolSlotContext, PaneZoomButtons, REVEAL_EVENT, reveal, Section } from "../sticker/kit";
@@ -304,6 +303,20 @@ export function HomeView({
     next[i] = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, v));
     setSplitZoomState(next);
     writeSaved("sk-today-split-zoom", next);
+  };
+  // Draggable invisible divider between the two Split View panes (25%–75%, default 50%).
+  const SPLIT_MIN = 25;
+  const SPLIT_MAX = 75;
+  const splitRef = useRef<HTMLDivElement | null>(null);
+  const [draggingSplit, setDraggingSplit] = useState(false);
+  const [splitRatio, setSplitRatio] = useState<number>(() => {
+    const saved = Number(readSaved<number>("sk-today-split-ratio", 50));
+    return Number.isFinite(saved) && saved >= SPLIT_MIN && saved <= SPLIT_MAX ? saved : 50;
+  });
+  const saveSplitRatio = (next: number) => {
+    const clamped = Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, Math.round(next * 2) / 2));
+    setSplitRatio(clamped);
+    writeSaved("sk-today-split-ratio", clamped);
   };
   // The size each pane actually shows after fitting its content (FitZoom); the buttons say when it's smaller than picked.
   const [shownZoom, setShownZoom] = useState<Record<string, number>>({});
@@ -690,22 +703,73 @@ export function HomeView({
             />
           </div>
         ) : split && !phone ? (
-          <div className="sk-split">
+          <div
+            ref={splitRef}
+            className={`sk-split${draggingSplit ? " is-resizing" : ""}`}
+            style={{ ["--split-left" as string]: `${splitRatio}%` }}
+          >
             {([
               [tab, pickTodayTab],
               [tab2, pickTodayTab2],
             ] as const).map(([t, pick], i) => (
-              <div key={i} className="sk-splitcol">
-                {/* Money has its own − / + (it starts at 60%), so the pane zoom leaves it alone. */}
-                {todayBar(t, pick, t === "money" ? <MoneyZoom pane /> : <PaneZoomButtons zoom={splitZoom[i]} shown={shownZoom[`split${i}`]} set={(v) => setSplitZoom(i, v)} min={ZOOM_MIN} max={ZOOM_MAX} step={ZOOM_STEP} />, i === 0, i + 1)}
-                <PaneHeadContext.Provider value={paneSlots[i + 1]}><PaneToolSlotContext.Provider value={toolSlots[i + 1]}>
-                  <FitZoom zoom={splitZoom[i]} off={t === "money"} watch={t} onFit={(z) => setShown(`split${i}`, z)}>
-                    <CapPane key={t} cap="split" label={TODAY_TABS.find(([id]) => id === t)?.[1] || "Today"}>
-                      {renderTab(t, i + 1)}
-                    </CapPane>
-                  </FitZoom>
-                </PaneToolSlotContext.Provider></PaneHeadContext.Provider>
-              </div>
+              <Fragment key={i}>
+                {i === 1 ? (
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label="Resize split screen panes (double-click to reset to 50 / 50)"
+                    aria-valuemin={SPLIT_MIN}
+                    aria-valuemax={SPLIT_MAX}
+                    aria-valuenow={Math.round(splitRatio)}
+                    tabIndex={0}
+                    title={`Split ${Math.round(splitRatio)}% / ${Math.round(100 - splitRatio)}% · Drag to resize, double-click to reset`}
+                    className={`sk-split-divider${draggingSplit ? " is-active" : ""}`}
+                    onDoubleClick={() => saveSplitRatio(50)}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowLeft") { e.preventDefault(); saveSplitRatio(splitRatio - 5); }
+                      else if (e.key === "ArrowRight") { e.preventDefault(); saveSplitRatio(splitRatio + 5); }
+                      else if (e.key === "Home") { e.preventDefault(); saveSplitRatio(SPLIT_MIN); }
+                      else if (e.key === "End") { e.preventDefault(); saveSplitRatio(SPLIT_MAX); }
+                    }}
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      e.preventDefault();
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDraggingSplit(true);
+                    }}
+                    onPointerMove={(e) => {
+                      if (!draggingSplit || !splitRef.current) return;
+                      const rect = splitRef.current.getBoundingClientRect();
+                      if (rect.width <= 0) return;
+                      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+                      const clamped = Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, Math.round(pct * 2) / 2));
+                      setSplitRatio(clamped);
+                    }}
+                    onPointerUp={(e) => {
+                      if (!draggingSplit) return;
+                      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+                      setDraggingSplit(false);
+                      writeSaved("sk-today-split-ratio", splitRatio);
+                    }}
+                    onPointerCancel={() => {
+                      setDraggingSplit(false);
+                      writeSaved("sk-today-split-ratio", splitRatio);
+                    }}
+                  >
+                    {draggingSplit ? <span className="sk-split-readout">{Math.round(splitRatio)}% · {Math.round(100 - splitRatio)}%</span> : null}
+                  </div>
+                ) : null}
+                <div className="sk-splitcol">
+                  {todayBar(t, pick, <PaneZoomButtons zoom={splitZoom[i]} shown={shownZoom[`split${i}`]} set={(v) => setSplitZoom(i, v)} min={ZOOM_MIN} max={ZOOM_MAX} step={ZOOM_STEP} />, i === 0, i + 1)}
+                  <PaneHeadContext.Provider value={paneSlots[i + 1]}><PaneToolSlotContext.Provider value={toolSlots[i + 1]}>
+                    <FitZoom zoom={splitZoom[i]} watch={t} onFit={(z) => setShown(`split${i}`, z)}>
+                      <CapPane key={t} cap="split" label={TODAY_TABS.find(([id]) => id === t)?.[1] || "Today"}>
+                        {renderTab(t, i + 1)}
+                      </CapPane>
+                    </FitZoom>
+                  </PaneToolSlotContext.Provider></PaneHeadContext.Provider>
+                </div>
+              </Fragment>
             ))}
           </div>
         ) : (

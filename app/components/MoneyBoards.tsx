@@ -43,6 +43,7 @@ import {
   useMoneyMeta,
   type MetaEntry,
 } from "../../lib/moneyMeta";
+import { KNOWN_CARD_LIMITS } from "../../lib/moneyMethods";
 import { isOverdue } from "../../lib/billEdits";
 import { minOnlyPlan, monthYear } from "./CardPayoff";
 import { hubCardPrefix, loadExtraCards, type ExtraCard } from "../../lib/extraCards";
@@ -647,8 +648,13 @@ export function cardRows(
   return [...sums.map((c) => {
     const bal = num(c.balance);
     const avail = num(c.available);
+    const knownLimit = num(c.limit) ?? KNOWN_CARD_LIMITS[metaName(c.name)];
     const limit =
-      avail !== undefined && bal !== undefined ? bal + avail : num(c.limit);
+      knownLimit !== undefined && knownLimit > 0
+        ? knownLimit
+        : avail !== undefined && bal !== undefined
+          ? bal + avail
+          : undefined;
     const key = `card:${metaName(c.name)}`;
     const m = get(key);
     const day = c.minDate?.text ? parseSheetDate(c.minDate.text) : undefined;
@@ -724,34 +730,34 @@ export function CardsTable({
           <tr>
             <th>Card</th>
             <th className="num">Balance</th>
-            <th className="num" title="APR % (typed on Life Hub)">
+            <th className="num col-apr" title="APR % (typed on Life Hub)">
               APR
             </th>
             <th
-              className="num"
+              className="num col-int"
               title="Interest this month at the APR on the current balance"
             >
               Interest/mo
             </th>
             <th
-              className="num"
+              className="num col-fee"
               title="Extra monthly fee (Milestone, Indigo, Destiny)"
             >
               Fee
             </th>
             <th
-              className="num"
+              className="num col-carry"
               title="What the card costs each month right now: interest + fee"
             >
               Carry/mo
             </th>
-            <th title="Paying only the minimum, no new purchases: when it reaches $0">
+            <th className="col-payoff" title="Paying only the minimum, no new purchases: when it reaches $0">
               Min-only payoff
             </th>
             <th className="num">Avail</th>
             <th className="num">Util</th>
             <th>Due</th>
-            <th>Paid this month</th>
+            <th>Status</th>
           </tr>
         </thead>
         <tbody>
@@ -772,7 +778,7 @@ export function CardsTable({
                 )}
               </td>
               <td className="num">{usd(r.bal)}</td>
-              <td className="num">
+              <td className="num col-apr">
                 <MetaNum
                   id={r.key}
                   field="apr"
@@ -782,14 +788,14 @@ export function CardsTable({
                   title={`${r.name} APR`}
                 />
               </td>
-              <td className="num">
+              <td className="num col-int">
                 {r.carry !== undefined ? (
                   usd(r.carry)
                 ) : (
                   <span className="mb-dim">—</span>
                 )}
               </td>
-              <td className="num">
+              <td className="num col-fee">
                 {FEE_CARDS.test(r.name) || r.fee !== undefined ? (
                   <MetaNum
                     id={r.key}
@@ -803,14 +809,14 @@ export function CardsTable({
                   <span className="mb-dim">—</span>
                 )}
               </td>
-              <td className="num">
+              <td className="num col-carry">
                 {r.carry !== undefined || r.fee ? (
                   <b>{usd((r.carry || 0) + (r.fee || 0))}</b>
                 ) : (
                   <span className="mb-dim">—</span>
                 )}
               </td>
-              <td>
+              <td className="col-payoff">
                 <MinPayoff row={r} paid={!!r.due && isPaid(r.due, paidAt)} />
               </td>
               <td className="num">{usd(r.avail)}</td>
@@ -835,13 +841,13 @@ export function CardsTable({
           <tr>
             <td>Totals</td>
             <td className="num">{usd(sumOf(rows.map((r) => r.bal)))}</td>
-            <td />
-            <td className="num">
+            <td className="col-apr" />
+            <td className="num col-int">
               {noApr === rows.filter((r) => r.bal).length ? "—" : usd(carry)}
             </td>
-            <td className="num">{fees ? usd(fees) : "—"}</td>
-            <td className="num">{carry + fees ? usd(carry + fees) : "—"}</td>
-            <td />
+            <td className="num col-fee">{fees ? usd(fees) : "—"}</td>
+            <td className="num col-carry">{carry + fees ? usd(carry + fees) : "—"}</td>
+            <td className="col-payoff" />
             <td className="num">{usd(sumOf(rows.map((r) => r.avail)))}</td>
             <td
               className="num"

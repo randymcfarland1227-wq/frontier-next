@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { readSaved, writeSaved } from '../../lib/storage';
 
 export const MONEY_ZOOM_KEY = 'lifehub-money-split-zoom';
-const MIN = 40;
-const MAX = 120;
-const STEP = 10;
-const DEFAULT = 60;
+const MIN = 50;
+const MAX = 130;
+const STEP = 5;
+const DEFAULT = 100;
 
 /** − / + for Money's size in split view only (each device keeps its own; a laptop and a big monitor differ). */
 export function MoneyZoom({ pane = false }: { pane?: boolean } = {}) {

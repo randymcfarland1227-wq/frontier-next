@@ -11,8 +11,10 @@ import type { BillDue } from './schedule';
 
 /** Last 4 by loose name (metaName). Bank rows use the balancing sheet's names (Chase, Bofa, Capital 1, Ally). */
 export const LAST4: Record<string, string> = {
-  cap1savor: '5315',
+  cap1savor: '5316',
+  cap1savo: '5316',
   cap1sec: '5709',
+  cap1s: '5709',
   cap1q: '1113',
   cap1v: '0020',
   destiny: '2335',
@@ -31,6 +33,21 @@ export const LAST4: Record<string, string> = {
   allydebit: '7990',
   current: '9985',
   currentdebit: '9985',
+};
+
+/** Verified portal credit limits so over-limit cards with $0 available never report balance as their limit. */
+export const KNOWN_CARD_LIMITS: Record<string, number> = {
+  cap1savor: 300,
+  cap1savo: 300,
+  cap1sec: 200,
+  cap1s: 200,
+  cap1q: 300,
+  cap1v: 300,
+  milestone: 1000,
+  destiny: 1000,
+  indigo: 500,
+  concoramastercard: 1000,
+  premierbank: 300,
 };
 
 /** Last 4 for an account / card name ('' when unknown). Typed values in meta win over the list above. */

@@ -58,7 +58,21 @@ const BRANDS: Array<[RegExp, string]> = [
   [/safeway/i, 'safeway.com'],
   [/candle ?science/i, 'candlescience.com'],
   [/soundcore|anker/i, 'soundcore.com'],
-  [/planet fitness/i, 'planetfitness.com'],
+  [/planet fitness|\bpf\b/i, 'planetfitness.com'],
+  [/ab(le|el)ton/i, 'ableton.com'],
+  [/cap(ital)?\s*(1|one)/i, 'capitalone.com'],
+  [/root\s*insurance/i, 'joinroot.com'],
+  [/nelnet/i, 'nelnet.com'],
+  [/indigo/i, 'indigocard.com'],
+  [/destiny/i, 'destinycard.com'],
+  [/\bdave\b/i, 'dave.com'],
+  [/g\s*force/i, 'gforcesoftware.com'],
+  [/serum/i, 'xferrecords.com'],
+  [/ally/i, 'ally.com'],
+  [/bofa|bank of america/i, 'bankofamerica.com'],
+  [/poshmark/i, 'poshmark.com'],
+  [/ebay/i, 'ebay.com'],
+  [/premier/i, 'mypremiercreditcard.com'],
   [/duolingo/i, 'duolingo.com'],
   [/strava/i, 'strava.com'],
   [/draftkings/i, 'draftkings.com'],
@@ -69,10 +83,10 @@ export function brandDomain(name: string): string | null {
   return null;
 }
 
-export function BrandLogo({ name, size = 18 }: { name: string; size?: number }) {
+export function BrandLogo({ name, size = 18, fallback = null }: { name: string; size?: number; fallback?: React.ReactNode }) {
   const [bad, setBad] = useState(false);
   const domain = brandDomain(name);
-  if (!domain || bad) return null;
+  if (!domain || bad) return <>{fallback}</>;
   return (
     <img
       className="brand-logo"
@@ -82,6 +96,23 @@ export function BrandLogo({ name, size = 18 }: { name: string; size?: number }) 
       height={size}
       loading="lazy"
       onError={() => setBad(true)}
+    />
+  );
+}
+
+/** Single 18px brand mark: favicon when available, clean monogram badge fallback (never double icons). */
+export function BrandMark({ name, size = 18 }: { name: string; size?: number }) {
+  const ch = (name.trim().charAt(0) || '?').toUpperCase();
+  const hue = (ch.charCodeAt(0) * 37) % 360;
+  return (
+    <BrandLogo
+      name={name}
+      size={size}
+      fallback={
+        <span className="brand-mono" aria-hidden="true" style={{ '--h': String(hue), width: size, height: size } as React.CSSProperties}>
+          {ch}
+        </span>
+      }
     />
   );
 }

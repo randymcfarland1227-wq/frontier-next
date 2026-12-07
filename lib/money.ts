@@ -1070,11 +1070,16 @@ export function cardSummaries(model: MoneyModel | null): CardSummary[] {
 export function cardUtilization(model: MoneyModel | null): { owed: number; limitOwed: number; limit: number; used?: number; noLimit: string[] } {
   let owed = 0, limitOwed = 0, limit = 0;
   const noLimit: string[] = [];
+  const knownLimits: Record<string, number> = {
+    cap1savor: 300, cap1savo: 300, cap1sec: 200, cap1s: 200, cap1q: 300, cap1v: 300,
+    milestone: 1000, destiny: 1000, indigo: 500, concoramastercard: 1000, premierbank: 300,
+  };
   for (const c of cardSummaries(model)) {
     const bal = amountOf(c.balance?.text || '') || 0;
     owed += bal;
     const avail = amountOf(c.available?.text || '');
-    const lim = avail !== undefined ? bal + avail : amountOf(c.limit?.text || '');
+    const explicitLim = amountOf(c.limit?.text || '') ?? knownLimits[cardKey(c.name)];
+    const lim = explicitLim !== undefined && explicitLim > 0 ? explicitLim : avail !== undefined ? bal + avail : undefined;
     if (lim === undefined || lim <= 0) {
       if (bal) noLimit.push(c.name);
       continue;

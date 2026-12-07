@@ -130,6 +130,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'sk-sites-shut', backup: 'device' },
   { key: 'lifehub-money-split-zoom', backup: 'device' },
   { key: 'sk-today-split', backup: 'device' },
+  { key: 'sk-today-split-ratio', backup: 'device', note: 'Today Split View left pane width % (25–75)' },
   { key: 'sk-today-split-zoom', backup: 'device' },
   { key: 'sk-today-single-zoom', backup: 'device' },
   { key: 'sk-today-single-money-zoom', backup: 'device' },

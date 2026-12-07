@@ -7552,3 +7552,9 @@ button.ob-line-name { text-align: left; }
   padding: 4px 2px 2px !important;
   margin: 3px 0 1px !important;
 }
+.sk-app .money-view .shop-page :is(.shop-list, .rs-board, .rs-group, .rs-now, .tp, .shop-row) {
+  min-width: 0 !important;
+}
+.sk-app .money-view .shop-page :is(.shop-list, .rs-board) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}

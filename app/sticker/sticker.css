@@ -7450,3 +7450,111 @@ button.ob-line-name { text-align: left; }
   font-size: 12px;
   color: #ef4444;
 }
+
+/* G. Strict 1-Line Compact Rows Across All Shopping Lists (Restock · To buy · Wants · Groceries · Bought) */
+.sk-app .money-view .shop-page .shop-row {
+  display: grid !important;
+  grid-template-columns: 15px minmax(0, 1fr) auto 20px !important;
+  align-items: center !important;
+  gap: 0 7px !important;
+  min-height: 24px !important;
+  padding: 2px 2px !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--sk-line) 70%, transparent) !important;
+}
+.sk-app .money-view .shop-page .shop-row:last-child {
+  border-bottom: 0 !important;
+}
+.sk-app .money-view .shop-page .rs-row {
+  grid-template-columns: 60px minmax(0, 1fr) auto 20px !important;
+}
+.sk-app .money-view .shop-page .gr-row {
+  grid-template-columns: 15px 58px minmax(0, 1fr) 52px !important;
+}
+.sk-app .money-view .shop-page .rs-status {
+  width: 60px !important;
+  height: 19px !important;
+  padding: 0 3px !important;
+  border-radius: 5px !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+}
+.sk-app .money-view .shop-page .gr-row .rs-status {
+  width: 58px !important;
+}
+.sk-app .money-view .shop-page .shop-check {
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 !important;
+  border-color: color-mix(in srgb, var(--sk-ink) 42%, var(--sk-line)) !important;
+}
+.sk-app .money-view .shop-page .shop-main {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: baseline !important;
+  gap: 7px !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+.sk-app .money-view .shop-page .shop-name {
+  display: block !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  -webkit-line-clamp: unset !important;
+  -webkit-box-orient: unset !important;
+  font: 500 12.5px/1.2 "DM Sans", system-ui, sans-serif !important;
+}
+.sk-app .money-view .shop-page .shop-sub {
+  display: block !important;
+  flex: 0 999 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  -webkit-line-clamp: unset !important;
+  -webkit-box-orient: unset !important;
+  font: 400 11px/1.2 "DM Sans", system-ui, sans-serif !important;
+  color: var(--sk-ink-2) !important;
+}
+.sk-app .money-view .shop-page .shop-sub + .shop-sub::before {
+  content: "· ";
+  opacity: 0.55;
+}
+.sk-app .money-view .shop-page .shop-amt {
+  padding-top: 0 !important;
+  white-space: nowrap !important;
+  font: 600 12px/1.2 "DM Sans", system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
+.sk-app .money-view .shop-page .shop-amt.is-rough {
+  font-weight: 400 !important;
+  font-size: 11px !important;
+  max-width: 7.5em !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sk-ink-2);
+}
+.sk-app .money-view .shop-page .shop-more {
+  width: 20px !important;
+  height: 20px !important;
+  font-size: 13px !important;
+}
+.sk-app .money-view .shop-page .rs-now {
+  padding: 4px 7px !important;
+  border-radius: 8px !important;
+}
+.sk-app .money-view .shop-page .rs-cat-head {
+  padding: 4px 2px 2px !important;
+  margin: 3px 0 1px !important;
+}
+.sk-app .money-view .shop-page :is(.shop-list, .rs-board, .rs-group, .rs-now, .tp, .shop-row) {
+  min-width: 0 !important;
+}
+.sk-app .money-view .shop-page :is(.shop-list, .rs-board) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}

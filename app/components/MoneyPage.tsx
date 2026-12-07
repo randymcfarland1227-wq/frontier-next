@@ -348,12 +348,13 @@ function ShopRow({
     { label: 'Open link ↗', href: url, hidden: !url },
     ...extra,
   ], name);
+  const fullTip = [name, sub].filter(Boolean).join(' — ');
   return (
     <li className={`shop-row${struck ? ' is-struck' : ''}`} {...bind}>
       <button type="button" className="shop-check" role="checkbox" aria-checked={struck} aria-label={`Bought: ${name}`} title={struck ? 'Un-cross it in the sheet' : 'Bought — crosses it out in the sheet'} onClick={toggle} />
-      <div className="shop-main">
+      <div className="shop-main" title={fullTip}>
         {onEdit ? (
-          <button type="button" className="shop-name shop-name-btn" onClick={onEdit} title="Edit item details">
+          <button type="button" className="shop-name shop-name-btn" onClick={onEdit} title={fullTip || 'Edit item details'}>
             {name}
           </button>
         ) : (
@@ -423,17 +424,20 @@ function RestockRow({
     { label: 'Open link ↗', href: isUrl(where) ? where : undefined, hidden: !isUrl(where) },
     ...extra,
   ], name);
+  const whereLabel = where && !isUrl(where) ? where : undefined;
+  const fullTip = [name, use, whereLabel].filter(Boolean).join(' · ');
   return (
     <li className={`shop-row rs-row is-${needSlug(need)}${busy ? ' is-busy' : ''}`} {...bind}>
       <select className={`rs-status is-${needSlug(need)}`} value={cell?.text || ''} disabled={busy || !cell || cell.formula} aria-label={`Needed? ${name}`} title="Needed? — writes to the sheet" onChange={e => void setNeed(e.target.value)}>
         {!cell?.text ? <option value="">—</option> : null}
         {options.map(o => <option key={o} value={o}>{o}</option>)}
       </select>
-      <div className="shop-main">
-        <button type="button" className="shop-name shop-name-btn" onClick={onEdit} title="Edit item, category, brand or price">
+      <div className="shop-main" title={fullTip}>
+        <button type="button" className="shop-name shop-name-btn" onClick={onEdit} title={fullTip || 'Edit item, category, brand or price'}>
           {name}
         </button>
-        {use || (where && !isUrl(where)) ? <span className="shop-sub">{[use, isUrl(where) ? '' : where].filter(Boolean).join(' · ')}</span> : null}
+        {use ? <span className="shop-sub rs-col-use">{use}</span> : null}
+        {whereLabel ? <span className="shop-sub rs-col-where">{whereLabel}</span> : null}
       </div>
       {amt ? <span className={`shop-amt${n === undefined ? ' is-rough' : ''}`}>{n === undefined ? amt : money(n)}</span> : <span />}
       <button type="button" className="shop-more" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
@@ -5515,7 +5519,6 @@ export function MoneyPage({
                             cols={tpCols}
                             onSave={save}
                             list="To purchase"
-                            tag="Sheet"
                             onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: tp, cols: tpCols, list: 'To purchase' })}
                             extra={[delItem(r)]}
                           />
@@ -5527,7 +5530,6 @@ export function MoneyPage({
                             cols={needCols}
                             onSave={save}
                             list="Needed"
-                            tag="Needed"
                             onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: openNeeded, cols: needCols, list: 'Needed' })}
                             extra={[moveItem(r, model.wants, 'Wants'), delNeeded(r)]}
                           />
@@ -5579,7 +5581,7 @@ export function MoneyPage({
               <div id="shop-bought">
                 <Fold title="Bought" meta={`${boughtCount} crossed off · tap a circle to un-cross`}>
                   <ul className="shop-list is-bought">
-                    {tp && tpCols ? tpBought.map(r => <ShopRow key={`tpb${r[0].r}`} row={r} cols={tpCols} onSave={save} list="To purchase" tag="Sheet" onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: tp, cols: tpCols, list: 'To purchase' })} extra={[delItem(r)]} />) : null}
+                    {tp && tpCols ? tpBought.map(r => <ShopRow key={`tpb${r[0].r}`} row={r} cols={tpCols} onSave={save} list="To purchase" onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: tp, cols: tpCols, list: 'To purchase' })} extra={[delItem(r)]} />) : null}
                     {bought && wantCols ? bought.rows.map(r => <ShopRow key={`b${r[0].r}`} row={r} cols={wantCols} onSave={save} list="Bought" onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: bought, cols: wantCols, list: 'Bought' })} extra={[delNeeded(r), delWant(r)]} />) : null}
                   </ul>
                   {taskBuys.bought.length ? <TaskPurchaseList items={taskBuys.bought} /> : null}

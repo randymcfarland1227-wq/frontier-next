@@ -82,11 +82,12 @@ export function LhShopRow({ f, extra = [], onOpenItem }: { f: Finding; extra?: R
     const n = Number(amt.replace(/[^0-9.]/g, ""));
     setFinding(f.key, { amount: amt.trim() && Number.isFinite(n) ? n : null });
   };
+  const fullTitle = f.where ? `${name} — ${f.where}` : name;
   return (
     <li className={`shop-row${f.paid ? " is-struck" : ""}`} {...bind}>
       <button type="button" className="shop-check" role="checkbox" aria-checked={Boolean(f.paid)} aria-label={`Bought: ${name}`} title={f.paid ? "Bought — tap to undo" : "Mark bought"} onClick={toggle} />
-      <div className="shop-main">
-        <button type="button" className="shop-name shop-name-btn" title="Open item details" onClick={onOpenItem ? () => onOpenItem(f) : research}>{name}</button>
+      <div className="shop-main" title={fullTitle}>
+        <button type="button" className="shop-name shop-name-btn" title={fullTitle} onClick={onOpenItem ? () => onOpenItem(f) : research}>{name}</button>
         {f.where ? <span className="shop-sub">{f.where}</span> : null}
       </div>
       {f.amount != null ? <span className="shop-amt">{usd(f.amount)}</span> : <button type="button" className="shop-amt is-rough shop-amt-add" onClick={openEdit}>+ cost</button>}

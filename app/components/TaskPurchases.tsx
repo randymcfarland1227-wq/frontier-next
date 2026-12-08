@@ -91,7 +91,7 @@ export function LhShopRow({ f, extra = [], onOpenItem }: { f: Finding; extra?: R
         {f.where ? <span className="shop-sub">{f.where}</span> : null}
       </div>
       {f.amount != null ? <span className="shop-amt">{usd(f.amount)}</span> : <button type="button" className="shop-amt is-rough shop-amt-add" onClick={openEdit}>+ cost</button>}
-      <button type="button" className="shop-more" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={(e) => open(e.currentTarget)}>⋯</button>
+      <button type="button" className="shop-more" aria-haspopup="menu" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={(e) => open(e.currentTarget)}>⋯</button>
       {editing ? (
         <div className="shop-edit" onContextMenu={(e) => e.stopPropagation()}>
           <label><span>Cost</span><input inputMode="decimal" placeholder="$" value={amt} onChange={(e) => setAmt(e.target.value)} onBlur={saveAmt} aria-label={`Cost of ${name}`} /></label>

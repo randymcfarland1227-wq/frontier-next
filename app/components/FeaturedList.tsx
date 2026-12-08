@@ -152,7 +152,7 @@ export function FeaturedList({
         </p>
       )}
       {!folded && snapshot.featured.length > PREVIEW ? (
-        <button type="button" className="featured-more" onClick={() => setShowAll(v => !v)}>
+        <button type="button" className="featured-more" aria-expanded={showAll} onClick={() => setShowAll(v => !v)}>
           {showAll ? 'Show fewer' : `+${snapshot.featured.length - PREVIEW} more starred`}
         </button>
       ) : null}

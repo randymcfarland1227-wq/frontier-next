@@ -7615,3 +7615,96 @@ button.ob-line-name { text-align: left; }
 /* More of the 10.5px floor (bureau names, letters, forecaster column heads, selector counts) */
 .sk-app .money-view :is(.mb-dc-scores small, .dbt-letters small, small.mb-dim, .mfc-colhead, .mfc-day, .money-selector small) { font-size: 10.5px !important; }
 .frontier-shell .sk-app .money-view :is(.mm-title-line .mny-item-link, .mny-item-link > strong, .cc-head > strong) { font-size: 12.5px !important; }
+
+/* ════════════════════════════════════════════
+   ONE FRAME (12-08): every Money view shares one head, one group frame and one row size.
+   The colour of the dot, the rails and the tab says which tab you are in.
+   ════════════════════════════════════════════ */
+.sk-app .money-view { --mt: #7c5cff; --mt-soft: var(--sk-credit); }
+.sk-app .money-view[data-finance-view="overview"] { --mt: #7c5cff; --mt-soft: var(--sk-credit); }
+.sk-app .money-view[data-finance-view="flow"]     { --mt: #e59a00; --mt-soft: var(--sk-due); }
+.sk-app .money-view[data-finance-view="accounts"] { --mt: #17a57a; --mt-soft: var(--sk-cash); }
+.sk-app .money-view[data-finance-view="spend"]    { --mt: #f2692e; --mt-soft: var(--sk-sub); }
+.sk-app .money-view[data-finance-view="debts"]    { --mt: #e0434b; --mt-soft: var(--sk-owed); }
+.sk-app .money-view[data-finance-view="owed"]     { --mt: #c93d98; --mt-soft: var(--sk-shop); }
+.sk-app .money-view[data-finance-view="save"]     { --mt: #2690cf; --mt-soft: var(--sk-save); }
+/* tabs: each tab's swatch in its own colour, the open tab underlined in it */
+.sk-app .money-view .skm-tab.mt-overview { --tc: #7c5cff; } .sk-app .money-view .skm-tab.mt-flow { --tc: #e59a00; }
+.sk-app .money-view .skm-tab.mt-accounts { --tc: #17a57a; } .sk-app .money-view .skm-tab.mt-spend { --tc: #f2692e; }
+.sk-app .money-view .skm-tab.mt-debts { --tc: #e0434b; } .sk-app .money-view .skm-tab.mt-owed { --tc: #c93d98; }
+.sk-app .money-view .skm-tab.mt-save { --tc: #2690cf; }
+.sk-app .money-view .skm-tab .sk-sw { background: var(--tc) !important; }
+.sk-app .money-view .skm-tab.is-on { box-shadow: inset 0 -3px 0 var(--tc) !important; }
+.sk-app .money-view .skm-subtab.is-on { box-shadow: inset 0 -2px 0 var(--mt) !important; }
+
+/* 1 · View head: dot · name · answer … figure · small figures · button (one line, wraps only on phones) */
+.sk-app .money-view .mv-head { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 8px 0 10px; padding: 6px 10px; border: 1px solid var(--sk-edge); border-left: 5px solid var(--mt); border-radius: 8px; background: color-mix(in srgb, var(--mt-soft) 45%, var(--sk-paper)); color: var(--sk-ink); font-size: 13px; }
+.sk-app .money-view .mv-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--mt); border: 1.5px solid var(--sk-edge); }
+.sk-app .money-view .mv-name { flex: none; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.sk-app .money-view .mv-answer { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sk-ink-2); }
+.sk-app .money-view .mv-figs { display: flex; align-items: baseline; gap: 10px; flex: none; white-space: nowrap; }
+.sk-app .money-view .mv-fig { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sk-app .money-view .mv-fig small, .sk-app .money-view .mv-small { font-size: 11.5px; font-weight: 500; color: var(--sk-ink-2); }
+.sk-app .money-view .mv-btn { flex: none; }
+@media (max-width: 640px) {
+  .sk-app .money-view .mv-head { flex-wrap: wrap; row-gap: 2px; }
+  .sk-app .money-view .mv-answer { order: 5; flex-basis: 100%; white-space: normal; }
+  .sk-app .money-view .mv-figs { margin-left: auto; }
+}
+
+/* 2 · Group frame: every box in a Money view is the Outstanding group — paper, thin edge, tab-colour rail */
+.sk-app .money-view .mny-panel :is(.sk-group, .skm-sec, .skm-fold, .mny-fold, .ob-src, .ob-box, .mm-week, .shop-lane, .dbt-block, .mny-due-group, .mfc-week, .mtable-group, .mb-grp, .rs-group, .tp-group, .gr-block, .bal-group, .skm-as-sec, .bal-sheet, .bal-offer, .space-card) {
+  border: 1px solid var(--sk-edge) !important; border-left: 4px solid var(--mt) !important; border-radius: 8px !important;
+  background: var(--sk-paper) !important; box-shadow: none !important; overflow: hidden;
+}
+/* a group inside a group: keep the rail, drop the second box */
+.sk-app .money-view .mny-panel :is(.sk-group, .skm-sec, .mny-fold, .ob-src, .mm-week, .dbt-block, .mny-due-group) :is(.sk-group, .skm-sec, .skm-fold, .mny-fold, .ob-src, .mm-week, .dbt-block, .mny-due-group, .mtable-group, .rs-group, .gr-block) {
+  border-top-color: var(--sk-line) !important; border-right: 0 !important; border-bottom-color: var(--sk-line) !important; border-left-width: 3px !important; border-radius: 6px !important;
+}
+/* Group head = the Outstanding head: ▸ Title … figure, 30px, one line */
+.sk-app .money-view .mny-panel :is(.sk-ghead, .skm-head, .mg-head, .skm-fold > summary, .mny-fold > summary, .bal-sheet > .bal-head, .bal-offer > .bal-head, .space-card > .card-head) {
+  display: flex !important; align-items: center; gap: 8px; min-height: 30px; padding: 4px 10px !important; margin: 0 !important;
+  background: color-mix(in srgb, var(--mt-soft) 30%, var(--sk-paper)) !important; border: 0 !important; border-radius: 0 !important; font-size: 13px; font-weight: 600;
+}
+.sk-app .money-view .mny-panel .mg.is-open > .mg-head, .sk-app .money-view .mny-panel details[open] > summary.mg-head { border-bottom: 1px solid var(--sk-line) !important; }
+.sk-app .money-view .mg-toggle { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; cursor: pointer; }
+.sk-app .money-view .mg-toggle:focus-visible { outline: 2px solid var(--mt); outline-offset: 2px; border-radius: 4px; }
+.sk-app .money-view .mg-chev { width: 14px; height: 14px; flex: none; transition: transform .15s; }
+.sk-app .money-view .mg.is-open > .mg-head .mg-chev, .sk-app .money-view details[open] > summary .mg-chev { transform: rotate(90deg); }
+.sk-app .money-view .mny-panel :is(.mg-title, .skm-head .sk-hl, .sk-ghead .sk-hl) { margin: 0; font-size: 13px !important; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-app .money-view .mny-panel :is(.mg-fig, .skm-fig) { display: flex; align-items: baseline; gap: 5px; margin-left: auto; white-space: nowrap; }
+.sk-app .money-view .mny-panel :is(.mg-fig, .skm-fig) b { font-size: 13.5px !important; }
+.sk-app .money-view .mny-panel :is(.mg-fig, .skm-fig) .sk-cap { font-size: 11px; color: var(--sk-ink-2); }
+.sk-app .money-view .mg-link { flex: none; font-size: 11.5px; font-weight: 600; color: var(--sk-ink-2); text-decoration: none; padding: 2px 6px; border-radius: 6px; }
+.sk-app .money-view .mg-link:hover { background: var(--sk-hover); color: var(--sk-ink); }
+.sk-app .money-view .mny-panel .mg-body { padding: 8px 10px !important; }
+.sk-app .money-view .mg-hint { margin: 0 0 6px !important; font-size: 11.5px !important; color: var(--sk-ink-2); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.sk-app .money-view .mny-panel .skm-titles .sk-sec { display: none; }
+
+/* 3 · Rows: one anatomy and size everywhere — title / small detail … amount · date · [Paid] */
+.sk-app .money-view .mny-panel :is(.mm-row, .ledger-row, .mny-compact-row, .shop-row, .subs-row, .skw-line, .dbt-plain-row, .ob-tk, .ob-line, .mfc-line, .mny-due-row) { min-height: 30px; font-size: 12.5px !important; }
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .shop-row, .subs-row, .ob-tk, .mny-due-row) small { font-size: 11px !important; }
+
+/* 5 · Defects (Pay Later example and the same kinds elsewhere) */
+.sk-app .money-view .pl-cards { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important; gap: 8px !important; }
+.sk-app .money-view .pl-card { gap: 3px !important; padding: 8px 10px !important; border-width: 1px !important; border-radius: 8px !important; box-shadow: none !important; min-width: 0; }
+.sk-app .money-view .pl-card.is-late { border-left: 4px solid var(--sk-alert, #ff6b6b) !important; }
+.sk-app .money-view .pl-card-top { min-width: 0; font-size: 13px !important; }
+.sk-app .money-view .pl-card-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .money-view .pl-card-top em,
+.sk-app .money-view .mny-panel :is(.dbt-mark, .dbt-plan, .mny-chip, .sk-tag, .skm-badge) { flex: none; white-space: nowrap !important; line-height: 1.5 !important; }
+.sk-app .money-view .pl-card-top em { padding: 0 6px !important; font-size: 10.5px !important; }
+.sk-app .money-view .pl-card-bal strong { font-size: 16px !important; line-height: 1.2 !important; }
+.sk-app .money-view .pl-card-bal small, .sk-app .money-view .pl-card-power, .sk-app .money-view .pl-card-foot { font-size: 11.5px !important; }
+.sk-app .money-view .pl-card-unset { color: var(--sk-ink-2); text-decoration: underline dotted; font-style: normal; }
+.sk-app .money-view .pl-card.is-clear { padding: 6px 10px !important; }
+/* any figure or label in a tile or head never spills out of its box */
+.sk-app .money-view .mny-panel :is(.cc-tile, .dbt-tile, .shop-stat, .skm-as-card, .mny-card) { min-width: 0; overflow: hidden; }
+.sk-app .money-view .mny-panel :is(.cc-tile, .dbt-tile, .skm-as-card, .mny-card) :is(b, strong, h3, h4) { overflow: hidden; text-overflow: ellipsis; }
+/* finance-tasks card: the name stays on one line (it wrapped "Radall / Finances" in a 71px column) */
+.sk-app .money-view .mny-panel .space-card .card-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* phone: long titles shrink with an ellipsis so the figure on the right never gets cut off */
+.sk-app .money-view .mny-panel .skm-titles { min-width: 0; flex: 1 1 auto; }
+.sk-app .money-view .mny-panel :is(.bal-name, .ledger-name) { min-width: 0; overflow: hidden; }
+.sk-app .money-view .mny-panel :is(.bal-name small, .ledger-name .mny-item-link) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .money-view .mny-panel .bal-name small { display: block; }

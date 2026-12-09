@@ -7615,6 +7615,449 @@ button.ob-line-name { text-align: left; }
 /* More of the 10.5px floor (bureau names, letters, forecaster column heads, selector counts) */
 .sk-app .money-view :is(.mb-dc-scores small, .dbt-letters small, small.mb-dim, .mfc-colhead, .mfc-day, .money-selector small) { font-size: 10.5px !important; }
 .frontier-shell .sk-app .money-view :is(.mm-title-line .mny-item-link, .mny-item-link > strong, .cc-head > strong) { font-size: 12.5px !important; }
+
+/* ════════════════════════════════════════════
+   ONE FRAME (12-08): every Money view shares one head, one group frame and one row size.
+   The colour of the dot, the rails and the tab says which tab you are in.
+   ════════════════════════════════════════════ */
+.sk-app .money-view { --mt: #7c5cff; --mt-soft: var(--sk-credit); }
+.sk-app .money-view[data-finance-view="overview"] { --mt: #7c5cff; --mt-soft: var(--sk-credit); }
+.sk-app .money-view[data-finance-view="flow"]     { --mt: #e59a00; --mt-soft: var(--sk-due); }
+.sk-app .money-view[data-finance-view="accounts"] { --mt: #17a57a; --mt-soft: var(--sk-cash); }
+.sk-app .money-view[data-finance-view="spend"]    { --mt: #f2692e; --mt-soft: var(--sk-sub); }
+.sk-app .money-view[data-finance-view="debts"]    { --mt: #e0434b; --mt-soft: var(--sk-owed); }
+.sk-app .money-view[data-finance-view="owed"]     { --mt: #c93d98; --mt-soft: var(--sk-shop); }
+.sk-app .money-view[data-finance-view="save"]     { --mt: #2690cf; --mt-soft: var(--sk-save); }
+/* tabs: each tab's swatch in its own colour, the open tab underlined in it */
+.sk-app .money-view .skm-tab.mt-overview { --tc: #7c5cff; } .sk-app .money-view .skm-tab.mt-flow { --tc: #e59a00; }
+.sk-app .money-view .skm-tab.mt-accounts { --tc: #17a57a; } .sk-app .money-view .skm-tab.mt-spend { --tc: #f2692e; }
+.sk-app .money-view .skm-tab.mt-debts { --tc: #e0434b; } .sk-app .money-view .skm-tab.mt-owed { --tc: #c93d98; }
+.sk-app .money-view .skm-tab.mt-save { --tc: #2690cf; }
+.sk-app .money-view .skm-tab .sk-sw { background: var(--tc) !important; }
+.sk-app .money-view .skm-tab.is-on { box-shadow: inset 0 -3px 0 var(--tc) !important; }
+.sk-app .money-view .skm-subtab.is-on { box-shadow: inset 0 -2px 0 var(--mt) !important; }
+
+/* 1 · View head: dot · name · answer … figure · small figures · button (one line, wraps only on phones) */
+.sk-app .money-view .mv-head { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 8px 0 10px; padding: 6px 10px; border: 1px solid var(--sk-edge); border-left: 5px solid var(--mt); border-radius: 8px; background: color-mix(in srgb, var(--mt-soft) 45%, var(--sk-paper)); color: var(--sk-ink); font-size: 13px; }
+.sk-app .money-view .mv-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--mt); border: 1.5px solid var(--sk-edge); }
+.sk-app .money-view .mv-name { flex: none; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.sk-app .money-view .mv-answer { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sk-ink-2); }
+.sk-app .money-view .mv-figs { display: flex; align-items: baseline; gap: 10px; flex: none; white-space: nowrap; }
+.sk-app .money-view .mv-fig { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sk-app .money-view .mv-fig small, .sk-app .money-view .mv-small { font-size: 11.5px; font-weight: 500; color: var(--sk-ink-2); }
+.sk-app .money-view .mv-btn { flex: none; }
+@media (max-width: 640px) {
+  .sk-app .money-view .mv-head { flex-wrap: wrap; row-gap: 2px; }
+  .sk-app .money-view .mv-answer { order: 5; flex-basis: 100%; white-space: normal; }
+  .sk-app .money-view .mv-figs { margin-left: auto; }
+}
+
+/* 2 · Group frame: every box in a Money view is the Outstanding group — paper, thin edge, tab-colour rail */
+.sk-app .money-view .mny-panel :is(.sk-group, .skm-sec, .skm-fold, .mny-fold, .ob-src, .ob-box, .mm-week, .shop-lane, .dbt-block, .mny-due-group, .mfc-week, .mtable-group, .mb-grp, .rs-group, .tp-group, .gr-block, .bal-group, .skm-as-sec, .bal-sheet, .bal-offer, .space-card) {
+  border: 1px solid var(--sk-edge) !important; border-left: 4px solid var(--mt) !important; border-radius: 8px !important;
+  background: var(--sk-paper) !important; box-shadow: none !important; overflow: hidden;
+}
+/* a group inside a group: keep the rail, drop the second box */
+.sk-app .money-view .mny-panel :is(.sk-group, .skm-sec, .mny-fold, .ob-src, .mm-week, .dbt-block, .mny-due-group) :is(.sk-group, .skm-sec, .skm-fold, .mny-fold, .ob-src, .mm-week, .dbt-block, .mny-due-group, .mtable-group, .rs-group, .gr-block) {
+  border-top-color: var(--sk-line) !important; border-right: 0 !important; border-bottom-color: var(--sk-line) !important; border-left-width: 3px !important; border-radius: 6px !important;
+}
+/* Group head = the Outstanding head: ▸ Title … figure, 30px, one line */
+.sk-app .money-view .mny-panel :is(.sk-ghead, .skm-head, .mg-head, .skm-fold > summary, .mny-fold > summary, .bal-sheet > .bal-head, .bal-offer > .bal-head, .space-card > .card-head) {
+  display: flex !important; align-items: center; gap: 8px; min-height: 30px; padding: 4px 10px !important; margin: 0 !important;
+  background: color-mix(in srgb, var(--mt-soft) 30%, var(--sk-paper)) !important; border: 0 !important; border-radius: 0 !important; font-size: 13px; font-weight: 600;
+}
+.sk-app .money-view .mny-panel .mg.is-open > .mg-head, .sk-app .money-view .mny-panel details[open] > summary.mg-head { border-bottom: 1px solid var(--sk-line) !important; }
+.sk-app .money-view .mg-toggle { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; cursor: pointer; }
+.sk-app .money-view .mg-toggle:focus-visible { outline: 2px solid var(--mt); outline-offset: 2px; border-radius: 4px; }
+.sk-app .money-view .mg-chev { width: 14px; height: 14px; flex: none; transition: transform .15s; }
+.sk-app .money-view .mg.is-open > .mg-head .mg-chev, .sk-app .money-view details[open] > summary .mg-chev { transform: rotate(90deg); }
+.sk-app .money-view .mny-panel :is(.mg-title, .skm-head .sk-hl, .sk-ghead .sk-hl) { margin: 0; font-size: 13px !important; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-app .money-view .mny-panel :is(.mg-fig, .skm-fig) { display: flex; align-items: baseline; gap: 5px; margin-left: auto; white-space: nowrap; }
+.sk-app .money-view .mny-panel :is(.mg-fig, .skm-fig) b { font-size: 13.5px !important; }
+.sk-app .money-view .mny-panel :is(.mg-fig, .skm-fig) .sk-cap { font-size: 11px; color: var(--sk-ink-2); }
+.sk-app .money-view .mg-link { flex: none; font-size: 11.5px; font-weight: 600; color: var(--sk-ink-2); text-decoration: none; padding: 2px 6px; border-radius: 6px; }
+.sk-app .money-view .mg-link:hover { background: var(--sk-hover); color: var(--sk-ink); }
+.sk-app .money-view .mny-panel .mg-body { padding: 8px 10px !important; }
+.sk-app .money-view .mg-hint { margin: 0 0 6px !important; font-size: 11.5px !important; color: var(--sk-ink-2); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.sk-app .money-view .mny-panel .skm-titles .sk-sec { display: none; }
+
+/* 3 · Rows: one anatomy and size everywhere — title / small detail … amount · date · [Paid] */
+.sk-app .money-view .mny-panel :is(.mm-row, .ledger-row, .mny-compact-row, .shop-row, .subs-row, .skw-line, .dbt-plain-row, .ob-tk, .ob-line, .mfc-line, .mny-due-row) { min-height: 30px; font-size: 12.5px !important; }
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .shop-row, .subs-row, .ob-tk, .mny-due-row) small { font-size: 11px !important; }
+
+/* 5 · Defects (Pay Later example and the same kinds elsewhere) */
+.sk-app .money-view .pl-cards { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important; gap: 8px !important; }
+.sk-app .money-view .pl-card { gap: 3px !important; padding: 8px 10px !important; border-width: 1px !important; border-radius: 8px !important; box-shadow: none !important; min-width: 0; }
+.sk-app .money-view .pl-card.is-late { border-left: 4px solid var(--sk-alert, #ff6b6b) !important; }
+.sk-app .money-view .pl-card-top { min-width: 0; font-size: 13px !important; }
+.sk-app .money-view .pl-card-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .money-view .pl-card-top em,
+.sk-app .money-view .mny-panel :is(.dbt-mark, .dbt-plan, .mny-chip, .sk-tag, .skm-badge) { flex: none; white-space: nowrap !important; line-height: 1.5 !important; }
+.sk-app .money-view .pl-card-top em { padding: 0 6px !important; font-size: 10.5px !important; }
+.sk-app .money-view .pl-card-bal strong { font-size: 16px !important; line-height: 1.2 !important; }
+.sk-app .money-view .pl-card-bal small, .sk-app .money-view .pl-card-power, .sk-app .money-view .pl-card-foot { font-size: 11.5px !important; }
+.sk-app .money-view .pl-card-unset { color: var(--sk-ink-2); text-decoration: underline dotted; font-style: normal; }
+.sk-app .money-view .pl-card.is-clear { padding: 6px 10px !important; }
+/* any figure or label in a tile or head never spills out of its box */
+.sk-app .money-view .mny-panel :is(.cc-tile, .dbt-tile, .shop-stat, .skm-as-card, .mny-card) { min-width: 0; overflow: hidden; }
+.sk-app .money-view .mny-panel :is(.cc-tile, .dbt-tile, .skm-as-card, .mny-card) :is(b, strong, h3, h4) { overflow: hidden; text-overflow: ellipsis; }
+/* finance-tasks card: the name stays on one line (it wrapped "Radall / Finances" in a 71px column) */
+.sk-app .money-view .mny-panel .space-card .card-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* phone: long titles shrink with an ellipsis so the figure on the right never gets cut off */
+.sk-app .money-view .mny-panel .skm-titles { min-width: 0; flex: 1 1 auto; }
+.sk-app .money-view .mny-panel :is(.bal-name, .ledger-name) { min-width: 0; overflow: hidden; }
+.sk-app .money-view .mny-panel :is(.bal-name small, .ledger-name .mny-item-link) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .money-view .mny-panel .bal-name small { display: block; }
+
+/* ════════════════════════════════════════════
+   ONE FRAME · round 2 (12-08 late): every group folds, folded heads show a red overdue count,
+   the Ledger sheet runs full width, and every row and every inner tile share one spec.
+   ════════════════════════════════════════════ */
+/* Fold: hand-built groups fold from their head line (app/components/moneyFolds.ts) */
+.sk-app .money-view [data-fold-head] { cursor: pointer; position: relative; }
+.sk-app .money-view [data-fold] > [data-fold-head]::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; opacity: .7; }
+.sk-app .money-view [data-fold][data-shut] > [data-fold-head]::before { transform: rotate(-45deg); }
+.sk-app .money-view [data-fold][data-shut] > :not([data-fold-head]) { display: none !important; }
+.sk-app .money-view [data-fold][data-shut] > [data-fold-head] { border-bottom: 0 !important; }
+/* Red count of overdue items, only on a folded head */
+.sk-app .money-view :is([data-fold][data-shut] > [data-fold-head], details:not([open]) > summary, .mg:not(.is-open) > .mg-head, .ob-src:not(.is-open) > .ob-srow)[data-late]::after,
+.sk-app .money-view .mg-late { content: attr(data-late); display: inline-grid; place-items: center; flex: none; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: var(--sk-alert, #e5484d); color: #fff; font: 700 11px/1 "DM Sans", system-ui, sans-serif; font-style: normal; }
+.sk-app .money-view details[open] > summary .mg-late { display: none; }
+/* Smooth: folding and opening never jumps the page sideways; rows react on hover */
+.sk-app .money-view .mny-panel { overflow-anchor: auto; }
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .bal-line, .ob-line) { cursor: pointer; transition: background-color .12s; }
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .bal-line, .ob-line):hover { background-color: color-mix(in srgb, var(--mt-soft) 35%, transparent) !important; }
+
+/* Ledger: the balancing sheet runs full width; Upcoming sits below it */
+.sk-app .money-view .bal { grid-template-columns: minmax(0, 1fr) !important; }
+.sk-app .money-view .bal-side { display: grid; gap: 12px; }
+
+/* One row spec everywhere: ● title / small detail … amount · date · [Paid] — 32px, 13px name, 11px detail */
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .shop-row, .bal-line, .ob-tk, .ob-line) {
+  min-height: 32px !important; padding-top: 3px !important; padding-bottom: 3px !important; border-radius: 0 !important;
+  border: 0 !important; border-bottom: 1px solid var(--sk-line) !important; box-shadow: none !important; background-color: transparent;
+  font-size: 13px !important; line-height: 1.3;
+}
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .shop-row, .bal-line, .ob-tk, .ob-line):last-child { border-bottom: 0 !important; }
+.sk-app .money-view .mny-panel :is(.mm-name, .subs-name, .mny-due-name, .ledger-name, .bal-name, .shop-name) { font-size: 13px !important; font-weight: 600; }
+.sk-app .money-view .mny-panel :is(.mm-title-line, .subs-name > b, .mny-due-name > b) { font-size: 13px !important; }
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .shop-row, .bal-line, .ob-tk, .ob-line) small { font-size: 11px !important; font-weight: 400; color: var(--sk-ink-2); }
+.sk-app .money-view .mny-panel :is(.mm-amt, .mny-due-amt, .ledger-amt, .subs-amt, .bal-amt, .skw-amt) { font-size: 13px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* late = the same soft red wash on every kind of row */
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .bal-line, .ob-tk):is(.is-late, .is-overdue) { background-color: color-mix(in srgb, var(--sk-alert, #e5484d) 9%, transparent) !important; }
+
+/* One inner-tile spec: stat boxes, card tiles, account cards, day columns, chips */
+.sk-app .money-view .mny-panel :is(.skm-sums > span, .skm-as-figs > span, .cc-tile, .cc-min, .mb-src-chip, .dbt-tile, .dbt-sum-total, .skw-day, .mfc-pool, .mfc-prow, .featured-row, .ledger-cat, .skm-acct, .shop-stat, .rs-now) {
+  border: 1px solid color-mix(in srgb, var(--sk-edge) 35%, transparent) !important; border-radius: 6px !important; box-shadow: none !important;
+  background: color-mix(in srgb, var(--mt-soft) 22%, var(--sk-paper)) !important;
+}
+.sk-app .money-view .mny-panel :is(.skm-sums > span, .skm-as-figs > span) b { font-size: 14px !important; }
+.sk-app .money-view .mny-panel :is(.skm-sums > span, .skm-as-figs > span) :is(small, i, em) { font-size: 11px !important; font-style: normal; }
+/* sheet tables sit inside a group: no second box around them */
+.sk-app .money-view .mny-panel .mtable-wrap { border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+.sk-app .money-view .mny-panel :is(table th) { font-size: 11px !important; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--sk-ink-2); }
+.sk-app .money-view .mny-panel :is(table td) { font-size: 12.5px !important; }
+/* table group lines (Active · Closed …) fold the rows under them */
+.sk-app .money-view .mny-panel tr:is(.mb-grp, .mtable-group) { cursor: pointer; }
+.sk-app .money-view .mny-panel tr:is(.mb-grp, .mtable-group) > :first-child::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 7px 2px 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; opacity: .7; }
+.sk-app .money-view .mny-panel tr:is(.mb-grp, .mtable-group)[data-shut] > :first-child::before { transform: rotate(-45deg); }
+.sk-app .money-view .mny-panel tr[data-row-shut] { display: none; }
+.sk-app .money-view .pl-card { border-radius: 6px !important; }
+/* Ledger › Week: the balancing sheet first and full width; Overdue and Upcoming side by side below it */
+.sk-app .money-view .skw-grid { grid-template-columns: minmax(0, 1fr) !important; }
+.sk-app .money-view .skw-right { order: -1; }
+@container (min-width: 880px) { .sk-app .money-view .skw-left { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); align-items: start; } }
+@media (min-width: 1100px) { .sk-app .money-view .skw-left { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); align-items: start; } }
+@media (max-width: 640px) {
+  /* flags drop under the name instead of being cut off */
+  .sk-app .money-view .mny-panel .mm-title-line { flex-wrap: wrap; row-gap: 2px; }
+  /* group heads keep the figure, drop its long label */
+  .sk-app .money-view .mny-panel :is(.mg-fig, .skm-fig) .sk-cap { display: none; }
+}
+
+/* ════════════════════════════════════════════
+   ONE FRAME · round 3 (12-08): tables get a visual story (name first, details quiet),
+   sub-tabs read as a second level, Cash advances uses the width, pop-outs get a coloured head.
+   ════════════════════════════════════════════ */
+/* Tables: tinted header band in the tab colour, bold name column, muted detail cells, strong group lines */
+.sk-app .money-view .mny-panel table thead th {
+  padding: 6px 8px !important; background: color-mix(in srgb, var(--mt-soft) 55%, var(--sk-paper)) !important;
+  border-bottom: 2px solid var(--mt) !important; color: var(--sk-ink) !important; font-size: 10.5px !important; font-weight: 800 !important;
+  letter-spacing: .05em; white-space: nowrap;
+}
+.sk-app .money-view .mny-panel table tbody td { color: var(--sk-ink-2) !important; font-weight: 400; }
+.sk-app .money-view .mny-panel table tbody td :is(button, .mcell, .mb-meta, .mb-dim, small) { color: inherit; }
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:first-child,
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:first-child :is(button, .mny-item-link, .mcell) {
+  color: var(--sk-ink) !important; font-size: 13px !important; font-weight: 700 !important;
+}
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:first-child small { color: var(--sk-ink-2) !important; font-size: 11px !important; font-weight: 500 !important; margin-left: 4px; }
+/* the key figure (first number column) stays dark so the eye lands on name → amount */
+.sk-app .money-view .mny-panel table tbody td:is(.num, .is-num) { text-align: right; font-variant-numeric: tabular-nums; }
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:nth-child(2):is(.num, .is-num),
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:nth-child(2):is(.num, .is-num) :is(button, .mcell) { color: var(--sk-ink) !important; font-weight: 700 !important; }
+.sk-app .money-view .mny-panel table tbody td :is(.mb-late, .is-late) { color: var(--sk-alert, #d93a3f) !important; }
+.sk-app .money-view .mny-panel table tbody td :is(.mb-ok, .is-ok) { color: var(--sk-done, #1f8a5b) !important; }
+/* group line (Active · Closed …): a full-width band with a top rule, not another row */
+.sk-app .money-view .mny-panel table tbody tr:is(.mb-grp, .mtable-group) > td,
+.sk-app .money-view .mny-panel table tbody tr:is(.mb-grp, .mtable-group) > th {
+  padding: 6px 8px !important; background: color-mix(in srgb, var(--mt-soft) 28%, var(--sk-paper)) !important;
+  border-top: 2px solid color-mix(in srgb, var(--mt) 70%, var(--sk-edge)) !important; border-bottom: 1px solid var(--sk-line) !important;
+  color: var(--sk-ink) !important; font-size: 11.5px !important; font-weight: 800 !important; letter-spacing: .04em; text-transform: uppercase;
+}
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group):hover > td { background: color-mix(in srgb, var(--mt-soft) 22%, transparent); }
+
+/* Sub-tabs: a round filled pill in a light tint of the tab colour (tabs keep their square underline) */
+.sk-app .money-view .skm-subtab { border-radius: 999px !important; padding: 3px 11px !important; }
+.sk-app .money-view .skm-subtab.is-on,
+.frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtab.is-on {
+  background: color-mix(in srgb, var(--mt) 26%, var(--sk-paper)) !important; border: 1.5px solid var(--mt) !important;
+  color: var(--sk-ink) !important; box-shadow: none !important;
+}
+.sk-app .money-view .skm-subtab.is-on .skm-subtab-l { font-weight: 800 !important; }
+.sk-app .money-view .skm-subtab.is-on .skm-subtab-f { opacity: 1; }
+
+/* Cash advances: one line per source — Source · Last advance · Repay date · Status · To repay · [Paid] */
+.sk-app .mb-ca-cols, .sk-app .mb-ca-accounts .mb-ca-row { display: grid; grid-template-columns: minmax(84px, 1fr) minmax(0, 1.4fr) 104px 96px 84px; gap: 10px; align-items: center; }
+.sk-app .mb-ca-cols { margin: 0 -10px; padding: 6px 82px 6px 12px; background: color-mix(in srgb, var(--mt-soft, #fde68a) 55%, var(--sk-paper)); border-bottom: 2px solid var(--mt, #e59a00); font: 800 10.5px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--sk-ink); }
+.sk-app .mb-ca-cols > :nth-child(5) { text-align: right; }
+.sk-app .money-view .mb-ca-accounts li { display: grid; grid-template-columns: minmax(0, 1fr) 62px; align-items: center; gap: 0 10px; border-top: 0 !important; border-bottom: 1px solid var(--sk-line); }
+.sk-app .money-view .mb-ca-accounts li:last-child { border-bottom: 0; }
+.sk-app .money-view .mb-ca-accounts li > button.mb-ca-row { padding: 6px 2px; min-height: 34px; color: var(--sk-ink-2); font-size: 12.5px; }
+.sk-app .money-view .mb-ca-accounts li > button.mb-ca-row:hover { background: color-mix(in srgb, var(--mt-soft) 30%, transparent); }
+.sk-app .money-view .mb-ca-accounts .mb-ca-row > b { color: var(--sk-ink); font-size: 13px; font-weight: 700; }
+.sk-app .money-view .mb-ca-accounts .mb-ca-row > span { grid-row: auto; grid-column: auto; font-size: 12px; opacity: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-app .money-view .mb-ca-accounts .mb-ca-row > strong { text-align: right; color: var(--sk-ink); font-weight: 700; }
+.sk-app .money-view .mb-ca-accounts .mb-ca-row > strong.is-zero { color: var(--sk-ink-2); font-weight: 500; }
+.sk-app .mb-ca-st { justify-self: start; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; background: color-mix(in srgb, var(--sk-ink) 7%, transparent); color: var(--sk-ink-2); }
+.sk-app .mb-ca-st.is-late { background: color-mix(in srgb, var(--sk-alert, #e5484d) 16%, transparent); color: #b91c1c; }
+.sk-app .mb-ca-st.is-soon { background: color-mix(in srgb, #e59a00 22%, transparent); color: #8a5a00; }
+.sk-app .mb-ca-st.is-clear { background: color-mix(in srgb, #10b981 16%, transparent); color: #047857; }
+.frontier-shell[data-color-mode="dark"] .sk-app .mb-ca-st.is-late { color: #fca5a5; }
+.frontier-shell[data-color-mode="dark"] .sk-app .mb-ca-st.is-soon { color: #fcd34d; }
+.frontier-shell[data-color-mode="dark"] .sk-app .mb-ca-st.is-clear { color: #6ee7b7; }
+.sk-app .mb-ca-accounts .mb-ca-pay { justify-self: end; }
+@media (max-width: 640px) {
+  .sk-app .mb-ca-cols { display: none; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 8px; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-got { display: none; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > b { grid-column: 1; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-when { grid-column: 1; grid-row: 2; font-size: 11px; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-st { grid-column: 2; grid-row: 1 / 3; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > strong { grid-column: 3; grid-row: 1 / 3; }
+}
+
+/* Pop-outs: a coloured band behind the name, and every section inside framed with its own small head */
+.sk-app dialog.finance-drawer { --drw: var(--mt, #7c5cff); }
+.sk-app .mb-ca-dialog { --drw: #e59a00; padding: 0 0 16px !important; }
+.sk-app .finance-drawer .pl-head { --drw: var(--pl-tint, #e6e1d4); }
+.sk-app .finance-drawer .finance-drawer-content > .bal-drw-head:first-child,
+.sk-app .finance-drawer .finance-drawer-content > :first-child > .bal-drw-head:first-child {
+  margin: -12px -14px 0; padding: 12px 14px 12px 12px; border-left: 6px solid var(--drw);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--drw) 55%, var(--sk-line));
+  background: color-mix(in srgb, var(--drw) 24%, var(--sk-paper));
+}
+.sk-app .finance-drawer :is(.bal-drw-sec, .finance-plan) {
+  padding: 0 10px 9px !important; border: 1px solid var(--sk-line) !important; border-left: 4px solid color-mix(in srgb, var(--drw) 80%, var(--sk-edge)) !important;
+  border-radius: 8px; background: var(--sk-paper); overflow: hidden;
+}
+.sk-app .finance-drawer :is(.bal-drw-sec, .finance-plan) > :is(h4, .mb-cp-h):first-child {
+  margin: 0 -10px 2px !important; padding: 6px 10px !important; border-top: 0 !important; border-bottom: 1px solid var(--sk-line);
+  background: color-mix(in srgb, var(--drw) 14%, var(--sk-paper)); color: var(--sk-ink) !important;
+}
+.sk-app .finance-drawer :is(.bal-drw-sec, .finance-plan):not(:has(> :is(h4, .mb-cp-h):first-child)) { padding-top: 9px !important; }
+/* the cash-advance pop-out (Dave, Cleo …) */
+.sk-app .mb-ca-dialog > .mb-ca-head { padding: 14px 16px 12px 14px; border-left: 6px solid var(--drw); border-bottom: 1.5px solid color-mix(in srgb, var(--drw) 55%, var(--sk-line)); background: color-mix(in srgb, var(--drw) 24%, var(--sk-paper)); }
+.sk-app .mb-ca-dialog > .mb-ca-head p { opacity: 1; color: var(--sk-ink-2); font-weight: 600; }
+.sk-app .mb-ca-dialog > .mb-ca-detail, .sk-app .mb-ca-dialog > .mb-ca-form { padding: 4px 16px 0; }
+.sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head h3, .sk-app .mb-ca-dialog .mb-ca-detail > h3 { margin: 14px 0 0; padding: 6px 10px; border: 1px solid var(--sk-line); border-bottom: 0; border-left: 4px solid var(--drw); border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--drw) 14%, var(--sk-paper)); font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
+.sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head { flex-wrap: nowrap; align-items: flex-end; gap: 0; }
+.sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head h3 { flex: 1; }
+.sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head .sk-btn { margin: 0 0 4px 8px; }
+.sk-app .mb-ca-dialog .mb-ca-draws { margin: 0 0 4px; padding: 0 10px; border: 1px solid var(--sk-line); border-left: 4px solid var(--drw); border-radius: 0 0 8px 8px; }
+.sk-app .mb-ca-dialog .mb-ca-draws:empty { display: none; }
+.sk-app .mb-ca-dialog .mb-ca-draws li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 96px auto; gap: 8px; padding: 7px 0; font-size: 12.5px; }
+.sk-app .mb-ca-dialog .mb-ca-draws li:last-child { border-bottom: 0; }
+.sk-app .mb-ca-dialog .mb-ca-draws li > b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.sk-app .mb-ca-dialog .mb-ca-draws li > span { font-size: 12px; color: var(--sk-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-app .mb-ca-dialog .mb-ca-draws li > .mb-ca-due { color: var(--sk-ink); font-weight: 600; }
+.sk-app .mb-ca-dialog .mb-ca-draws li > .mb-ca-actions { flex-wrap: nowrap; justify-content: flex-end; }
+@media (max-width: 480px) {
+  .sk-app .mb-ca-dialog .mb-ca-draws li { grid-template-columns: minmax(0, 1fr) auto; }
+  .sk-app .mb-ca-dialog .mb-ca-draws li > span:not(.mb-ca-due) { grid-column: 1; }
+}
+.sk-app .mb-ca-dialog .mb-ca-draws li > .mb-ca-paid { justify-self: end; font-size: 12px; white-space: nowrap; }
+/* pop-outs live outside the Money view, so pick the open tab's colour from the page */
+.sk-app:has(.money-view[data-finance-view="flow"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #e59a00; }
+.sk-app:has(.money-view[data-finance-view="accounts"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #17a57a; }
+.sk-app:has(.money-view[data-finance-view="spend"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #f2692e; }
+.sk-app:has(.money-view[data-finance-view="debts"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #e0434b; }
+.sk-app:has(.money-view[data-finance-view="owed"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #c93d98; }
+.sk-app:has(.money-view[data-finance-view="save"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #2690cf; }
+.sk-app .finance-drawer .finance-drawer-content > .bal-drw-head.pl-head:first-child { --drw: var(--pl-tint, #e6e1d4); }
+/* Ledger balancing sheet: the how-to line is a quiet hint; its column heads match the table header band */
+.sk-app .money-view .bal-sheet .bal-sheet-hint { margin: 0 !important; padding: 5px 10px !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 11.5px !important; font-weight: 500 !important; color: var(--sk-ink-2) !important; background: none !important; }
+.sk-app .money-view .bal-sheet .bal-led-row.is-head { background: color-mix(in srgb, var(--mt-soft) 55%, var(--sk-paper)) !important; border-bottom: 2px solid var(--mt) !important; color: var(--sk-ink) !important; font-weight: 800 !important; }
+.sk-app .money-view .bal-sheet .bal-led-row.is-head > * { color: var(--sk-ink) !important; font-weight: 800 !important; }
+/* debt pop-out: the story head is the coloured band; payments/letters block and the marks row get the same frame */
+.sk-app .finance-drawer .finance-drawer-content > .dbt-story-head:first-child {
+  margin: -12px -14px 0 !important; padding: 12px 14px 12px 12px !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  border-left: 6px solid var(--drw) !important; border-bottom: 1.5px solid color-mix(in srgb, var(--drw) 55%, var(--sk-line)) !important;
+  background: color-mix(in srgb, var(--drw) 24%, var(--sk-paper)) !important;
+}
+.sk-app .finance-drawer .finance-drawer-content > :is(.mx-extras, .dbt-marks) {
+  padding: 8px 10px !important; border: 1px solid var(--sk-line) !important; border-left: 4px solid color-mix(in srgb, var(--drw) 80%, var(--sk-edge)) !important; border-radius: 8px; background: var(--sk-paper);
+}
+.sk-app .finance-drawer .finance-drawer-content > .dbt-block > .sk-ghead { background: color-mix(in srgb, var(--drw) 14%, var(--sk-paper)) !important; color: var(--sk-ink) !important; }
+/* Liabilities renew list: its column-head line matches the table header band */
+.sk-app .money-view .mny-panel .ob-r.ob-h { margin: 0 -10px; padding-left: 10px; padding-right: 10px; background: color-mix(in srgb, var(--mt-soft) 55%, var(--sk-paper)) !important; border-bottom: 2px solid var(--mt) !important; color: var(--sk-ink) !important; font-weight: 800 !important; }
+.sk-app .money-view .mny-panel .ob-r.ob-h > * { color: var(--sk-ink) !important; font-weight: 800 !important; }
+/* card / loan pop-outs build sections from loose headings: each heading becomes a tinted band across the drawer */
+.sk-app .finance-drawer .finance-drawer-content > .mb-cp-h {
+  margin: 4px -14px 0 !important; padding: 6px 14px 6px 10px !important; border-top: 0 !important; border-left: 4px solid var(--drw);
+  border-bottom: 1px solid var(--sk-line); background: color-mix(in srgb, var(--drw) 14%, var(--sk-paper)); color: var(--sk-ink) !important;
+}
+.sk-app .finance-drawer .finance-drawer-content > :is(.mb-po, .finance-history) {
+  padding: 0 10px 9px !important; border: 1px solid var(--sk-line) !important; border-left: 4px solid color-mix(in srgb, var(--drw) 80%, var(--sk-edge)) !important; border-radius: 8px; background: var(--sk-paper); overflow: hidden;
+}
+.sk-app .finance-drawer .finance-drawer-content > .mb-po > .mb-cp-h:first-child,
+.sk-app .finance-drawer .finance-drawer-content > .finance-history > summary {
+  margin: 0 -10px 6px !important; padding: 6px 10px !important; border-top: 0 !important; border-bottom: 1px solid var(--sk-line);
+  background: color-mix(in srgb, var(--drw) 14%, var(--sk-paper)); color: var(--sk-ink) !important;
+}
+.sk-app .finance-drawer .finance-drawer-content > .finance-history:not([open]) { padding-bottom: 0 !important; }
+.sk-app .finance-drawer .finance-drawer-content > .finance-history:not([open]) > summary { margin-bottom: 0 !important; border-bottom: 0; }
+@media (max-width: 480px) {
+  .sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head { flex-wrap: wrap; }
+  .sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head .sk-btn { order: -1; margin: 10px 0 0 auto; }
+  .sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head h3 { flex-basis: 100%; margin-top: 6px; }
+}
+
+/* ════════════════════════════════════════════
+   ONE FRAME · round 4 (12-08 night): one focal point per row, rows that separate,
+   a sub-tab strip that can't be mistaken for the tabs, fewer lines, steps instead of text dumps.
+   ════════════════════════════════════════════ */
+/* Tables: the name sits in its own tinted label column; amounts are plain dark (not bold); rows alternate */
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:first-child {
+  background: color-mix(in srgb, var(--mt-soft) 34%, var(--sk-paper)) !important; border-right: 1.5px solid color-mix(in srgb, var(--mt) 40%, var(--sk-line)) !important;
+}
+.sk-app .money-view .mny-panel table thead th:first-child { border-right: 1.5px solid color-mix(in srgb, var(--mt) 40%, var(--sk-line)) !important; }
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:nth-child(2):is(.num, .is-num),
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:nth-child(2):is(.num, .is-num) :is(button, .mcell) { font-weight: 500 !important; }
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group):nth-child(even) > td:not(:first-child) { background: color-mix(in srgb, var(--sk-ink) 3.5%, var(--sk-paper)); }
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td { border-bottom: 1px solid color-mix(in srgb, var(--sk-ink) 12%, transparent) !important; }
+
+/* Sub-tabs: a tinted strip in the tab's colour, hanging under the tab bar; plain words until one is picked */
+.frontier-shell .sk-app .money-view .skm-subtabs {
+  display: flex !important; gap: 2px !important; width: auto !important; margin: -2px 0 10px !important; padding: 4px 6px 4px 10px !important;
+  border: 0 !important; border-left: 4px solid var(--mt) !important; border-radius: 0 0 10px 10px !important;
+  background: color-mix(in srgb, var(--mt) 16%, var(--sk-paper)) !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+.frontier-shell .sk-app .money-view .skm-subtab {
+  min-height: 24px !important; padding: 2px 10px !important; border: 1.5px solid transparent !important; border-radius: 999px !important;
+  background: transparent !important; box-shadow: none !important; color: var(--sk-ink-2) !important; transition: background-color .15s, color .15s;
+}
+.frontier-shell .sk-app .money-view .skm-subtab:hover { background: color-mix(in srgb, var(--mt) 14%, transparent) !important; color: var(--sk-ink) !important; }
+.frontier-shell .sk-app .money-view .skm-subtab.is-on { background: var(--sk-paper) !important; border-color: var(--mt) !important; color: var(--sk-ink) !important; box-shadow: 0 1px 0 color-mix(in srgb, var(--mt) 60%, transparent) !important; }
+.frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtabs { background: color-mix(in srgb, var(--mt) 22%, #131020) !important; }
+.frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtab.is-on { background: #131020 !important; color: #fff !important; }
+.sk-app .money-view .skm-tab { transition: background-color .15s, box-shadow .15s; }
+
+/* Group hint: an (i) in the head instead of a line of text in every box */
+.sk-app .money-view .mg-info { all: unset; box-sizing: border-box; flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid currentColor; font: 700 10.5px/1 Georgia, serif; font-style: italic; color: var(--sk-ink-2); cursor: pointer; opacity: .75; }
+.sk-app .money-view .mg-info:hover, .sk-app .money-view .mg-info.is-on { opacity: 1; color: var(--sk-ink); background: color-mix(in srgb, var(--mt) 18%, transparent); }
+.sk-app .money-view .mg-info:focus-visible { outline: 2px solid var(--mt); outline-offset: 2px; }
+.sk-app .money-view .mg-head .mg-toggle { flex: 0 1 auto; }
+.sk-app .money-view .mg-head .mg-info + :is(.mg-fig, .mg-link) { margin-left: auto; }
+.sk-app .money-view .mg-head .mg-toggle + :is(.mg-fig, .mg-link) { margin-left: auto; }
+.sk-app .money-view .mg-hint { -webkit-line-clamp: unset !important; display: block !important; padding: 6px 8px; border-radius: 6px; background: color-mix(in srgb, var(--mt) 10%, var(--sk-paper)); }
+
+/* "+ Add loan / card / bill / pay later / finance task": a small button at the bottom right, not a line on top */
+.sk-app .money-view .mny-panel :is(.subs-top, .tp-add, .fin-task-add):has(> button.sk-btn:only-child) { display: flex; justify-content: flex-end; margin: 4px 0 0 !important; padding: 0 !important; }
+.sk-app .money-view .mny-panel :is(.subs-top, .tp-add, .fin-task-add) > button.sk-btn:only-child {
+  min-height: 22px !important; padding: 1px 9px !important; border: 1px dashed color-mix(in srgb, var(--mt) 70%, var(--sk-edge)) !important; border-radius: 999px !important;
+  background: transparent !important; box-shadow: none !important; color: var(--sk-ink-2) !important; font-size: 11.5px !important; font-weight: 600 !important;
+}
+.sk-app .money-view .mny-panel :is(.subs-top, .tp-add, .fin-task-add) > button.sk-btn:only-child:hover { background: color-mix(in srgb, var(--mt) 14%, transparent) !important; color: var(--sk-ink) !important; border-style: solid !important; }
+
+/* MD tickets: numbered steps (agency · site · what to do) instead of one paragraph */
+.sk-app .ob-steps { list-style: none; counter-reset: obs; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 12px; margin: 0 0 10px; padding: 0; }
+.sk-app .ob-steps li { counter-increment: obs; display: grid; grid-template-columns: 20px auto 1fr; grid-template-rows: auto auto; column-gap: 7px; align-items: baseline; padding: 5px 8px; border-radius: 6px; background: color-mix(in srgb, var(--mt, #c93d98) 8%, var(--sk-paper)); font-size: 12px; line-height: 1.35; }
+.sk-app .ob-steps li::before { content: counter(obs); grid-row: 1 / 3; align-self: start; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mt, #c93d98); color: #fff; font: 800 11px/1 "DM Sans", system-ui, sans-serif; }
+.sk-app .ob-steps li > b { color: var(--sk-ink); font-size: 12.5px; white-space: nowrap; }
+.sk-app .ob-steps li > a { font-weight: 600; color: var(--sk-link, #2563eb); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-app .ob-steps li > span { grid-column: 2 / 4; color: var(--sk-ink-2); }
+.sk-app .ob-steps li > b + span { grid-column: 3; grid-row: 1; }
+.sk-app .ob-steps li.is-wait { background: color-mix(in srgb, #e59a00 14%, var(--sk-paper)); }
+.sk-app .ob-steps li.is-wait::before { background: #b87900; }
+.sk-app .ob-steps li.is-last::before { background: #17a57a; }
+
+/* Long notes (debt sources, how the dates work) fold into one line */
+.sk-app .dbt-notes { margin: 6px 0 0; font-size: 11.5px; color: var(--sk-ink-2); }
+.sk-app .dbt-notes > summary { cursor: pointer; width: fit-content; font-weight: 700; list-style: none; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--sk-ink) 6%, transparent); }
+.sk-app .dbt-notes > summary::-webkit-details-marker { display: none; }
+.sk-app .dbt-notes > summary::before { content: "▸ "; }
+.sk-app .dbt-notes[open] > summary::before { content: "▾ "; }
+.sk-app .dbt-notes > p { margin: 4px 0 0 !important; }
+/* steps flow as one sentence each (name · site · what to do), so they never overflow on a phone */
+.sk-app .ob-steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.sk-app .ob-steps li { display: block; position: relative; padding: 5px 8px 5px 35px; min-width: 0; }
+.sk-app .ob-steps li::before { position: absolute; left: 8px; top: 5px; }
+.sk-app .ob-steps li > b { margin-right: 6px; }
+.sk-app .ob-steps li > a { margin-right: 6px; white-space: normal; overflow-wrap: anywhere; }
+.sk-app .ob-steps li > span { display: inline; }
+
+/* ════════════════════════════════════════════
+   ONE FRAME · round 5 (12-08 night): calmer tab colours built around the two Randy likes
+   (Overview violet, Balances green); sub-tabs are tinted boxes, no strip across the page.
+   ════════════════════════════════════════════ */
+.sk-app .money-view { --mt-soft: color-mix(in srgb, var(--mt) 32%, #fff); }
+.sk-app .money-view[data-finance-view="overview"] { --mt: #7c5cff; }
+.sk-app .money-view[data-finance-view="flow"]     { --mt: #5677c9; }
+.sk-app .money-view[data-finance-view="accounts"] { --mt: #17a57a; }
+.sk-app .money-view[data-finance-view="spend"]    { --mt: #2a98a6; }
+.sk-app .money-view[data-finance-view="debts"]    { --mt: #c4687a; }
+.sk-app .money-view[data-finance-view="owed"]     { --mt: #9a6aa6; }
+.sk-app .money-view[data-finance-view="save"]     { --mt: #b08a3a; }
+.sk-app .money-view[data-finance-view] { --mt-soft: color-mix(in srgb, var(--mt) 32%, #fff); }
+.sk-app .money-view .skm-tab.mt-flow { --tc: #5677c9; } .sk-app .money-view .skm-tab.mt-spend { --tc: #2a98a6; }
+.sk-app .money-view .skm-tab.mt-debts { --tc: #c4687a; } .sk-app .money-view .skm-tab.mt-owed { --tc: #9a6aa6; }
+.sk-app .money-view .skm-tab.mt-save { --tc: #b08a3a; }
+.sk-app:has(.money-view[data-finance-view="flow"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #5677c9; }
+.sk-app:has(.money-view[data-finance-view="spend"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #2a98a6; }
+.sk-app:has(.money-view[data-finance-view="debts"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #c4687a; }
+.sk-app:has(.money-view[data-finance-view="owed"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #9a6aa6; }
+.sk-app:has(.money-view[data-finance-view="save"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #b08a3a; }
+.sk-app:has(.money-view[data-finance-view="overview"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #7c5cff; }
+.sk-app:has(.money-view[data-finance-view="accounts"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #17a57a; }
+
+/* Sub-tabs: no strip — each sub-tab is its own small tinted box; the picked one is filled deeper and outlined */
+.frontier-shell .sk-app .money-view .skm-subtabs {
+  gap: 5px !important; margin: 0 0 10px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important; width: fit-content !important; max-width: 100%;
+}
+.frontier-shell .sk-app .money-view .skm-subtab {
+  border: 1px solid color-mix(in srgb, var(--mt) 38%, transparent) !important; border-radius: 7px !important;
+  background: color-mix(in srgb, var(--mt) 12%, var(--sk-paper)) !important; color: var(--sk-ink) !important;
+}
+.frontier-shell .sk-app .money-view .skm-subtab:hover { background: color-mix(in srgb, var(--mt) 22%, var(--sk-paper)) !important; }
+.frontier-shell .sk-app .money-view .skm-subtab.is-on {
+  background: color-mix(in srgb, var(--mt) 34%, var(--sk-paper)) !important; border: 1.5px solid var(--mt) !important; box-shadow: none !important;
+}
+.frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtabs { background: none !important; }
+.frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtab { background: color-mix(in srgb, var(--mt) 18%, #131020) !important; color: #eee !important; }
+.frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtab.is-on { background: color-mix(in srgb, var(--mt) 42%, #131020) !important; color: #fff !important; }
+/* Main tabs: each filled with a rich shade of its own colour (the sub-tabs are the light shade of the same colour) */
+.sk-app .money-view .skm-tab.mt-accounts { --tc: #17a57a; } .sk-app .money-view .skm-tab.mt-overview { --tc: #7c5cff; }
+.frontier-shell .sk-app .money-view .skm-tab {
+  background: color-mix(in srgb, var(--tc) 88%, #000) !important; border-color: color-mix(in srgb, var(--tc) 60%, #000) !important;
+  color: #fff !important; opacity: .72; box-shadow: none !important; transition: opacity .15s, box-shadow .15s, transform .15s;
+}
+.frontier-shell .sk-app .money-view .skm-tab :is(.skm-tab-l, .skm-tab-f, span, b, small) { color: #fff !important; opacity: 1 !important; }
+.frontier-shell .sk-app .money-view .skm-tab .skm-tab-f { opacity: .85 !important; }
+.frontier-shell .sk-app .money-view .skm-tab .sk-sw { background: #fff !important; border-color: transparent !important; }
+.frontier-shell .sk-app .money-view .skm-tab:hover { opacity: .92; }
+.frontier-shell .sk-app .money-view .skm-tab.is-on { opacity: 1; box-shadow: 0 0 0 2px var(--sk-paper), 0 0 0 4px color-mix(in srgb, var(--tc) 75%, #000) !important; }
 /* Wants groups (2026-12-08): one row per group (count badge · name · total · ›) that opens a pop-out list. */
 .sk-app .shop-row.shop-group-row { background: color-mix(in srgb, var(--skf, #a78bfa) 14%, transparent); border-radius: 8px; }
 .sk-app .shop-group-n {

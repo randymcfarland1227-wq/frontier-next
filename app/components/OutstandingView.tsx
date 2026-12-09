@@ -486,14 +486,15 @@ function RenewList({
         </div>
       </header>
       <div className="sk-gbody skm-body">
-        <p className="ob-howpay">
-          <b>How to pay, in order.</b> Pay every ticket in the top list on its own site first: Baltimore City at
-          pay.baltimorecity.gov (search the plate, pay each citation; the city only lifts its MVA hold once every city
-          ticket is paid), Baltimore County at ViolationInfo.com (these were transferred to Red and Speed – Verra, so pay
-          at the Cashier&rsquo;s Office if the basket won&rsquo;t take them), CCU at ccuportal.md.gov (both accounts), and
-          MDTA at DriveEzMD.com (plate + ZIP). Give each a few business days to post: a flag only clears once that agency
-          reports the payment. Then pay the {c.flags} MVA flag fees on myMVA (Administrative Flags), and renew last.
-        </p>
+        <ol className="ob-steps" aria-label="How to pay, in order">
+          <li><b>Baltimore City</b><a href="https://pay.baltimorecity.gov" target="_blank" rel="noopener noreferrer">pay.baltimorecity.gov</a><span>Search the plate, pay each citation. The city lifts its MVA hold only once every city ticket is paid.</span></li>
+          <li><b>Baltimore County</b><a href="https://www.violationinfo.com" target="_blank" rel="noopener noreferrer">ViolationInfo.com</a><span>Moved to Red and Speed – Verra; pay at the Cashier&rsquo;s Office if the basket won&rsquo;t take them.</span></li>
+          <li><b>CCU</b><a href="https://ccuportal.md.gov" target="_blank" rel="noopener noreferrer">ccuportal.md.gov</a><span>Both accounts.</span></li>
+          <li><b>MDTA</b><a href="https://www.driveezmd.com" target="_blank" rel="noopener noreferrer">DriveEzMD.com</a><span>Plate + ZIP.</span></li>
+          <li className="is-wait"><b>Wait</b><span>A few business days: a flag only clears once that agency reports the payment.</span></li>
+          <li><b>MVA flag fees</b><span>myMVA › Administrative Flags · {c.flags} fees.</span></li>
+          <li className="is-last"><b>Renew</b><span>Registration renewal, last.</span></li>
+        </ol>
         <div className="ob-t" role="table" aria-label="Needed to renew">
           <div className="ob-r ob-h" role="row">
             <span>Needed to renew</span>

@@ -109,9 +109,19 @@ export function useRowMenu(items: RowMenuItem[] | (() => RowMenuItem[]), title?:
   const open = useCallback((x: number, y: number) => setAt({ x, y }), []);
   const bind = useRowGesture(open);
 
+  // A plain click on the row (not on one of its buttons or fields) opens its details, when the
+  // menu has a "Details…" entry — one click everywhere instead of hunting for a link.
+  const onClick = (e: React.MouseEvent) => {
+    const t = e.target as HTMLElement;
+    if (!inside(e) || e.defaultPrevented || t.closest('button, a, input, select, textarea, label, summary, [role="button"], [contenteditable="true"]')) return;
+    if (window.getSelection()?.toString()) return;
+    const details = (typeof items === 'function' ? items() : items).find(i => !i.hidden && /^details/i.test(i.label));
+    if (details?.onSelect) window.setTimeout(() => details.onSelect?.(), 0);
+  };
+  const tapBind = { ...bind, onClick };
   const list = at ? (typeof items === 'function' ? items() : items).filter(i => !i.hidden) : [];
   const menu = at && list.length ? <RowMenuPop at={at} items={list} title={title} onClose={() => setAt(null)} /> : null;
-  return { bind, menu, open: (el: HTMLElement) => {
+  return { bind: tapBind, menu, open: (el: HTMLElement) => {
     const r = el.getBoundingClientRect();
     const z = pageZoom();
     open(r.left * z, r.bottom * z);

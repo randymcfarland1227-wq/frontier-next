@@ -13,7 +13,7 @@ import { localDayKey } from '../../lib/dayKey';
 import { money } from '../../lib/schedule';
 
 export type LegacyCashAdvance = { key: string; name: string; amount?: number; due?: string; done?: boolean; unverified?: boolean };
-const date = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'});
+const short = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString([], {month:'short',day:'numeric'});
 
 export function CashAdvanceAccounts({paidAt, legacy = [], renderLegacy}: {
   paidAt: Record<string,string>; legacy?: LegacyCashAdvance[]; renderLegacy?: (keys: string[]) => ReactNode;
@@ -56,12 +56,37 @@ export function CashAdvanceAccounts({paidAt, legacy = [], renderLegacy}: {
     setSelected(null);
   }}] : [], account?.name||'Advance source');
   const drawRow=(r:ReturnType<typeof rows>[number])=><li key={r.draw.key} className={r.paid?'is-paid':''}>
-    <div><b>{money(r.d.bill.amount||0)} repayment</b><span>Received {money(r.draw.cashAdvance!.received)} · {date(r.draw.cashAdvance!.takenOn)}</span><span>Due {date(r.d.due)}{r.paid?` · Paid ${new Date(r.paid).toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'})}`:''}</span></div>
-    {r.paid?<span className="mb-ca-paid">Paid</span>:<div className="mb-ca-actions"><button type="button" className="sk-link" onClick={()=>openBillPop(r.d.key)}>Details</button><button type="button" className="sk-btn is-small" onClick={()=>requestPayBill(r.d.key)}>Mark paid</button></div>}
+    <b>{money(r.d.bill.amount||0)}</b><span>Got {money(r.draw.cashAdvance!.received)} · {short(r.draw.cashAdvance!.takenOn)}</span><span className="mb-ca-due">Due {short(r.d.due)}</span>
+    {r.paid?<span className="mb-ca-paid">Paid {new Date(r.paid).toLocaleDateString([], {month:'short',day:'numeric'})}</span>:<div className="mb-ca-actions"><button type="button" className="sk-link" onClick={()=>openBillPop(r.d.key)}>Details</button><button type="button" className="sk-btn is-small" onClick={()=>requestPayBill(r.d.key)}>Mark paid</button></div>}
   </li>;
+  const today=localDayKey();
+  const status=(p:CashProvider):[string,string]=>{
+    if(!hasOpen(p)) return ['Clear','is-clear'];
+    const n=next(p);
+    if(!n) return ['Date not set',''];
+    if(n<today) return ['Late','is-late'];
+    const days=Math.round((new Date(`${n}T12:00:00`).getTime()-new Date(`${today}T12:00:00`).getTime())/864e5);
+    return [days===0?'Due today':days===1?'Due tomorrow':`Due in ${days} days`,days<=3?'is-soon':''];
+  };
+  const lastGot=(p:CashProvider)=>{
+    const r=[...rows(p)].sort((a,b)=>b.draw.cashAdvance!.takenOn.localeCompare(a.draw.cashAdvance!.takenOn))[0];
+    return r?`${money(r.draw.cashAdvance!.received)} on ${short(r.draw.cashAdvance!.takenOn)}`:'—';
+  };
+  const sourceRow=(p:CashProvider)=>{
+    const [st,tone]=status(p);
+    const n=next(p);
+    const pay=outstanding(p)[0];
+    const bal=balance(p);
+    return <li key={p.key}>
+      <button type="button" className="mb-ca-row" onClick={()=>setSelected(p.key)} title={`${p.name} advances`}>
+        <b>{p.name}</b><span className="mb-ca-got">{lastGot(p)}</span><span className="mb-ca-when">{n?short(n):hasOpen(p)?'Not set':'—'}</span><span className={`mb-ca-st ${tone}`}>{st}</span><strong className={bal?'':'is-zero'}>{money(bal)}{unknown(p)?' + ?':''}</strong>
+      </button>
+      {pay?<button type="button" className="sk-btn is-small mb-ca-pay" onClick={()=>requestPayBill(pay.d.key)} title={`Mark the ${short(pay.d.due)} ${p.name} repayment paid`}>Paid</button>:<span/>}
+    </li>;
+  };
   return <section className="sk-group tone-card skm-sec ob-col mb-ca" aria-label="Cash advance accounts">
     <header className="sk-ghead skm-head"><div className="skm-titles"><h2 className="sk-hl">Cash advances</h2><button type="button" className="sk-btn is-small" onClick={()=>begin()}>+ Log an advance</button></div><div className="skm-fig"><b>{money(providers.reduce((n,p)=>n+balance(p),0))}</b><small>to repay</small></div></header>
-    <div className="sk-gbody skm-body"><ul className="mb-ca-accounts">{providers.filter(p=>!p.removed||hasOpen(p)).map(p=><li key={p.key}><button type="button" onClick={()=>setSelected(p.key)}><b>{p.name}</b><span>{hasOpen(p)?(next(p)?`Next ${date(next(p)!)}`:'Repayment date not set'):'No upcoming payment due'}</span><strong>{money(balance(p))}{unknown(p)?" + ?":""}</strong><Icon name="chevron" size={13}/></button></li>)}</ul>
+    <div className="sk-gbody skm-body"><div className="mb-ca-cols" aria-hidden="true"><span>Source</span><span>Last advance</span><span>Repay date</span><span>Status</span><span>To repay</span></div><ul className="mb-ca-accounts">{providers.filter(p=>!p.removed||hasOpen(p)).map(sourceRow)}</ul>
       {providers.some(p=>p.removed&&!hasOpen(p))?<><button type="button" className="sk-link" onClick={()=>setShowRemoved(!showRemoved)}>{showRemoved?'Hide':'Show'} removed sources</button>{showRemoved?providers.filter(p=>p.removed&&!hasOpen(p)).map(p=><button type="button" className="sk-link" key={p.key} onClick={()=>setSelected(p.key)}>{p.name} · history</button>):null}</>:null}
     </div>
     {logging?<Dialog label="Log an advance" onClose={()=>setLogging(false)} className="mb-ca-dialog"><header className="mb-ca-head"><h2>Log an advance</h2><button type="button" className="sk-btn is-small is-icon" aria-label="Close advance form" onClick={()=>setLogging(false)}><Icon name="close" size={16}/></button></header>

@@ -10,6 +10,7 @@ import { GroceryNeedsBlock } from './GroceryNeeds';
 import { openResearch, sheetBuyKey } from '../../lib/research';
 import { useRowMenu, type RowMenuItem } from './RowMenu';
 import { createPortal } from 'react-dom';
+import { useMoneyFolds } from './moneyFolds';
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PayPlanner } from './PayPlanner';
 import { debtOptions, purchaseAddEdits, purchaseDeleteEdits } from '../../lib/money';
@@ -1212,27 +1213,38 @@ function Section({
   className?: string;
   children: ReactNode;
 }) {
-  // A sticker Group in its money tone: title + hint left, the one figure right, the body on tinted paper.
+  // The one Money group (same frame as the Outstanding groups): tab-colour rail, a fold head
+  // ▸ Title … figure, then the body. The hint sits as one quiet line at the top of the body.
+  const [open, setOpen] = useState(true);
+  const [about, setAbout] = useState(false);
   return (
-    <section className={`sk-group tone-${tone} skm-sec ${className}`} aria-label={title}>
-      <header className="sk-ghead skm-head">
-        <div className="skm-titles">
-          <h2 className="sk-hl">{title}</h2>
-          {hint ? <p className="sk-sec">{hint}</p> : null}
-        </div>
+    <section className={`sk-group tone-${tone} skm-sec mg${open ? ' is-open' : ''} ${className}`} aria-label={title}>
+      <header className="sk-ghead skm-head mg-head">
+        <button type="button" className="mg-toggle" aria-expanded={open} onClick={() => setOpen(!open)} title={hint || undefined}>
+          <Icon name="chevron" className="mg-chev" />
+          <h2 className="sk-hl mg-title">{title}</h2>
+        </button>
+        {hint ? (
+          <button type="button" className={`mg-info${about ? ' is-on' : ''}`} aria-label={`About ${title}`} aria-expanded={about} title={hint} onClick={() => { setAbout(!about); setOpen(true); }}>i</button>
+        ) : null}
         {figure !== undefined ? (
-          <div className="skm-fig">
+          <div className="skm-fig mg-fig">
             <b>{figure}</b>
             {figureLabel ? <span className="sk-cap">{figureLabel}</span> : null}
           </div>
         ) : null}
         {href ? (
-          <a className="sk-btn is-small" href={href} target="_blank" rel="noopener noreferrer" title="Open this part of the sheet">
+          <a className="mg-link" href={href} target="_blank" rel="noopener noreferrer" title="Open this part of the sheet">
             Sheet ↗
           </a>
         ) : null}
       </header>
-      <div className="sk-gbody skm-body">{children}</div>
+      {open ? (
+        <div className="sk-gbody skm-body mg-body">
+          {hint && about ? <p className="sk-sec mg-hint">{hint}</p> : null}
+          {children}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -1252,9 +1264,9 @@ function Fold({
 }) {
   // A row that opens inside a Section: chevron · title · meta · total on the right.
   return (
-    <details className="skm-fold" open={open}>
-      <summary>
-        <Icon name="chevron" className="skm-fchev" />
+    <details className="skm-fold mg mg-fold" open={open}>
+      <summary className="mg-head">
+        <Icon name="chevron" className="skm-fchev mg-chev" />
         <span className="skm-ftitle">{title}</span>
         {meta ? <span className="sk-sec skm-fmeta">{meta}</span> : null}
         {total ? <b className="skm-ftotal">{total}</b> : null}
@@ -1634,6 +1646,8 @@ function MonthView({
   const monthName = today.toLocaleDateString([], { month: 'long' });
   const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   const thisWeek = Math.floor((today.getDate() - 1) / 7);
+  const firstWeek = Math.min(...weeks.keys());
+  const lateIn = (list: BillDue[]) => list.filter(d => monthState(d, paidAt) === 'late').length;
   if (!all.length) return <p className="mny-empty">Nothing in {monthName} yet.</p>;
   return (
     <div className="mm">
@@ -1700,13 +1714,14 @@ function MonthView({
         const weekTotal = owedAll.reduce((s, d) => s + (d.bill.amount || 0), 0);
         const allDone = list.every(d => ['paid', 'crossed', 'charged', 'skipped'].includes(monthState(d, paidAt)));
         return (
-          <details key={w} className={`mm-week${w === thisWeek ? ' is-now' : ''}${allDone ? ' is-done' : ''}`} open={!allDone || w === thisWeek}>
+          <details key={w} className={`mm-week${w === thisWeek ? ' is-now' : ''}${allDone ? ' is-done' : ''}`} open={w === thisWeek || (!weeks.has(thisWeek) && w === firstWeek)}>
             <summary>
               <span className="mny-fold-chev" aria-hidden="true" />
               <span className="mm-week-name">
                 {today.toLocaleDateString([], { month: 'short' })} {from}–{to}
               </span>
               {w === thisWeek ? <span className="mm-now">This week</span> : allDone ? <span className="mm-donechip">✓ All done</span> : null}
+              {lateIn(list) ? <span className="mg-late" title={`${lateIn(list)} overdue in this week`}>{lateIn(list)}</span> : null}
               <span className="mm-week-sum" title={`${money(weekTotal)} total this week`}>
                 {money(sum)} <small>left</small>
               </span>
@@ -2124,7 +2139,7 @@ function CardAdd({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** "+ Add bill / loan / card" above each list. */
+/** "+ Add bill / loan / card": a small button under each list, bottom right. */
 function AddBar({ kind }: { kind: 'bill' | 'loan' | 'card' }) {
   const [open, setOpen] = useState(false);
   const done = () => setOpen(false);
@@ -3019,7 +3034,7 @@ function BalancingSheet({ period, book, model, onSave, tasks }: { period: 'week'
             </a>
           ) : null}
         </header>
-        <p className="bal-group-name">
+        <p className="bal-group-name bal-sheet-hint">
           {firstWeek ? 'Click an amount to change it · double-click it, or click any item, for its details' : 'Each account starts where last week ended · pending stays pending until you move it into Now'}
         </p>
 
@@ -3858,6 +3873,12 @@ function payLaterView(provider: string, model: MoneyModel, paidAt: Record<string
   };
 }
 
+/** Sheet cells that are not provider names: a date ("Aug 22", "9/11"), a checkbox (TRUE/FALSE), a bare number or blank. */
+function isJunkProvider(p: string) {
+  const s = p.trim();
+  return !s || /^(true|false|yes|no|x|✓)$/i.test(s) || /^[$\d.,\s/-]+$/.test(s) || /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(,?\s*\d{2,4})?$/i.test(s);
+}
+
 function usePayLaterViews(model: MoneyModel, paidAt: Record<string, string>) {
   const { meta, get } = useMoneyMeta();
   const today = dayKey(new Date());
@@ -3888,7 +3909,8 @@ function PlMeter({ v }: { v: PlView }) {
 
 /** One card per provider, above + Add pay later. Busy providers come first and big; clear ones sit small at the end. */
 function PayLaterCards({ model, paidAt }: { model: MoneyModel; paidAt: Record<string, string> }) {
-  const views = usePayLaterViews(model, paidAt);
+  // A junk name (date, TRUE, number) with nothing owed is a stray sheet cell, not a provider: no tile for it.
+  const views = usePayLaterViews(model, paidAt).filter(v => !(isJunkProvider(v.provider) && !v.plans.length && v.balance <= 0));
   const busy = views.filter(v => v.plans.length || v.balance > 0).sort((a, b) => b.balance - a.balance);
   const clear = views.filter(v => !busy.includes(v));
   const card = (v: PlView) => {
@@ -3915,7 +3937,7 @@ function PayLaterCards({ model, paidAt }: { model: MoneyModel; paidAt: Record<st
               <small>balance</small>
             </span>
             <PlMeter v={v} />
-            <span className="pl-card-power">{v.power !== undefined ? <><b>{money(v.power)}</b> spending power</> : <i>Tap to set spending power</i>}</span>
+            <span className="pl-card-power">{v.power !== undefined ? <><b>{money(v.power)}</b> spending power</> : <span className="pl-card-unset">Set spending power</span>}</span>
             <span className="pl-card-foot">
               {v.plans.length} plan{v.plans.length === 1 ? '' : 's'}
               {v.next ? ` · next ${plShort(v.next.date)} ${money(v.next.amount || 0)}` : ''}
@@ -4719,6 +4741,13 @@ export function MoneyPage({
   const [acctView, setAcctView] = useSavedChoice('lifehub-money-accounts', ACCT_IDS, 'checking', legacyTab === 'cards' ? 'cards' : undefined);
   const [spendView, setSpendView] = useSavedChoice('lifehub-money-spend', SPEND_IDS, 'out', legacyTab === 'subs' ? 'subs' : legacyTab === 'shop' ? 'shop' : undefined);
   const [overviewView, setOverviewView] = useState<'overview' | 'summary'>('overview');
+  // switching a tab or sub-tab eases the new view in instead of snapping (skipped when motion is reduced)
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.animate([{ opacity: 0.35, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.7,.3,1)' });
+  }, [tab, flowView, ledgerView, acctView, spendView, overviewView]);
   const incomeList = useIncoming();
   const incoming = useMemo(() => incomingDues(incomeList, new Date(), 0, 45), [incomeList]);
   // The balancing sheet also needs this week's past days (deposits already added to an account).
@@ -4845,6 +4874,8 @@ export function MoneyPage({
   const [shopDialog, setShopDialog] = useState<ShopDialogState | null>(null);
   const [wantGroupOpen, setWantGroupOpen] = useState<string | null>(null);
   const wishes = useWishItems();
+  const foldRoot = useRef<HTMLDivElement>(null);
+  useMoneyFolds(foldRoot, Boolean(model));
   if (!model) {
     return (
       <div className="settings-view money-view">
@@ -4888,7 +4919,7 @@ export function MoneyPage({
   const boughtRows = [...(struckOf(model.restockNeeded, true)?.rows || []), ...(struckOf(model.wants, true)?.rows || [])];
   const bought = model.wants && boughtRows.length ? { ...model.wants, key: 'bought', groups: undefined, rows: boughtRows } : null;
   const lastRow = (t: Table | null) => (t && t.rows.length ? t.rows[t.rows.length - 1][0].r : undefined);
-  const providers = ['All', ...new Set((model.ledger?.rows || []).map(r => r[4]?.text).filter(Boolean))];
+  const providers = ['All', ...new Set((model.ledger?.rows || []).map(r => r[4]?.text).filter((p): p is string => Boolean(p) && !isJunkProvider(p as string)))];
   const ledgerAhead = model.ledger
     ? {
         ...model.ledger,
@@ -5006,11 +5037,59 @@ export function MoneyPage({
             ) : null}
           </>
   );
+  // One view head, the same on all 21 Money views: tab dot · view name · one-sentence answer … key figure · small figures · one button.
+  const late = overdueOpen.length;
+  const cashText = model.cashOnHand?.text || '—';
+  const ledgerName: Record<string, string> = { date: 'By date', category: 'By category', selector: 'Selector tool', forecast: 'Forecaster' };
+  const head: { name: string; answer: string; fig?: string; figLabel?: string; small?: string[] } = (() => {
+    if (tab === 'overview') return overviewView === 'summary'
+      ? { name: 'Summary', answer: 'Every money figure on one page.', fig: cashText, figLabel: 'on hand', small: [`${money(dueWeek)} due this week`] }
+      : { name: 'Overview', answer: late ? `${late} payment${late === 1 ? ' is' : 's are'} late; ${money(dueWeek)} is due this week.` : `Nothing late; ${money(dueWeek)} is due this week.`, fig: cashText, figLabel: 'on hand', small: [late ? `${late} late` : 'none late'] };
+    if (tab === 'flow') {
+      if (flowView === 'week') return { name: 'This week', answer: overdue.length ? `${overdue.length} overdue, then this week's payments by day.` : "This week's payments by day.", fig: money(dueWeek), figLabel: 'due this week' };
+      if (flowView === 'month') return { name: monthName, answer: `What is still due the rest of ${monthName}.`, fig: money(sum(restOfMonth)), figLabel: 'left this month' };
+      return { name: `Month ledger · ${ledgerName[ledgerView] || ''}`, answer: 'Every line of the month, paid and unpaid.', fig: `${monthPaid} of ${monthCount}`, figLabel: 'paid' };
+    }
+    if (tab === 'accounts') {
+      if (acctView === 'cards') return { name: 'Credit cards', answer: 'What each card owes and what it can still spend.', fig: model.cards?.total?.[1]?.text || '—', figLabel: 'owed' };
+      if (acctView === 'assets') return { name: 'Assets', answer: 'What you own that could turn into cash.' };
+      return { name: 'Checking & savings', answer: 'Cash in every account right now.', fig: cashText, figLabel: 'on hand' };
+    }
+    if (tab === 'spend') {
+      const m: Record<string, { name: string; answer: string; fig?: string; figLabel?: string; small?: string[] }> = {
+        out: { name: 'All outgoing', answer: 'Every bill, plan and advance still to pay.', fig: money(weekLeft(OUT_KINDS)), figLabel: 'left this week', small: [`${billsLeft} bills left`] },
+        bills: { name: 'Bills', answer: 'Monthly bills, paid and still to pay.', fig: `${billsLeft}`, figLabel: 'left' },
+        paylater: { name: 'Pay Later', answer: 'Affirm, Afterpay, Klarna, Zip: nothing counts as paid until you tap Paid.', fig: money(payLaterOwedTotal(plOwed)), figLabel: 'owed', small: [`${money(weekLeft(['paylater']))} this week`] },
+        cash: { name: 'Cash advances', answer: 'Advances and when each one comes out.', fig: money(weekLeft(['cash'])), figLabel: 'this week' },
+        subs: { name: 'Subscriptions', answer: 'What renews every month.', fig: `${money(subsMonthly)}/mo` },
+        from: { name: 'Pay from', answer: 'Which account each payment comes out of.' },
+        shop: { name: 'Shopping', answer: 'What to restock, buy and want, in order.', fig: `${neededNow.length + (openNeeded?.rows.length || 0)}`, figLabel: 'needed' },
+      };
+      return m[spendView] || m.out;
+    }
+    if (tab === 'debts') return { name: 'Credit', answer: 'Collections, bureaus and letters on file.', fig: dashCredit.collections.n ? `${dashCredit.collections.n}` : '0', figLabel: 'open' };
+    if (tab === 'owed') return { name: 'Liabilities', answer: 'Everything owed outside cards and pay later.', fig: money(dashOwed.reduce((x, o) => x + o.sum, 0)), figLabel: 'owed' };
+    if (tab === 'save') return { name: 'Savings', answer: 'Money set aside and what it is for.', fig: model.accounts?.total?.[2]?.text || '—', figLabel: 'saved' };
+    return { name: '', answer: '' };
+  })();
+  const viewHead = head.name ? (
+    <div className="mv-head" role="status" aria-label={`${head.name}: ${head.answer}`}>
+      <i className="mv-dot" aria-hidden="true" />
+      <b className="mv-name">{head.name}</b>
+      <span className="mv-answer">{head.answer}</span>
+      <span className="mv-figs">
+        {head.fig ? <strong className="mv-fig">{head.fig}{head.figLabel ? <small> {head.figLabel}</small> : null}</strong> : null}
+        {(head.small || []).map(s => <small key={s} className="mv-small">{s}</small>)}
+      </span>
+      {model.sheetUrl ? <a className="sk-btn is-small mv-btn" href={model.sheetUrl} target="_blank" rel="noopener noreferrer">Sheet ↗</a> : null}
+    </div>
+  ) : null;
+
   const financeTabs = (
       <div className="skm-tabs">
         <div className="skm-tablist" role="tablist" aria-label="Money sections">
           {TABS.map(t => (
-            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`skm-tab tone-${t.tone}${tab === t.id ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`skm-tab tone-${t.tone} mt-${t.id}${tab === t.id ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>
               <i className="sk-sw" aria-hidden="true" />
               <span className="skm-tab-l">{t.label}</span>
               {t.figure ? <span className="skm-tab-f">{t.figure}</span> : null}
@@ -5036,7 +5115,7 @@ export function MoneyPage({
   return (
     <PaneHeadContext.Provider value={undefined}>
     <MoneyPanelCtx.Provider value={panelApi}>
-    <div className="settings-view money-view mny skm" data-finance-view={tab}>
+    <div ref={foldRoot} className="settings-view money-view mny skm" data-finance-view={tab}>
       {paneSlot === undefined ? <header className="mb-finance-toolbar"><h1 className="sk-large">Money</h1>{financeTools}</header> : null}
       {financeTabs}
       {paneSlot !== undefined && note ? (
@@ -5046,8 +5125,9 @@ export function MoneyPage({
       ) : null}
 
 
-      <div className="mny-panel" role="tabpanel">
+      <div className="mny-panel" role="tabpanel" ref={panelRef}>
         {tab === 'overview' ? <SubTabs label="Overview views" value={overviewView} onChange={setOverviewView} options={[["overview", "Overview"], ["summary", "Summary"]]} /> : null}
+        {tab === 'overview' ? viewHead : null}
         <section className="mb-summary-dashboard" hidden={tab !== 'overview' || overviewView !== 'summary'} aria-label="Summary Dashboard">
           <h2 className="sk-hl">Summary</h2>
       <MoneyDash
@@ -5098,9 +5178,10 @@ export function MoneyPage({
             options={[['out', 'All', money(weekLeft(OUT_KINDS))], ['bills', 'Bills', `${billsLeft}`], ['paylater', 'Pay Later', money(payLaterOwedTotal(plOwed))], ['cash', 'Cash advances', money(weekLeft(['cash']))], ['subs', 'Subscriptions', `${money(subsMonthly)}/mo`], ['from', 'Pay from', ''], ['shop', 'Shopping', `${neededNow.length + (openNeeded?.rows.length || 0)}`]]}
           />
         ) : null}
+        {tab !== 'overview' ? viewHead : null}
         {tab === 'flow' && flowView === 'week' ? (
           <div className="mny-stack">
-            <WeekBoard dues={dues} monthDues={monthDues} paidAt={paidAt} onPaid={onPaid} onOpen={panelApi.openDue} onAdd={k => setBalancePicks([k], true)} isAdded={k => book.plan.picks.has(k)} tasks={financeTasks}>
+            <WeekBoard dues={dues} monthDues={monthDues} paidAt={paidAt} onPaid={onPaid} onOpen={panelApi.openDue} onAdd={k => setBalancePicks([k], true)} isAdded={k => book.plan.picks.has(k)}>
               <BalancingSheet period="week" book={book} model={model} onSave={save} />
             </WeekBoard>
             <Section tone="cash" title="Incoming funds" hint="Log money you expect; it shows up on the right to add to the sheet. Synced, not written to the sheet.">
@@ -5111,7 +5192,7 @@ export function MoneyPage({
 
         {tab === 'flow' && flowView === 'month' ? (
           <div className="mny-stack">
-            <BalancingSheet period="month" book={book} model={model} onSave={save} tasks={financeTasks} />
+            <BalancingSheet period="month" book={book} model={model} onSave={save} />
             <Section tone="due" title="In the sheet" hint="Click any amount or date to change it in the sheet." href={link('Randy')}>
               {model.bills ? (
                 <Fold title="Bills" total={model.bills.total?.[2]?.text} meta={`${model.bills.rows.length}`}>
@@ -5163,7 +5244,7 @@ export function MoneyPage({
 
         {tab === 'spend' && spendView === 'paylater' ? (
           <div className="mny-stack">
-            <Section tone="due" title={`Pay later · ${monthName}`} hint="Affirm, Afterpay, Klarna, Zip. Nothing counts as paid until you tap Paid." figure={money(weekLeft(['paylater']))} figureLabel="left this week" href={link('Randy')}>
+            <Section tone="due" title={`Pay later · ${monthName}`} figure={money(weekLeft(['paylater']))} figureLabel="left this week" href={link('Randy')}>
               <PayLaterCards model={model} paidAt={paidAt} />
               <PayLaterAdd onSave={save} />
               <MonthView dues={monthDues} paidAt={paidAt} model={model} onPaid={onPaid} kinds={['paylater']} foldPaid />
@@ -5231,8 +5312,8 @@ export function MoneyPage({
               hint="Monthly carry = the month's interest at each card's APR on today's balance. Type APRs and fees once; they stay on Life Hub."
               href={link('Randy')}
             >
-              <AddBar kind="card" />
               <CardsTable model={model} monthDues={monthDues} paidAt={paidAt} onOpen={panelApi.openCard} />
+              <AddBar kind="card" />
               <Fold title="Card tiles" meta="pay, limits, details">
                 <CardTiles model={model} dues={dues} paidAt={paidAt} onPaid={onPaid} onSave={save} />
               </Fold>
@@ -5256,8 +5337,8 @@ export function MoneyPage({
         {tab === 'spend' && spendView === 'bills' ? (
           <div className="mny-stack">
             <Section tone="due" title={`Bills · ${monthName}`} hint="Bills and card minimums." figure={money(weekLeft(['bill', 'card']))} figureLabel="left this week" href={link('Randy')}>
-              <AddBar kind="bill" />
               <MonthView dues={monthDues} carry={carryDues} paidAt={paidAt} model={model} onPaid={onPaid} kinds={['bill', 'card']} foldPaid />
+              <AddBar kind="bill" />
             </Section>
             {model.bills ? (
               <Section tone="due" title="In the sheet" hint="Click any amount or date to change it in the sheet." href={link('Randy')}>
@@ -5482,12 +5563,12 @@ export function MoneyPage({
               sheet={
                 <div className="mny-stack">
                   <Section tone="card" title="Loans · active & closed" figure={money(activeLoans.reduce((t, l) => t + (l.bal || 0), 0))} figureLabel="balance left" hint="Balance is the sheet's Bal cell; principal and payments left are typed on Life Hub." href={link('Credit Matrix')}>
-                    <AddBar kind="loan" />
                     <LoansTable model={model} monthDues={monthDues} paidAt={paidAt} cell={cell} onOpen={panelApi.openLoan} />
+                    <AddBar kind="loan" />
                   </Section>
                   <Section tone="card" title="Credit cards" figure={model.cards?.total?.[1]?.text} figureLabel={cardsUsed !== undefined ? `${cardsUsed}% used` : ''} href={link('Randy')}>
-                    <AddBar kind="card" />
                     <CardsTable model={model} monthDues={monthDues} paidAt={paidAt} onOpen={panelApi.openCard} />
+                    <AddBar kind="card" />
                   </Section>
                 </div>
               }

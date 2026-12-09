@@ -14,6 +14,8 @@ import { readSaved, writeSaved } from "../../lib/storage";
 import { useFocusProgress, type LinkItem } from "./FocusCards";
 import { isProject } from "../../lib/selfProjects";
 import { DashRhythm, type Entry, type useShortTermFocus } from "./FocusSection";
+import { DashMotion, MOTION_LABEL, useDashMotion } from "./DashMotion";
+import { OlympusScene, type Act } from "./OlympusScene";
 
 /**
  * Today › Dashboard: the always-on second screen. A living wall, not a list: a sky that follows the
@@ -199,6 +201,7 @@ function useFitText(text: number, auto: boolean, on: boolean) {
 /** Default layout: each box and how many of 12 columns it takes. Randy reorders by dragging (saved in "sk-board-order"). */
 const LAYOUT: Array<[string, number]> = [
   ["Sky clock", 3],
+  ["Olympus", 9],
   ["Short-term focus", 5],
   ["Countdown", 4],
   ["Tasks & habits", 8],
@@ -705,6 +708,7 @@ export function HubBoard({
   completeTask: (t: TaskItem) => void;
 }) {
   const board = useBoard();
+  const [motion, cycleMotion] = useDashMotion();
   const now = useNow(1000);
   const progress = useFocusProgress([focus.now, focus.weeks, focus.ongoing], bills, linkEvents, ledger, snapshots.ticktick);
   const all = (schedule?.events || []).filter((e) => e.myStatus !== "no");
@@ -726,6 +730,21 @@ export function HubBoard({
   const goalAvg = goalItems.length ? Math.round(goalItems.reduce((s, x) => s + (x.p.pct ?? 0), 0) / goalItems.length) : 0;
   const focusAvg = focusItems.length ? Math.round(focusItems.reduce((s, x) => s + (x.p.pct ?? 0), 0) / focusItems.length) : 0;
 
+  // Olympus: each god takes a turn and points at one live number on the board.
+  const liveBills = bills.filter((b) => !b.skipped && b.bill.kind !== "plan");
+  const lateBills = liveBills.filter(isOverdue);
+  const soonBills = liveBills.filter((b) => !isOverdue(b) && b.days >= 0 && b.days <= 7);
+  const billSum = (l: BillDue[]) => usd(l.reduce((s, b) => s + (b.bill.amount || 0), 0));
+  const weekCount = week.reduce((s, d) => s + d.items.length, 0);
+  const nextEv = today.find((e) => !e.allDay && +eventStart(e) > +now);
+  const acts: Act[] = [
+    { god: "zeus", line: focusItems.length ? `${focusItems.length} in focus · ${focusAvg}% done` : "Nothing in focus: pick your next strike", open: () => openTab("focus") },
+    { god: "poseidon", line: weekCount ? `${weekCount} events roll in over the next 7 days` : "Calm seas: a free week ahead", open: () => openTab("calendar") },
+    { god: "hades", line: lateBills.length ? `${lateBills.length} late · ${billSum(lateBills)} to settle` : soonBills.length ? `${soonBills.length} due this week · ${billSum(soonBills)}` : "The vault is quiet: nothing due", open: () => openTab("money") },
+    { god: "twins", line: goalItems.length ? `${goalItems.length} goals · ${goalAvg}% on target` : "No goals in sight yet", open: () => openTab("goals") },
+    { god: "hermes", line: nextEv ? `Next: ${nextEv.title} in ${until(+eventStart(nextEv) - +now)}` : "No more events today", open: () => openTab("calendar") },
+  ];
+
   const fullscreen = () => {
     const el = document.getElementById("sk-board");
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -734,7 +753,8 @@ export function HubBoard({
 
   return (
     <BoardCtx.Provider value={board}>
-      <div id="sk-board" className="hb hb-v4 hb-v5 hb-v6 hb-v7">
+      <div id="sk-board" className={`hb hb-v4 hb-v5 hb-v6 hb-v7 hb-fx-${motion}`}>
+        <DashMotion level={motion} />
         <DashRhythm
           Panel={Panel}
           snapshots={snapshots}
@@ -748,6 +768,9 @@ export function HubBoard({
             <>
               {part.sum}
               <SkyClock now={now} events={today} />
+              <Panel title="Olympus" icon="🏛️" accent="#c9a227" meta="Tap a god to go" onOpen={() => openTab("focus")} className="hb-olympus">
+                <OlympusScene acts={acts} level={motion} />
+              </Panel>
               <Panel title="Short-term focus" icon="🎯" accent="#6a4fd6" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
                 <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#6a4fd6" onOpen={() => openTab("focus")} />
               </Panel>
@@ -789,6 +812,9 @@ export function HubBoard({
         </DashRhythm>
 
         <div className="hb-foot">
+          <button type="button" className="hb-fs hb-fx-toggle" onClick={cycleMotion} title="Background motion: Lively → Calm → Still (this device)">
+            {MOTION_LABEL[motion]}
+          </button>
           <button type="button" className="hb-fs hb-reset" onClick={board.reset} title="Put every box back in its starting place and width">
             ↺ Reset layout
           </button>

@@ -50,6 +50,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-completions', backup: 'cloud' },
   { key: 'lifehub-daily-availability', backup: 'cloud', note: "Each day's available work per bucket — cloud-synced" },
   { key: 'lifehub-dash-folded', backup: 'device' },
+  { key: 'lifehub-dash-motion', backup: 'device', note: 'Dashboard background motion: lively / calm / off' },
   { key: 'lifehub-debt-cache', backup: 'cache' },
   { key: 'lifehub-event-marks', backup: 'cloud', note: "Schedule events shown / hidden in the Events list — cloud-synced" },
   { key: 'lifehub-expanded-sections', backup: 'device' },

@@ -26,7 +26,7 @@ import { CashAdvanceSection, outstandingParts, ticketTotals } from './Outstandin
 import { AssetBlock, AssetPanel, AssetsBoard } from './AssetsBoard';
 import { ASSETS, assetKey, loanSeenKey, type AssetId } from '../../lib/assets';
 import { useOwedDone } from '../../lib/owedComplete';
-import { metaName, setMeta, useMoneyMeta, type MetaEntry } from '../../lib/moneyMeta';
+import { metaName, setMeta, useMoneyMeta, type MetaEntry, type WantGroup } from '../../lib/moneyMeta';
 import { payLaterOwed, payLaterOwedTotal } from '../../lib/payLaterOwed';
 import { isSettled, owedOf } from '../../lib/debtFile';
 import { bankRows, type LoanRow } from './MoneyBoards';
@@ -526,6 +526,105 @@ function RestockBoard({
         );
       })}
     </div>
+  );
+}
+
+// Wants groups (Randy 2026-12-08): several related wants (e.g. the Handycam cords) show as ONE row that opens a
+// pop-out with the short list and a plain note on what they're for. Saved in money meta (cloud-synced); items match
+// by metaName(item title), so moving rows in the sheet doesn't break a group.
+const WANT_GROUPS_KEY = 'shop:want-groups';
+const DEFAULT_WANT_GROUPS: WantGroup[] = [
+  {
+    id: 'g-handycam',
+    name: 'Handycam cords',
+    items: ['4-pin FireWire (i.LINK) cable', 'Sony Handycam 3.5 mm A/V to RCA cable', 'Powered RCA-to-HDMI converter', 'Mac-compatible USB composite capture device'].map(metaName),
+    note:
+      'For getting the old Sony Handycam (Digital8) tapes onto your Mac. You don’t need all four. Easiest Mac setup = 2 items: the Sony A/V-to-RCA cable + the USB capture device. The RCA-to-HDMI converter is only for watching on a TV. The FireWire cable gives the best copy but needs extra adapters on a new Mac. No prices yet: tap an item to add one.',
+  },
+];
+const wantGroupsOf = (entry: MetaEntry | undefined) => entry?.wantGroups ?? DEFAULT_WANT_GROUPS;
+const saveWantGroups = (groups: WantGroup[]) => setMeta(WANT_GROUPS_KEY, { wantGroups: groups });
+
+/** The one row a group shows in Wants: count badge · name + "N items · what it's for" · total · ›. */
+function WantGroupRow({ group, count, total, priced, onOpen }: { group: WantGroup; count: number; total: number; priced: number; onOpen: () => void }) {
+  const cost = total ? `${money(total)}${priced < count ? '+' : ''}` : '';
+  return (
+    <li className="shop-row shop-group-row">
+      <span className="shop-group-n" aria-hidden="true">{count}</span>
+      <button type="button" className="shop-main shop-group-open" onClick={onOpen} title={group.note || `Open ${group.name}`}>
+        <span className="shop-name">{group.name}</span>
+        <span className="shop-sub">{count} item{count === 1 ? '' : 's'}{group.note ? ` · ${group.note}` : ''}</span>
+      </button>
+      {cost ? <span className="shop-amt">{cost}</span> : <span className="shop-amt is-rough">no prices</span>}
+      <button type="button" className="shop-more" aria-label={`Open ${group.name}`} onClick={onOpen}>›</button>
+    </li>
+  );
+}
+
+/** Pop-out for one Wants group: name, what it's for (editable), and its items as normal Wants rows. */
+function WantGroupPop({
+  group,
+  groups,
+  rows,
+  cols,
+  onSave,
+  onEditRow,
+  rowExtra,
+  onClose,
+}: {
+  group: WantGroup;
+  groups: WantGroup[];
+  rows: Cell[][];
+  cols: ShopCols;
+  onSave: Save;
+  onEditRow: (r: Cell[]) => void;
+  rowExtra: (r: Cell[]) => RowMenuItem[];
+  onClose: () => void;
+}) {
+  const [name, setName] = useState(group.name);
+  const [note, setNote] = useState(group.note || '');
+  const put = (patch: Partial<WantGroup>) => saveWantGroups(groups.map(g => (g.id === group.id ? { ...g, ...patch } : g)));
+  const total = rows.reduce((s, r) => s + shopAmount(r, cols.amt), 0);
+  const priced = rows.filter(r => shopAmount(r, cols.amt) > 0).length;
+  return (
+    <Modal label={group.name} onClose={onClose}>
+      <div className="bal-drw-head">
+        <div className="finance-name-title"><h3>{group.name}</h3></div>
+        <p className="shop-group-meta">
+          {rows.length} item{rows.length === 1 ? '' : 's'} · {total ? `${money(total)}${priced < rows.length ? ' so far' : ''}` : 'no prices yet'}
+        </p>
+      </div>
+      <div className="shop-modal-form shop-group-pop">
+        <label className="is-wide">
+          <span>What these are for</span>
+          <textarea rows={4} value={note} onChange={e => setNote(e.target.value)} onBlur={() => note.trim() !== (group.note || '') && put({ note: note.trim() })} />
+        </label>
+        <ul className="shop-list is-wide">
+          {rows.map(r => (
+            <ShopRow key={`wg${r[0].r}`} row={r} cols={cols} onSave={onSave} list={`Wants › ${group.name}`} onEdit={() => onEditRow(r)} extra={rowExtra(r)} />
+          ))}
+        </ul>
+        {!rows.length ? <p className="mny-empty is-wide">Nothing left in this group.</p> : null}
+        <label className="is-wide">
+          <span>Group name</span>
+          <input value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== group.name && put({ name: name.trim() })} />
+        </label>
+        <div className="bal-dlg-actions is-wide">
+          <button type="button" className="sk-btn is-small is-prominent" onClick={onClose}>Done</button>
+          <button
+            type="button"
+            className="sk-btn is-small"
+            onClick={() => {
+              if (!window.confirm(`Ungroup ${group.name}? Its items go back to the Wants list. Nothing is deleted.`)) return;
+              saveWantGroups(groups.filter(g => g.id !== group.id));
+              onClose();
+            }}
+          >
+            Ungroup
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -4744,6 +4843,7 @@ export function MoneyPage({
   }, [cardSigs, model?.refreshedAt]);
   const taskBuys = useTaskPurchases();
   const [shopDialog, setShopDialog] = useState<ShopDialogState | null>(null);
+  const [wantGroupOpen, setWantGroupOpen] = useState<string | null>(null);
   const wishes = useWishItems();
   if (!model) {
     return (
@@ -5457,6 +5557,30 @@ export function MoneyPage({
           const delItem = delFrom(tp, 'To purchase');
           const delNeeded = delFrom(model.restockNeeded, 'Needed');
           const delWant = delFrom(model.wants, 'Wants');
+          const wantGroups = wantGroupsOf(metaGet(WANT_GROUPS_KEY));
+          const rowName = (r: Cell[]) => metaName(wantCols ? r[wantCols.name]?.text || '' : r.find(c => c.text)?.text || '');
+          const groupOfRow = (r: Cell[]) => wantGroups.find(g => g.items.includes(rowName(r)));
+          const openWantRows = openWants?.rows || [];
+          const looseWants = openWantRows.filter(r => !groupOfRow(r));
+          const groupRows = (g: WantGroup) => openWantRows.filter(r => g.items.includes(rowName(r)));
+          const shownGroups = wantGroups.filter(g => groupRows(g).length);
+          const groupMenu = (r: Cell[]): RowMenuItem[] => {
+            const key = rowName(r);
+            const inG = groupOfRow(r);
+            if (inG)
+              return [{ label: `Take out of ${inG.name}`, onSelect: () => saveWantGroups(wantGroups.map(g => (g.id === inG.id ? { ...g, items: g.items.filter(x => x !== key) } : g))) }];
+            return [
+              ...wantGroups.map(g => ({ label: `Add to group → ${g.name}`, onSelect: () => saveWantGroups(wantGroups.map(x => (x.id === g.id ? { ...x, items: [...x.items, key] } : x))) })),
+              {
+                label: 'New group with this…',
+                onSelect: () => {
+                  const n = window.prompt('Group name (e.g. Handycam cords)')?.trim();
+                  if (n) saveWantGroups([...wantGroups, { id: `g${Date.now()}`, name: n, items: [key] }]);
+                },
+              },
+            ];
+          };
+          const openGroup = wantGroups.find(g => g.id === wantGroupOpen) || null;
           const delRestock = delFrom(model.recurring, 'Restock');
           const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           const stats = [
@@ -5559,7 +5683,20 @@ export function MoneyPage({
                     </div>
                     {openWants && wantCols && openWants.rows.length ? (
                       <ul className="shop-list">
-                        {openWants.rows.map(r => (
+                        {shownGroups.map(g => {
+                          const gr = groupRows(g);
+                          return (
+                            <WantGroupRow
+                              key={g.id}
+                              group={g}
+                              count={gr.length}
+                              total={gr.reduce((s, r) => s + shopAmount(r, wantCols.amt), 0)}
+                              priced={gr.filter(r => shopAmount(r, wantCols.amt) > 0).length}
+                              onOpen={() => setWantGroupOpen(g.id)}
+                            />
+                          );
+                        })}
+                        {looseWants.map(r => (
                           <ShopRow
                             key={`wn${r[0].r}`}
                             row={r}
@@ -5567,7 +5704,7 @@ export function MoneyPage({
                             onSave={save}
                             list="Wants"
                             onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: openWants, cols: wantCols, list: 'Wants' })}
-                            extra={[moveItem(r, model.restockNeeded, 'To buy (Needed)'), delWant(r)]}
+                            extra={[...groupMenu(r), moveItem(r, model.restockNeeded, 'To buy (Needed)'), delWant(r)]}
                           />
                         ))}
                       </ul>
@@ -5587,6 +5724,19 @@ export function MoneyPage({
                   {taskBuys.bought.length ? <TaskPurchaseList items={taskBuys.bought} /> : null}
                 </Fold>
               </div>
+              {openGroup && wantCols && openWants ? (
+                <WantGroupPop
+                  key={openGroup.id}
+                  group={openGroup}
+                  groups={wantGroups}
+                  rows={groupRows(openGroup)}
+                  cols={wantCols}
+                  onSave={save}
+                  onEditRow={r => { setWantGroupOpen(null); setShopDialog({ mode: 'edit-sheet-buy', row: r, table: openWants, cols: wantCols, list: 'Wants' }); }}
+                  rowExtra={r => [...groupMenu(r), moveItem(r, model.restockNeeded, 'To buy (Needed)'), delWant(r)]}
+                  onClose={() => setWantGroupOpen(null)}
+                />
+              ) : null}
               {shopDialog ? (
                 <ShopPopOut
                   key={JSON.stringify([shopDialog.mode, 'category' in shopDialog ? shopDialog.category : '', 'kind' in shopDialog ? shopDialog.kind : '', 'row' in shopDialog ? shopDialog.row[0]?.r : '', 'finding' in shopDialog ? shopDialog.finding.key : ''])}

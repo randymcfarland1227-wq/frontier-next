@@ -1117,6 +1117,7 @@ function Section({
   // The one Money group (same frame as the Outstanding groups): tab-colour rail, a fold head
   // ▸ Title … figure, then the body. The hint sits as one quiet line at the top of the body.
   const [open, setOpen] = useState(true);
+  const [about, setAbout] = useState(false);
   return (
     <section className={`sk-group tone-${tone} skm-sec mg${open ? ' is-open' : ''} ${className}`} aria-label={title}>
       <header className="sk-ghead skm-head mg-head">
@@ -1124,6 +1125,9 @@ function Section({
           <Icon name="chevron" className="mg-chev" />
           <h2 className="sk-hl mg-title">{title}</h2>
         </button>
+        {hint ? (
+          <button type="button" className={`mg-info${about ? ' is-on' : ''}`} aria-label={`About ${title}`} aria-expanded={about} title={hint} onClick={() => { setAbout(!about); setOpen(true); }}>i</button>
+        ) : null}
         {figure !== undefined ? (
           <div className="skm-fig mg-fig">
             <b>{figure}</b>
@@ -1138,7 +1142,7 @@ function Section({
       </header>
       {open ? (
         <div className="sk-gbody skm-body mg-body">
-          {hint ? <p className="sk-sec mg-hint">{hint}</p> : null}
+          {hint && about ? <p className="sk-sec mg-hint">{hint}</p> : null}
           {children}
         </div>
       ) : null}
@@ -2036,7 +2040,7 @@ function CardAdd({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** "+ Add bill / loan / card" above each list. */
+/** "+ Add bill / loan / card": a small button under each list, bottom right. */
 function AddBar({ kind }: { kind: 'bill' | 'loan' | 'card' }) {
   const [open, setOpen] = useState(false);
   const done = () => setOpen(false);
@@ -4638,6 +4642,13 @@ export function MoneyPage({
   const [acctView, setAcctView] = useSavedChoice('lifehub-money-accounts', ACCT_IDS, 'checking', legacyTab === 'cards' ? 'cards' : undefined);
   const [spendView, setSpendView] = useSavedChoice('lifehub-money-spend', SPEND_IDS, 'out', legacyTab === 'subs' ? 'subs' : legacyTab === 'shop' ? 'shop' : undefined);
   const [overviewView, setOverviewView] = useState<'overview' | 'summary'>('overview');
+  // switching a tab or sub-tab eases the new view in instead of snapping (skipped when motion is reduced)
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.animate([{ opacity: 0.35, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.7,.3,1)' });
+  }, [tab, flowView, ledgerView, acctView, spendView, overviewView]);
   const incomeList = useIncoming();
   const incoming = useMemo(() => incomingDues(incomeList, new Date(), 0, 45), [incomeList]);
   // The balancing sheet also needs this week's past days (deposits already added to an account).
@@ -5014,7 +5025,7 @@ export function MoneyPage({
       ) : null}
 
 
-      <div className="mny-panel" role="tabpanel">
+      <div className="mny-panel" role="tabpanel" ref={panelRef}>
         {tab === 'overview' ? <SubTabs label="Overview views" value={overviewView} onChange={setOverviewView} options={[["overview", "Overview"], ["summary", "Summary"]]} /> : null}
         {tab === 'overview' ? viewHead : null}
         <section className="mb-summary-dashboard" hidden={tab !== 'overview' || overviewView !== 'summary'} aria-label="Summary Dashboard">
@@ -5201,8 +5212,8 @@ export function MoneyPage({
               hint="Monthly carry = the month's interest at each card's APR on today's balance. Type APRs and fees once; they stay on Life Hub."
               href={link('Randy')}
             >
-              <AddBar kind="card" />
               <CardsTable model={model} monthDues={monthDues} paidAt={paidAt} onOpen={panelApi.openCard} />
+              <AddBar kind="card" />
               <Fold title="Card tiles" meta="pay, limits, details">
                 <CardTiles model={model} dues={dues} paidAt={paidAt} onPaid={onPaid} onSave={save} />
               </Fold>
@@ -5226,8 +5237,8 @@ export function MoneyPage({
         {tab === 'spend' && spendView === 'bills' ? (
           <div className="mny-stack">
             <Section tone="due" title={`Bills · ${monthName}`} hint="Bills and card minimums." figure={money(weekLeft(['bill', 'card']))} figureLabel="left this week" href={link('Randy')}>
-              <AddBar kind="bill" />
               <MonthView dues={monthDues} carry={carryDues} paidAt={paidAt} model={model} onPaid={onPaid} kinds={['bill', 'card']} foldPaid />
+              <AddBar kind="bill" />
             </Section>
             {model.bills ? (
               <Section tone="due" title="In the sheet" hint="Click any amount or date to change it in the sheet." href={link('Randy')}>
@@ -5452,12 +5463,12 @@ export function MoneyPage({
               sheet={
                 <div className="mny-stack">
                   <Section tone="card" title="Loans · active & closed" figure={money(activeLoans.reduce((t, l) => t + (l.bal || 0), 0))} figureLabel="balance left" hint="Balance is the sheet's Bal cell; principal and payments left are typed on Life Hub." href={link('Credit Matrix')}>
-                    <AddBar kind="loan" />
                     <LoansTable model={model} monthDues={monthDues} paidAt={paidAt} cell={cell} onOpen={panelApi.openLoan} />
+                    <AddBar kind="loan" />
                   </Section>
                   <Section tone="card" title="Credit cards" figure={model.cards?.total?.[1]?.text} figureLabel={cardsUsed !== undefined ? `${cardsUsed}% used` : ''} href={link('Randy')}>
-                    <AddBar kind="card" />
                     <CardsTable model={model} monthDues={monthDues} paidAt={paidAt} onOpen={panelApi.openCard} />
+                    <AddBar kind="card" />
                   </Section>
                 </div>
               }

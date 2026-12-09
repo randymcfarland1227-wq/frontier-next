@@ -169,7 +169,7 @@ export function DebtFile({
           cell={cell || ((c) => c?.text || "—")}
         />
       )}
-      {file.sources ? <p className="dbt-src">Sources: {file.sources}</p> : null}
+      {file.sources ? <details className="dbt-notes"><summary>Sources</summary><p className="dbt-src">{file.sources}</p></details> : null}
       {open ? (
         <Story
           item={open}
@@ -436,13 +436,13 @@ function CreditView({
             <span />
           </div>
         </div>
-        <p className="dbt-foot">
+        <details className="dbt-notes"><summary>How these dates and floors work</summary><p className="dbt-foot">
           “Falls off” = 7 years from the first missed payment. “~” is inferred
           from the Jul 2026 reports and the letters; “by” is the latest it can
           be (the date the collector added it) — the real date is earlier.
           Paying a collection never restarts the clock. Floors are planning
           estimates, not offers; get any settlement in writing first.
-        </p>
+        </p></details>
       </Sec>
 
       <div className="dbt-cols dbt-cols-even">

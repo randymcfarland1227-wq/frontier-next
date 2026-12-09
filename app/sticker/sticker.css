@@ -5295,7 +5295,9 @@ button.ob-line-name { text-align: left; }
   width: 84px; padding: 2px 4px; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--sk-ink); cursor: pointer;
   border: 1.5px solid color-mix(in srgb, var(--sk-edge) 30%, transparent); border-radius: 7px; background: var(--sk-wash);
 }
-.sk-app .rs-status.is-yes { color: #fff; background: #15803d; border-color: #15803d; }
+/* Yes = still need to buy (red); No = already have it (green) */
+.sk-app .rs-status.is-yes { color: #fff; background: #b91c1c; border-color: #b91c1c; }
+.sk-app .rs-status.is-no { color: #fff; background: #15803d; border-color: #15803d; }
 .sk-app .rs-status.is-y-low { color: #fff; background: #a16207; border-color: #a16207; }
 .sk-app .rs-status.is-ordered { color: #fff; background: #1d4ed8; border-color: #1d4ed8; }
 .sk-app .rs-status:disabled { cursor: progress; opacity: .6; }

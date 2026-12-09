@@ -7708,3 +7708,69 @@ button.ob-line-name { text-align: left; }
 .sk-app .money-view .mny-panel :is(.bal-name, .ledger-name) { min-width: 0; overflow: hidden; }
 .sk-app .money-view .mny-panel :is(.bal-name small, .ledger-name .mny-item-link) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sk-app .money-view .mny-panel .bal-name small { display: block; }
+
+/* ════════════════════════════════════════════
+   ONE FRAME · round 2 (12-08 late): every group folds, folded heads show a red overdue count,
+   the Ledger sheet runs full width, and every row and every inner tile share one spec.
+   ════════════════════════════════════════════ */
+/* Fold: hand-built groups fold from their head line (app/components/moneyFolds.ts) */
+.sk-app .money-view [data-fold-head] { cursor: pointer; position: relative; }
+.sk-app .money-view [data-fold] > [data-fold-head]::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; opacity: .7; }
+.sk-app .money-view [data-fold][data-shut] > [data-fold-head]::before { transform: rotate(-45deg); }
+.sk-app .money-view [data-fold][data-shut] > :not([data-fold-head]) { display: none !important; }
+.sk-app .money-view [data-fold][data-shut] > [data-fold-head] { border-bottom: 0 !important; }
+/* Red count of overdue items, only on a folded head */
+.sk-app .money-view :is([data-fold][data-shut] > [data-fold-head], details:not([open]) > summary, .mg:not(.is-open) > .mg-head, .ob-src:not(.is-open) > .ob-srow)[data-late]::after,
+.sk-app .money-view .mg-late { content: attr(data-late); display: inline-grid; place-items: center; flex: none; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: var(--sk-alert, #e5484d); color: #fff; font: 700 11px/1 "DM Sans", system-ui, sans-serif; font-style: normal; }
+.sk-app .money-view details[open] > summary .mg-late { display: none; }
+/* Smooth: folding and opening never jumps the page sideways; rows react on hover */
+.sk-app .money-view .mny-panel { overflow-anchor: auto; }
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .bal-line, .ob-line) { cursor: pointer; transition: background-color .12s; }
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .bal-line, .ob-line):hover { background-color: color-mix(in srgb, var(--mt-soft) 35%, transparent) !important; }
+
+/* Ledger: the balancing sheet runs full width; Upcoming sits below it */
+.sk-app .money-view .bal { grid-template-columns: minmax(0, 1fr) !important; }
+.sk-app .money-view .bal-side { display: grid; gap: 12px; }
+
+/* One row spec everywhere: ● title / small detail … amount · date · [Paid] — 32px, 13px name, 11px detail */
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .shop-row, .bal-line, .ob-tk, .ob-line) {
+  min-height: 32px !important; padding-top: 3px !important; padding-bottom: 3px !important; border-radius: 0 !important;
+  border: 0 !important; border-bottom: 1px solid var(--sk-line) !important; box-shadow: none !important; background-color: transparent;
+  font-size: 13px !important; line-height: 1.3;
+}
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .shop-row, .bal-line, .ob-tk, .ob-line):last-child { border-bottom: 0 !important; }
+.sk-app .money-view .mny-panel :is(.mm-name, .subs-name, .mny-due-name, .ledger-name, .bal-name, .shop-name) { font-size: 13px !important; font-weight: 600; }
+.sk-app .money-view .mny-panel :is(.mm-title-line, .subs-name > b, .mny-due-name > b) { font-size: 13px !important; }
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .shop-row, .bal-line, .ob-tk, .ob-line) small { font-size: 11px !important; font-weight: 400; color: var(--sk-ink-2); }
+.sk-app .money-view .mny-panel :is(.mm-amt, .mny-due-amt, .ledger-amt, .subs-amt, .bal-amt, .skw-amt) { font-size: 13px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* late = the same soft red wash on every kind of row */
+.sk-app .money-view .mny-panel :is(.mm-row, .mny-compact-row, .ledger-row, .skw-line, .subs-row, .bal-line, .ob-tk):is(.is-late, .is-overdue) { background-color: color-mix(in srgb, var(--sk-alert, #e5484d) 9%, transparent) !important; }
+
+/* One inner-tile spec: stat boxes, card tiles, account cards, day columns, chips */
+.sk-app .money-view .mny-panel :is(.skm-sums > span, .skm-as-figs > span, .cc-tile, .cc-min, .mb-src-chip, .dbt-tile, .dbt-sum-total, .skw-day, .mfc-pool, .mfc-prow, .featured-row, .ledger-cat, .skm-acct, .shop-stat, .rs-now) {
+  border: 1px solid color-mix(in srgb, var(--sk-edge) 35%, transparent) !important; border-radius: 6px !important; box-shadow: none !important;
+  background: color-mix(in srgb, var(--mt-soft) 22%, var(--sk-paper)) !important;
+}
+.sk-app .money-view .mny-panel :is(.skm-sums > span, .skm-as-figs > span) b { font-size: 14px !important; }
+.sk-app .money-view .mny-panel :is(.skm-sums > span, .skm-as-figs > span) :is(small, i, em) { font-size: 11px !important; font-style: normal; }
+/* sheet tables sit inside a group: no second box around them */
+.sk-app .money-view .mny-panel .mtable-wrap { border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+.sk-app .money-view .mny-panel :is(table th) { font-size: 11px !important; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--sk-ink-2); }
+.sk-app .money-view .mny-panel :is(table td) { font-size: 12.5px !important; }
+/* table group lines (Active · Closed …) fold the rows under them */
+.sk-app .money-view .mny-panel tr:is(.mb-grp, .mtable-group) { cursor: pointer; }
+.sk-app .money-view .mny-panel tr:is(.mb-grp, .mtable-group) > :first-child::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 7px 2px 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; opacity: .7; }
+.sk-app .money-view .mny-panel tr:is(.mb-grp, .mtable-group)[data-shut] > :first-child::before { transform: rotate(-45deg); }
+.sk-app .money-view .mny-panel tr[data-row-shut] { display: none; }
+.sk-app .money-view .pl-card { border-radius: 6px !important; }
+/* Ledger › Week: the balancing sheet first and full width; Overdue and Upcoming side by side below it */
+.sk-app .money-view .skw-grid { grid-template-columns: minmax(0, 1fr) !important; }
+.sk-app .money-view .skw-right { order: -1; }
+@container (min-width: 880px) { .sk-app .money-view .skw-left { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); align-items: start; } }
+@media (min-width: 1100px) { .sk-app .money-view .skw-left { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); align-items: start; } }
+@media (max-width: 640px) {
+  /* flags drop under the name instead of being cut off */
+  .sk-app .money-view .mny-panel .mm-title-line { flex-wrap: wrap; row-gap: 2px; }
+  /* group heads keep the figure, drop its long label */
+  .sk-app .money-view .mny-panel :is(.mg-fig, .skm-fig) .sk-cap { display: none; }
+}

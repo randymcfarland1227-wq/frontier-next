@@ -10,6 +10,7 @@ import { GroceryNeedsBlock } from './GroceryNeeds';
 import { openResearch, sheetBuyKey } from '../../lib/research';
 import { useRowMenu, type RowMenuItem } from './RowMenu';
 import { createPortal } from 'react-dom';
+import { useMoneyFolds } from './moneyFolds';
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PayPlanner } from './PayPlanner';
 import { debtOptions, purchaseAddEdits, purchaseDeleteEdits } from '../../lib/money';
@@ -1542,6 +1543,8 @@ function MonthView({
   const monthName = today.toLocaleDateString([], { month: 'long' });
   const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   const thisWeek = Math.floor((today.getDate() - 1) / 7);
+  const firstWeek = Math.min(...weeks.keys());
+  const lateIn = (list: BillDue[]) => list.filter(d => monthState(d, paidAt) === 'late').length;
   if (!all.length) return <p className="mny-empty">Nothing in {monthName} yet.</p>;
   return (
     <div className="mm">
@@ -1608,13 +1611,14 @@ function MonthView({
         const weekTotal = owedAll.reduce((s, d) => s + (d.bill.amount || 0), 0);
         const allDone = list.every(d => ['paid', 'crossed', 'charged', 'skipped'].includes(monthState(d, paidAt)));
         return (
-          <details key={w} className={`mm-week${w === thisWeek ? ' is-now' : ''}${allDone ? ' is-done' : ''}`} open={!allDone || w === thisWeek}>
+          <details key={w} className={`mm-week${w === thisWeek ? ' is-now' : ''}${allDone ? ' is-done' : ''}`} open={w === thisWeek || (!weeks.has(thisWeek) && w === firstWeek)}>
             <summary>
               <span className="mny-fold-chev" aria-hidden="true" />
               <span className="mm-week-name">
                 {today.toLocaleDateString([], { month: 'short' })} {from}–{to}
               </span>
               {w === thisWeek ? <span className="mm-now">This week</span> : allDone ? <span className="mm-donechip">✓ All done</span> : null}
+              {lateIn(list) ? <span className="mg-late" title={`${lateIn(list)} overdue in this week`}>{lateIn(list)}</span> : null}
               <span className="mm-week-sum" title={`${money(weekTotal)} total this week`}>
                 {money(sum)} <small>left</small>
               </span>
@@ -4759,6 +4763,8 @@ export function MoneyPage({
   const taskBuys = useTaskPurchases();
   const [shopDialog, setShopDialog] = useState<ShopDialogState | null>(null);
   const wishes = useWishItems();
+  const foldRoot = useRef<HTMLDivElement>(null);
+  useMoneyFolds(foldRoot, Boolean(model));
   if (!model) {
     return (
       <div className="settings-view money-view">
@@ -4998,7 +5004,7 @@ export function MoneyPage({
   return (
     <PaneHeadContext.Provider value={undefined}>
     <MoneyPanelCtx.Provider value={panelApi}>
-    <div className="settings-view money-view mny skm" data-finance-view={tab}>
+    <div ref={foldRoot} className="settings-view money-view mny skm" data-finance-view={tab}>
       {paneSlot === undefined ? <header className="mb-finance-toolbar"><h1 className="sk-large">Money</h1>{financeTools}</header> : null}
       {financeTabs}
       {paneSlot !== undefined && note ? (
@@ -5064,7 +5070,7 @@ export function MoneyPage({
         {tab !== 'overview' ? viewHead : null}
         {tab === 'flow' && flowView === 'week' ? (
           <div className="mny-stack">
-            <WeekBoard dues={dues} monthDues={monthDues} paidAt={paidAt} onPaid={onPaid} onOpen={panelApi.openDue} onAdd={k => setBalancePicks([k], true)} isAdded={k => book.plan.picks.has(k)} tasks={financeTasks}>
+            <WeekBoard dues={dues} monthDues={monthDues} paidAt={paidAt} onPaid={onPaid} onOpen={panelApi.openDue} onAdd={k => setBalancePicks([k], true)} isAdded={k => book.plan.picks.has(k)}>
               <BalancingSheet period="week" book={book} model={model} onSave={save} />
             </WeekBoard>
             <Section tone="cash" title="Incoming funds" hint="Log money you expect; it shows up on the right to add to the sheet. Synced, not written to the sheet.">
@@ -5075,7 +5081,7 @@ export function MoneyPage({
 
         {tab === 'flow' && flowView === 'month' ? (
           <div className="mny-stack">
-            <BalancingSheet period="month" book={book} model={model} onSave={save} tasks={financeTasks} />
+            <BalancingSheet period="month" book={book} model={model} onSave={save} />
             <Section tone="due" title="In the sheet" hint="Click any amount or date to change it in the sheet." href={link('Randy')}>
               {model.bills ? (
                 <Fold title="Bills" total={model.bills.total?.[2]?.text} meta={`${model.bills.rows.length}`}>

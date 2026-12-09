@@ -8047,3 +8047,14 @@ button.ob-line-name { text-align: left; }
 .frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtabs { background: none !important; }
 .frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtab { background: color-mix(in srgb, var(--mt) 18%, #131020) !important; color: #eee !important; }
 .frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtab.is-on { background: color-mix(in srgb, var(--mt) 42%, #131020) !important; color: #fff !important; }
+/* Main tabs: each filled with a rich shade of its own colour (the sub-tabs are the light shade of the same colour) */
+.sk-app .money-view .skm-tab.mt-accounts { --tc: #17a57a; } .sk-app .money-view .skm-tab.mt-overview { --tc: #7c5cff; }
+.frontier-shell .sk-app .money-view .skm-tab {
+  background: color-mix(in srgb, var(--tc) 88%, #000) !important; border-color: color-mix(in srgb, var(--tc) 60%, #000) !important;
+  color: #fff !important; opacity: .72; box-shadow: none !important; transition: opacity .15s, box-shadow .15s, transform .15s;
+}
+.frontier-shell .sk-app .money-view .skm-tab :is(.skm-tab-l, .skm-tab-f, span, b, small) { color: #fff !important; opacity: 1 !important; }
+.frontier-shell .sk-app .money-view .skm-tab .skm-tab-f { opacity: .85 !important; }
+.frontier-shell .sk-app .money-view .skm-tab .sk-sw { background: #fff !important; border-color: transparent !important; }
+.frontier-shell .sk-app .money-view .skm-tab:hover { opacity: .92; }
+.frontier-shell .sk-app .money-view .skm-tab.is-on { opacity: 1; box-shadow: 0 0 0 2px var(--sk-paper), 0 0 0 4px color-mix(in srgb, var(--tc) 75%, #000) !important; }

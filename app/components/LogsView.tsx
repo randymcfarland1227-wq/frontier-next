@@ -33,7 +33,7 @@ const SITES: Record<LogSpaceId, LogSite> = {
 export function LogsView({ id }: { id: LogSpaceId }) {
   const site = SITES[id];
   return (
-    <div className="settings-view logs-view">
+    <div className={`settings-view logs-view${site.embed ? ' is-embed' : ''}`}>
       <div className="why-tabs">
         <h1 className="sk-title logs-title">{site.label}</h1>
         <a className="row-action ghost" href={site.url} target="_blank" rel="noopener noreferrer">

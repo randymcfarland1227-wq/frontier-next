@@ -7774,3 +7774,161 @@ button.ob-line-name { text-align: left; }
   /* group heads keep the figure, drop its long label */
   .sk-app .money-view .mny-panel :is(.mg-fig, .skm-fig) .sk-cap { display: none; }
 }
+
+/* ════════════════════════════════════════════
+   ONE FRAME · round 3 (12-08): tables get a visual story (name first, details quiet),
+   sub-tabs read as a second level, Cash advances uses the width, pop-outs get a coloured head.
+   ════════════════════════════════════════════ */
+/* Tables: tinted header band in the tab colour, bold name column, muted detail cells, strong group lines */
+.sk-app .money-view .mny-panel table thead th {
+  padding: 6px 8px !important; background: color-mix(in srgb, var(--mt-soft) 55%, var(--sk-paper)) !important;
+  border-bottom: 2px solid var(--mt) !important; color: var(--sk-ink) !important; font-size: 10.5px !important; font-weight: 800 !important;
+  letter-spacing: .05em; white-space: nowrap;
+}
+.sk-app .money-view .mny-panel table tbody td { color: var(--sk-ink-2) !important; font-weight: 400; }
+.sk-app .money-view .mny-panel table tbody td :is(button, .mcell, .mb-meta, .mb-dim, small) { color: inherit; }
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:first-child,
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:first-child :is(button, .mny-item-link, .mcell) {
+  color: var(--sk-ink) !important; font-size: 13px !important; font-weight: 700 !important;
+}
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:first-child small { color: var(--sk-ink-2) !important; font-size: 11px !important; font-weight: 500 !important; margin-left: 4px; }
+/* the key figure (first number column) stays dark so the eye lands on name → amount */
+.sk-app .money-view .mny-panel table tbody td:is(.num, .is-num) { text-align: right; font-variant-numeric: tabular-nums; }
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:nth-child(2):is(.num, .is-num),
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group) > td:nth-child(2):is(.num, .is-num) :is(button, .mcell) { color: var(--sk-ink) !important; font-weight: 700 !important; }
+.sk-app .money-view .mny-panel table tbody td :is(.mb-late, .is-late) { color: var(--sk-alert, #d93a3f) !important; }
+.sk-app .money-view .mny-panel table tbody td :is(.mb-ok, .is-ok) { color: var(--sk-done, #1f8a5b) !important; }
+/* group line (Active · Closed …): a full-width band with a top rule, not another row */
+.sk-app .money-view .mny-panel table tbody tr:is(.mb-grp, .mtable-group) > td,
+.sk-app .money-view .mny-panel table tbody tr:is(.mb-grp, .mtable-group) > th {
+  padding: 6px 8px !important; background: color-mix(in srgb, var(--mt-soft) 28%, var(--sk-paper)) !important;
+  border-top: 2px solid color-mix(in srgb, var(--mt) 70%, var(--sk-edge)) !important; border-bottom: 1px solid var(--sk-line) !important;
+  color: var(--sk-ink) !important; font-size: 11.5px !important; font-weight: 800 !important; letter-spacing: .04em; text-transform: uppercase;
+}
+.sk-app .money-view .mny-panel table tbody tr:not(.mb-grp):not(.mtable-group):hover > td { background: color-mix(in srgb, var(--mt-soft) 22%, transparent); }
+
+/* Sub-tabs: a round filled pill in a light tint of the tab colour (tabs keep their square underline) */
+.sk-app .money-view .skm-subtab { border-radius: 999px !important; padding: 3px 11px !important; }
+.sk-app .money-view .skm-subtab.is-on,
+.frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtab.is-on {
+  background: color-mix(in srgb, var(--mt) 26%, var(--sk-paper)) !important; border: 1.5px solid var(--mt) !important;
+  color: var(--sk-ink) !important; box-shadow: none !important;
+}
+.sk-app .money-view .skm-subtab.is-on .skm-subtab-l { font-weight: 800 !important; }
+.sk-app .money-view .skm-subtab.is-on .skm-subtab-f { opacity: 1; }
+
+/* Cash advances: one line per source — Source · Last advance · Repay date · Status · To repay · [Paid] */
+.sk-app .mb-ca-cols, .sk-app .mb-ca-accounts .mb-ca-row { display: grid; grid-template-columns: minmax(84px, 1fr) minmax(0, 1.4fr) 104px 96px 84px; gap: 10px; align-items: center; }
+.sk-app .mb-ca-cols { margin: 0 -10px; padding: 6px 82px 6px 12px; background: color-mix(in srgb, var(--mt-soft, #fde68a) 55%, var(--sk-paper)); border-bottom: 2px solid var(--mt, #e59a00); font: 800 10.5px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--sk-ink); }
+.sk-app .mb-ca-cols > :nth-child(5) { text-align: right; }
+.sk-app .money-view .mb-ca-accounts li { display: grid; grid-template-columns: minmax(0, 1fr) 62px; align-items: center; gap: 0 10px; border-top: 0 !important; border-bottom: 1px solid var(--sk-line); }
+.sk-app .money-view .mb-ca-accounts li:last-child { border-bottom: 0; }
+.sk-app .money-view .mb-ca-accounts li > button.mb-ca-row { padding: 6px 2px; min-height: 34px; color: var(--sk-ink-2); font-size: 12.5px; }
+.sk-app .money-view .mb-ca-accounts li > button.mb-ca-row:hover { background: color-mix(in srgb, var(--mt-soft) 30%, transparent); }
+.sk-app .money-view .mb-ca-accounts .mb-ca-row > b { color: var(--sk-ink); font-size: 13px; font-weight: 700; }
+.sk-app .money-view .mb-ca-accounts .mb-ca-row > span { grid-row: auto; grid-column: auto; font-size: 12px; opacity: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-app .money-view .mb-ca-accounts .mb-ca-row > strong { text-align: right; color: var(--sk-ink); font-weight: 700; }
+.sk-app .money-view .mb-ca-accounts .mb-ca-row > strong.is-zero { color: var(--sk-ink-2); font-weight: 500; }
+.sk-app .mb-ca-st { justify-self: start; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; background: color-mix(in srgb, var(--sk-ink) 7%, transparent); color: var(--sk-ink-2); }
+.sk-app .mb-ca-st.is-late { background: color-mix(in srgb, var(--sk-alert, #e5484d) 16%, transparent); color: #b91c1c; }
+.sk-app .mb-ca-st.is-soon { background: color-mix(in srgb, #e59a00 22%, transparent); color: #8a5a00; }
+.sk-app .mb-ca-st.is-clear { background: color-mix(in srgb, #10b981 16%, transparent); color: #047857; }
+.frontier-shell[data-color-mode="dark"] .sk-app .mb-ca-st.is-late { color: #fca5a5; }
+.frontier-shell[data-color-mode="dark"] .sk-app .mb-ca-st.is-soon { color: #fcd34d; }
+.frontier-shell[data-color-mode="dark"] .sk-app .mb-ca-st.is-clear { color: #6ee7b7; }
+.sk-app .mb-ca-accounts .mb-ca-pay { justify-self: end; }
+@media (max-width: 640px) {
+  .sk-app .mb-ca-cols { display: none; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 8px; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-got { display: none; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > b { grid-column: 1; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-when { grid-column: 1; grid-row: 2; font-size: 11px; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-st { grid-column: 2; grid-row: 1 / 3; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > strong { grid-column: 3; grid-row: 1 / 3; }
+}
+
+/* Pop-outs: a coloured band behind the name, and every section inside framed with its own small head */
+.sk-app dialog.finance-drawer { --drw: var(--mt, #7c5cff); }
+.sk-app .mb-ca-dialog { --drw: #e59a00; padding: 0 0 16px !important; }
+.sk-app .finance-drawer .pl-head { --drw: var(--pl-tint, #e6e1d4); }
+.sk-app .finance-drawer .finance-drawer-content > .bal-drw-head:first-child,
+.sk-app .finance-drawer .finance-drawer-content > :first-child > .bal-drw-head:first-child {
+  margin: -12px -14px 0; padding: 12px 14px 12px 12px; border-left: 6px solid var(--drw);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--drw) 55%, var(--sk-line));
+  background: color-mix(in srgb, var(--drw) 24%, var(--sk-paper));
+}
+.sk-app .finance-drawer :is(.bal-drw-sec, .finance-plan) {
+  padding: 0 10px 9px !important; border: 1px solid var(--sk-line) !important; border-left: 4px solid color-mix(in srgb, var(--drw) 80%, var(--sk-edge)) !important;
+  border-radius: 8px; background: var(--sk-paper); overflow: hidden;
+}
+.sk-app .finance-drawer :is(.bal-drw-sec, .finance-plan) > :is(h4, .mb-cp-h):first-child {
+  margin: 0 -10px 2px !important; padding: 6px 10px !important; border-top: 0 !important; border-bottom: 1px solid var(--sk-line);
+  background: color-mix(in srgb, var(--drw) 14%, var(--sk-paper)); color: var(--sk-ink) !important;
+}
+.sk-app .finance-drawer :is(.bal-drw-sec, .finance-plan):not(:has(> :is(h4, .mb-cp-h):first-child)) { padding-top: 9px !important; }
+/* the cash-advance pop-out (Dave, Cleo …) */
+.sk-app .mb-ca-dialog > .mb-ca-head { padding: 14px 16px 12px 14px; border-left: 6px solid var(--drw); border-bottom: 1.5px solid color-mix(in srgb, var(--drw) 55%, var(--sk-line)); background: color-mix(in srgb, var(--drw) 24%, var(--sk-paper)); }
+.sk-app .mb-ca-dialog > .mb-ca-head p { opacity: 1; color: var(--sk-ink-2); font-weight: 600; }
+.sk-app .mb-ca-dialog > .mb-ca-detail, .sk-app .mb-ca-dialog > .mb-ca-form { padding: 4px 16px 0; }
+.sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head h3, .sk-app .mb-ca-dialog .mb-ca-detail > h3 { margin: 14px 0 0; padding: 6px 10px; border: 1px solid var(--sk-line); border-bottom: 0; border-left: 4px solid var(--drw); border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--drw) 14%, var(--sk-paper)); font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
+.sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head { flex-wrap: nowrap; align-items: flex-end; gap: 0; }
+.sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head h3 { flex: 1; }
+.sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head .sk-btn { margin: 0 0 4px 8px; }
+.sk-app .mb-ca-dialog .mb-ca-draws { margin: 0 0 4px; padding: 0 10px; border: 1px solid var(--sk-line); border-left: 4px solid var(--drw); border-radius: 0 0 8px 8px; }
+.sk-app .mb-ca-dialog .mb-ca-draws:empty { display: none; }
+.sk-app .mb-ca-dialog .mb-ca-draws li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 96px auto; gap: 8px; padding: 7px 0; font-size: 12.5px; }
+.sk-app .mb-ca-dialog .mb-ca-draws li:last-child { border-bottom: 0; }
+.sk-app .mb-ca-dialog .mb-ca-draws li > b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.sk-app .mb-ca-dialog .mb-ca-draws li > span { font-size: 12px; color: var(--sk-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-app .mb-ca-dialog .mb-ca-draws li > .mb-ca-due { color: var(--sk-ink); font-weight: 600; }
+.sk-app .mb-ca-dialog .mb-ca-draws li > .mb-ca-actions { flex-wrap: nowrap; justify-content: flex-end; }
+@media (max-width: 480px) {
+  .sk-app .mb-ca-dialog .mb-ca-draws li { grid-template-columns: minmax(0, 1fr) auto; }
+  .sk-app .mb-ca-dialog .mb-ca-draws li > span:not(.mb-ca-due) { grid-column: 1; }
+}
+.sk-app .mb-ca-dialog .mb-ca-draws li > .mb-ca-paid { justify-self: end; font-size: 12px; white-space: nowrap; }
+/* pop-outs live outside the Money view, so pick the open tab's colour from the page */
+.sk-app:has(.money-view[data-finance-view="flow"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #e59a00; }
+.sk-app:has(.money-view[data-finance-view="accounts"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #17a57a; }
+.sk-app:has(.money-view[data-finance-view="spend"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #f2692e; }
+.sk-app:has(.money-view[data-finance-view="debts"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #e0434b; }
+.sk-app:has(.money-view[data-finance-view="owed"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #c93d98; }
+.sk-app:has(.money-view[data-finance-view="save"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #2690cf; }
+.sk-app .finance-drawer .finance-drawer-content > .bal-drw-head.pl-head:first-child { --drw: var(--pl-tint, #e6e1d4); }
+/* Ledger balancing sheet: the how-to line is a quiet hint; its column heads match the table header band */
+.sk-app .money-view .bal-sheet .bal-sheet-hint { margin: 0 !important; padding: 5px 10px !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 11.5px !important; font-weight: 500 !important; color: var(--sk-ink-2) !important; background: none !important; }
+.sk-app .money-view .bal-sheet .bal-led-row.is-head { background: color-mix(in srgb, var(--mt-soft) 55%, var(--sk-paper)) !important; border-bottom: 2px solid var(--mt) !important; color: var(--sk-ink) !important; font-weight: 800 !important; }
+.sk-app .money-view .bal-sheet .bal-led-row.is-head > * { color: var(--sk-ink) !important; font-weight: 800 !important; }
+/* debt pop-out: the story head is the coloured band; payments/letters block and the marks row get the same frame */
+.sk-app .finance-drawer .finance-drawer-content > .dbt-story-head:first-child {
+  margin: -12px -14px 0 !important; padding: 12px 14px 12px 12px !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  border-left: 6px solid var(--drw) !important; border-bottom: 1.5px solid color-mix(in srgb, var(--drw) 55%, var(--sk-line)) !important;
+  background: color-mix(in srgb, var(--drw) 24%, var(--sk-paper)) !important;
+}
+.sk-app .finance-drawer .finance-drawer-content > :is(.mx-extras, .dbt-marks) {
+  padding: 8px 10px !important; border: 1px solid var(--sk-line) !important; border-left: 4px solid color-mix(in srgb, var(--drw) 80%, var(--sk-edge)) !important; border-radius: 8px; background: var(--sk-paper);
+}
+.sk-app .finance-drawer .finance-drawer-content > .dbt-block > .sk-ghead { background: color-mix(in srgb, var(--drw) 14%, var(--sk-paper)) !important; color: var(--sk-ink) !important; }
+/* Liabilities renew list: its column-head line matches the table header band */
+.sk-app .money-view .mny-panel .ob-r.ob-h { margin: 0 -10px; padding-left: 10px; padding-right: 10px; background: color-mix(in srgb, var(--mt-soft) 55%, var(--sk-paper)) !important; border-bottom: 2px solid var(--mt) !important; color: var(--sk-ink) !important; font-weight: 800 !important; }
+.sk-app .money-view .mny-panel .ob-r.ob-h > * { color: var(--sk-ink) !important; font-weight: 800 !important; }
+/* card / loan pop-outs build sections from loose headings: each heading becomes a tinted band across the drawer */
+.sk-app .finance-drawer .finance-drawer-content > .mb-cp-h {
+  margin: 4px -14px 0 !important; padding: 6px 14px 6px 10px !important; border-top: 0 !important; border-left: 4px solid var(--drw);
+  border-bottom: 1px solid var(--sk-line); background: color-mix(in srgb, var(--drw) 14%, var(--sk-paper)); color: var(--sk-ink) !important;
+}
+.sk-app .finance-drawer .finance-drawer-content > :is(.mb-po, .finance-history) {
+  padding: 0 10px 9px !important; border: 1px solid var(--sk-line) !important; border-left: 4px solid color-mix(in srgb, var(--drw) 80%, var(--sk-edge)) !important; border-radius: 8px; background: var(--sk-paper); overflow: hidden;
+}
+.sk-app .finance-drawer .finance-drawer-content > .mb-po > .mb-cp-h:first-child,
+.sk-app .finance-drawer .finance-drawer-content > .finance-history > summary {
+  margin: 0 -10px 6px !important; padding: 6px 10px !important; border-top: 0 !important; border-bottom: 1px solid var(--sk-line);
+  background: color-mix(in srgb, var(--drw) 14%, var(--sk-paper)); color: var(--sk-ink) !important;
+}
+.sk-app .finance-drawer .finance-drawer-content > .finance-history:not([open]) { padding-bottom: 0 !important; }
+.sk-app .finance-drawer .finance-drawer-content > .finance-history:not([open]) > summary { margin-bottom: 0 !important; border-bottom: 0; }
+@media (max-width: 480px) {
+  .sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head { flex-wrap: wrap; }
+  .sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head .sk-btn { order: -1; margin: 10px 0 0 auto; }
+  .sk-app .mb-ca-dialog .mb-ca-detail > .mb-ca-head h3 { flex-basis: 100%; margin-top: 6px; }
+}

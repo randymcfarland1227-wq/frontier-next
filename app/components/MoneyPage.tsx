@@ -2931,7 +2931,7 @@ function BalancingSheet({ period, book, model, onSave, tasks }: { period: 'week'
             </a>
           ) : null}
         </header>
-        <p className="bal-group-name">
+        <p className="bal-group-name bal-sheet-hint">
           {firstWeek ? 'Click an amount to change it · double-click it, or click any item, for its details' : 'Each account starts where last week ended · pending stays pending until you move it into Now'}
         </p>
 

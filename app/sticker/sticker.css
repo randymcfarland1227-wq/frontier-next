@@ -7559,6 +7559,62 @@ button.ob-line-name { text-align: left; }
   grid-template-columns: minmax(0, 1fr) !important;
 }
 
+/* ════════════════════════════════════════════
+   H. Money consistency pass (2026-12-08 audit)
+   One type scale, one row size, one fold head, one small button, one radius scale.
+   Sizes and spacing only, plus contrast fixes; colours stay with the theme blocks above.
+   Scale: 10.5 caption · 11.5 meta · 12.5 row/body · 13 section title · 13.5 figure
+   ════════════════════════════════════════════ */
+/* Type: line ~807 set every Money table cell / list item / input to 15px, so sheet tables and
+   lists read bigger than the 12.5px rows beside them. Bring them onto the row size. */
+.sk-app .money-view :is(table, td, li, input, select, textarea) { font-size: 12.5px; }
+.sk-app .money-view th { font-size: 11px; }
+.sk-app .money-view :is(.mm-row, .ledger-row, .mny-compact-row, .shop-row, .subs-row, .bal-line, .bal-led-row, .skw-line, .dbt-plain-row, .ob-srow, .mfc-line) { font-size: 12.5px; }
+.sk-app .money-view :is(.bal-name, .bal-amt, .bal-num, .bal-day, .card-name, .mb-src-name, .mny-due-name, .mny-income-when, .mny-item-link, .mny-accts-name) { font-size: inherit; }
+/* Floor: nothing under 10.5px */
+.sk-app .money-view :is(.mm-day small, .skm-as-figs small, .skm-dash .skm-sums small, .skm-dash .skm-scores small, .bu-ex, .bu-eq, .bu-tu, .dbt-done, .mny-toc-h) { font-size: 10.5px !important; }
+/* Headings: every Money section / card title at 13px (they ran 13 / 14 / 16) */
+.sk-app .money-view :is(.skm-head .sk-hl, .skm-dc-head .sk-hl, .skm-acct .skm-head .sk-hl, .ob-col .skm-head .sk-hl) { font: 700 13px/1.25 "DM Sans", system-ui, sans-serif !important; }
+.sk-app .money-view .mny-toc-h { font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+/* Containers: one radius scale — group 12 · tile 10 · chip/button 6 — and calm 1px edges */
+.sk-app .money-view :is(.skm-acct, .skm-dc, .skm-as-card, .bal-offer, .skm-fold, .mm-week) { border-radius: 12px !important; }
+.sk-app .money-view :is(.cc-tile, .pl-card, .dbt-tile, .dbt-sum-total, .shop-stat, .mb-src-chip, .cc-min) { border-radius: 10px !important; }
+.sk-app .money-view :is(.skm-fold, .mm-week, .skm-acct, .skm-dc) { border-width: 1px !important; box-shadow: none !important; }
+/* Fold heads: every collapsible group opens from the same 28px head as the Outstanding groups (ob-srow) */
+.sk-app .money-view :is(.skm-fold, .mm-week) > summary { min-height: 28px; padding: 4px 10px !important; font: 600 12.5px/1.3 "DM Sans", system-ui, sans-serif; }
+.sk-app .money-view :is(.skm-fold, .mm-week)[open] > summary { border-bottom: 1px solid var(--sk-line); }
+/* Buttons: one small row button (matches .mny-pay-btn, block 5) */
+.sk-app .money-view :is(.ledger-paid, .mfc-paidbtn, .row-action, .mny-btn, .mny-paid-pill, .dbt-mini, .mny-chip, .shop-cat-btn, .mfc-addsolve) {
+  min-height: 24px; padding: 2px 9px; border-radius: 6px; font: 600 11.5px/1 "DM Sans", system-ui, sans-serif; box-shadow: none;
+}
+/* Section buttons (+ Add card, + Add loan, Sheet ↗, toolbar Refresh…) were 14px / 32–36px tall */
+.sk-app .money-view .sk-btn { min-height: 26px; padding: 3px 10px; font: 600 12px/1.1 "DM Sans", system-ui, sans-serif; border-radius: 8px; }
+.sk-app .money-view .sk-btn.is-small, .sk-app .money-view .mny-pay-btn { min-height: 24px; font-size: 11.5px; }
+/* Contrast (WCAG AA): "Non critical" was #fdba74 on #f08a24 (1.5:1); dark-mode ✓ chip #4ade80 on mint (1.3:1);
+   the selected "By week" button white on amber (2.2:1) */
+.frontier-shell .sk-app .money-view .mny-flag.is-noncritical { background: #f08a24 !important; color: #16141f !important; }
+.frontier-shell .sk-app .money-view .mm-donechip { color: #0d3b24 !important; }
+.frontier-shell .sk-app .money-view .mny-btn.is-on { color: #16141f !important; }
+/* Day mode: tabs, sub-tabs and the sheet line sat straight on the landscape with no surface */
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .money-view :is(.skm-tabs, .skm-subtabs, .mb-finance-toolbar .mny-stand-meta) {
+  background: color-mix(in srgb, var(--sk-paper) 86%, transparent); border-radius: 10px;
+}
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .money-view .mb-finance-toolbar .mny-stand-meta { padding: 3px 8px; }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .money-view .space-card { background-color: var(--sk-paper) !important; }
+/* Overview › Directory: 2 columns collided below ~520px (figures overlapped and were cut off) */
+@container money-pane (max-width: 520px) { .sk-app .money-view .mny-toc-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .sk-app .money-view .mny-toc-grid { grid-template-columns: minmax(0, 1fr) !important; } }
+/* Sidebar: hovering the current page in dark mode turned its label dark-on-dark (5896 hover beat 1230) */
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-navi[aria-current="page"]:hover { background: linear-gradient(105deg, #f4efe6, #cdbdff, #f4efe6, #a8d8ff, #f4efe6) 0% 50% / 300% 100%; color: #16141f; }
+/* Row text: names and amounts inside rows ran 13–15px next to 12.5px rows */
+.sk-app .money-view :is(.mny-item-link, .mny-due-amt, .ledger-amt, .mm-amt, .subs-amt, .cc-min-amt, .cc-min-status, .mfc-name, .skm-as-name, .skm-ftotal, .money-selector-total, .bal-num, .mfc-left) { font-size: 12.5px !important; }
+.sk-app .money-view .card-name { font-size: 13px !important; }
+/* Figures: the biggest number in any Money box is 16px (card balances were 24px, payoff years 18px) */
+.sk-app .money-view .cc-bal > b { font-size: 16px !important; }
+.sk-app .money-view .dbt-years h5 { font-size: 13px !important; }
+/* More of the 10.5px floor (bureau names, letters, forecaster column heads, selector counts) */
+.sk-app .money-view :is(.mb-dc-scores small, .dbt-letters small, small.mb-dim, .mfc-colhead, .mfc-day, .money-selector small) { font-size: 10.5px !important; }
+.frontier-shell .sk-app .money-view :is(.mm-title-line .mny-item-link, .mny-item-link > strong, .cc-head > strong) { font-size: 12.5px !important; }
 /* Wants groups (2026-12-08): one row per group (count badge · name · total · ›) that opens a pop-out list. */
 .sk-app .shop-row.shop-group-row { background: color-mix(in srgb, var(--skf, #a78bfa) 14%, transparent); border-radius: 8px; }
 .sk-app .shop-group-n {

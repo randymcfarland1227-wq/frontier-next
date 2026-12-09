@@ -368,7 +368,7 @@ function ShopRow({
         ) : null}
       </div>
       {amt ? <span className={`shop-amt${amountOf(amt) === undefined ? ' is-rough' : ''}`}>{amountOf(amt) === undefined ? amt : money(amountOf(amt))}</span> : <span />}
-      <button type="button" className="shop-more" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
+      <button type="button" className="shop-more" aria-haspopup="menu" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
       {menu}
     </li>
   );
@@ -440,7 +440,7 @@ function RestockRow({
         {whereLabel ? <span className="shop-sub rs-col-where">{whereLabel}</span> : null}
       </div>
       {amt ? <span className={`shop-amt${n === undefined ? ' is-rough' : ''}`}>{n === undefined ? amt : money(n)}</span> : <span />}
-      <button type="button" className="shop-more" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
+      <button type="button" className="shop-more" aria-haspopup="menu" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
       {menu}
     </li>
   );
@@ -1307,7 +1307,7 @@ function DueRow({ d, onPaid, showDay }: { d: BillDue; onPaid: (d: BillDue) => vo
             </button>
           )}
           {d.skipped ? null : <BillPinButton due={d} className="sk-btn is-small mny-pin-btn" />}
-          <button type="button" className="shop-more" aria-label={`More for ${d.bill.name}`} title="More (or right-click / long-press)" onClick={e => open(e.currentTarget)}>⋯</button>
+          <button type="button" className="shop-more" aria-haspopup="menu" aria-label={`More for ${d.bill.name}`} title="More (or right-click / long-press)" onClick={e => open(e.currentTarget)}>⋯</button>
         </span>
         {menu}
       </li>
@@ -1572,7 +1572,7 @@ function MonthRow({ d, paidAt, onPaid, fullDate = false }: { d: BillDue; paidAt:
             Paid
           </button>
         )}
-        <button type="button" className="shop-more" aria-label={`More for ${d.bill.name}`} title="More (or right-click / long-press)" onClick={e => open(e.currentTarget)}>⋯</button>
+        <button type="button" className="shop-more" aria-haspopup="menu" aria-label={`More for ${d.bill.name}`} title="More (or right-click / long-press)" onClick={e => open(e.currentTarget)}>⋯</button>
       </span>
       {menu}
     </li>
@@ -2235,7 +2235,7 @@ function SubRowItem({
         ) : (
           <span className="subs-status-pill">{r.status}</span>
         )}
-        <button type="button" className="shop-more" aria-label={`More for ${displayName}`} title="More (or right-click / long-press)" onClick={e => open(e.currentTarget)}>⋯</button>
+        <button type="button" className="shop-more" aria-haspopup="menu" aria-label={`More for ${displayName}`} title="More (or right-click / long-press)" onClick={e => open(e.currentTarget)}>⋯</button>
       </span>
       {menu}
     </li>
@@ -5047,9 +5047,9 @@ export function MoneyPage({
 
 
       <div className="mny-panel" role="tabpanel">
-        {tab === 'overview' ? <SubTabs label="Overview views" value={overviewView} onChange={setOverviewView} options={[["overview", "Overview"], ["summary", "Summary Dashboard"]]} /> : null}
+        {tab === 'overview' ? <SubTabs label="Overview views" value={overviewView} onChange={setOverviewView} options={[["overview", "Overview"], ["summary", "Summary"]]} /> : null}
         <section className="mb-summary-dashboard" hidden={tab !== 'overview' || overviewView !== 'summary'} aria-label="Summary Dashboard">
-          <h2 className="sk-hl">Summary Dashboard</h2>
+          <h2 className="sk-hl">Summary</h2>
       <MoneyDash
         paneSlot={null}
         model={model}
@@ -5072,7 +5072,7 @@ export function MoneyPage({
             options={[
               ['week', 'Week', overdue.length ? `${overdue.length} overdue · ${money(dueWeek)}` : money(dueWeek)],
               ['month', monthName, money(sum(restOfMonth))],
-              ['ledger', 'Ledger', `${monthPaid} of ${monthCount} paid`],
+              ['ledger', 'Month ledger', `${monthPaid} of ${monthCount} paid`],
             ]}
           />
         ) : null}
@@ -5087,7 +5087,7 @@ export function MoneyPage({
             label="Accounts"
             value={acctView}
             onChange={setAcctView}
-            options={[['checking', 'Checking & savings', model.cashOnHand?.text ? `${model.cashOnHand.text} on hand` : model.accounts?.total?.[1]?.text], ['cards', 'Credit Cards', model.cards?.total?.[1]?.text ? `${model.cards.total[1].text} owed` : ''], ['assets', 'Assets', '']]}
+            options={[['checking', 'Checking & savings', model.cashOnHand?.text ? `${model.cashOnHand.text} on hand` : model.accounts?.total?.[1]?.text], ['cards', 'Credit cards', model.cards?.total?.[1]?.text ? `${model.cards.total[1].text} owed` : ''], ['assets', 'Assets', '']]}
           />
         ) : null}
         {tab === 'spend' ? (
@@ -5095,7 +5095,7 @@ export function MoneyPage({
             label="Spending"
             value={spendView}
             onChange={setSpendView}
-            options={[['out', 'All', money(weekLeft(OUT_KINDS))], ['bills', 'Bills', `${billsLeft}`], ['paylater', 'Pay Later', money(payLaterOwedTotal(plOwed))], ['cash', 'Advances', money(weekLeft(['cash']))], ['subs', 'Subscriptions', `${money(subsMonthly)}/mo`], ['from', 'Pay from', ''], ['shop', 'Shopping', `${neededNow.length + (openNeeded?.rows.length || 0)}`]]}
+            options={[['out', 'All', money(weekLeft(OUT_KINDS))], ['bills', 'Bills', `${billsLeft}`], ['paylater', 'Pay Later', money(payLaterOwedTotal(plOwed))], ['cash', 'Cash advances', money(weekLeft(['cash']))], ['subs', 'Subscriptions', `${money(subsMonthly)}/mo`], ['from', 'Pay from', ''], ['shop', 'Shopping', `${neededNow.length + (openNeeded?.rows.length || 0)}`]]}
           />
         ) : null}
         {tab === 'flow' && flowView === 'week' ? (

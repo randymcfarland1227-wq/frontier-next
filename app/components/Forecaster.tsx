@@ -135,10 +135,10 @@ function LinePop({ d, paid, paidOn, weekOpts, onPaid, onClose }: { d: BillDue; p
   );
 }
 
-function MoneyInput({ value, onSave, placeholder }: { value?: number; onSave: (n: number | undefined) => void; placeholder?: string }) {
+function MoneyInput({ value, onSave, placeholder, label }: { value?: number; onSave: (n: number | undefined) => void; placeholder?: string; label?: string }) {
   const [v, setV] = useState<string | null>(null);
   return (
-    <input className="mfc-num" inputMode="decimal" value={v ?? (value == null ? '' : String(value))} placeholder={placeholder}
+    <input className="mfc-num" inputMode="decimal" aria-label={label} value={v ?? (value == null ? '' : String(value))} placeholder={placeholder}
       onFocus={e => { setV(value == null ? '' : String(value)); e.currentTarget.select(); }}
       onChange={e => setV(e.target.value)}
       onBlur={() => { if (v !== null && num(v) !== value) onSave(num(v)); setV(null); }}
@@ -167,7 +167,7 @@ function WeekCard({ w, thisWeek, store, paidAt, mentions, onOpen, weekOpts, drag
           <div className="mfc-colhead">Credits</div>
           <div className="mfc-line">
             <span>Income</span>
-            <MoneyInput value={w.base} onSave={n => setWeekBase(w.key, n ?? null)} />
+            <MoneyInput value={w.base} label="Income this week" onSave={n => setWeekBase(w.key, n ?? null)} />
           </div>
           {w.baseSet ? <button type="button" className="mfc-reset" onClick={() => setWeekBase(w.key, null)}>use weekly base</button> : null}
           {w.carryIn ? <div className="mfc-line is-carry"><span>From last week</span><b>{usd(w.carryIn)}</b></div> : null}
@@ -284,8 +284,8 @@ function SolveLine({ r, total, mentions, onPatch, onRemove, onPlan }: { r: Solve
     <>
       <div className={`mfc-srow${r.adv ? (r.adv.confirmed ? ' is-taken' : ' is-plan') : ''}`}>
         <AtInput value={r.text} mentions={mentions} onChange={text => onPatch({ text })} onPick={o => { if (o.key.startsWith('cash:')) onPlan(o.label); }} />
-        <MoneyInput value={r.inAmt} placeholder="+" onSave={n => onPatch({ inAmt: n })} />
-        <MoneyInput value={r.outAmt} placeholder="−" onSave={n => onPatch({ outAmt: n })} />
+        <MoneyInput value={r.inAmt} placeholder="+" label="Money in" onSave={n => onPatch({ inAmt: n })} />
+        <MoneyInput value={r.outAmt} placeholder="−" label="Money out" onSave={n => onPatch({ outAmt: n })} />
         <b className={total < 0 ? 'is-neg' : ''}>{usd(total)}</b>
         <button type="button" className="mfc-x" aria-label="Remove line" title="Remove line" onClick={onRemove}>×</button>
       </div>

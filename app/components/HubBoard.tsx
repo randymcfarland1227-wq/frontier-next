@@ -14,6 +14,7 @@ import { readSaved, writeSaved } from "../../lib/storage";
 import { useFocusProgress, type LinkItem } from "./FocusCards";
 import { isProject } from "../../lib/selfProjects";
 import { DashRhythm, type Entry, type useShortTermFocus } from "./FocusSection";
+import { DashMotion, MOTION_LABEL, useDashMotion } from "./DashMotion";
 
 /**
  * Today › Dashboard: the always-on second screen. A living wall, not a list: a sky that follows the
@@ -705,6 +706,7 @@ export function HubBoard({
   completeTask: (t: TaskItem) => void;
 }) {
   const board = useBoard();
+  const [motion, cycleMotion] = useDashMotion();
   const now = useNow(1000);
   const progress = useFocusProgress([focus.now, focus.weeks, focus.ongoing], bills, linkEvents, ledger, snapshots.ticktick);
   const all = (schedule?.events || []).filter((e) => e.myStatus !== "no");
@@ -734,7 +736,8 @@ export function HubBoard({
 
   return (
     <BoardCtx.Provider value={board}>
-      <div id="sk-board" className="hb hb-v4 hb-v5 hb-v6 hb-v7">
+      <div id="sk-board" className={`hb hb-v4 hb-v5 hb-v6 hb-v7 hb-fx-${motion}`}>
+        <DashMotion level={motion} />
         <DashRhythm
           Panel={Panel}
           snapshots={snapshots}
@@ -789,6 +792,9 @@ export function HubBoard({
         </DashRhythm>
 
         <div className="hb-foot">
+          <button type="button" className="hb-fs hb-fx-toggle" onClick={cycleMotion} title="Background motion: Lively → Calm → Still (this device)">
+            {MOTION_LABEL[motion]}
+          </button>
           <button type="button" className="hb-fs hb-reset" onClick={board.reset} title="Put every box back in its starting place and width">
             ↺ Reset layout
           </button>

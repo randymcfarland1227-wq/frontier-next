@@ -1,0 +1,47 @@
+/* Today › Dashboard ambient motion (DashMotion.tsx). Own file so theme work in sticker.css stays untouched.
+   Lively = aurora + linked embers + energy edges + drifting glows; Calm = slower, dimmer, no links; Still = none. */
+
+@property --hb-spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+.sk-app #sk-board .hb-fx-aurora,
+.sk-app #sk-board .hb-fx-dots {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; border-radius: inherit;
+}
+.sk-app #sk-board .hb-fx-aurora { opacity: .95; filter: saturate(1.3); mix-blend-mode: screen; animation: hb-fx-fade 2.4s ease-out both; }
+.sk-app #sk-board .hb-fx-dots { z-index: 6; animation: hb-fx-fade 1.6s ease-out both; }
+.sk-app #sk-board.hb-fx-calm .hb-fx-aurora { opacity: .7; }
+
+/* A slow beam of light runs round each box's edge (drawn on ::before, which the v7 boxes leave unused). */
+.sk-app #sk-board:is(.hb-fx-lively, .hb-fx-calm) .hb-panel:not(.hb-sky)::before {
+  display: block; content: ""; position: absolute; inset: 0; z-index: 4; width: auto; height: auto; padding: 2px; opacity: 1;
+  border-radius: inherit; pointer-events: none; transform: none;
+  background: conic-gradient(from var(--hb-spin), transparent 0deg 230deg, color-mix(in srgb, var(--acc) 70%, transparent) 280deg, #ffffffee 312deg, var(--acc) 330deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: hb-fx-spin 9s linear infinite;
+}
+.sk-app #sk-board.hb-fx-calm .hb-panel:not(.hb-sky)::before { padding: 1.5px; opacity: .7; animation-duration: 24s; }
+/* Stagger the beams so they never move in step. */
+.sk-app #sk-board:is(.hb-fx-lively, .hb-fx-calm) .hb-panel:nth-child(3n)::before { animation-delay: -3s; }
+.sk-app #sk-board:is(.hb-fx-lively, .hb-fx-calm) .hb-panel:nth-child(3n + 1)::before { animation-delay: -6s; }
+.sk-app #sk-board:is(.hb-fx-lively, .hb-fx-calm) .hb-panel:nth-child(4n)::before { animation-direction: reverse; }
+/* Accent bands get a slow sheen. */
+.sk-app #sk-board.hb-fx-lively .hb-panel:not(.hb-sky) > .hb-head { background-image: linear-gradient(110deg, transparent 35%, #ffffff2e 50%, transparent 65%), var(--hb-band); background-size: 300% 100%, 100% 100%; animation: hb-fx-shimmer 7s linear infinite; }
+.sk-app #sk-board.hb-fx-lively .hb-panel:nth-child(odd):not(.hb-sky) > .hb-head { animation-delay: -3.5s; }
+
+/* The clock and rings glow a little. */
+.sk-app #sk-board.hb-fx-lively .hb-time { animation: hb-fx-glow 4s ease-in-out infinite; }
+.sk-app #sk-board.hb-fx-lively .hb-ring-bar { animation: hb-fx-ring 3.2s ease-in-out infinite; }
+.sk-app #sk-board.hb-fx-lively .hb-sky { box-shadow: 0 10px 30px #0000004d, 0 0 38px -6px color-mix(in srgb, var(--acc, #7aa7ff) 55%, transparent); animation: hb-in .6s cubic-bezier(.22, 1, .36, 1) both, hb-fx-breathe 6s ease-in-out infinite; }
+/* Today's column in Next 7 days shimmers. */
+.sk-app #sk-board.hb-fx-lively .hb-day.is-today { background-image: linear-gradient(110deg, transparent 30%, #ffffff14 48%, transparent 66%); background-size: 250% 100%; animation: hb-fx-shimmer 5s linear infinite; }
+
+@keyframes hb-fx-fade { from { opacity: 0; } }
+@keyframes hb-fx-spin { to { --hb-spin: 360deg; } }
+@keyframes hb-fx-drift { 0% { transform: translate(0, 0) scale(1); opacity: .45; } 50% { opacity: .8; } 100% { transform: translate(-45%, 35%) scale(1.25); opacity: .5; } }
+@keyframes hb-fx-glow { 0%, 100% { text-shadow: 0 0 10px #ffffff30; } 50% { text-shadow: 0 0 22px #ffffff80, 0 0 40px color-mix(in srgb, var(--ok, #7be0a6) 40%, transparent); } }
+@keyframes hb-fx-ring { 0%, 100% { filter: drop-shadow(0 0 1px #ffffff40); } 50% { filter: drop-shadow(0 0 7px #ffffff99); } }
+@keyframes hb-fx-breathe { 0%, 100% { box-shadow: 0 10px 30px #0000004d, 0 0 24px -8px #ffffff40; } 50% { box-shadow: 0 10px 30px #0000004d, 0 0 46px -4px #ffffff70; } }
+@keyframes hb-fx-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+.sk-app #sk-board .hb-fx-toggle { min-width: 92px; }

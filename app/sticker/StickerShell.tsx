@@ -14,6 +14,7 @@ import { readSaved, writeSaved } from "../../lib/storage";
 import { useSiteIcons } from "../../lib/siteIcons";
 import { shownMetric } from "../../lib/actionable";
 import { usePriorityPins } from "../../lib/priorityPins";
+import { PACK_KEY, THEME_PACKS, ThemeSky, type ThemePackId } from "./ThemeSky";
 
 /** Sites in the sidebar, in the same three groups as the Home site rows. */
 export const SITE_GROUPS: {
@@ -124,6 +125,18 @@ export function StickerShell({
   const pickTint = (id: string) => {
     setTint(id);
     writeSaved("sk-side-tint", id);
+  };
+  // Theme pack (background, sidebar, header, tiles, section titles), day + night each; remembered per device.
+  const [pack, setPack] = useState<ThemePackId>(() => {
+    const v = readSaved<string>(PACK_KEY, "classic");
+    return (THEME_PACKS.some((p) => p.id === v) ? v : "classic") as ThemePackId;
+  });
+  useEffect(() => {
+    document.documentElement.dataset.pack = pack;
+  }, [pack]);
+  const pickPack = (id: ThemePackId) => {
+    setPack(id);
+    writeSaved(PACK_KEY, id);
   };
   // Sidebar groups fold; which ones are folded is remembered per device.
   const [folded, setFolded] = useState<Record<string, boolean>>(() =>
@@ -305,6 +318,7 @@ export function StickerShell({
       {/* Night mode only (CSS): stars, planets, constellations, shooting stars and an astronaut. */}
       <DaySky />
       <NightSky />
+      <ThemeSky pack={pack} />
       <aside className="sk-side" data-tint={tint} aria-label="Life Hub">
         <div className="sk-sidehead">
           <button type="button" className="sk-brand" onClick={() => go("home")}>
@@ -341,6 +355,21 @@ export function StickerShell({
           {sites}
         </nav>
         <div className="sk-sidefoot">
+          <div className="tp-picker" role="group" aria-label="Theme">
+            <span className="sk-cap">Theme · {THEME_PACKS.find((p) => p.id === pack)?.name}</span>
+            {THEME_PACKS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className="tp-chip"
+                style={{ ["--a" as string]: p.day, ["--b" as string]: p.night }}
+                aria-pressed={pack === p.id}
+                aria-label={`${p.name} theme`}
+                title={`${p.name}: ${p.hint}`}
+                onClick={() => pickPack(p.id)}
+              />
+            ))}
+          </div>
           <div className="sk-tints" role="group" aria-label="Sidebar colour">
             <span className="sk-cap">Sidebar</span>
             {SIDE_TINTS.map((t) => (

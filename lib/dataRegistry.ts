@@ -126,6 +126,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'sk-side-folded', backup: 'device' },
   { key: 'sk-side-slim', backup: 'device' },
   { key: 'sk-side-tint', backup: 'device' },
+  { key: 'lifehub-theme-pack', backup: 'device', note: 'Theme pack (Classic, Aurora Holiday, Tide, Synthwave)' },
   { key: 'sk-sites-tab', backup: 'device' },
   { key: 'sk-sites-shut', backup: 'device' },
   { key: 'lifehub-money-split-zoom', backup: 'device' },

@@ -1,0 +1,274 @@
+/* ══ Theme packs (2026-12-09) ════════════════════════════════════════════════════════════════════════════
+   html[data-pack] picks the pack; .frontier-shell[data-color-mode] picks day or night. A pack paints ONLY:
+   the page background + scenery, the sidebar, the Home top header, its dashboard tiles (Needs You, Done Today,
+   Open, Short-term Focus, Habits) and the section title bars (Today, Doing Now, Sites, Review…). Text boxes and
+   everything inside the sections keep the Classic colours. "classic" = no overrides at all.
+   Each pack/mode sets --tp-* variables on .sk-app; the shared rules further down apply them. */
+
+/* ── Scenery visibility ── */
+.sk-app .tp-sky { display: none; }
+html[data-pack]:not([data-pack="classic"]) .sk-app :is(.sk-sky-day, .sk-sky-night, .sk-sky-astro) { display: none !important; }
+html[data-pack="aurora"] .sk-app .tp-aurora,
+html[data-pack="tide"] .sk-app .tp-tide,
+html[data-pack="synth"] .sk-app .tp-synth {
+  display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: var(--tp-bg);
+}
+.sk-app .tp-sky > .tp-day, .sk-app .tp-sky > .tp-night { position: absolute; inset: 0; }
+.frontier-shell[data-color-mode="dark"] .sk-app .tp-sky > .tp-day { display: none; }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .tp-sky > .tp-night { display: none; }
+.sk-app .tp-ridge { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34vh; min-height: 220px; }
+.sk-app .tp-stars { position: absolute; top: 0; left: 0; width: 1px; height: 1px; border-radius: 50%; animation: tp-twinkle 5s ease-in-out infinite alternate; }
+.sk-app .tp-stars-b { animation-duration: 3.2s; animation-delay: -1.4s; }
+@keyframes tp-twinkle { from { opacity: .45; } to { opacity: 1; } }
+
+/* ── Shared paint (any pack but classic) ── */
+html[data-pack]:not([data-pack="classic"]) .sk-app { background: var(--tp-base) !important; }
+/* Sidebar */
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side {
+  --sk-sidebg: var(--tp-side); --sk-sidetx: var(--tp-side-tx);
+  background: var(--tp-side-paint, var(--tp-side)) !important; color: var(--tp-side-tx) !important;
+  border-right: 2px solid var(--tp-side-edge) !important; box-shadow: var(--tp-side-glow, none);
+}
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side :is(.sk-navi, .sk-navl, .sk-navh-btn, .sk-brand, .sk-cap, .sk-sec) { color: var(--tp-side-tx); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi:hover { background: color-mix(in srgb, var(--tp-side-tx) 14%, transparent); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi[aria-current="page"] {
+  background: var(--tp-nav-on) !important; color: var(--tp-nav-on-tx) !important;
+  box-shadow: 3px 3px 0 0 var(--tp-accent), 3px 3px 0 2px var(--tp-side-edge) !important;
+}
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-sidefoot { border-top-color: color-mix(in srgb, var(--tp-side-tx) 28%, transparent); }
+/* The pack owns the sidebar colour, so the Classic swatches hide */
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-tints { display: none; }
+/* Phone tab bar follows the sidebar */
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-tabbar { background: var(--tp-side) !important; border-top-color: var(--tp-side-edge) !important; }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-tabbar button { color: color-mix(in srgb, var(--tp-side-tx) 75%, transparent); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-tabbar button[aria-current="page"] { color: var(--tp-accent); }
+
+/* Top header (Home) */
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero {
+  position: relative; overflow: hidden;
+  background: var(--tp-hero) !important; border: 2px solid var(--tp-hero-edge) !important;
+  box-shadow: var(--tp-hero-shadow) !important; color: var(--tp-hero-tx);
+}
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero::before {
+  content: ""; position: absolute; inset: -40% -60%; pointer-events: none; z-index: 0;
+  background: var(--tp-hero-sheen, none); animation: tp-sheen 14s ease-in-out infinite alternate;
+}
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero > * { position: relative; z-index: 1; }
+@keyframes tp-sheen { from { transform: translateX(-12%) rotate(-4deg); } to { transform: translateX(12%) rotate(4deg); } }
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero :is(.sk-greet, .sk-large, .sk-status) { color: var(--tp-hero-tx) !important; }
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-greet { text-shadow: var(--tp-greet-glow, none); }
+
+/* Dashboard tiles in the header */
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro {
+  background: color-mix(in srgb, var(--skf) var(--tp-ro-mix), var(--tp-ro-base)) !important;
+  border: 1px solid color-mix(in srgb, var(--skf) 55%, transparent) !important;
+  box-shadow: 0 6px 16px var(--tp-ro-shadow), inset 0 1px 0 #ffffff2e !important;
+  color: var(--tp-ro-tx) !important; --sk-on-fill: var(--tp-ro-tx);
+}
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro :is(.sk-ro-top, .sk-figure, .sk-ro-note, span, b, small) { color: var(--tp-ro-tx); }
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i { background: var(--skf); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-needs { --skf: var(--tp-t1); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-done { --skf: var(--tp-t2); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-open { --skf: var(--tp-t3); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-focus { --skf: var(--tp-t4); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-habit { --skf: var(--tp-t5); }
+
+/* Section title bars (Today, Doing Now, Sites, Review, Insights…): the bar only, never the body */
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-section > .sk-shead {
+  background: var(--tp-head) !important; border-left: 3px solid var(--tp-accent); border-radius: 10px;
+}
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-section > .sk-shead .sk-title { color: var(--tp-head-tx) !important; text-shadow: var(--tp-head-glow, none); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-section > .sk-shead > .sk-icon { color: var(--tp-accent); }
+
+/* ══ Aurora Holiday ══ */
+html[data-pack="aurora"] .frontier-shell[data-color-mode="dark"] .sk-app {
+  --tp-base: #030913;
+  --tp-bg: linear-gradient(180deg, #01040c 0%, #04142a 45%, #08283c 75%, #0b3442 100%);
+  --tp-side: #0b2a24; --tp-side-paint: linear-gradient(180deg, #0d3329 0%, #082019 100%); --tp-side-tx: #eafff6; --tp-side-edge: #031411;
+  --tp-nav-on: linear-gradient(105deg, #fff6df, #ffe08a 50%, #fff6df); --tp-nav-on-tx: #2a1a05; --tp-accent: #e23a52;
+  --tp-hero: linear-gradient(115deg, #06243a 0%, #0b3d33 50%, #2a1450 100%); --tp-hero-edge: #f2c94c; --tp-hero-tx: #f6fffb;
+  --tp-hero-shadow: 0 0 0 1px #f2c94c55, 0 10px 40px #2bffb422;
+  --tp-hero-sheen: linear-gradient(100deg, transparent 30%, #3dffa82a 42%, #2ee6d622 50%, #a46bff26 58%, transparent 70%);
+  --tp-greet-glow: 0 0 18px #3dffa866;
+  --tp-ro-base: #0b1c24; --tp-ro-mix: 34%; --tp-ro-tx: #f4fffa; --tp-ro-shadow: #00000066;
+  --tp-t1: #e23a52; --tp-t2: #2fd08a; --tp-t3: #f2c94c; --tp-t4: #5cc8ff; --tp-t5: #b28bff;
+  --tp-head: linear-gradient(90deg, #0f3b30e0 0%, #0f3b3066 60%, transparent 100%); --tp-head-tx: #ffd66b; --tp-head-glow: 0 0 12px #ffd66b55;
+}
+html[data-pack="aurora"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --tp-base: #dff1ff;
+  --tp-bg: linear-gradient(180deg, #59b4f5 0%, #9fd6ff 38%, #e4f4ff 70%, #fff3f0 100%);
+  --tp-side: #a3213a; --tp-side-paint: linear-gradient(180deg, #b52842 0%, #8c1a30 100%); --tp-side-tx: #fff5f2; --tp-side-edge: #5a0f1e;
+  --tp-nav-on: linear-gradient(105deg, #ffffff, #e8f7ee 50%, #ffffff); --tp-nav-on-tx: #14472f; --tp-accent: #1f8a52;
+  --tp-hero: linear-gradient(115deg, #b8102f 0%, #d43a3a 45%, #1f6b45 100%); --tp-hero-edge: #ffffff; --tp-hero-tx: #ffffff;
+  --tp-hero-shadow: 4px 4px 0 #14472f, 0 12px 30px #b8102f33;
+  --tp-hero-sheen: repeating-linear-gradient(115deg, transparent 0 46px, #ffffff14 46px 64px);
+  --tp-greet-glow: 0 2px 0 #00000033;
+  --tp-ro-base: #ffffff; --tp-ro-mix: 26%; --tp-ro-tx: #1d1a20; --tp-ro-shadow: #14472f2e;
+  --tp-t1: #d42e4a; --tp-t2: #1f9a5c; --tp-t3: #e0a81e; --tp-t4: #2b8fe0; --tp-t5: #8a5ae0;
+  --tp-head: linear-gradient(90deg, #ffe3e6 0%, #ffe3e699 60%, transparent 100%); --tp-head-tx: #a3213a;
+}
+/* aurora ribbons */
+.sk-app .tp-au-band {
+  position: absolute; left: -20%; right: -20%; height: 42vh; filter: blur(38px); mix-blend-mode: screen; opacity: .75;
+  border-radius: 50%; transform-origin: 50% 100%;
+}
+.sk-app .tp-au-band.b1 { top: 4vh; background: linear-gradient(90deg, transparent 5%, #3dffa8 25%, #2ee6d6 45%, #3dffa8 65%, transparent 90%); animation: tp-au1 16s ease-in-out infinite alternate; }
+.sk-app .tp-au-band.b2 { top: 12vh; background: linear-gradient(90deg, transparent 10%, #a46bff 30%, #3dffa8 55%, #ff5fa8 75%, transparent 95%); opacity: .5; animation: tp-au2 22s ease-in-out infinite alternate; }
+.sk-app .tp-au-band.b3 { top: 0; height: 30vh; background: linear-gradient(90deg, transparent 20%, #2ee6d6 40%, #9dff6b 60%, transparent 85%); opacity: .45; animation: tp-au3 19s ease-in-out infinite alternate; }
+@keyframes tp-au1 { from { transform: translateX(-8%) skewX(-18deg) scaleY(.7); } to { transform: translateX(8%) skewX(14deg) scaleY(1.1); } }
+@keyframes tp-au2 { from { transform: translateX(10%) skewX(20deg) scaleY(1); } to { transform: translateX(-10%) skewX(-12deg) scaleY(.6); } }
+@keyframes tp-au3 { from { transform: translateX(-4%) scaleY(.5); opacity: .25; } to { transform: translateX(6%) scaleY(1.2); opacity: .55; } }
+.sk-app .tp-aurora .tp-moon { position: absolute; top: 9vh; right: 9vw; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffbea, #e6ecf5 60%, #b9c6d8); box-shadow: 0 0 40px #e6f3ff88, 0 0 120px #bfe3ff44; }
+.sk-app .tp-aurora .tp-day .tp-sun { position: absolute; top: 7vh; right: 12vw; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, #fffef5 0%, #fff2b8 35%, #ffe08a00 70%); animation: tp-pulse 6s ease-in-out infinite alternate; }
+@keyframes tp-pulse { from { transform: scale(.94); opacity: .85; } to { transform: scale(1.06); opacity: 1; } }
+/* snow */
+.sk-app .tp-snow { position: absolute; inset: 0; }
+.sk-app .tp-snow i {
+  position: absolute; top: -12px; width: var(--s); height: var(--s); border-radius: 50%; background: #ffffff; opacity: var(--o);
+  box-shadow: 0 0 6px #ffffffaa; animation: tp-fall var(--d) linear infinite; animation-delay: var(--dl);
+}
+.sk-app .tp-snow.is-day i { background: #ffffff; box-shadow: 0 0 0 1px #9cc3ea66, 0 1px 3px #5d8fb055; }
+@keyframes tp-fall { 0% { transform: translate3d(0, -2vh, 0); } 50% { transform: translate3d(var(--x), 52vh, 0); } 100% { transform: translate3d(0, 106vh, 0); } }
+
+/* ══ Tide ══ */
+html[data-pack="tide"] .frontier-shell[data-color-mode="dark"] .sk-app {
+  --tp-base: #00121c; --tp-jelly: #6ef7ff;
+  --tp-bg: radial-gradient(1000px 600px at 50% -10%, #0a4a66 0%, transparent 70%), linear-gradient(180deg, #002235 0%, #001724 55%, #000c14 100%);
+  --tp-side: #012c3a; --tp-side-paint: linear-gradient(180deg, #013847 0%, #001c26 100%); --tp-side-tx: #dffbff; --tp-side-edge: #000f15;
+  --tp-side-glow: inset -1px 0 0 #2cf5d444;
+  --tp-nav-on: linear-gradient(105deg, #e8fffb, #9ff7e6 50%, #e8fffb); --tp-nav-on-tx: #00303a; --tp-accent: #ff7a5c;
+  --tp-hero: linear-gradient(115deg, #00384a 0%, #014a5e 45%, #1a2a6a 100%); --tp-hero-edge: #2cf5d4; --tp-hero-tx: #effffd;
+  --tp-hero-shadow: 0 0 0 1px #2cf5d455, 0 10px 40px #2cf5d422;
+  --tp-hero-sheen: radial-gradient(220px 120px at 30% 40%, #6ef7ff22, transparent 70%), radial-gradient(260px 140px at 70% 60%, #c084ff1e, transparent 70%);
+  --tp-greet-glow: 0 0 16px #6ef7ff66;
+  --tp-ro-base: #021c26; --tp-ro-mix: 32%; --tp-ro-tx: #effffd; --tp-ro-shadow: #00000066;
+  --tp-t1: #ff6b5c; --tp-t2: #2cf5a4; --tp-t3: #ffd166; --tp-t4: #4fd8ff; --tp-t5: #c084ff;
+  --tp-head: linear-gradient(90deg, #014a5ee0 0%, #014a5e55 60%, transparent 100%); --tp-head-tx: #7ff9ea; --tp-head-glow: 0 0 12px #2cf5d455;
+}
+html[data-pack="tide"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --tp-base: #bff4ff;
+  --tp-bg: linear-gradient(180deg, #49d9ff 0%, #12c3dd 40%, #00a7bf 80%, #0b93a8 100%);
+  --tp-side: #006d80; --tp-side-paint: linear-gradient(180deg, #007c91 0%, #005466 100%); --tp-side-tx: #f0feff; --tp-side-edge: #003a46;
+  --tp-nav-on: linear-gradient(105deg, #fff8ec, #ffd9c9 50%, #fff8ec); --tp-nav-on-tx: #5a1e0f; --tp-accent: #ff7a5c;
+  --tp-hero: linear-gradient(115deg, #0098c2 0%, #00c2b0 50%, #ff8a65 100%); --tp-hero-edge: #ffffff; --tp-hero-tx: #ffffff;
+  --tp-hero-shadow: 4px 4px 0 #005466, 0 12px 30px #00a7bf33;
+  --tp-hero-sheen: repeating-radial-gradient(circle at 30% 120%, transparent 0 28px, #ffffff1a 28px 34px);
+  --tp-greet-glow: 0 2px 0 #00000033;
+  --tp-ro-base: #ffffff; --tp-ro-mix: 26%; --tp-ro-tx: #0f2a30; --tp-ro-shadow: #00546633;
+  --tp-t1: #ff6b4a; --tp-t2: #10b58a; --tp-t3: #f0a500; --tp-t4: #0a9be0; --tp-t5: #9a5ae0;
+  --tp-head: linear-gradient(90deg, #dffaff 0%, #dffaff99 60%, transparent 100%); --tp-head-tx: #00687a;
+}
+.sk-app .tp-caustics {
+  position: absolute; inset: -30%; opacity: .32; mix-blend-mode: screen;
+  background:
+    radial-gradient(60px 26px at 20% 30%, #ffffff 0, transparent 70%), radial-gradient(80px 30px at 60% 20%, #ffffff 0, transparent 70%),
+    radial-gradient(70px 22px at 80% 60%, #ffffff 0, transparent 70%), radial-gradient(90px 34px at 35% 70%, #ffffff 0, transparent 70%),
+    radial-gradient(50px 20px at 50% 50%, #ffffff 0, transparent 70%);
+  background-size: 420px 300px; filter: blur(6px); animation: tp-caustic 18s ease-in-out infinite alternate;
+}
+.sk-app .tp-tide .tp-night .tp-caustics { opacity: .12; }
+@keyframes tp-caustic { from { transform: translate(-4%, -2%) rotate(0deg) scale(1); } to { transform: translate(4%, 3%) rotate(6deg) scale(1.08); } }
+.sk-app .tp-rays {
+  position: absolute; top: -10vh; left: 10%; width: 80%; height: 90vh; opacity: .5; mix-blend-mode: screen;
+  background: repeating-linear-gradient(100deg, transparent 0 60px, #ffffff38 60px 90px, transparent 90px 170px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 85%); mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+  transform-origin: 50% 0; animation: tp-rays 12s ease-in-out infinite alternate;
+}
+@keyframes tp-rays { from { transform: skewX(-6deg); opacity: .35; } to { transform: skewX(6deg); opacity: .6; } }
+.sk-app .tp-bubbles { position: absolute; inset: 0; }
+.sk-app .tp-bubbles i {
+  position: absolute; bottom: -20px; width: var(--s); height: var(--s); border-radius: 50%; opacity: var(--o);
+  border: 1.5px solid #e8ffffcc; background: radial-gradient(circle at 35% 30%, #ffffffaa, transparent 55%);
+  animation: tp-rise var(--d) linear infinite; animation-delay: var(--dl);
+}
+@keyframes tp-rise { 0% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(var(--x), -55vh, 0); } 100% { transform: translate3d(0, -112vh, 0); } }
+.sk-app .tp-plankton { position: absolute; inset: 0; }
+.sk-app .tp-plankton i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #7ff9ea; box-shadow: 0 0 8px #2cf5d4; animation: tp-glow var(--d) ease-in-out infinite alternate; animation-delay: var(--dl); }
+@keyframes tp-glow { from { opacity: .1; transform: scale(.6); } to { opacity: .9; transform: scale(1.2); } }
+.sk-app .tp-jelly { position: absolute; width: 90px; filter: drop-shadow(0 0 14px var(--tp-jelly)); animation: tp-jelly 26s ease-in-out infinite; }
+.sk-app .tp-jelly.j1 { left: 8%; top: 60%; --tp-jelly: #6ef7ff; }
+.sk-app .tp-jelly.j2 { left: 72%; top: 30%; width: 70px; --tp-jelly: #d68bff; animation-duration: 32s; animation-delay: -10s; }
+.sk-app .tp-jelly.j3 { left: 40%; top: 75%; width: 56px; --tp-jelly: #ff8bd0; animation-duration: 29s; animation-delay: -18s; }
+.sk-app .tp-jelly.j4 { left: 88%; top: 70%; width: 64px; --tp-jelly: #7dffb8; animation-duration: 35s; animation-delay: -5s; }
+.sk-app .tp-jelly-legs { animation: tp-legs 3s ease-in-out infinite alternate; transform-origin: 50% 0; }
+@keyframes tp-jelly { 0% { transform: translate3d(0, 0, 0) scale(1); } 25% { transform: translate3d(14px, -14vh, 0) scale(.94, 1.06); } 50% { transform: translate3d(-10px, -28vh, 0) scale(1); } 75% { transform: translate3d(12px, -40vh, 0) scale(.94, 1.06); } 100% { transform: translate3d(0, -56vh, 0) scale(1); opacity: 0; } }
+@keyframes tp-legs { from { transform: scaleY(.92) skewX(-4deg); } to { transform: scaleY(1.04) skewX(4deg); } }
+.sk-app .tp-kelp { animation: tp-sway 7s ease-in-out infinite alternate; transform-origin: 50% 100%; transform-box: fill-box; }
+@keyframes tp-sway { from { transform: skewX(-4deg); } to { transform: skewX(4deg); } }
+.sk-app .tp-fish { position: absolute; width: 46px; color: #ff9a3c; animation: tp-swim 30s linear infinite; }
+.sk-app .tp-fish.f1 { top: 34%; }
+.sk-app .tp-fish.f2 { top: 52%; width: 34px; color: #ffd23c; animation-duration: 38s; animation-delay: -14s; }
+.sk-app .tp-fish.f3 { top: 64%; width: 40px; color: #7a5cff; animation-duration: 44s; animation-delay: -26s; }
+@keyframes tp-swim { 0% { transform: translate3d(108vw, 0, 0) scaleX(-1); } 50% { transform: translate3d(50vw, 3vh, 0) scaleX(-1); } 100% { transform: translate3d(-12vw, -2vh, 0) scaleX(-1); } }
+
+/* ══ Synthwave ══ */
+html[data-pack="synth"] .frontier-shell[data-color-mode="dark"] .sk-app {
+  --tp-base: #0e0024;
+  --tp-bg: linear-gradient(180deg, #0a0020 0%, #1d0640 38%, #4a0d5e 62%, #8a1468 78%, #1a0533 78.1%, #12002a 100%);
+  --tp-side: #160530; --tp-side-paint: linear-gradient(180deg, #1d0640 0%, #0e0022 100%); --tp-side-tx: #ffe8ff; --tp-side-edge: #ff3dc7;
+  --tp-side-glow: 2px 0 18px #ff3dc755;
+  --tp-nav-on: linear-gradient(105deg, #ff3dc7, #b04bff 50%, #3ff0ff); --tp-nav-on-tx: #ffffff; --tp-accent: #3ff0ff;
+  --tp-hero: linear-gradient(115deg, #2b0752 0%, #6a0f6b 55%, #0d2e6b 100%); --tp-hero-edge: #ff3dc7; --tp-hero-tx: #fff3ff;
+  --tp-hero-shadow: 0 0 0 1px #ff3dc7, 0 0 24px #ff3dc766, 0 0 60px #3ff0ff22;
+  --tp-hero-sheen: repeating-linear-gradient(180deg, transparent 0 3px, #ffffff08 3px 4px);
+  --tp-greet-glow: 0 0 10px #ff3dc7, 0 0 24px #ff3dc788;
+  --tp-ro-base: #140430; --tp-ro-mix: 34%; --tp-ro-tx: #fff3ff; --tp-ro-shadow: #ff3dc733;
+  --tp-t1: #ff3d8b; --tp-t2: #3dffb0; --tp-t3: #ffd23f; --tp-t4: #3ff0ff; --tp-t5: #b04bff;
+  --tp-head: linear-gradient(90deg, #3a0a5ee0 0%, #3a0a5e55 60%, transparent 100%); --tp-head-tx: #6ff6ff; --tp-head-glow: 0 0 8px #3ff0ff, 0 0 18px #3ff0ff66;
+}
+html[data-pack="synth"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --tp-base: #ffe3f4;
+  --tp-bg: linear-gradient(180deg, #ffb3e1 0%, #ffd0ea 30%, #c9e8ff 62%, #fff0b3 78%, #e8d6ff 78.1%, #d9c2ff 100%);
+  --tp-side: #6b2fd1; --tp-side-paint: linear-gradient(180deg, #7a3be0 0%, #5520b0 100%); --tp-side-tx: #ffffff; --tp-side-edge: #3a1580;
+  --tp-nav-on: linear-gradient(105deg, #fff3a8, #ffd0ea 50%, #b9f3ff); --tp-nav-on-tx: #3a1580; --tp-accent: #ff4fa3;
+  --tp-hero: linear-gradient(115deg, #ff5fae 0%, #9b6bff 50%, #29c6ff 100%); --tp-hero-edge: #ffffff; --tp-hero-tx: #ffffff;
+  --tp-hero-shadow: 4px 4px 0 #3a1580, 0 12px 30px #ff5fae44;
+  --tp-hero-sheen: repeating-linear-gradient(180deg, transparent 0 3px, #ffffff12 3px 4px);
+  --tp-greet-glow: 2px 2px 0 #3a158066;
+  --tp-ro-base: #ffffff; --tp-ro-mix: 28%; --tp-ro-tx: #24113f; --tp-ro-shadow: #3a158033;
+  --tp-t1: #ff3d8b; --tp-t2: #14c08a; --tp-t3: #f2b400; --tp-t4: #1aa8e0; --tp-t5: #8a4bff;
+  --tp-head: linear-gradient(90deg, #f3e6ff 0%, #f3e6ff99 60%, transparent 100%); --tp-head-tx: #6b2fd1;
+}
+.sk-app .tp-synth .tp-sun {
+  position: absolute; left: 50%; bottom: 22vh; width: 300px; height: 300px; margin-left: -150px; border-radius: 50%;
+  background: linear-gradient(180deg, #ffe45c 0%, #ff9a3d 45%, #ff3d8b 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0 52%, transparent 52% 56%, #000 56% 64%, transparent 64% 69%, #000 69% 76%, transparent 76% 82%, #000 82% 88%, transparent 88% 95%, #000 95%);
+  mask-image: linear-gradient(180deg, #000 0 52%, transparent 52% 56%, #000 56% 64%, transparent 64% 69%, #000 69% 76%, transparent 76% 82%, #000 82% 88%, transparent 88% 95%, #000 95%);
+  filter: drop-shadow(0 0 30px #ff3d8baa); animation: tp-pulse 5s ease-in-out infinite alternate;
+}
+.sk-app .tp-synth .tp-day .tp-sun { background: linear-gradient(180deg, #fff3a8 0%, #ffb36b 45%, #ff6fb5 100%); filter: drop-shadow(0 0 24px #ffffffaa); }
+.sk-app .tp-synth .tp-mtn { bottom: 22vh; height: 22vh; min-height: 140px; }
+.sk-app .tp-synth .tp-night .tp-mtn { filter: drop-shadow(0 0 6px #3ff0ff); }
+.sk-app .tp-grid { position: absolute; left: 0; right: 0; bottom: 0; height: 22vh; overflow: hidden; perspective: 320px; }
+.sk-app .tp-grid i {
+  position: absolute; left: -50%; right: -50%; top: 0; height: 200%; transform-origin: 50% 0;
+  background:
+    linear-gradient(90deg, var(--tp-grid) 0 2px, transparent 2px) 0 0 / 60px 60px,
+    linear-gradient(0deg, var(--tp-grid) 0 2px, transparent 2px) 0 0 / 60px 60px;
+  animation: tp-grid 1.6s linear infinite;
+}
+.sk-app .tp-synth .tp-night .tp-grid i { --tp-grid: #ff3dc7; filter: drop-shadow(0 0 4px #ff3dc7); }
+.sk-app .tp-synth .tp-day .tp-grid i { --tp-grid: #ffffffcc; }
+@keyframes tp-grid { from { transform: rotateX(72deg) translateY(0); } to { transform: rotateX(72deg) translateY(60px); } }
+.sk-app .tp-streak { position: absolute; top: 12vh; left: 70%; width: 160px; height: 2px; background: linear-gradient(90deg, transparent, #fff, #3ff0ff); border-radius: 2px; opacity: 0; animation: tp-streak 9s ease-in infinite; }
+@keyframes tp-streak { 0%, 82% { opacity: 0; transform: translate(0, 0) rotate(-18deg); } 86% { opacity: 1; } 100% { opacity: 0; transform: translate(-420px, 140px) rotate(-18deg); } }
+.sk-app .tp-cloud { position: absolute; height: 44px; border-radius: 40px; background: #ffffffd9; filter: blur(1px); box-shadow: 30px -16px 0 6px #ffffffd9, 70px -6px 0 2px #ffffffd9; animation: tp-drift 60s linear infinite; }
+.sk-app .tp-cloud.c1 { top: 12vh; width: 140px; }
+.sk-app .tp-cloud.c2 { top: 26vh; width: 110px; animation-duration: 80s; animation-delay: -40s; opacity: .8; }
+@keyframes tp-drift { from { transform: translateX(-20vw); } to { transform: translateX(110vw); } }
+
+/* ── Picker (sidebar foot) ── */
+.sk-app .tp-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sk-app .tp-picker .sk-cap { flex-basis: 100%; }
+.sk-app .tp-chip {
+  width: 30px; height: 22px; padding: 0; border-radius: 8px; cursor: pointer; border: 2px solid var(--sk-edge);
+  background: linear-gradient(135deg, var(--a) 0 50%, var(--b) 50% 100%);
+}
+.sk-app .tp-chip:hover { transform: translate(-1px, -1px); }
+.sk-app .tp-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--sk-sidebg), 0 0 0 4px var(--sk-sidetx); }
+.sk-app[data-side="slim"] .tp-picker .sk-cap { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .tp-sky *, .sk-app .tp-sky *::before, html[data-pack] .sk-app .sk-hero::before { animation: none !important; }
+  .sk-app :is(.tp-snow, .tp-bubbles, .tp-plankton) { display: none; }
+}

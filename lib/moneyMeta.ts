@@ -18,6 +18,8 @@
 import { useEffect, useState } from 'react';
 import { readSaved, writeSaved, STORAGE_KEYS } from './storage';
 
+export type WantGroup = { id: string; name: string; items: string[]; note?: string };
+
 export type MetaEntry = {
   at: string;
   gone?: boolean;
@@ -55,6 +57,8 @@ export type MetaEntry = {
   picks?: string[];
   /** shop:restock-cats → custom Restock categories created on Life Hub */
   cats?: string[];
+  /** shop:want-groups → Wants grouped on Life Hub (e.g. Handycam cords); items are metaName(item title) */
+  wantGroups?: WantGroup[];
   /** figs:<card> → the card's figures signature and the sheet read that first showed them (lib/cardFresh.ts) */
   sig?: string;
   seenAt?: string;

@@ -30,7 +30,11 @@ html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side {
   border-right: 2px solid var(--tp-side-edge) !important; box-shadow: var(--tp-side-glow, none);
 }
 html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side :is(.sk-navi, .sk-navl, .sk-navh-btn, .sk-brand, .sk-cap, .sk-sec) { color: var(--tp-side-tx); }
-html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi:hover { background: color-mix(in srgb, var(--tp-side-tx) 14%, transparent); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi:not([aria-current="page"]) {
+  background: color-mix(in srgb, var(--tp-side-tx) 9%, transparent) !important; color: var(--tp-side-tx) !important;
+  border-color: color-mix(in srgb, var(--tp-side-tx) 22%, transparent) !important; box-shadow: none !important;
+}
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi:not([aria-current="page"]):hover { background: color-mix(in srgb, var(--tp-side-tx) 18%, transparent) !important; }
 html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi[aria-current="page"] {
   background: var(--tp-nav-on) !important; color: var(--tp-nav-on-tx) !important;
   box-shadow: 3px 3px 0 0 var(--tp-accent), 3px 3px 0 2px var(--tp-side-edge) !important;

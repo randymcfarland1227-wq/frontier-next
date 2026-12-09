@@ -47,7 +47,9 @@ export function OlympusScene({ acts, level }: { acts: Act[]; level: MotionLevel 
   const ref = useRef<HTMLCanvasElement>(null);
   const [idx, setIdx] = useState(0);
   const actsRef = useRef(acts);
-  actsRef.current = acts;
+  useEffect(() => {
+    actsRef.current = acts;
+  }, [acts]);
   const idxRef = useRef(0);
   const startRef = useRef(0);
 
@@ -386,7 +388,8 @@ export function OlympusScene({ acts, level }: { acts: Act[]; level: MotionLevel 
         ctx.beginPath();
         for (let x = 0; x <= W; x += 10) {
           const y = sTop + 8 + row * 9 + Math.sin(x * 0.05 + t * 0.003 + row) * 2;
-          x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          if (x) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
         }
         ctx.stroke();
       }

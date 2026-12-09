@@ -45,3 +45,25 @@
 @keyframes hb-fx-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 
 .sk-app #sk-board .hb-fx-toggle { min-width: 92px; }
+
+/* ── Olympus centrepiece (OlympusScene.tsx) ── */
+.sk-app #sk-board .hb-olympus .hb-hold, .sk-app #sk-board.hb-v7 .hb-olympus:not(.hb-sky) > .hb-hold { padding: 0; overflow: hidden; }
+.sk-app #sk-board .hb-olympus .hb-body { display: flex; flex-direction: column; height: 100%; zoom: 1 !important; }
+.sk-app #sk-board .ol-stage { position: relative; flex: 1 1 auto; min-height: 320px; overflow: hidden; border-radius: 0 0 18px 18px; }
+.sk-app #sk-board .ol-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+.sk-app #sk-board .ol-cap {
+  position: absolute; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 28px);
+  padding: 8px 14px 8px 10px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--ol-tint) 70%, transparent);
+  background: color-mix(in srgb, #0b0920 72%, transparent); color: #fff; text-align: left; font: inherit; cursor: pointer;
+  box-shadow: 0 0 22px -4px var(--ol-tint); backdrop-filter: blur(4px); animation: ol-cap-in .7s cubic-bezier(.22, 1, .36, 1) both;
+}
+.sk-app #sk-board .ol-cap:hover { background: color-mix(in srgb, #0b0920 55%, transparent); }
+.sk-app #sk-board .ol-cap-icon { font-size: 30px; line-height: 1; filter: drop-shadow(0 0 8px var(--ol-tint)); }
+.sk-app #sk-board .ol-cap-text { display: flex; flex-direction: column; min-width: 0; font-size: 15px; line-height: 1.25; }
+.sk-app #sk-board .ol-cap-text b { color: var(--ol-tint); font-size: 17px; letter-spacing: .02em; }
+.sk-app #sk-board .ol-cap-text i { font-style: normal; opacity: .8; font-size: 13px; }
+.sk-app #sk-board .ol-cap-line { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app #sk-board .ol-dots { position: absolute; right: 14px; bottom: 18px; display: flex; gap: 6px; }
+.sk-app #sk-board .ol-dots span { width: 8px; height: 8px; border-radius: 50%; background: #ffffff40; transition: background .4s, transform .4s; }
+.sk-app #sk-board .ol-dots span.is-on { background: var(--ol-tint); transform: scale(1.4); box-shadow: 0 0 10px var(--ol-tint); }
+@keyframes ol-cap-in { from { opacity: 0; transform: translateY(12px); } }

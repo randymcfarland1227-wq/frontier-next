@@ -8006,3 +8006,44 @@ button.ob-line-name { text-align: left; }
 .sk-app .ob-steps li > b { margin-right: 6px; }
 .sk-app .ob-steps li > a { margin-right: 6px; white-space: normal; overflow-wrap: anywhere; }
 .sk-app .ob-steps li > span { display: inline; }
+
+/* ════════════════════════════════════════════
+   ONE FRAME · round 5 (12-08 night): calmer tab colours built around the two Randy likes
+   (Overview violet, Balances green); sub-tabs are tinted boxes, no strip across the page.
+   ════════════════════════════════════════════ */
+.sk-app .money-view { --mt-soft: color-mix(in srgb, var(--mt) 32%, #fff); }
+.sk-app .money-view[data-finance-view="overview"] { --mt: #7c5cff; }
+.sk-app .money-view[data-finance-view="flow"]     { --mt: #5677c9; }
+.sk-app .money-view[data-finance-view="accounts"] { --mt: #17a57a; }
+.sk-app .money-view[data-finance-view="spend"]    { --mt: #2a98a6; }
+.sk-app .money-view[data-finance-view="debts"]    { --mt: #c4687a; }
+.sk-app .money-view[data-finance-view="owed"]     { --mt: #9a6aa6; }
+.sk-app .money-view[data-finance-view="save"]     { --mt: #b08a3a; }
+.sk-app .money-view[data-finance-view] { --mt-soft: color-mix(in srgb, var(--mt) 32%, #fff); }
+.sk-app .money-view .skm-tab.mt-flow { --tc: #5677c9; } .sk-app .money-view .skm-tab.mt-spend { --tc: #2a98a6; }
+.sk-app .money-view .skm-tab.mt-debts { --tc: #c4687a; } .sk-app .money-view .skm-tab.mt-owed { --tc: #9a6aa6; }
+.sk-app .money-view .skm-tab.mt-save { --tc: #b08a3a; }
+.sk-app:has(.money-view[data-finance-view="flow"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #5677c9; }
+.sk-app:has(.money-view[data-finance-view="spend"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #2a98a6; }
+.sk-app:has(.money-view[data-finance-view="debts"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #c4687a; }
+.sk-app:has(.money-view[data-finance-view="owed"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #9a6aa6; }
+.sk-app:has(.money-view[data-finance-view="save"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #b08a3a; }
+.sk-app:has(.money-view[data-finance-view="overview"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #7c5cff; }
+.sk-app:has(.money-view[data-finance-view="accounts"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #17a57a; }
+
+/* Sub-tabs: no strip — each sub-tab is its own small tinted box; the picked one is filled deeper and outlined */
+.frontier-shell .sk-app .money-view .skm-subtabs {
+  gap: 5px !important; margin: 0 0 10px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important; width: fit-content !important; max-width: 100%;
+}
+.frontier-shell .sk-app .money-view .skm-subtab {
+  border: 1px solid color-mix(in srgb, var(--mt) 38%, transparent) !important; border-radius: 7px !important;
+  background: color-mix(in srgb, var(--mt) 12%, var(--sk-paper)) !important; color: var(--sk-ink) !important;
+}
+.frontier-shell .sk-app .money-view .skm-subtab:hover { background: color-mix(in srgb, var(--mt) 22%, var(--sk-paper)) !important; }
+.frontier-shell .sk-app .money-view .skm-subtab.is-on {
+  background: color-mix(in srgb, var(--mt) 34%, var(--sk-paper)) !important; border: 1.5px solid var(--mt) !important; box-shadow: none !important;
+}
+.frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtabs { background: none !important; }
+.frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtab { background: color-mix(in srgb, var(--mt) 18%, #131020) !important; color: #eee !important; }
+.frontier-shell[data-color-mode="dark"] .sk-app .money-view .skm-subtab.is-on { background: color-mix(in srgb, var(--mt) 42%, #131020) !important; color: #fff !important; }

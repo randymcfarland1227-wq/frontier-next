@@ -5127,7 +5127,7 @@ export function MoneyPage({
 
         {tab === 'spend' && spendView === 'paylater' ? (
           <div className="mny-stack">
-            <Section tone="due" title={`Pay later · ${monthName}`} hint="Affirm, Afterpay, Klarna, Zip. Nothing counts as paid until you tap Paid." figure={money(weekLeft(['paylater']))} figureLabel="left this week" href={link('Randy')}>
+            <Section tone="due" title={`Pay later · ${monthName}`} figure={money(weekLeft(['paylater']))} figureLabel="left this week" href={link('Randy')}>
               <PayLaterCards model={model} paidAt={paidAt} />
               <PayLaterAdd onSave={save} />
               <MonthView dues={monthDues} paidAt={paidAt} model={model} onPaid={onPaid} kinds={['paylater']} foldPaid />

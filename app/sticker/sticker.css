@@ -8058,3 +8058,16 @@ button.ob-line-name { text-align: left; }
 .frontier-shell .sk-app .money-view .skm-tab .sk-sw { background: #fff !important; border-color: transparent !important; }
 .frontier-shell .sk-app .money-view .skm-tab:hover { opacity: .92; }
 .frontier-shell .sk-app .money-view .skm-tab.is-on { opacity: 1; box-shadow: 0 0 0 2px var(--sk-paper), 0 0 0 4px color-mix(in srgb, var(--tc) 75%, #000) !important; }
+/* Wants groups (2026-12-08): one row per group (count badge · name · total · ›) that opens a pop-out list. */
+.sk-app .shop-row.shop-group-row { background: color-mix(in srgb, var(--skf, #a78bfa) 14%, transparent); border-radius: 8px; }
+.sk-app .shop-group-n {
+  display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 5px;
+  font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--sk-edge); color: var(--sk-paper);
+}
+.sk-app .shop-group-open { all: unset; cursor: pointer; min-width: 0; display: grid; gap: 1px; }
+.sk-app .shop-group-open .shop-name { font-weight: 600; }
+.sk-app .shop-group-open:focus-visible { outline: 2px solid var(--sk-edge); outline-offset: 2px; border-radius: 4px; }
+.sk-app .shop-group-row .shop-sub { -webkit-line-clamp: 1; }
+.sk-app .shop-group-meta { margin: 2px 0 0; font-size: 12px; color: var(--sk-ink-2); }
+.sk-app .shop-group-pop textarea { width: 100%; font: inherit; font-size: 13px; line-height: 1.4; resize: vertical; }
+.sk-app .shop-group-pop .shop-list { grid-column: 1 / -1; }

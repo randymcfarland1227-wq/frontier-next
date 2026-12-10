@@ -287,7 +287,7 @@ export function renderAurora(buf: Uint8ClampedArray, W: number, H: number, t: nu
     }
   }
   for (let i = 0, j = 0; i < A.length; i += 3, j += 4) {
-    const r = 255 * (1 - Math.exp(-A[i] / 160)), g = 255 * (1 - Math.exp(-A[i + 1] / 160)), b = 255 * (1 - Math.exp(-A[i + 2] / 160));
+    const r = 255 * (1 - Math.exp(-A[i] / 105)), g = 255 * (1 - Math.exp(-A[i + 1] / 105)), b = 255 * (1 - Math.exp(-A[i + 2] / 105));
     buf[j] = r; buf[j + 1] = g; buf[j + 2] = b; buf[j + 3] = Math.max(r, g, b);
   }
 }
@@ -527,14 +527,16 @@ export function mountAurora(root: HTMLElement, startNight: boolean): AuroraHandl
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, vw, vh);
+    c.shadowBlur = 0;
     if (flyT < 0) return;
     flyT += dt;
     const p = flyT / flyDur;
     if (p > 1.05 && trail.length === 0) { flyT = -1; return; }
     const L = Math.max(26, Math.min(44, vw * 0.026));
     const x = -L * 8 + p * (vw + L * 12);
-    const y = vh * (flyKind ? 0.24 : 0.16) + Math.sin(p * Math.PI * 1.3) * vh * -0.05 + Math.sin(flyT * 1.4) * 4;
-    const ink = night ? "#05080f" : "#2a1f24";
+    // the route crosses in front of the moon (0.8 vw, 0.13 vh) so the team silhouettes against it
+    const y = vh * 0.13 + (x / vw - 0.8) * (x / vw - 0.8) * vh * 0.22 + (flyKind ? vh * 0.03 : 0) + Math.sin(flyT * 1.4) * 4;
+    const ink = night ? "#0a1220" : "#2a1f24";
     c.fillStyle = ink; c.strokeStyle = ink;
     // golden dust trail
     if (p <= 1) trail.push({ x: x - (flyKind ? L * 0.6 : L * 1.2), y: y + L * 0.2, a: 1 });
@@ -548,6 +550,8 @@ export function mountAurora(root: HTMLElement, startNight: boolean): AuroraHandl
     }
     c.globalAlpha = 1; c.fillStyle = ink;
     if (p > 1) return;
+    // a faint moonlit rim so the silhouettes read against the dark sky
+    c.shadowColor = night ? "#bcd6ffb0" : "#ffffff80"; c.shadowBlur = night ? 7 : 4;
     const ph = flyT * 9;
     if (flyKind === 0) {
       drawSleigh(c, x - L * 1.6, y + L * 0.2, L * 1.6, Math.sin(ph * 0.5) * 1.5);
@@ -606,6 +610,7 @@ export function mountAurora(root: HTMLElement, startNight: boolean): AuroraHandl
     if (night) { renderAurora(aimg.data, aW, aH, 40, noise); actx.putImageData(aimg, 0, 0); }
   } else raf = requestAnimationFrame(frame);
 
+  (root as HTMLElement & { tpFly?: () => void }).tpFly = () => { flyT = 0; flyKind = 0; flyDur = 17; trail.length = 0; };
   return {
     setNight(v) { if (v === night) return; night = v; applyMode(); if (reduce && night) { renderAurora(aimg.data, aW, aH, 40, noise); actx.putImageData(aimg, 0, 0); } },
     flyNow() { flyT = 0; flyKind = 0; flyDur = 17; },

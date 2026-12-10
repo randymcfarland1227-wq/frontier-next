@@ -7,10 +7,10 @@ import { REFRESH_EVENT } from '../../lib/syncNow';
 import { addToMix, createMix, doneInMix, endMix, groupSteps, liveMixes, loadLanes, openTaskPanel, placePin, PLAN, requestOpenMix, unpin, updatePinDetails } from '../../lib/priorityPins';
 import { useFeaturedLevels } from '../../lib/featuredLevels';
 import { openMoneyDue } from './MoneyPage';
-import { openPayLaterGroup } from '../../lib/finLinks';
+import { openPayLaterGroup, requestPayBill } from '../../lib/finLinks';
 import type { PriorityItem } from './PriorityPanel';
 import { LOCAL_WRITE_EVENT, readSaved, writeSaved } from '../../lib/storage';
-import { eventEnd, eventStart, type BillDue, type ScheduleSnapshot } from '../../lib/schedule';
+import { eventEnd, eventStart, money, type BillDue, type ScheduleSnapshot } from '../../lib/schedule';
 import { usePlan } from './FocusDrawer';
 import type { SourceId, SourceSnapshot, SpaceId } from '../../lib/types';
 import { Circle, Dot, Group, ListHead } from '../sticker/kit';
@@ -232,6 +232,9 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
           <span className="sk-brow-title">{isNew && !depth ? <Dot tone="needs" hint="New since you last looked" /> : null}<span className="sk-brow-text">{r.title}</span>{r.when ? <em className="sk-brow-when">{r.when}</em> : null}{r.focusTag ? <span className="sk-brow-focus" title="Linked to a short-term focus card">◎ {r.focusTag}</span> : null}{kids ? <Icon name="chevron" size={9} className="sk-brow-chev" /> : null}</span>
           {r.note || r.off ? <small>{[r.off, r.note].filter(Boolean).join(' · ')}</small> : null}
         </button>
+        {r.payKey ? <button type="button" className="sk-circle sk-brow-pay" aria-label={`Mark ${r.title} paid`} title="Mark paid (crosses it off in Money too)" onClick={() => {
+          if (window.confirm(`Mark ${r.title}${r.amount ? ` (${money(r.amount)})` : ''} paid? It's crossed off in Money too.`)) requestPayBill(r.payKey!);
+        }}><Icon name="check" size={11} /></button> : null}
         {r.pins.length ? <button type="button" className={`sk-brow-pin${pinned ? ' is-on' : ''}`} aria-pressed={pinned} aria-label={pinned ? `Take ${r.title} off the Action List` : `Send ${r.title} to the Action List`} title={pinned ? 'On your Action List (tap to take it off)' : kids ? 'Send all of these to the Action List as one list' : 'Send to the Action List'} onClick={() => sendToList(r)}><Icon name="pin" size={12} /></button> : null}
         {depth ? null : <button type="button" className="sk-brow-clear" aria-label={`Clear ${r.title} from today’s brief`} title="Clear from today’s brief (it can come back tomorrow)" onClick={() => dismissIds(r.ids)}><Icon name="close" size={11} /></button>}
       </div>

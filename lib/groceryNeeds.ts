@@ -7,11 +7,12 @@
  * (…github.io/frontier-next/), so it reads and writes that same entry. There is no second copy, so
  * there is nothing to drift. Body data stays on this device (Body has no cloud sync), and so does this list.
  *
- * What counts as a grocery need: every inventory item with status `out` or `low`, plus every unchecked
+ * What counts as a grocery need: every inventory item with status `out` or `low` (except items parked on
+ * Body's "Not now" shelf, cadence `paused`), plus every unchecked
  * item on Body's shopping list, merged by normalized name (`groceryKey`). One row per item.
  *
- * Marking an item Out does NOT add it to Body's shopping list (Body never did that; the list is
- * manual plus "add missing from a recipe"). This list shows both kinds anyway, without duplicates.
+ * Marking a rotating item Out does NOT add it to Body's shopping list; marking a staple (cadence
+ * `staple`) Out does, with source "Staple ran out". This list shows both kinds, without duplicates.
  *
  * For a future Inventory redesign, keep these calls working:
  *   readGroceryNeeds() · useGroceryNeeds() · setGroceryStatus() · setGroceryQuantity()
@@ -91,7 +92,7 @@ export function readGroceryNeeds(): GroceryNeeds {
   const shopping = store?.state?.shopping || [];
   const byKey = new Map<string, GroceryNeed>();
   for (const item of inventory) {
-    if (!isNeed(item.status)) continue;
+    if (!isNeed(item.status) || item.cadence === 'paused') continue;
     const key = groceryKey(item.name);
     if (!key || byKey.has(key)) continue;
     byKey.set(key, { key, name: item.name, status: item.status, quantity: '', onHand: item.quantity, category: item.category, onList: false, inInventory: true });

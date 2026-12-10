@@ -5,13 +5,14 @@ import { Dialog } from "../sticker/Dialog";
 import { Icon } from "../sticker/Icon";
 import { OPEN_PL_GROUP_EVENT, openBillPop, requestPayBill } from "../../lib/finLinks";
 import type { BillDue } from "../../lib/schedule";
+import { isRent } from "../../lib/dailyBrief";
 
 const usd = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 type View = { keys: string[]; title: string; back?: View };
 
 /**
  * A grouped bill line's list pop-out (same look as a site list): Pay laters, or a day group such as
- * Overdue / Due today. In a day group the pay laters stay one "Pay laters" row that opens their own list.
+ * Overdue / Due today. In a day group the pay laters (and rent) stay one row each that opens their own list.
  */
 export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt: Record<string, string> }) {
   const [view, setView] = useState<View | null>(null);
@@ -28,13 +29,17 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
   });
   const left = rows.filter((r) => !r.paid);
   const total = left.reduce((t, r) => t + (r.due?.bill.amount || 0), 0);
-  const isPl = (r: (typeof rows)[number]) => r.due?.bill.kind === "paylater";
-  const pls = view.title === "Pay laters" ? [] : rows.filter(isPl);
-  const foldPl = pls.length >= 2;
-  const shown = foldPl ? rows.filter((r) => !isPl(r)) : rows;
+  type Row = (typeof rows)[number];
+  // Pay laters and rent each stay one row (with its own total) that opens their own list (rent: Randy 12-10).
+  const folds = ([["Pay laters", (r: Row) => r.due?.bill.kind === "paylater"], ["Rent", (r: Row) => Boolean(r.due && isRent(r.due))]] as const)
+    .map(([title, test]) => ({ title, test, list: view.title === title ? [] : rows.filter(test) }))
+    .filter((g) => g.list.length >= 2)
+    .map((g) => {
+      const open = g.list.filter((r) => !r.paid);
+      return { ...g, open, total: open.reduce((t, r) => t + (r.due?.bill.amount || 0), 0) };
+    });
+  const shown = rows.filter((r) => !folds.some((g) => g.test(r)));
   const sorted = [...shown.filter((r) => !r.paid), ...shown.filter((r) => r.paid)];
-  const plLeft = pls.filter((r) => !r.paid);
-  const plTotal = plLeft.reduce((t, r) => t + (r.due?.bill.amount || 0), 0);
   return (
     <Dialog label={view.title} onClose={close} className="sk-listdlg">
       <header className="sk-dialog-head">
@@ -52,16 +57,16 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
         {rows.length - left.length} of {rows.length} paid{total ? ` · ${usd(total)} left` : ""}
       </p>
       <ul className="sk-listdlg-tasks">
-        {foldPl ? (
-          <li className={plLeft.length ? "" : "is-done"}>
-            <span className={`sk-fin-dot${plLeft.length ? "" : " is-on"}`} />
-            <button type="button" className="sk-fd-taskopen" title="Open the pay laters list" onClick={() => setView({ keys: pls.map((r) => r.k), title: "Pay laters", back: view })}>
-              Pay laters
-              <small className="sk-pl-when"> · {plLeft.length ? `${plLeft.length} left` : "all paid"}</small>
+        {folds.map((g) => (
+          <li key={g.title} className={g.open.length ? "" : "is-done"}>
+            <span className={`sk-fin-dot${g.open.length ? "" : " is-on"}`} />
+            <button type="button" className="sk-fd-taskopen" title={`Open the ${g.title.toLowerCase()} list`} onClick={() => setView({ keys: g.list.map((r) => r.k), title: g.title, back: view })}>
+              {g.title}
+              <small className="sk-pl-when"> · {g.open.length ? `${g.open.length} left` : "all paid"}</small>
             </button>
-            <span className="sk-pl-amt">{plTotal ? usd(plTotal) : "Paid"} ›</span>
+            <span className="sk-pl-amt">{g.total ? usd(g.total) : "Paid"} ›</span>
           </li>
-        ) : null}
+        ))}
         {sorted.map(({ k, due, paid }) => (
           <li key={k} className={paid ? "is-done" : ""}>
             <button

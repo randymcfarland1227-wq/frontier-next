@@ -9,6 +9,11 @@ import { isRent } from "../../lib/dailyBrief";
 
 const usd = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 type View = { keys: string[]; title: string; back?: View };
+/** "Sun · 4 days away · Dec 13" for an upcoming payment (Randy 12-10). */
+const whenAhead = (d: BillDue) => {
+  const day = new Date(`${d.due}T12:00:00`);
+  return [d.days === 1 ? "Tomorrow" : day.toLocaleDateString([], { weekday: "short" }), d.days === 1 ? "" : `${d.days} days away`, day.toLocaleDateString([], { month: "short", day: "numeric" })].filter(Boolean).join(" · ");
+};
 
 /**
  * A grouped bill line's list pop-out (same look as a site list): Pay laters, or a day group such as
@@ -59,7 +64,9 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
       <ul className="sk-listdlg-tasks">
         {folds.map((g) => (
           <li key={g.title} className={g.open.length ? "" : "is-done"}>
-            <span className={`sk-fin-dot${g.open.length ? "" : " is-on"}`} />
+            <button type="button" className={`sk-circle${g.open.length ? "" : " is-done"}`} aria-label={`Open the ${g.title.toLowerCase()} list`} title={`Open the ${g.title.toLowerCase()} list to mark each one paid`} onClick={() => setView({ keys: g.list.map((r) => r.k), title: g.title, back: view })}>
+              <Icon name="check" size={12} />
+            </button>
             <button type="button" className="sk-fd-taskopen" title={`Open the ${g.title.toLowerCase()} list`} onClick={() => setView({ keys: g.list.map((r) => r.k), title: g.title, back: view })}>
               {g.title}
               <small className="sk-pl-when"> · {g.open.length ? `${g.open.length} left` : "all paid"}</small>
@@ -85,7 +92,7 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
             </button>
             <button type="button" className="sk-fd-taskopen" title="Open it in Money" onClick={() => openBillPop(k)}>
               {due?.bill.name || "Paid"}
-              {due && !paid ? <small className="sk-pl-when">{due.days < 0 ? ` · ${-due.days}d overdue` : due.days === 0 ? " · due today" : ""}</small> : null}
+              {due && !paid ? <small className="sk-pl-when">{due.days < 0 ? ` · ${-due.days}d overdue` : due.days === 0 ? " · due today" : ` · ${whenAhead(due)}`}</small> : null}
             </button>
             <span className="sk-pl-amt">{paid ? "Paid" : due?.bill.amount != null ? usd(due.bill.amount) : ""}</span>
           </li>

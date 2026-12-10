@@ -173,8 +173,6 @@ export type BucketRow = {
   plKeys?: string[];
   /** That pop-out's title */
   plTitle?: string;
-  /** Upcoming payment (This week): the bill key its Paid circle marks paid */
-  payKey?: string;
 };
 export type Bucket = { id: 'today' | 'week' | 'focus'; title: string; hint: string; rows: BucketRow[] };
 export type BucketEvent = { id: string; title: string; start: Date; allDay?: boolean };
@@ -196,13 +194,13 @@ export const daysToCycleEnd = (now: Date) => ((2 - now.getDay() + 7) % 7) || 7;
 
 const tickLabel = (n: number) => `TickTick · ${n} today`;
 
-function group(id: string, label: string, tag: BucketTag, tone: BucketRow['tone'], rows: BucketRow[]): BucketRow[] {
+function group(id: string, label: string, tag: BucketTag, tone: BucketRow['tone'], rows: BucketRow[], popTitle?: string): BucketRow[] {
   if (rows.length < 2) return rows;
   const total = sum(rows);
   return [{
     id, tag, tone, title: label, pinTitle: `${label} ${tag === '$' ? 'bills' : 'mail'}`.replace(' mail mail', ' mail'), note: [names(rows), total ? money(total) : ''].filter(Boolean).join(' · '),
     pins: rows.flatMap(r => r.pins), ids: rows.flatMap(r => r.ids), children: rows,
-    ...(tag === '$' ? { plKeys: rows.flatMap(r => r.plKeys || (r.billKey ? [r.billKey] : [])), plTitle: tone === 'late' ? 'Overdue' : 'Due today' } : {}),
+    ...(tag === '$' ? { plKeys: rows.flatMap(r => r.plKeys || (r.billKey ? [r.billKey] : [])), plTitle: popTitle || (tone === 'late' ? 'Overdue' : 'Due today') } : {}),
   }];
 }
 
@@ -277,15 +275,15 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
       focusTag: card?.title, pins: [`self:brief:ev:${e.id}`, ...fold.flatMap(f => f.pin ? [f.pin] : [])], pinTitle: `${e.title} · ${day}${t ? ` ${t}` : ''}`,
       ids: [`ev:${e.id}`, ...fold.map(f => f.id)] };
   });
-  // Upcoming payments in this pay cycle (tomorrow → next Tuesday): each one can be marked paid or cleared for today
-  // (it comes back tomorrow), like the overdue / due-today bills in Do today (Randy 12-10).
+  // Upcoming payments in this pay cycle (tomorrow → next Tuesday): one grouped line that opens the same list pop-out as
+  // Overdue (mark paid there; ✕ clears it for today and it comes back tomorrow). Randy 12-10.
   const cycleEnd = daysToCycleEnd(now);
   const upRow = (d: BillDue): BucketRow => {
     const day = new Date(`${d.due}T12:00:00`);
     return { id: `bill:${d.key}`, tag: '$', tone: 'week', title: d.bill.name, amount: d.bill.amount || 0,
       when: d.days === 1 ? 'Tomorrow' : day.toLocaleDateString([], { weekday: 'short' }),
       note: [d.bill.amount ? money(d.bill.amount) : '', day.toLocaleDateString([], { month: 'short', day: 'numeric' })].filter(Boolean).join(' · '),
-      pins: [`radall:${d.key}`], ids: [`bill:${d.key}`], billKey: d.key, payKey: d.key, go: 'money' };
+      pins: [`radall:${d.key}`], ids: [`bill:${d.key}`], billKey: d.key, go: 'money' };
   };
   const upcoming = foldWith(bills.filter(d => !d.skipped && d.bill.kind !== 'plan' && d.days >= 1 && d.days <= cycleEnd).sort((a, b) => a.due.localeCompare(b.due)), 'week', upRow);
   const upTotal = sum(upcoming);
@@ -301,7 +299,7 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
   }
   return [
     { id: 'today', title: 'Do today', hint: 'Ship, pay, reply, do', rows: [...ship, ...group('g:late', `${late.length} overdue`, '$', 'late', late), ...group('g:due', `${due.length} due today`, '$', 'today', due), ...replies, ...tickRows, ...otherTasks] },
-    { id: 'week', title: 'This week', hint: upcoming.length ? `${money(upTotal)} to pay by Tue · next 7 days` : 'Next 7 days', rows: [...upcoming, ...week, ...group('g:mail', `${other.length} other mail`, 'mail', undefined, other)] },
+    { id: 'week', title: 'This week', hint: upcoming.length ? `${money(upTotal)} to pay by Tue · next 7 days` : 'Next 7 days', rows: [...(upcoming.length === 1 ? upcoming : group('g:week', `${upcoming.length} due by ${cycleEnd === 1 ? 'tomorrow' : 'Tue'}`, '$', 'week', upcoming, 'Due by Tuesday')), ...week, ...group('g:mail', `${other.length} other mail`, 'mail', undefined, other)] },
     { id: 'focus', title: 'Focus next steps', hint: 'Next open task per focus card', rows: focus },
   ];
 }

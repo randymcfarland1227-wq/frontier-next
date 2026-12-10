@@ -419,6 +419,7 @@ function Panel({ title, icon, accent, meta, onOpen, className = "", children }: 
   const { hold, body } = useFitText(textOf(pref), autoOf(title, pref), !pref.closed);
   return (
     <section className={`hb-panel ${className}${pref.closed ? " is-closed" : ""}${dropClass}`} style={{ "--acc": accent, ...style } as CSSProperties} {...dropProps}>
+      <i className="hb-fx-light" aria-hidden="true" />
       <header className="hb-head">
         <Grip id={title} />
         <button type="button" className="hb-title" onClick={onOpen} title={`Open ${title}`}>
@@ -468,6 +469,7 @@ function SkyClock({ now, events }: { now: Date; events: CalEvent[] }) {
 
   return (
     <section className={`hb-panel hb-sky${pref.closed ? " is-closed" : ""}${skyDrop}`} data-phase={phase} style={skyStyle} {...skyDropProps}>
+      <i className="hb-fx-light" aria-hidden="true" />
       <div className="hb-stars" aria-hidden="true" />
       <div className="hb-sky-top">
         <Grip id="Sky clock" />

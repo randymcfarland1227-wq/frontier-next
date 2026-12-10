@@ -1,0 +1,4 @@
+Aurora Holiday photos (aurora-day.webp, aurora-night.webp, aurora-mask.png)
+Based on "Cappella Passo Falzarego Sass Stria.jpg" by Wolfgang Moroder, Wikimedia Commons, CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Cappella_Passo_Falzarego_Sass_Stria.jpg
+Edited: chapel, hut and cross removed, right edge extended, sky cut out, night grade. These edited files are shared under CC BY-SA 3.0.

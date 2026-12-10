@@ -1,16 +1,14 @@
 /**
- * Aurora Holiday scenery (Randy 2026-12-09): a realistic winter range, not drawn shapes.
- *  - Terrain: a 2D ridged-multifractal heightmap rendered in perspective (column ray-march, front to back),
- *    lit per sample by the moon (night) or sun (day), snow on gentle high slopes, conifer forest low down,
- *    cavity shading in the gullies and atmospheric haze with distance. Rendered once per resize / mode.
- *  - Sky: gradient, stars and moon (night) or sun and drifting clouds (day).
+ * Aurora Holiday scenery (Randy 2026-12-09): a real photographed peak with live sky effects.
+ *  - Mountain: a real photograph (see PHOTO below), peak centred in the visible area. Night = a moonlit grade
+ *    with the sky cut out; day = the photo with its real sky, plus a cut-out copy on top so the sleigh flies
+ *    behind the peak.
+ *  - Sky (night): gradient, stars and moon.
  *  - Aurora (night only, sky only): low-res additive curtains of vertical rays, green at the base to violet.
  *  - Snow: three depth layers of falling flakes.
  *  - Now and then a sleigh team or a single leaping reindeer crosses the sky behind the peaks.
  * Pure DOM/canvas, no React; ThemeSky mounts it. Pauses when the tab is hidden; reduced motion = still frame.
  */
-
-type RGB = [number, number, number];
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -55,196 +53,30 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const mixC = (a: RGB, b: RGB, t: number): RGB => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
-/* ─────────────────────────── Terrain ─────────────────────────── */
+/* ─────────────────────────── Photo ─────────────────────────── */
 
-const NX = 1536, NZ = 900; // heightmap cells (across, into the distance)
-type Terrain = { h: Float32Array; snow: Float32Array; tree: Float32Array; cav: Float32Array; nx: Float32Array; ny: Float32Array; nz: Float32Array };
-let terrainCache: Promise<Terrain> | null = null;
-
-const idle = () => new Promise<void>((res) => setTimeout(res, 0));
-
-/** Heightmap + per-cell attributes. Built once per page in small chunks so it never blocks a frame for long. */
-export function buildTerrain(sync = false): Promise<Terrain> {
-  if (terrainCache) return terrainCache;
-  terrainCache = (async () => {
-    const n1 = makeNoise(7), n2 = makeNoise(19), n3 = makeNoise(31);
-    const h = new Float32Array(NX * NZ);
-    for (let z = 0; z < NZ; z++) {
-      // far rows hold the big peaks, the near rows a low forested valley
-      const env = 0.06 + 0.94 * smooth(60, 300, z) + 0.75 * smooth(520, 860, z);
-      for (let x = 0; x < NX; x++) {
-        // domain warp so ridges wander like real ones
-        const wx = x + 38 * n2(x / 260, z / 260), wz = z + 38 * n2(x / 260 + 7.3, z / 260 + 2.1);
-        let f = 1 / 170, amp = 1, sum = 0, weight = 1;
-        for (let o = 0; o < 6; o++) {
-          let s = 1 - Math.abs(n1(wx * f, wz * f * 1.25));
-          s *= s;
-          s *= weight;
-          weight = Math.min(1, Math.max(0, s * 2));
-          sum += s * amp;
-          f *= 2.07;
-          amp *= 0.5;
-        }
-        const base = 0.25 * (n3(x / 500, z / 400) + 1);
-        h[z * NX + x] = Math.pow(sum * 0.62 + base * 0.3, 1.5) * env;
-      }
-      if (!sync && (z & 31) === 31) await idle();
-    }
-    const at = (x: number, z: number) => h[Math.min(NZ - 1, Math.max(0, z)) * NX + Math.min(NX - 1, Math.max(0, x))];
-    const M = NX * NZ;
-    const snow = new Float32Array(M), tree = new Float32Array(M), cav = new Float32Array(M);
-    const nx = new Float32Array(M), ny = new Float32Array(M), nz = new Float32Array(M);
-    const nt = makeNoise(53);
-    for (let z = 0; z < NZ; z++) {
-      for (let x = 0; x < NX; x++) {
-        const i = z * NX + x;
-        const k = 40; // height → slope scale
-        let ax = (at(x - 1, z) - at(x + 1, z)) * k, az = (at(x, z - 1) - at(x, z + 1)) * k, ay = 1;
-        const l = Math.hypot(ax, ay, az);
-        ax /= l; ay /= l; az /= l;
-        nx[i] = ax; ny[i] = ay; nz[i] = az;
-        const hv = h[i];
-        const blur = (at(x - 5, z) + at(x + 5, z) + at(x, z - 5) + at(x, z + 5) + at(x - 3, z - 3) + at(x + 3, z + 3) + at(x - 3, z + 3) + at(x + 3, z - 3)) / 8;
-        cav[i] = Math.max(-1, Math.min(1, (hv - blur) * 40));
-        const jitter = nt(x / 18, z / 18) * 0.05 + nt(x / 5, z / 5) * 0.03 + nt(x / 1.7, z / 1.7) * 0.02;
-        // winter: snow lies on every gentle slope; higher up it clings to steeper ground too
-        // (snow uses a softer slope than the lighting so it settles on the high faces)
-        const sy2 = ay / Math.hypot(ax * 0.62, ay, az * 0.62);
-        const thr = mix(0.86, 0.66, smooth(0.15, 0.8, hv));
-        snow[i] = smooth(thr - 0.05, thr + 0.02, sy2 + jitter * 2.4);
-        const treeline = 0.42 + nt(x / 90, z / 90) * 0.08;
-        const forest = (1 - smooth(treeline - 0.06, treeline, hv)) * smooth(0.55, 0.8, ay);
-        const clump = smooth(-0.15, 0.35, nt(x / 2.2, z / 2.2) + nt(x / 9, z / 9) * 0.6);
-        tree[i] = forest * clump;
-      }
-      if (!sync && (z & 63) === 63) await idle();
-    }
-    return { h, snow, tree, cav, nx, ny, nz };
-  })();
-  return terrainCache;
-}
-
-type Palette = {
-  rockLit: RGB; rockDark: RGB; snowLit: RGB; snowDark: RGB; treeLit: RGB; treeDark: RGB; haze: RGB; hazeFar: RGB;
-  light: [number, number, number]; ambient: number; tint?: RGB;
-};
-
-const NIGHT: Palette = {
-  rockLit: [52, 60, 78], rockDark: [5, 7, 13], snowLit: [168, 186, 214], snowDark: [22, 30, 52],
-  treeLit: [20, 34, 36], treeDark: [3, 7, 9], haze: [10, 22, 40], hazeFar: [20, 42, 64],
-  light: [0.66, 0.48, -0.5], ambient: 0.1, tint: [12, 40, 22],
-};
-const DAY: Palette = {
-  rockLit: [120, 104, 92], rockDark: [26, 30, 42], snowLit: [255, 255, 255], snowDark: [128, 158, 205],
-  treeLit: [36, 72, 50], treeDark: [6, 22, 18], haze: [150, 196, 236], hazeFar: [178, 214, 245],
-  light: [-0.62, 0.6, -0.45], ambient: 0.22,
-};
-
-/** 256×256 tiling rock texture (cracks + strata), sampled by (across, height) so cliff faces get crisp detail. */
-let rockTex: Float32Array | null = null;
-function getRockTex() {
-  if (rockTex) return rockTex;
-  const n = makeNoise(5), T = new Float32Array(256 * 256);
-  for (let y = 0; y < 256; y++)
-    for (let x = 0; x < 256; x++) {
-      // periodic sampling on a torus-ish trick: blend 4 shifted samples so it tiles
-      const f = (u: number, v: number) => n(u / 9, v / 5) * 0.55 + n(u / 3.5, v / 2) * 0.3 + n(u / 1.4, v / 1.1) * 0.15;
-      const u = x / 256, v = y / 256;
-      const a = f(x, y), b = f(x - 256, y), c = f(x, y - 256), d = f(x - 256, y - 256);
-      T[y * 256 + x] = mix(mix(a, b, u), mix(c, d, u), v);
-    }
-  rockTex = T;
-  return T;
-}
-
-/** Perspective render of the terrain into RGBA (transparent sky). */
-export function renderTerrain(t: Terrain, W: number, H: number, night: boolean): Uint8ClampedArray {
-  const pal = night ? NIGHT : DAY;
-  const [lx0, ly0, lz0] = pal.light;
-  const ll = Math.hypot(lx0, ly0, lz0);
-  const lx = lx0 / ll, ly = ly0 / ll, lz = lz0 / ll;
-  const out = new Uint8ClampedArray(W * H * 4);
-  const HS = 80; // height units → cells
-  const camX = NX / 2, camZ = 2, camH = 0.22 * HS;
-  const horizon = H * 0.7;
-  const fov = 0.72 * Math.min(1, Math.max(0.55, W / H / 2.3));
-  const scale = W / 2 / fov;
-  const treeH = 0.02 * HS;
-  const { h, snow, tree, cav, nx, ny, nz } = t;
-  const fogOf = (z: number) => 1 - Math.exp(-z / (night ? 700 : 900));
-  const grain = rng(99);
-  const RT = getRockTex();
-  for (let col = 0; col < W; col++) {
-    const dir = ((col + 0.5) / W) * 2 - 1;
-    let ybuf = H;
-    let prev: RGB | null = null, prevH = 0;
-    let z = 1.5, dz = 0.35;
-    while (z < NZ - 4 && ybuf > 0) {
-      const wx = camX + dir * fov * z, wz = camZ + z;
-      if (wx < 1 || wx >= NX - 2) { z += dz; dz *= 1.012; continue; }
-      const x0 = wx | 0, z0 = wz | 0, fx = wx - x0, fz = wz - z0;
-      const i = z0 * NX + x0;
-      const bl = (arr: Float32Array) => {
-        const a = arr[i] + (arr[i + 1] - arr[i]) * fx;
-        const b = arr[i + NX] + (arr[i + NX + 1] - arr[i + NX]) * fx;
-        return a + (b - a) * fz;
-      };
-      const tr = bl(tree);
-      const hv = bl(h) * HS + tr * treeH * (0.6 + 0.4 * Math.sin(wx * 2.3) * Math.sin(wz * 1.7));
-      const sy = horizon + ((camH - hv) * scale) / z;
-      if (sy < ybuf) {
-        const sn = bl(snow), cv = bl(cav);
-        const anx = bl(nx), any = bl(ny), anz = bl(nz);
-        const dif = Math.max(0, anx * lx + any * ly + anz * lz);
-        const lit = Math.min(1, pal.ambient + Math.pow(dif, 1.25) * (1 - pal.ambient) * 1.3);
-        const occl = 0.75 + 0.25 * Math.max(-1, Math.min(1, cv * 1.5));
-        let c = mixC(pal.rockDark, pal.rockLit, lit);
-        // strata / rock texture
-                const s = sn * (1 - tr);
-        const rocky = (1 - s) * (1 - Math.min(1, tr * 1.3)) * (1 - fogOf(z));
-        if (s > 0) c = mixC(c, mixC(pal.snowDark, pal.snowLit, Math.pow(lit, 0.8)), s);
-        if (tr > 0) c = mixC(c, mixC(pal.treeDark, pal.treeLit, lit * 0.8), Math.min(1, tr * 1.3));
-        if (pal.tint && s > 0) c = [c[0] + pal.tint[0] * any * s, c[1] + pal.tint[1] * any * s, c[2] + pal.tint[2] * any * s];
-        c = [c[0] * occl, c[1] * occl, c[2] * occl];
-        // atmospheric depth
-        const fog = fogOf(z);
-        const hz = mixC(pal.haze, pal.hazeFar, smooth(200, 800, z));
-        c = mixC(c, hz, fog * (night ? 0.85 : 0.8));
-        const top = Math.max(0, Math.floor(sy));
-        // shade across the span from this sample (top) to the previous one (bottom): no banding
-        const pc = prev ?? c;
-        const span = Math.max(1, ybuf - sy);
-        for (let y = top; y < ybuf; y++) {
-          const k = Math.min(1, (y - sy) / span);
-          const g = (grain() - 0.5) * 5;
-          let fade = z < 60 ? 1 - ((y - top) / H) * 0.6 : 1;
-          // crisp rock detail: texture indexed by position across and the height at this pixel
-          const hp = hv + (prevH - hv) * k;
-          const tx = RT[((((wx * 2.2) | 0) & 255) + ((((hp * 2.6) | 0) & 255) << 8))];
-          fade *= 1 + tx * 0.75 * rocky + tx * 0.12 * (1 - rocky);
-          const o = (y * W + col) * 4;
-          out[o] = (c[0] + (pc[0] - c[0]) * k) * fade + g;
-          out[o + 1] = (c[1] + (pc[1] - c[1]) * k) * fade + g;
-          out[o + 2] = (c[2] + (pc[2] - c[2]) * k) * fade + g;
-          out[o + 3] = 255;
-        }
-        // anti-aliased skyline: partial alpha on the pixel the ridge only partly covers
-        if (top > 0) {
-          const o = ((top - 1) * W + col) * 4;
-          const cover = top - sy;
-          if (cover > 0 && out[o + 3] === 0) { out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = 255 * cover; }
-        }
-        prev = c;
-        prevH = hv;
-        ybuf = top;
-      }
-      z += dz;
-      dz = Math.min(0.5, dz * 1.004);
-    }
+/**
+ * The mountain is a real photograph: Sass de Stria (Dolomites), "Cappella Passo Falzarego Sass Stria" by
+ * Wolfgang Moroder on Wikimedia Commons, CC BY-SA 3.0 — edited for the Life Hub (chapel, hut and cross removed, right
+ * edge extended, sky cut out, a moonlit night grade). Files in public/themes/.
+ */
+const PHOTO = { peakX: 0.6127, w: 2400, h: 1194 };
+const photoUrl = (name: string) => `${(import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/"}themes/${name}`;
+const imgCache = new Map<string, Promise<HTMLImageElement>>();
+function loadImg(name: string) {
+  let p = imgCache.get(name);
+  if (!p) {
+    p = new Promise((res, rej) => {
+      const im = new Image();
+      im.decoding = "async";
+      im.onload = () => res(im);
+      im.onerror = rej;
+      im.src = photoUrl(name);
+    });
+    imgCache.set(name, p);
   }
-  return out;
+  return p;
 }
 
 /* ─────────────────────────── Aurora ─────────────────────────── */
@@ -375,24 +207,21 @@ export function mountAurora(root: HTMLElement, startNight: boolean): AuroraHandl
     return cv;
   };
   const sky = mk("tpa-sky");
-  const clouds = mk("tpa-clouds");
+  const back = mk("tpa-back");
   const aurora = mk("tpa-aurora");
   const fly = mk("tpa-fly");
   const land = mk("tpa-land");
   const snow = mk("tpa-snow");
   const stars2 = document.createElement("div");
   stars2.className = "tpa-twinkle";
-  root.insertBefore(stars2, clouds);
+  root.insertBefore(stars2, back);
   const noise = makeNoise(77);
   const aW = 360, aH = 150;
   aurora.width = aW; aurora.height = aH;
   const actx = aurora.getContext("2d")!;
   const aimg = actx.createImageData(aW, aH);
-  let terrain: Terrain | null = null;
   let vw = 0, vh = 0;
   let disposed = false;
-
-  const landTop = () => vh * 0.38; // terrain canvas covers the lower 62%
 
   function drawSky() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -446,47 +275,52 @@ export function mountAurora(root: HTMLElement, startNight: boolean): AuroraHandl
     }
   }
 
-  function drawClouds() {
-    if (night) { clouds.width = 1; clouds.height = 1; return; }
-    // fBm cloud bank, drawn once and drifted with CSS
-    const W = 640, H = 220;
-    clouds.width = W * 2; clouds.height = H;
-    const c = clouds.getContext("2d")!;
-    const img = c.createImageData(W * 2, H);
-    const n = makeNoise(41);
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W * 2; x++) {
-        const u = (x % W) / W;
-        // tile horizontally by blending two samples
-        const f = (xx: number) => {
-          let s = 0, a = 0.5, fr = 1;
-          for (let o = 0; o < 6; o++) { s += a * n(xx * fr * 0.012, y * fr * 0.03 + 3); a *= 0.5; fr *= 2; }
-          return s;
-        };
-        const xx = x % W;
-        const v = mix(f(xx), f(xx - W), u);
-        const yy = y / H;
-        const shape = smooth(0.02, 0.5, yy) * smooth(1, 0.55, yy);
-        const d = smooth(0.02, 0.32, v + 0.08 * shape - 0.12 + shape * 0.12) * shape;
-        const o = (y * W * 2 + x) * 4;
-        const shade = 255 - (1 - yy) * 10 - v * 30;
-        img.data[o] = shade - 8; img.data[o + 1] = shade - 2; img.data[o + 2] = 255; img.data[o + 3] = d * 235;
-      }
-    }
-    c.putImageData(img, 0, 0);
+  /** Where the photo goes: bottom-anchored, peak centred in the area right of the sidebar, never leaving a gap. */
+  function placement(fullHeight: boolean) {
+    const sideEl = root.closest(".sk-app")?.querySelector(".sk-side") as HTMLElement | null;
+    const r = sideEl?.getBoundingClientRect();
+    const side = r && r.width > 0 && r.right < vw * 0.45 ? r.right : 0;
+    const target = side + (vw - side) / 2;
+    const p = PHOTO.peakX, aspect = PHOTO.w / PHOTO.h;
+    const want = fullHeight ? vh : vh * 0.8;
+    const w = Math.max(want * aspect, vw, target / p, (vw - target) / (1 - p));
+    const h = w / aspect;
+    return { x: target - p * w, y: vh - h, w, h };
   }
-
-  function drawLand() {
-    if (!terrain) return;
-    const cssH = vh - landTop();
-    const W = Math.min(1600, Math.round(vw));
-    const H = Math.round((cssH * W) / vw);
-    land.width = W; land.height = H;
-    const data = renderTerrain(terrain, W, H, night);
-    const lc = land.getContext("2d")!;
-    const img = lc.createImageData(W, H);
-    img.data.set(data);
-    lc.putImageData(img, 0, 0);
+  let photoToken = 0;
+  async function drawLand() {
+    const token = ++photoToken;
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    try {
+      if (night) {
+        const im = await loadImg("aurora-night.webp");
+        if (disposed || token !== photoToken) return;
+        back.width = 1; back.height = 1;
+        const pl = placement(false);
+        land.width = Math.round(vw * dpr); land.height = Math.round(vh * dpr);
+        const c = land.getContext("2d")!;
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        c.drawImage(im, pl.x, pl.y, pl.w, pl.h);
+      } else {
+        const [im, mask] = await Promise.all([loadImg("aurora-day.webp"), loadImg("aurora-mask.png")]);
+        if (disposed || token !== photoToken) return;
+        const pl = placement(true);
+        for (const cv of [back, land]) { cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); }
+        const b = back.getContext("2d")!;
+        b.setTransform(dpr, 0, 0, dpr, 0, 0);
+        b.drawImage(im, pl.x, pl.y, pl.w, pl.h);
+        // the cut-out copy on top: photo, then keep only where the mask is solid
+        const c = land.getContext("2d")!;
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        c.drawImage(im, pl.x, pl.y, pl.w, pl.h);
+        c.globalCompositeOperation = "destination-in";
+        c.drawImage(mask, pl.x, pl.y, pl.w, pl.h);
+        c.globalCompositeOperation = "source-over";
+      }
+      land.classList.add("is-in");
+    } catch {
+      /* photo failed to load: the sky effects still run */
+    }
   }
 
   // snow particles
@@ -572,12 +406,12 @@ export function mountAurora(root: HTMLElement, startNight: boolean): AuroraHandl
     snow.width = Math.round(vw * dpr); snow.height = Math.round(vh * dpr);
     fly.width = Math.round(vw * dpr); fly.height = Math.round(vh * dpr * 0.6);
     drawSky();
-    drawLand();
+    void drawLand();
     seedSnow();
   }
   function applyMode() {
     root.dataset.mode = night ? "night" : "day";
-    drawSky(); drawClouds(); drawLand();
+    drawSky(); void drawLand();
     if (!night) actx.clearRect(0, 0, aW, aH);
   }
 
@@ -604,7 +438,6 @@ export function mountAurora(root: HTMLElement, startNight: boolean): AuroraHandl
   window.addEventListener("resize", onResize);
   resize();
   applyMode();
-  buildTerrain().then((tr) => { if (disposed) return; terrain = tr; drawLand(); land.classList.add("is-in"); });
   if (reduce) {
     drawSnow(0, 0);
     if (night) { renderAurora(aimg.data, aW, aH, 40, noise); actx.putImageData(aimg, 0, 0); }

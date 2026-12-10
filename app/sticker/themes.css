@@ -117,15 +117,13 @@ html[data-pack="aurora"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
 }
 /* scene layers (canvas engine) */
 .sk-app .tp-aurora > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
-.sk-app .tp-aurora > .tpa-clouds { top: 3vh; width: 200%; height: 28vh; opacity: .92; animation: tpa-drift 260s linear infinite; }
 .sk-app .tp-aurora > .tpa-aurora { height: 62%; filter: blur(1.2px) saturate(1.15); mix-blend-mode: screen; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 9%); mask-image: linear-gradient(180deg, transparent 0%, #000 9%); }
 .sk-app .tp-aurora > .tpa-fly { height: 60%; }
-.sk-app .tp-aurora > .tpa-land { top: 38%; height: 62%; opacity: 0; transition: opacity 1.2s ease; }
-.sk-app .tp-aurora > .tpa-land.is-in { opacity: 1; }
+/* the photo: .tpa-back = day photo with its real sky, .tpa-land = cut-out mountain (night grade, or day copy over the sleigh) */
+.sk-app .tp-aurora > :is(.tpa-back, .tpa-land) { opacity: 0; transition: opacity 1.2s ease; }
+.sk-app .tp-aurora > .tpa-land.is-in, .sk-app .tp-aurora[data-mode="day"] > .tpa-back { opacity: 1; }
 .sk-app .tp-aurora > .tpa-twinkle { position: absolute; left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%; animation: tpa-twinkle 3.4s ease-in-out infinite alternate; }
 .sk-app .tp-aurora[data-mode="day"] > :is(.tpa-aurora, .tpa-twinkle) { display: none; }
-.sk-app .tp-aurora[data-mode="night"] > .tpa-clouds { display: none; }
-@keyframes tpa-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes tpa-twinkle { from { opacity: .35; } to { opacity: 1; } }
 
 /* ══ Pop Art Comic (committed cartoon) ══ */

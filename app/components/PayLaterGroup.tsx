@@ -28,10 +28,13 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
   }, []);
   if (!view) return null;
   const close = () => setView(null);
-  const rows = view.keys.map((k) => {
-    const due = bills.find((b) => b.key === k);
-    return { k, due, paid: Boolean(paidAt[k]) || !due };
-  });
+  const rows = view.keys
+    .map((k) => {
+      const due = bills.find((b) => b.key === k);
+      return { k, due, paid: Boolean(paidAt[k]) || !due };
+    })
+    // Oldest first, so the furthest-overdue one leads (Randy 12-10).
+    .sort((a, b) => (a.due?.due || "9999").localeCompare(b.due?.due || "9999"));
   const left = rows.filter((r) => !r.paid);
   const total = left.reduce((t, r) => t + (r.due?.bill.amount || 0), 0);
   type Row = (typeof rows)[number];
@@ -41,10 +44,16 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
     .filter((g) => g.list.length >= 2)
     .map((g) => {
       const open = g.list.filter((r) => !r.paid);
-      return { ...g, open, total: open.reduce((t, r) => t + (r.due?.bill.amount || 0), 0) };
+      return { ...g, open, total: open.reduce((t, r) => t + (r.due?.bill.amount || 0), 0), first: open[0]?.due };
     });
+  type Fold = (typeof folds)[number];
   const shown = rows.filter((r) => !folds.some((g) => g.test(r)));
-  const sorted = [...shown.filter((r) => !r.paid), ...shown.filter((r) => r.paid)];
+  // One list in date order: a folded group sits where its oldest open bill would, and reads that bill's days.
+  const when = (d: BillDue) => (d.days < 0 ? `${-d.days}d overdue` : d.days === 0 ? "due today" : whenAhead(d));
+  const entries: ({ fold: Fold; at: string; paid: boolean } | { row: Row; at: string; paid: boolean })[] = [
+    ...folds.map((fold) => ({ fold, at: fold.first?.due || "9999", paid: !fold.open.length })),
+    ...shown.map((row) => ({ row, at: row.due?.due || "9999", paid: row.paid })),
+  ].sort((a, b) => Number(a.paid) - Number(b.paid) || a.at.localeCompare(b.at));
   return (
     <Dialog label={view.title} onClose={close} className="sk-listdlg">
       <header className="sk-dialog-head">
@@ -62,19 +71,23 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
         {rows.length - left.length} of {rows.length} paid{total ? ` · ${usd(total)} left` : ""}
       </p>
       <ul className="sk-listdlg-tasks">
-        {folds.map((g) => (
+        {entries.map((e) => {
+          if ("fold" in e) {
+            const g = e.fold;
+            return (
           <li key={g.title} className={g.open.length ? "" : "is-done"}>
             <button type="button" className={`sk-circle${g.open.length ? "" : " is-done"}`} aria-label={`Open the ${g.title.toLowerCase()} list`} title={`Open the ${g.title.toLowerCase()} list to mark each one paid`} onClick={() => setView({ keys: g.list.map((r) => r.k), title: g.title, back: view })}>
               <Icon name="check" size={12} />
             </button>
             <button type="button" className="sk-fd-taskopen" title={`Open the ${g.title.toLowerCase()} list`} onClick={() => setView({ keys: g.list.map((r) => r.k), title: g.title, back: view })}>
               {g.title}
-              <small className="sk-pl-when"> · {g.open.length ? `${g.open.length} left` : "all paid"}</small>
+              <small className="sk-pl-when"> · {g.first ? `${when(g.first)} · ${g.open.length} left` : "all paid"}</small>
             </button>
             <span className="sk-pl-amt">{g.total ? usd(g.total) : "Paid"} ›</span>
-          </li>
-        ))}
-        {sorted.map(({ k, due, paid }) => (
+          </li>);
+          }
+          const { k, due, paid } = e.row;
+          return (
           <li key={k} className={paid ? "is-done" : ""}>
             <button
               type="button"
@@ -92,11 +105,11 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
             </button>
             <button type="button" className="sk-fd-taskopen" title="Open it in Money" onClick={() => openBillPop(k)}>
               {due?.bill.name || "Paid"}
-              {due && !paid ? <small className="sk-pl-when">{due.days < 0 ? ` · ${-due.days}d overdue` : due.days === 0 ? " · due today" : ` · ${whenAhead(due)}`}</small> : null}
+              {due && !paid ? <small className="sk-pl-when"> · {when(due)}</small> : null}
             </button>
             <span className="sk-pl-amt">{paid ? "Paid" : due?.bill.amount != null ? usd(due.bill.amount) : ""}</span>
-          </li>
-        ))}
+          </li>);
+        })}
       </ul>
     </Dialog>
   );

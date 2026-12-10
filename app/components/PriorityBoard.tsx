@@ -58,7 +58,7 @@ import { Circle, Dot, ListHead, Tag } from "../sticker/kit";
 import { Icon } from "../sticker/Icon";
 import { siteListForTask, openSiteList, useSiteLists } from "../../lib/siteLists";
 import { removeItem } from "../../lib/siteMoves";
-import { renameSelfItem } from "../../lib/adapters/self";
+import { loadSelfItems, renameSelfItem } from "../../lib/adapters/self";
 import { completeFocusPin, focusCardId, focusPinItems, isFocusPinId } from "../../lib/focusPins";
 import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { LOG_LABEL, useTickTickOff } from "../../lib/ticktickLog";
@@ -569,7 +569,15 @@ export function PriorityBoard({
       <span />
     );
 
-  const openItem = openKey ? catalog.get(openKey) : undefined;
+  // B-list Self tasks are kept off the Self feed (so they aren't counted), so they aren't in the catalog: build their
+  // item from the Self store so their pop-out still opens (Randy 12-10).
+  const bListItem = (key: string): PriorityItem | undefined => {
+    if (!key.startsWith("self:")) return undefined;
+    const id = key.slice(5);
+    const it = loadSelfItems().find((i) => i.id === id && i.blist);
+    return it ? { id, title: it.title, detail: it.detail || "On your B-list", meta: "Self · B-list", completable: !it.done, source: "self", key } : undefined;
+  };
+  const openItem = openKey ? catalog.get(openKey) ?? bListItem(openKey) : undefined;
   const subLinks = linkedChildren(lanes);
   const titleOfKey = (key: string) => lanes[key]?.title || catalog.get(key)?.title;
   const taskPickOpts = (skip: string) =>

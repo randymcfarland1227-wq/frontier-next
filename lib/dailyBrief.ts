@@ -299,7 +299,7 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
   }
   return [
     { id: 'today', title: 'Do today', hint: 'Ship, pay, reply, do', rows: [...ship, ...group('g:late', `${late.length} overdue`, '$', 'late', late), ...group('g:due', `${due.length} due today`, '$', 'today', due), ...replies, ...tickRows, ...otherTasks] },
-    { id: 'week', title: 'This week', hint: upcoming.length ? `${money(upTotal)} to pay by Tue · next 7 days` : 'Next 7 days', rows: [...(upcoming.length === 1 ? upcoming : group('g:week', `${upcoming.length} due by ${cycleEnd === 1 ? 'tomorrow' : 'Tue'}`, '$', 'week', upcoming, 'Due by Tuesday')), ...week, ...group('g:mail', `${other.length} other mail`, 'mail', undefined, other)] },
+    { id: 'week', title: 'This week', hint: upcoming.length ? `${money(upTotal)} to pay by Tue · next 7 days` : 'Next 7 days', rows: [...(upcoming.length === 1 ? upcoming : group('g:week', 'Upcoming Due', '$', 'week', upcoming, 'Upcoming Due')), ...week, ...group('g:mail', `${other.length} other mail`, 'mail', undefined, other)] },
     { id: 'focus', title: 'Focus next steps', hint: 'Next open task per focus card', rows: focus },
   ];
 }

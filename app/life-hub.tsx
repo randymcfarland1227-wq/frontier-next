@@ -144,7 +144,8 @@ import { findingPaymentDues, useFindings } from '../lib/finFindings';
 import { linkedChildren, usePriorityPins } from '../lib/priorityPins';
 import { titlesByKey, withLinkedShelves } from '../lib/linkedSubtasks';
 import { applyBillEdits, useBillEdits } from '../lib/billEdits';
-import { crossOffEdit, loadCachedMoney, moneyBillDues, parseMoney, pullMoneySnapshot, renameEdits, rowChangeEdits, saveMoneyEdits, type CellEdit, type MoneySnapshot } from '../lib/money';
+import { crossOffEdit, loadCachedMoney, moneyBillDues, parseMoney, pullMoneySnapshot, renameEdits, rowChangeEdits, type CellEdit, type MoneySnapshot } from '../lib/money';
+import { useSheetSaves } from '../lib/sheetQueue';
 import { lockNow } from '../lib/locks';
 import { setSheetWriter } from './components/BillControls';
 import { setMeta as setMoneyMetaEntry } from '../lib/moneyMeta';
@@ -230,7 +231,10 @@ export function LifeHub() {
   // Google Calendar + Finances bills (private, via the Worker); last good copy kept offline.
   const [schedule, setSchedule] = useState<ScheduleSnapshot | null>(() => loadCachedSchedule());
   // Radall sheet money tabs (private, via the Worker) — Money page + money on the calendar.
-  const [moneySnap, setMoneySnap] = useState<MoneySnapshot | null>(() => loadCachedMoney());
+  // Sheet saves go through a queue (lib/sheetQueue.ts): a change shows at once, the sheet answers behind it.
+  const [cachedMoney] = useState<MoneySnapshot | null>(() => loadCachedMoney());
+  const sheet = useSheetSaves(cachedMoney);
+  const moneySnap = sheet.snap;
   const moneyModel = useMemo(() => (moneySnap ? parseMoney(moneySnap) : null), [moneySnap]);
   // Paid on Life Hub: logged here (synced), and a sheet row is crossed off in the sheet too.
   // Focus-card bill rows (and anything else) can ask to mark a bill paid: lib/finLinks requestPayBill.
@@ -247,13 +251,12 @@ export function LifeHub() {
     const ed = balanceEdit(row, amount);
     if (!ed) {
       addLoanLog(loan, { id, amount, ...entry, sheet: false });
-      if (also.length) void saveMoneyEdits(also).then(res => { if (res.snapshot) setMoneySnap(res.snapshot); });
+      if (also.length) void sheet.save(also);
       return;
     }
     addLoanLog(loan, { id, amount, ...entry, before: ed.before, after: ed.after });
     // One write with the row's cross-off (if any), so the snapshot that comes back has both.
-    void saveMoneyEdits([...also, ed.edit]).then(res => {
-      if (res.snapshot) setMoneySnap(res.snapshot);
+    void sheet.save([...also, ed.edit], { wait: true }).then(res => {
       if (!res.ok || res.results.some(r => !r.ok)) {
         addLoanLog(loan, { id, amount, ...entry, before: ed.before, after: ed.after, sheet: false });
         console.warn('Loan balance write failed', loan, res.error || res.results);
@@ -276,8 +279,7 @@ export function LifeHub() {
     // A loan added on Life Hub: its balance lives in moneyMeta, so the payment comes off there.
     payHubLoan(due.key, due.bill.amount, localDayKey(), new Set((moneyModel?.creditAccounts?.rows || []).map(r => metaName(r[0]?.text || '')).filter(Boolean)));
     if (!edit) return;
-    void saveMoneyEdits([edit]).then(res => {
-      if (res.snapshot) setMoneySnap(res.snapshot);
+    void sheet.save([edit], { wait: true }).then(res => {
       if (!res.ok || res.results.some(r => !r.ok)) console.warn('Sheet cross-off failed', due.bill.name, res.error || res.results);
     });
   };
@@ -313,15 +315,14 @@ export function LifeHub() {
       if (loanRow && logged) {
         removeLoanLog(loanRow[0].text, logged.id);
         const ed = logged.sheet === false ? undefined : balanceEdit(loanRow, -logged.amount);
-        if (ed) void saveMoneyEdits([ed.edit]).then(res => { if (res.snapshot) setMoneySnap(res.snapshot); });
+        if (ed) void sheet.save([ed.edit]);
       }
       // A subscription's month is projected from its one sheet row, so that row is the one to un-cross.
       const prefix = key.startsWith('money:sub:') ? key.split(':').slice(0, 3).join(':') + ':' : '';
       const item = moneyModel?.items.find(i => i.id === key) || (prefix ? moneyModel?.items.find(i => i.skipped && i.id.startsWith(prefix)) : undefined);
       const edit = item?.skipped ? crossOffEdit(item, false) : undefined;
       if (!edit) return;
-      void saveMoneyEdits([edit]).then(res => {
-        if (res.snapshot) setMoneySnap(res.snapshot);
+      void sheet.save([edit], { wait: true }).then(res => {
         if (!res.ok || res.results.some(r => !r.ok)) console.warn('Sheet un-cross failed', key, res.error || res.results);
       });
     };
@@ -334,14 +335,13 @@ export function LifeHub() {
       if (item.projected && !rename) return 'Saved on Life Hub (this month isn’t typed in the sheet yet, so there’s no row to change).';
       const edits = [...rowChangeEdits(item, { amount, date }), ...(rename ? renameEdits(moneyModel?.items || [], item, rename) : [])];
       if (!edits.length) return 'Saved on Life Hub (the sheet cell is a formula or a shared date, so it was left alone).';
-      const res = await saveMoneyEdits(edits);
-      if (res.snapshot) setMoneySnap(res.snapshot);
+      const res = await sheet.save(edits, { wait: true });
       const bad = res.results.filter(r => !r.ok);
       if (res.ok && !bad.length) return 'Written to the sheet too ✓';
       return `Saved on Life Hub, but the sheet write failed (${res.error || bad.map(r => r.error).filter(Boolean).join('; ') || 'unknown error'}).`;
     });
     return () => setSheetWriter(undefined);
-  }, [moneyModel]);
+  }, [moneyModel, sheet]);
   const [completionStats, setCompletionStats] = useState<CompletionStats>(emptyStats());
   const [focusConfig, setFocusConfig] = useState<FocusAreaConfig | null>(null);
   const [habitSchedule, setHabitSchedule] = useState<HabitSchedule[] | null>(null);
@@ -508,7 +508,7 @@ export function LifeHub() {
       });
     const pullMoney = () =>
       void pullMoneySnapshot().then(snap => {
-        if (snap) setMoneySnap(current => (current && current.refreshedAt >= snap.refreshedAt ? current : snap));
+        if (snap) sheet.adopt(snap);
       });
     // My Music Hub: read live from its own API (no Worker in between).
     const pullMusic = () =>
@@ -539,7 +539,7 @@ export function LifeHub() {
       window.removeEventListener(MUSIC_CHANGED_EVENT, pullMusic);
       window.clearInterval(timer);
     };
-  }, [setLedger, ready, setSnapshots]);
+  }, [setLedger, ready, setSnapshots, sheet]);
 
   // Work finished inside the TickTick app (tasks + habit check-ins) — on load, on return, every 10 min.
   useEffect(() => {
@@ -1315,11 +1315,8 @@ goalsData ? (
           paidAt={paidAt}
           lifeSubs={lifeSubs}
           onPaid={payBill}
-          onSave={async (edits: CellEdit[]) => {
-            const res = await saveMoneyEdits(edits);
-            if (res.snapshot) setMoneySnap(res.snapshot);
-            return res;
-          }}
+          onSave={sheet.save}
+          sheetQueue={sheet}
           onRefresh={() => void refreshEverything()}
           syncing={connectorSyncing}
           financeTasks={

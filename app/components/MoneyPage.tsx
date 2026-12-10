@@ -4,8 +4,9 @@ import { hasSyncKey } from '../../lib/cloudSync';
 import { LinkDevicePrompt } from './LinkDevicePrompt';
 import { FinanceDrawer as Modal, FinanceLabel, FinanceName, FinanceType, useFinanceLabel } from './FinanceDrawer';
 import { MoneyZoom } from './MoneyZoom';
-import { TaskPurchaseList, WishList, useTaskPurchases, useWishItems } from './TaskPurchases';
+import { TaskPurchaseList, WishList, useTaskPurchases, useWishItems, type WishKind } from './TaskPurchases';
 import { addOwnItem, removeFinding, setFinding, type Finding } from '../../lib/finFindings';
+import { SHEET_SAVE_FAILED, type PendingRow, type QueuedRow, type Save, type SaveOpts, type SheetQueue, type SheetSaveFailure } from '../../lib/sheetQueue';
 import { GroceryNeedsBlock } from './GroceryNeeds';
 import { openResearch, sheetBuyKey } from '../../lib/research';
 import { useRowMenu, type RowMenuItem } from './RowMenu';
@@ -49,7 +50,6 @@ import {
   sheetLink,
   type Cell,
   type CellEdit,
-  type EditResult,
   type MoneyItem,
   type MoneyModel,
   type Table,
@@ -66,12 +66,11 @@ import { applyMoneyMethods, last4Of, withLast4 } from '../../lib/moneyMethods';
 import { addCustomItem, METHOD_LABEL, mondayOf, setBalancePicks, setPickLanded, srcKey, paySrc, NO_ACCT, updatePick, useBalancePicks, type BalancePlan, type CustomItem, type PayMethod } from '../../lib/balancePicks';
 import { addIncoming, incomingDues, updateIncoming, useIncoming, type Incoming, type IncomingDue } from '../../lib/incoming';
 
-type Save = (edits: CellEdit[]) => Promise<{ ok: boolean; results: EditResult[]; error?: string }>;
-
 const ERRORS: Record<string, string> = {
   changed: 'That cell changed in the sheet since Life Hub last read it — showing the latest now. Try again if it still needs changing.',
   formula: 'That cell is a formula in the sheet, so Life Hub leaves it alone.',
   busy: 'Google was in the middle of a sync — try again in a few seconds.',
+  locked: 'the change above it is still saving. Try again in a moment.',
   wrong_key: 'This browser isn’t linked to the backup yet, so it can’t save to the sheet.',
   not_configured: 'Saving to the sheet isn’t set up on the Worker yet.',
   'bad cell': 'The sheet connection needs its Balancing update before new line items can be saved.',
@@ -261,6 +260,8 @@ function BalancingAdd({ table, onSave }: { table: Table; onSave: Save }) {
 /** Add an item to the sheet's re-occurring list. It lands under the last item, above the "Sum of Yes and Low" row. */
 const recurringAddEdit = (table: Table, vals: string[]): CellEdit => ({ tab: table.tab, addRows: true, title: 'Needed Re-Occurring/Restock', width: 7, moveWidth: 8, rows: [vals] });
 const RESTOCK_CATS_KEY = 'shop:restock-cats';
+/** Sub-labels inside a Restock category (Self Care › Haircare), kept on Life Hub by item name */
+const RESTOCK_SUBS_KEY = 'shop:restock-subs';
 
 function mergedRestockCategories(table: Table | null, custom: string[] = []): string[] {
   const seen = new Set<string>();
@@ -289,10 +290,10 @@ function mergedRestockCategories(table: Table | null, custom: string[] = []): st
 type ShopCols = { name: number; amt: number; subs: number[]; edit: number[] };
 
 type ShopDialogState =
-  | { mode: 'add-restock'; category?: string }
+  | { mode: 'add-restock'; category?: string; item?: string }
   | { mode: 'edit-restock'; row: Cell[] }
   | { mode: 'new-category' }
-  | { mode: 'add-buy'; kind: 'need' | 'want' }
+  | { mode: 'add-buy'; kind: WishKind; item?: string }
   | { mode: 'edit-sheet-buy'; row: Cell[]; table: Table; cols: ShopCols; list: string }
   | { mode: 'edit-lh-buy'; finding: Finding };
 
@@ -318,6 +319,35 @@ async function sheetResult(p: ReturnType<Save>, what: string) {
   return !res.ok || bad ? `The sheet didn’t take ${what} (${bad?.error || res.error || 'error'}). Refresh and check the sheet.` : null;
 }
 
+/** Rows the sheet hasn't confirmed yet, and which sheet rows wait on a change that moves rows (lib/sheetQueue.ts). */
+const SheetQueueCtx = createContext<{ pendingRows: QueuedRow[]; isLocked: (tab: string, r: number) => boolean }>({ pendingRows: [], isLocked: () => false });
+const useSheetQueue = () => useContext(SheetQueueCtx);
+
+/** A row added or moved on Life Hub, shaped like the other rows of its list (negative row number, `pending`). */
+function pendingCells(p: QueuedRow, i: number, tab: string, c1: number): Cell[] {
+  return p.vals.map((text, k) => ({ tab, r: -(p.op * 64 + i) - 1, c: c1 + k, text, formula: false, struck: false, pending: true }));
+}
+/** First column of a list in its tab (where a new row's cells start). */
+const firstCol = (t: Table) => t.rows[0]?.[0]?.c ?? t.firstRow?.[0]?.c ?? 0;
+
+/** The "Sheet ↗" link, which reads "Saving…" while a change is still waiting on the sheet. It watches the queue itself. */
+function SheetLink({ queue, href }: { queue: SheetQueue; href: string | undefined }) {
+  const [saving, setSaving] = useState(queue.saving);
+  useEffect(() => queue.subscribe(() => setSaving(queue.saving)), [queue]);
+  return (
+    <a
+      className={`sk-btn is-small shop-sheet${saving ? ' is-saving' : ''}`}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={saving ? `Saving ${saving === 1 ? 'a change' : `${saving} changes`} to the sheet — rows waiting on it are dimmed until it lands` : 'Open Restock/Purchases in the sheet'}
+      aria-live="polite"
+    >
+      {saving ? `Saving ${saving === 1 ? '' : saving}…` : 'Sheet ↗'}
+    </a>
+  );
+}
+
 /** One sheet shopping row: Bought circle · clickable item title + detail line · amount · ⋯ menu. */
 function ShopRow({
   row,
@@ -336,25 +366,33 @@ function ShopRow({
   onEdit?: () => void;
   extra?: RowMenuItem[];
 }) {
+  const { isLocked } = useSheetQueue();
   const struck = row.some(c => c.struck);
+  // A row the sheet hasn't confirmed yet only shows; one under a change that moves rows waits for it.
+  const pending = row.some(c => c.pending);
+  const held = !pending && isLocked(row[0]?.tab || '', row[0]?.r || 0);
   const name = row[cols.name]?.text || row.find(c => c.text && amountOf(c.text) === undefined)?.text || '—';
   const sub = cols.subs.map(i => row[i]?.text?.trim()).filter(t => t && !isUrl(t)).join(' · ');
   const url = row.find(c => isUrl(c.text))?.text.trim();
   const amt = cols.amt >= 0 ? row[cols.amt]?.text || '' : '';
   const toggle = () => void onSave([strikeEdit(row, !struck)]);
   const { bind, menu, open } = useRowMenu(() => [
-    { label: struck ? 'Not bought — un-cross it' : 'Bought — cross it out', onSelect: toggle },
-    { label: 'Edit details…', hidden: !onEdit, onSelect: () => onEdit?.() },
+    { label: struck ? 'Not bought — un-cross it' : 'Bought — cross it out', onSelect: toggle, hidden: pending },
+    { label: 'Edit details…', hidden: !onEdit || pending || held, onSelect: () => onEdit?.() },
     { label: 'Notes & price research', onSelect: () => openResearch(sheetBuyKey(name), name, `Money › Purchases › ${list}`) },
     { label: 'Open link ↗', href: url, hidden: !url },
     ...extra,
   ], name);
   const fullTip = [name, sub].filter(Boolean).join(' — ');
   return (
-    <li className={`shop-row${struck ? ' is-struck' : ''}`} {...bind}>
-      <button type="button" className="shop-check" role="checkbox" aria-checked={struck} aria-label={`Bought: ${name}`} title={struck ? 'Un-cross it in the sheet' : 'Bought — crosses it out in the sheet'} onClick={toggle} />
+    <li className={`shop-row${struck ? ' is-struck' : ''}${pending ? ' is-pending' : ''}${held ? ' is-held' : ''}`} {...bind}>
+      {pending ? (
+        <span className="shop-check is-saving" role="status" aria-label="Saving to the sheet" title="Saving to the sheet…" />
+      ) : (
+        <button type="button" className="shop-check" role="checkbox" aria-checked={struck} aria-label={`Bought: ${name}`} title={struck ? 'Un-cross it in the sheet' : 'Bought — crosses it out in the sheet'} onClick={toggle} disabled={held} />
+      )}
       <div className="shop-main" title={fullTip}>
-        {onEdit ? (
+        {onEdit && !held ? (
           <button type="button" className="shop-name shop-name-btn" onClick={onEdit} title={fullTip || 'Edit item details'}>
             {name}
           </button>
@@ -369,30 +407,52 @@ function ShopRow({
         ) : null}
       </div>
       {amt ? <span className={`shop-amt${amountOf(amt) === undefined ? ' is-rough' : ''}`}>{amountOf(amt) === undefined ? amt : money(amountOf(amt))}</span> : <span />}
-      <button type="button" className="shop-more" aria-haspopup="menu" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
+      {pending ? (
+        <span className="shop-more" aria-hidden="true">…</span>
+      ) : (
+        <button type="button" className="shop-more" aria-haspopup="menu" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
+      )}
       {menu}
     </li>
   );
 }
 
 const needSlug = (t: string) => (t.trim() || 'none').toLowerCase().replace(/\s+/g, '-');
+const DOLLAR_TREE = 'Dollar Tree';
+const isDollarTree = (t?: string) => /dollar\s*tree/i.test(t || '');
 
-/** A re-occurring item as a list row: Needed? dropdown first, clickable item name (opens details/category pop-out), amount, ⋯ menu. */
+/**
+ * A re-occurring item as a list row: Needed? dropdown first, clickable item name (opens details/category
+ * pop-out), amount, ⋯ menu.
+ */
 function RestockRow({
   row,
   onSave,
   categories,
+  subOf,
+  subLabels,
+  onSub,
   onEdit,
   extra = [],
 }: {
   row: Cell[];
   onSave: Save;
   categories: string[];
+  /** This item's sub-label inside its category (Self Care › Haircare), or '' */
+  subOf: (r: Cell[]) => string;
+  /** Sub-labels already used in this item's category */
+  subLabels: string[];
+  onSub: (r: Cell[], label: string) => void;
   onEdit: () => void;
   extra?: RowMenuItem[];
 }) {
-  const [busy, setBusy] = useState(false);
+  const { isLocked } = useSheetQueue();
+  const [saving, setSaving] = useState(false);
   const cell = row[0];
+  // A row the sheet hasn't confirmed yet only shows; one under a change that moves rows waits for it.
+  const pending = Boolean(cell?.pending);
+  const held = !pending && isLocked(cell?.tab || '', cell?.r || 0);
+  const busy = saving || pending || held;
   const need = (cell?.text || '').trim();
   const name = row[1]?.text || '—';
   const curCat = (row[6]?.text || '').trim();
@@ -404,23 +464,50 @@ function RestockRow({
   const options = NEEDED_OPTIONS.includes(cell?.text || '') || !cell?.text ? NEEDED_OPTIONS : [cell.text, ...NEEDED_OPTIONS];
   const setNeed = async (v: string) => {
     if (!cell || cell.formula || busy || v === cell.text) return;
-    setBusy(true);
+    setSaving(true);
     await onSave([{ tab: cell.tab, r: cell.r, c: cell.c, expect: cell.text, value: v }]);
-    setBusy(false);
+    setSaving(false);
   };
   const setCategory = async (cat: string) => {
-    if (!cell || busy || cat === curCat) return;
-    setBusy(true);
+    if (!cell || cell.formula || busy || cat === curCat) return;
+    setSaving(true);
     await onSave([{ tab: cell.tab, r: cell.r, c: cell.c + 6, expect: row[6]?.text ?? '', value: cat }]);
-    setBusy(false);
+    setSaving(false);
   };
+  // Where to buy it: the store column. "Buy at Dollar Tree" is what puts an item on the Dollar Tree list.
+  const setWhere = async (v: string) => {
+    if (!cell || cell.formula || busy || v === (row[5]?.text || '')) return;
+    setSaving(true);
+    await onSave([{ tab: cell.tab, r: cell.r, c: cell.c + 5, expect: row[5]?.text ?? '', value: v }]);
+    setSaving(false);
+  };
+  const offSheet = pending || held;
   const catMoves: RowMenuItem[] = categories
     .filter(c => c.toLowerCase() !== curCat.toLowerCase())
     .slice(0, 6)
-    .map(c => ({ label: `Category → ${c}`, onSelect: () => void setCategory(c) }));
+    .map(c => ({ label: `Category → ${c}`, onSelect: () => void setCategory(c), hidden: offSheet }));
+  const mine = subOf(row);
+  const typeSub = () => {
+    const t = window.prompt('Sub-label (e.g. Haircare)', mine)?.trim();
+    if (t) onSub(row, t);
+  };
+  const pickSub = (label: string) => onSub(row, label.toLowerCase() === mine.toLowerCase() ? '' : label);
+  const subItem: RowMenuItem = subLabels.length
+    ? {
+      label: mine ? `Sub-label › ${mine}` : 'Sub-label…',
+      items: [
+        ...subLabels.map(l => ({ label: l, on: l.toLowerCase() === mine.toLowerCase(), onSelect: () => pickSub(l) })),
+        { label: 'Type one…', onSelect: typeSub },
+      ],
+    }
+    : { label: mine ? `Sub-label › ${mine}` : 'Sub-label…', onSelect: typeSub };
+  const fromTree = isDollarTree(where);
   const { bind, menu, open } = useRowMenu(() => [
-    { label: 'Edit item & category…', onSelect: onEdit },
+    { label: 'Edit item & category…', onSelect: onEdit, hidden: offSheet },
+    subItem,
     ...catMoves,
+    { label: `Buy at ${DOLLAR_TREE}`, onSelect: () => void setWhere(DOLLAR_TREE), hidden: offSheet || fromTree },
+    { label: `Not from ${DOLLAR_TREE}`, onSelect: () => void setWhere(''), hidden: offSheet || !fromTree },
     { label: 'Notes & price research', onSelect: () => openResearch(sheetBuyKey(name), name, 'Money › Restock') },
     { label: 'Open link ↗', href: isUrl(where) ? where : undefined, hidden: !isUrl(where) },
     ...extra,
@@ -428,30 +515,44 @@ function RestockRow({
   const whereLabel = where && !isUrl(where) ? where : undefined;
   const fullTip = [name, use, whereLabel].filter(Boolean).join(' · ');
   return (
-    <li className={`shop-row rs-row is-${needSlug(need)}${busy ? ' is-busy' : ''}`} {...bind}>
-      <select className={`rs-status is-${needSlug(need)}`} value={cell?.text || ''} disabled={busy || !cell || cell.formula} aria-label={`Needed? ${name}`} title="Needed? — writes to the sheet" onChange={e => void setNeed(e.target.value)}>
-        {!cell?.text ? <option value="">—</option> : null}
-        {options.map(o => <option key={o} value={o}>{o}</option>)}
-      </select>
+    <li className={`shop-row rs-row is-${needSlug(need)}${busy ? ' is-busy' : ''}${pending ? ' is-pending' : ''}`} {...bind}>
+      {pending ? (
+        <span className="rs-status is-saving" role="status" title="Saving to the sheet…">{need}</span>
+      ) : (
+        <select className={`rs-status is-${needSlug(need)}`} value={cell?.text || ''} disabled={busy || !cell || cell.formula} aria-label={`Needed? ${name}`} title="Needed? — saves to the sheet" onChange={e => void setNeed(e.target.value)}>
+          {!cell?.text ? <option value="">—</option> : null}
+          {options.map(o => <option key={o} value={o}>{o}</option>)}
+        </select>
+      )}
       <div className="shop-main" title={fullTip}>
-        <button type="button" className="shop-name shop-name-btn" onClick={onEdit} title={fullTip || 'Edit item, category, brand or price'}>
+        <button type="button" className="shop-name shop-name-btn" onClick={onEdit} disabled={held || undefined} title={fullTip || 'Edit item, category, brand or price'}>
           {name}
         </button>
         {use ? <span className="shop-sub rs-col-use">{use}</span> : null}
         {whereLabel ? <span className="shop-sub rs-col-where">{whereLabel}</span> : null}
       </div>
       {amt ? <span className={`shop-amt${n === undefined ? ' is-rough' : ''}`}>{n === undefined ? amt : money(n)}</span> : <span />}
-      <button type="button" className="shop-more" aria-haspopup="menu" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
+      {pending ? (
+        <span className="shop-more" aria-hidden="true">…</span>
+      ) : (
+        <button type="button" className="shop-more" aria-haspopup="menu" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={e => open(e.currentTarget)}>⋯</button>
+      )}
       {menu}
     </li>
   );
 }
 
-/** Restock lane body: Needed now on top, then every category (including custom empty categories) with a 1-click "+ Add" button per category. */
+/**
+ * Restock lane body: Needed now on top with its Dollar Tree list, then every category (custom empty ones too,
+ * each with a 1-click "+ Add"). Inside a category, items with a sub-label sit under it (A → Z); the rest keep
+ * the sheet's order on top.
+ */
 function RestockBoard({
   table,
   categories,
   customCats,
+  subOf,
+  onSub,
   onSave,
   onAddInCategory,
   onEditRow,
@@ -461,6 +562,9 @@ function RestockBoard({
   table: Table;
   categories: string[];
   customCats: string[];
+  /** This item's sub-label inside its category (Self Care › Haircare), or '' */
+  subOf: (r: Cell[]) => string;
+  onSub: (r: Cell[], label: string) => void;
   onSave: Save;
   onAddInCategory: (cat: string) => void;
   onEditRow: (r: Cell[]) => void;
@@ -469,8 +573,15 @@ function RestockBoard({
 }) {
   const lit = (r: Cell[]) => /^(yes|y\s*low|ordered)$/i.test(r[0]?.text.trim() || '');
   const now = table.rows.filter(lit).sort((a, b) => NEEDED_OPTIONS.indexOf(a[0].text.trim()) - NEEDED_OPTIONS.indexOf(b[0].text.trim()));
+  // The Dollar Tree run: the items needed now that are marked for Dollar Tree.
+  const tree = now.filter(r => isDollarTree(r[5]?.text));
   const groups = new Map<string, Cell[][]>();
   for (const c of categories) groups.set(c, []);
+  const catOf = (r: Cell[]) => {
+    const i = table.rows.indexOf(r);
+    const raw = r[6]?.text.trim() || table.groups?.[i]?.trim() || 'Everything else';
+    return [...groups.keys()].find(k => k.toLowerCase() === raw.toLowerCase()) || raw;
+  };
   table.rows.forEach((r, i) => {
     if (lit(r)) return;
     const raw = r[6]?.text.trim() || table.groups?.[i]?.trim() || 'Everything else';
@@ -479,6 +590,26 @@ function RestockBoard({
   });
   const order = [...groups].sort((a, b) => Number(a[0] === 'Everything else') - Number(b[0] === 'Everything else'));
   const customSet = new Set(customCats.map(c => c.toLowerCase()));
+  // Sub-labels already used in each category, in the order they come up.
+  const labelsIn = (rows: Cell[][]) => [...new Set(rows.map(subOf).filter(Boolean))];
+  const labelOptions = new Map<string, string[]>([...groups].map(([g, rows]): [string, string[]] => [g.toLowerCase(), labelsIn(rows)]));
+  const rowProps = (r: Cell[]) => ({ subOf, onSub, subLabels: labelOptions.get(catOf(r).toLowerCase()) || [] });
+  // Items with a sub-label sit under it (A → Z); the rest keep their sheet order on top.
+  const split = (rows: Cell[][]) => {
+    const plain: Cell[][] = [];
+    const labelled = new Map<string, { label: string; rows: Cell[][] }>();
+    for (const r of rows) {
+      const label = subOf(r);
+      if (!label) {
+        plain.push(r);
+        continue;
+      }
+      const k = label.toLowerCase();
+      if (!labelled.has(k)) labelled.set(k, { label, rows: [] });
+      labelled.get(k)!.rows.push(r);
+    }
+    return { plain, labelled: [...labelled.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base', numeric: true })) };
+  };
   return (
     <div className="rs-board">
       <div className="rs-now">
@@ -489,13 +620,33 @@ function RestockBoard({
         {now.length ? (
           <ul className="shop-list rs-list">
             {now.map(r => (
-              <RestockRow key={r[0].r} row={r} onSave={onSave} categories={categories} onEdit={() => onEditRow(r)} extra={extra?.(r)} />
+              <RestockRow key={r[0].r} row={r} onSave={onSave} categories={categories} onEdit={() => onEditRow(r)} extra={extra?.(r)} {...rowProps(r)} />
             ))}
           </ul>
         ) : null}
+        <div className="rs-tree">
+          <div className="shop-subhead">
+            <b>{DOLLAR_TREE}</b>
+            <span>{tree.length ? `${tree.length} · ${money(tree.reduce((s, r) => s + shopAmount(r, 4), 0))}` : 'nothing needed'}</span>
+          </div>
+          {tree.length ? (
+            <ul className="shop-list rs-list">
+              {tree.map(r => (
+                <RestockRow key={r[0].r} row={r} onSave={onSave} categories={categories} onEdit={() => onEditRow(r)} extra={extra?.(r)} {...rowProps(r)} />
+              ))}
+            </ul>
+          ) : (
+            <p className="rs-tree-empty">Items marked “Buy at {DOLLAR_TREE}” (in ⋯) collect here when they’re needed.</p>
+          )}
+        </div>
       </div>
       {order.map(([g, rows]) => {
         const isEmptyCustom = rows.length === 0 && customSet.has(g.toLowerCase());
+        const parts = split(rows);
+        const labels = labelsIn(rows);
+        const rowEl = (r: Cell[]) => (
+          <RestockRow key={r[0].r} row={r} onSave={onSave} categories={categories} onEdit={() => onEditRow(r)} extra={extra?.(r)} subOf={subOf} onSub={onSub} subLabels={labels} />
+        );
         return (
           <div key={g} className="rs-group">
             <div className="shop-subhead rs-cat-head">
@@ -516,17 +667,118 @@ function RestockBoard({
             </div>
             {rows.length ? (
               <ul className="shop-list rs-list">
-                {rows.map(r => (
-                  <RestockRow key={r[0].r} row={r} onSave={onSave} categories={categories} onEdit={() => onEditRow(r)} extra={extra?.(r)} />
+                {parts.plain.map(rowEl)}
+                {parts.labelled.map(s => (
+                  <li key={s.label} className="rs-sub">
+                    <div className="rs-subhead">
+                      <b>{g} › {s.label}</b>
+                      <span>{s.rows.length}</span>
+                    </div>
+                    <ul className="shop-list rs-list">{s.rows.map(rowEl)}</ul>
+                  </li>
                 ))}
               </ul>
             ) : (
-              <p className="mny-empty rs-cat-empty">No items yet — click + Add to put one in {g}.</p>
+              <p className="mny-empty rs-cat-empty">No items yet — type one above to put it in {g}.</p>
             )}
           </div>
         );
       })}
     </div>
+  );
+}
+
+/**
+ * The inline "+ Add restock item…": a name (price optional), a category and Needed?, then Enter. The item shows
+ * in its category at once; "Details" opens the full pop-out with what's typed so far, for brand, store, routine.
+ */
+function RestockQuick({
+  categories,
+  preset,
+  onAdd,
+  onDetails,
+  onNewCategory,
+}: {
+  categories: string[];
+  /** The category to start in (its header's + Add was tapped); a new object each tap */
+  preset: { category: string; tick: number } | null;
+  onAdd: (vals: string[]) => void;
+  onDetails: (typed: { item: string; category: string }) => void;
+  onNewCategory: () => void;
+}) {
+  const [item, setItem] = useState('');
+  const [amt, setAmt] = useState('');
+  // A category picked here counts until the next + Add on a header picks another one.
+  const [pick, setPick] = useState<{ tick: number; cat: string } | null>(null);
+  const [need, setNeed] = useState('No');
+  const [err, setErr] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const cat = pick && pick.tick === (preset?.tick ?? 0) ? pick.cat : (preset?.category ?? '');
+  // "+ Add" on a category header puts the cursor straight in the name box.
+  useEffect(() => {
+    if (preset) input.current?.focus();
+  }, [preset]);
+  const add = () => {
+    const name = item.trim();
+    if (!name) return;
+    const category = cat.trim();
+    if ([name, amt, category].some(v => /^[=+@]/.test(v.trim()))) return setErr('Entries cannot start with =, + or @.');
+    let price = amt.trim();
+    if (price) {
+      const n = amountOf(price);
+      if (n === undefined) return setErr('Enter a valid price, such as 6.99.');
+      price = String(n);
+    }
+    setErr('');
+    onAdd([need, name, '', '', price, '', category]);
+    // The name box stays focused, so the next item is one tap away.
+    setItem('');
+    setAmt('');
+    setNeed('No');
+    input.current?.focus();
+  };
+  return (
+    <form className="shop-quick rs-quick" onSubmit={e => { e.preventDefault(); add(); }}>
+      <input ref={input} aria-label="Restock item" placeholder="+ Add restock item…" maxLength={200} value={item} onChange={e => setItem(e.target.value)} />
+      <input aria-label="Price" inputMode="decimal" placeholder="$" maxLength={16} className="rs-quick-amt" value={amt} onChange={e => setAmt(e.target.value)} />
+      <select
+        aria-label="Category"
+        value={cat}
+        onChange={e => {
+          if (e.target.value === '__new__') return onNewCategory();
+          setPick({ tick: preset?.tick ?? 0, cat: e.target.value });
+        }}
+      >
+        <option value="">No category</option>
+        {categories.map(c => <option key={c} value={c}>{c}</option>)}
+        <option value="__new__">+ New…</option>
+      </select>
+      <select aria-label="Needed now?" value={need} onChange={e => setNeed(e.target.value)}>
+        {NEEDED_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+      </select>
+      <button type="submit" className="sk-btn is-small is-prominent" disabled={!item.trim()}>Add</button>
+      <button type="button" className="sk-btn is-small" onClick={() => onDetails({ item: item.trim(), category: cat })} title="Brand, store, routine — the full form">Details</button>
+      {err ? <p role="alert" className="shop-err">{err}</p> : null}
+    </form>
+  );
+}
+
+/** The inline "+ Add …" of To buy, Wants and Needs: type a name, press Enter. Price, store and why are in "Details". */
+function BuyQuick({ placeholder, label, onAdd, onDetails }: { placeholder: string; label: string; onAdd: (item: string) => boolean; onDetails: (typed: string) => void }) {
+  const [item, setItem] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const add = () => {
+    const name = item.trim();
+    if (!name || !onAdd(name)) return;
+    setItem('');
+    input.current?.focus();
+  };
+  return (
+    <form className="shop-quick" onSubmit={e => { e.preventDefault(); add(); }}>
+      <input ref={input} aria-label={label} placeholder={placeholder} maxLength={200} value={item} onChange={e => setItem(e.target.value)} />
+      <button type="submit" className="sk-btn is-small is-prominent" disabled={!item.trim()}>Add</button>
+      <button type="button" className="sk-btn is-small" onClick={() => onDetails(item.trim())} title="Price, store, why, priority — the full form">Details</button>
+    </form>
   );
 }
 
@@ -629,19 +881,31 @@ function WantGroupPop({
   );
 }
 
-/** Unified slide-over pop-out for adding/editing Restock items, Restock categories, To buy items, and Wants. */
+const WISH_LIST_NAME: Record<WishKind, string> = { buy: 'To buy', need: 'Needs', want: 'Wants' };
+
+/** Unified slide-over pop-out for adding/editing Restock items, Restock categories, To buy items, Needs and Wants. */
 function ShopPopOut({
   state,
   model,
   categories,
+  subLabels,
   onAddCategory,
+  onAddToSheet,
+  subOf,
+  onSub,
   onSave,
   onClose,
 }: {
   state: ShopDialogState;
   model: MoneyModel;
   categories: string[];
+  /** Sub-labels already in use anywhere in Restock (suggestions) */
+  subLabels: string[];
   onAddCategory: (cat: string) => void;
+  /** Add a row to a sheet list; false when the sheet has no such list */
+  onAddToSheet: (kind: 'buy' | 'want', v: { item: string; note: string; why: string; cost: string; priority: string }) => boolean;
+  subOf: (r: Cell[]) => string;
+  onSub: (r: Cell[], label: string) => void;
   onSave: Save;
   onClose: () => void;
 }) {
@@ -652,13 +916,14 @@ function ShopPopOut({
   const editRow = state.mode === 'edit-restock' ? state.row : null;
   const initCat = state.mode === 'add-restock' ? state.category || categories[0] || '' : editRow ? (editRow[6]?.text || '').trim() : '';
   const [rNeeded, setRNeeded] = useState(() => (editRow ? (editRow[0]?.text || 'No').trim() || 'No' : 'No'));
-  const [rItem, setRItem] = useState(() => (editRow ? (editRow[1]?.text || '').trim() : ''));
+  const [rItem, setRItem] = useState(() => (editRow ? (editRow[1]?.text || '').trim() : state.mode === 'add-restock' ? state.item || '' : ''));
   const [rUse, setRUse] = useState(() => (editRow ? (editRow[2]?.text || '').trim() : ''));
   const [rRoutine, setRRoutine] = useState(() => (editRow ? (editRow[3]?.text || '').trim() : ''));
   const [rAmt, setRAmt] = useState(() => (editRow ? (editRow[4]?.text || '').trim() : ''));
   const [rWhere, setRWhere] = useState(() => (editRow ? (editRow[5]?.text || '').trim() : ''));
   const [rCat, setRCat] = useState(() => (initCat && categories.some(c => c.toLowerCase() === initCat.toLowerCase()) ? categories.find(c => c.toLowerCase() === initCat.toLowerCase())! : initCat));
   const [rNewCat, setRNewCat] = useState('');
+  const [rSub, setRSub] = useState(() => (editRow ? subOf(editRow) : ''));
 
   // New category state
   const [catName, setCatName] = useState('');
@@ -667,8 +932,8 @@ function ShopPopOut({
   const [catFirstNeeded, setCatFirstNeeded] = useState('No');
 
   // To buy / Wants add state
-  const [bKind, setBKind] = useState<'need' | 'want'>(state.mode === 'add-buy' ? state.kind : 'need');
-  const [bItem, setBItem] = useState('');
+  const [bKind, setBKind] = useState<WishKind>(state.mode === 'add-buy' ? state.kind : 'buy');
+  const [bItem, setBItem] = useState(() => (state.mode === 'add-buy' ? state.item || '' : ''));
   const [bCost, setBCost] = useState('');
   const [bWhere, setBWhere] = useState('');
   const [bWhy, setBWhy] = useState('');
@@ -689,7 +954,15 @@ function ShopPopOut({
   const [lhName, setLhName] = useState(() => lhEdit?.name || '');
   const [lhAmt, setLhAmt] = useState(() => (lhEdit?.amount != null ? String(lhEdit.amount) : ''));
   const [lhWhere, setLhWhere] = useState(() => lhEdit?.where || '');
-  const [lhKind, setLhKind] = useState<'need' | 'want'>(() => (lhEdit?.wish === 'want' ? 'want' : 'need'));
+  const [lhKind, setLhKind] = useState<WishKind>(() => lhEdit?.wish || 'need');
+
+  // A new restock row shows at once in its category; rows under where it lands wait for the sheet to confirm.
+  const addRestockOpts = (t: Table, vals: string[]): SaveOpts => ({
+    shift: { tab: t.tab, row: (t.rows.length ? t.rows[t.rows.length - 1][0].r : -1) + 1 },
+    pending: { list: 'restock', vals },
+    what: 'the item',
+    item: vals[1],
+  });
 
   if (state.mode === 'new-category') {
     return (
@@ -714,7 +987,8 @@ function ShopPopOut({
                 cleanAmt = String(n);
               }
               setBusy(true); setErr('');
-              const bad = await sheetResult(onSave([recurringAddEdit(model.recurring, [catFirstNeeded, catFirstItem.trim(), '', '', cleanAmt, '', cleanCat])]), 'the item');
+              const first = [catFirstNeeded, catFirstItem.trim(), '', '', cleanAmt, '', cleanCat];
+              const bad = await sheetResult(onSave([recurringAddEdit(model.recurring, first)], addRestockOpts(model.recurring, first)), 'the item');
               setBusy(false);
               if (bad) return setErr(bad);
             }
@@ -778,7 +1052,7 @@ function ShopPopOut({
             if (finalCat) onAddCategory(finalCat);
             setBusy(true); setErr('');
             if (!isEdit) {
-              const bad = await sheetResult(onSave([recurringAddEdit(table, vals)]), 'the item');
+              const bad = await sheetResult(onSave([recurringAddEdit(table, vals)], addRestockOpts(table, vals)), 'the item');
               setBusy(false);
               if (bad) return setErr(bad);
               onClose();
@@ -797,6 +1071,7 @@ function ShopPopOut({
             const bad = await sheetResult(onSave(edits), 'your changes');
             setBusy(false);
             if (bad) return setErr(bad);
+            if (editRow && rSub.trim() !== subOf(editRow)) onSub(editRow, rSub.trim());
             onClose();
           }}
         >
@@ -812,6 +1087,13 @@ function ShopPopOut({
               <option value="__new__">+ New category…</option>
             </select>
           </label>
+          <label>
+            <span>Sub-label</span>
+            <input list="rs-sub-labels" maxLength={40} value={rSub} onChange={e => setRSub(e.target.value)} placeholder="e.g. Haircare" />
+          </label>
+          <datalist id="rs-sub-labels">
+            {subLabels.map(l => <option key={l} value={l} />)}
+          </datalist>
           <label>
             <span>Needed now?</span>
             <select value={rNeeded} onChange={e => setRNeeded(e.target.value)}>
@@ -858,73 +1140,66 @@ function ShopPopOut({
   }
 
   if (state.mode === 'add-buy') {
-    const todayNow = new Date();
-    const md = `${String(todayNow.getMonth() + 1).padStart(2, '0')}/${String(todayNow.getDate()).padStart(2, '0')}`;
+    const title = bKind === 'buy' ? 'Add item to buy' : bKind === 'need' ? 'Add need' : 'Add want';
     return (
-      <Modal label={bKind === 'need' ? 'Add item to buy' : 'Add want'} onClose={onClose}>
+      <Modal label={title} onClose={onClose}>
         <div className="bal-drw-head">
-          <FinanceType>{bKind === 'need' ? 'To buy' : 'Wants'}</FinanceType>
-          <div className="finance-name-title"><h3>{bKind === 'need' ? 'Add item to buy' : 'Add want'}</h3></div>
+          <FinanceType>{WISH_LIST_NAME[bKind]}</FinanceType>
+          <div className="finance-name-title"><h3>{title}</h3></div>
         </div>
         <form
           className="shop-modal-form"
-          onSubmit={async e => {
+          onSubmit={e => {
             e.preventDefault();
             const item = bItem.trim();
             if (!item || busy) return;
             if ([item, bCost, bWhere, bWhy, bPriority].some(v => /^[=+@]/.test(v.trim()))) return setErr('Entries cannot start with =, + or @.');
-            if (bDest === 'hub') {
-              const parsed = Number(bCost.replace(/[^0-9.]/g, ''));
+            const parsed = Number(bCost.replace(/[^0-9.]/g, ''));
+            const keepOnHub = () =>
               addOwnItem(item, {
                 buy: true,
                 wish: bKind,
                 amount: bCost.trim() && Number.isFinite(parsed) ? parsed : null,
                 where: [bWhere.trim(), bWhy.trim()].filter(Boolean).join(' · ') || undefined,
               });
+            // Needs lives on Life Hub only. To buy and Wants go to the sheet's list when it has one.
+            if (bDest === 'hub' || bKind === 'need') {
+              keepOnHub();
               onClose();
               return;
             }
-            setBusy(true); setErr('');
-            let edits: CellEdit[] = [];
-            if (bKind === 'need') {
-              if (model.toPurchase) {
-                edits = purchaseAddEdits(model.toPurchase, { item, why: bWhy.trim(), cost: bCost.trim(), where: bWhere.trim(), priority: bPriority.trim() });
-              } else if (model.restockNeeded) {
-                edits = [{ tab: model.restockNeeded.tab, addRows: true, title: 'Needed Purchases', under: 'Date', width: 7, wholeRows: true, rows: [[md, item, bWhere.trim(), bWhy.trim(), bCost.trim(), '', bPriority.trim()]] }];
-              }
-            } else if (model.wants) {
-              edits = [{ tab: model.wants.tab, addRows: true, title: 'Wants', under: 'Date', width: 7, wholeRows: true, rows: [[md, item, bWhere.trim(), bWhy.trim(), bCost.trim(), '', bPriority.trim()]] }];
+            const row = { item, note: bWhere.trim(), why: bWhy.trim(), cost: bCost.trim(), priority: bPriority.trim() };
+            if (bKind === 'want') {
+              if (!onAddToSheet('want', row)) keepOnHub();
+            } else {
+              // To buy: the sheet's "To purchase" list when it has one, else its Needed Purchases list, else Life Hub.
+              const toPurchase = model.toPurchase ? purchaseAddEdits(model.toPurchase, { item, why: row.why, cost: row.cost, where: row.note, priority: row.priority }) : [];
+              if (toPurchase.length) void onSave(toPurchase, { what: 'the item', item });
+              else if (!onAddToSheet('buy', row)) keepOnHub();
             }
-            if (!edits.length) {
-              const parsed = Number(bCost.replace(/[^0-9.]/g, ''));
-              addOwnItem(item, { buy: true, wish: bKind, amount: bCost.trim() && Number.isFinite(parsed) ? parsed : null, where: bWhere.trim() || undefined });
-              setBusy(false);
-              onClose();
-              return;
-            }
-            const bad = await sheetResult(onSave(edits), 'the item');
-            setBusy(false);
-            if (bad) return setErr(bad);
             onClose();
           }}
         >
           <label>
-            <span>Column</span>
-            <select value={bKind} onChange={e => setBKind(e.target.value as 'need' | 'want')}>
-              <option value="need">To buy</option>
+            <span>List</span>
+            <select value={bKind} onChange={e => setBKind(e.target.value as WishKind)}>
+              <option value="buy">To buy</option>
+              <option value="need">Needs</option>
               <option value="want">Wants</option>
             </select>
           </label>
-          <label>
-            <span>Save in</span>
-            <select value={bDest} onChange={e => setBDest(e.target.value as 'sheet' | 'hub')}>
-              <option value="sheet">Radall Sheet</option>
-              <option value="hub">Life Hub only</option>
-            </select>
-          </label>
+          {bKind === 'need' ? null : (
+            <label>
+              <span>Save in</span>
+              <select value={bDest} onChange={e => setBDest(e.target.value as 'sheet' | 'hub')}>
+                <option value="sheet">Radall Sheet</option>
+                <option value="hub">Life Hub only</option>
+              </select>
+            </label>
+          )}
           <label className="is-wide">
             <span>Item</span>
-            <input autoFocus required maxLength={200} value={bItem} onChange={e => setBItem(e.target.value)} placeholder={bKind === 'need' ? 'e.g. Drill bits, Sun Glasses Case' : 'e.g. Studio Headphones'} />
+            <input autoFocus required maxLength={200} value={bItem} onChange={e => setBItem(e.target.value)} placeholder={bKind === 'need' ? 'e.g. Work boots' : bKind === 'buy' ? 'e.g. Drill bits, Sun Glasses Case' : 'e.g. Studio Headphones'} />
           </label>
           <label>
             <span>Estimated cost</span>
@@ -942,10 +1217,11 @@ function ShopPopOut({
             <span>Priority</span>
             <input maxLength={40} value={bPriority} onChange={e => setBPriority(e.target.value)} placeholder="Optional (1–5)" />
           </label>
+          {bKind === 'need' ? <div className="shop-modal-divider">Needs stay on Life Hub and sync to your phone — the sheet has no Needs list.</div> : null}
           {err ? <p role="alert" className="shop-modal-err">{err}</p> : null}
           <div className="bal-dlg-actions">
             <button type="submit" className="sk-btn is-small is-prominent" disabled={busy || !bItem.trim()}>
-              {busy ? 'Adding…' : bKind === 'need' ? 'Add to To buy' : 'Add to Wants'}
+              {busy ? 'Adding…' : bKind === 'buy' ? 'Add to To buy' : bKind === 'need' ? 'Add to Needs' : 'Add to Wants'}
             </button>
             <button type="button" className="sk-btn is-small" onClick={onClose} disabled={busy}>Cancel</button>
           </div>
@@ -1010,7 +1286,7 @@ function ShopPopOut({
   return (
     <Modal label={`Edit ${lhEdit?.name || 'item'}`} onClose={onClose}>
       <div className="bal-drw-head">
-        <FinanceType>{lhKind === 'need' ? 'To buy · Life Hub' : 'Wants · Life Hub'}</FinanceType>
+        <FinanceType>{WISH_LIST_NAME[lhKind]} · Life Hub</FinanceType>
         <div className="finance-name-title"><h3>{lhEdit?.name || 'Edit item'}</h3></div>
       </div>
       <form
@@ -1033,9 +1309,10 @@ function ShopPopOut({
           <input autoFocus required value={lhName} onChange={e => setLhName(e.target.value)} />
         </label>
         <label>
-          <span>Column</span>
-          <select value={lhKind} onChange={e => setLhKind(e.target.value as 'need' | 'want')}>
-            <option value="need">To buy</option>
+          <span>List</span>
+          <select value={lhKind} onChange={e => setLhKind(e.target.value as WishKind)}>
+            <option value="buy">To buy</option>
+            <option value="need">Needs</option>
             <option value="want">Wants</option>
           </select>
         </label>
@@ -4681,6 +4958,7 @@ export function MoneyPage({
   lifeSubs,
   onPaid,
   onSave,
+  sheetQueue,
   onRefresh,
   syncing,
   financeTasks,
@@ -4695,7 +4973,10 @@ export function MoneyPage({
   paidAt: Record<string, string>;
   lifeSubs: LifeSub[];
   onPaid: (d: BillDue) => void;
-  onSave: (edits: CellEdit[]) => Promise<{ ok: boolean; results: EditResult[]; error?: string }>;
+  /** Saves to the sheet; a change the page can draw shows at once (lib/sheetQueue.ts) */
+  onSave: Save;
+  /** Saves waiting on the sheet: rows to show as provisional, and which rows wait on a change that moves rows */
+  sheetQueue: SheetQueue;
   onRefresh: () => void;
   syncing: boolean;
   /** The Radall Finances task card (same Done / priority / chips as on Home) */
@@ -4767,8 +5048,7 @@ export function MoneyPage({
     sub?.();
   };
 
-  const save: Save = async edits => {
-    setNote({ text: 'Saving to the sheet…', tone: 'ok' });
+  const save: Save = async (edits, opts) => {
     // An account balance typed in one place (Checking or the balancing sheet) is written to its twin too.
     const twins: CellEdit[] = [];
     for (const e of edits) {
@@ -4778,7 +5058,10 @@ export function MoneyPage({
         twins.push({ tab: twin.tab, r: twin.r, c: twin.c, expect: twin.text, value: e.value });
       }
     }
-    const res = await onSave([...edits, ...twins]);
+    const res = await onSave([...edits, ...twins], opts);
+    // A change the page can draw shows at once; the sheet answers behind it and reports a refusal above.
+    if (res.optimistic) return res;
+    setNote({ text: 'Saving to the sheet…', tone: 'ok' });
     const mainBad = res.results.slice(0, edits.length).find(r => !r.ok);
     const twinBad = res.results.slice(edits.length).some(r => !r.ok);
     if (res.ok && !mainBad && twinBad) {
@@ -4873,6 +5156,22 @@ export function MoneyPage({
   const taskBuys = useTaskPurchases();
   const [shopDialog, setShopDialog] = useState<ShopDialogState | null>(null);
   const [wantGroupOpen, setWantGroupOpen] = useState<string | null>(null);
+  // "+ Add" on a Restock category header: start the inline add line in that category and focus it.
+  const [quickReq, setQuickReq] = useState<{ category: string; tick: number } | null>(null);
+  const pendingRows = sheetQueue.pendingRows;
+  const sheetQueueValue = useMemo(() => ({ pendingRows, isLocked: sheetQueue.isLocked }), [sheetQueue, pendingRows]);
+  // A change the sheet refused is already taken back off the page; say so.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<SheetSaveFailure>).detail || {};
+      setNote({
+        text: `The sheet didn’t take ${d.what || 'your changes'}${d.item ? ` (${d.item})` : ''}, so it was undone here. ${ERRORS[d.error || ''] || ''}`.trim(),
+        tone: 'bad',
+      });
+    };
+    window.addEventListener(SHEET_SAVE_FAILED, on);
+    return () => window.removeEventListener(SHEET_SAVE_FAILED, on);
+  }, []);
   const wishes = useWishItems();
   const foldRoot = useRef<HTMLDivElement>(null);
   useMoneyFolds(foldRoot, Boolean(model));
@@ -4918,7 +5217,6 @@ export function MoneyPage({
   const openWants = struckOf(model.wants, false);
   const boughtRows = [...(struckOf(model.restockNeeded, true)?.rows || []), ...(struckOf(model.wants, true)?.rows || [])];
   const bought = model.wants && boughtRows.length ? { ...model.wants, key: 'bought', groups: undefined, rows: boughtRows } : null;
-  const lastRow = (t: Table | null) => (t && t.rows.length ? t.rows[t.rows.length - 1][0].r : undefined);
   const providers = ['All', ...new Set((model.ledger?.rows || []).map(r => r[4]?.text).filter((p): p is string => Boolean(p) && !isJunkProvider(p as string)))];
   const ledgerAhead = model.ledger
     ? {
@@ -5115,6 +5413,7 @@ export function MoneyPage({
   return (
     <PaneHeadContext.Provider value={undefined}>
     <MoneyPanelCtx.Provider value={panelApi}>
+    <SheetQueueCtx.Provider value={sheetQueueValue}>
     <div ref={foldRoot} className="settings-view money-view mny skm" data-finance-view={tab}>
       {paneSlot === undefined ? <header className="mb-finance-toolbar"><h1 className="sk-large">Money</h1>{financeTools}</header> : null}
       {financeTabs}
@@ -5589,6 +5888,8 @@ export function MoneyPage({
           const listCols = (t: Table | null) => (t ? shopCols(t, [0, 3, 6]) : null);
           const needCols = listCols(model.restockNeeded);
           const wantCols = listCols(model.wants);
+          // Life Hub's own items: To buy (the middle lane), Needs and Wants (the right lane).
+          const wishBuy = wishes.buy.filter(f => !f.paid);
           const wishNeed = wishes.need.filter(f => !f.paid);
           const wishWant = wishes.want.filter(f => !f.paid);
           const customRestockCats = metaGet(RESTOCK_CATS_KEY)?.cats || [];
@@ -5603,22 +5904,61 @@ export function MoneyPage({
             const next = customRestockCats.filter(x => x.toLowerCase() !== raw.trim().toLowerCase());
             setMeta(RESTOCK_CATS_KEY, { cats: next });
           };
-          const ordered = model.recurring ? model.recurring.rows.filter(r => /^ordered$/i.test(r[0].text.trim())).length : 0;
-          const buyCount = tpOpen.length + (openNeeded?.rows.length || 0) + wishNeed.length + taskBuys.open.length;
-          const wantCount = (openWants?.rows.length || 0) + wishWant.length;
-          const restockCost = neededNow.reduce((s, r) => s + shopAmount(r, 4), 0);
+          // Sub-labels (Self Care › Haircare) are kept on Life Hub, one per item, and set the order inside a category.
+          const subs = metaGet(RESTOCK_SUBS_KEY)?.subs || {};
+          const subOf = (r: Cell[]) => subs[metaName(r[1]?.text || '')] || '';
+          const setSub = (r: Cell[], label: string) => {
+            const key = metaName(r[1]?.text || '');
+            if (!key) return;
+            const next = { ...subs };
+            if (label.trim()) next[key] = label.trim();
+            else delete next[key];
+            setMeta(RESTOCK_SUBS_KEY, { subs: next });
+          };
+          // A row added or moved that the sheet hasn't confirmed yet shows at the end of its list until it does.
+          const pendRows = (list: PendingRow['list'], t: Table | null): Cell[][] => {
+            if (!t) return [];
+            const c1 = firstCol(t);
+            return sheetQueue.pendingRows.filter(p => p.list === list).map((p, i) => pendingCells(p, i, t.tab, c1));
+          };
+          const recurring = model.recurring ? { ...model.recurring, rows: [...model.recurring.rows, ...pendRows('restock', model.recurring)] } : model.recurring;
+          const recurringRows = recurring?.rows || [];
+          const neededList = openNeeded ? { ...openNeeded, rows: [...openNeeded.rows, ...pendRows('needed', openNeeded)] } : openNeeded;
+          const wantList = openWants ? { ...openWants, rows: [...openWants.rows, ...pendRows('wants', openWants)] } : openWants;
+          // Where a new row lands in a sheet list: right under its last real row.
+          const lastReal = (t: Table | null) => {
+            const real = (t?.rows || []).filter(r => !r[0].pending);
+            return real.length ? real[real.length - 1][0].r : undefined;
+          };
+          const ordered = recurringRows.filter(r => /^ordered$/i.test(r[0].text.trim())).length;
+          const neededNowRows = recurringRows.filter(r => /^(yes|y\s*low)$/i.test(r[0].text));
+          const buyCount = tpOpen.length + (neededList?.rows.length || 0) + wishBuy.length + taskBuys.open.length;
+          const wantCount = (wantList?.rows.length || 0) + wishWant.length;
+          const needCount = wishNeed.length;
+          const restockCost = neededNowRows.reduce((s, r) => s + shopAmount(r, 4), 0);
           const buyCost =
             tpOpen.reduce((s, r) => s + (tpCols ? shopAmount(r, tpCols.amt) : 0), 0) +
-            (openNeeded?.rows || []).reduce((s, r) => s + (needCols ? shopAmount(r, needCols.amt) : 0), 0) +
-            [...wishNeed, ...taskBuys.open].reduce((s, f) => s + (f.amount || 0), 0);
-          const wantCost = (openWants?.rows || []).reduce((s, r) => s + (wantCols ? shopAmount(r, wantCols.amt) : 0), 0) + wishWant.reduce((s, f) => s + (f.amount || 0), 0);
+            (neededList?.rows || []).reduce((s, r) => s + (needCols ? shopAmount(r, needCols.amt) : 0), 0) +
+            [...wishBuy, ...taskBuys.open].reduce((s, f) => s + (f.amount || 0), 0);
+          const wantCost = (wantList?.rows || []).reduce((s, r) => s + (wantCols ? shopAmount(r, wantCols.amt) : 0), 0) + wishWant.reduce((s, f) => s + (f.amount || 0), 0);
+          const needCost = wishNeed.reduce((s, f) => s + (f.amount || 0), 0);
           const boughtCount = (bought?.rows.length || 0) + tpBought.length + taskBuys.bought.length;
-          const moveItem = (row: Cell[], target: Table | null, label: string): RowMenuItem => {
-            const after = lastRow(target);
+          // Move a sheet row to the end of another list: it leaves its list at once and shows in the new one
+          // until the sheet confirms it. Every row in the tab waits for it, since rows shift to make room.
+          const moveItem = (row: Cell[], target: Table | null, label: string, to: PendingRow['list']): RowMenuItem => {
+            const after = lastReal(target);
             return {
               label: `Move to ${label}`,
-              hidden: after === undefined,
-              onSelect: () => void save([{ tab: row[0].tab, r: row[0].r, c: row[0].c, c1: row[0].c, c2: row[row.length - 1].c, expect: row[0].text, moveAfter: after! }]),
+              hidden: after === undefined || row.some(c => c.pending),
+              onSelect: () => {
+                const base = row[0];
+                void save([{ tab: base.tab, r: base.r, c: base.c, c1: base.c, c2: row[row.length - 1].c, expect: base.text, moveAfter: after! }], {
+                  shift: { tab: base.tab, row: 0 },
+                  pending: { list: to, vals: row.map(c => c.text) },
+                  what: 'the move',
+                  item: row.find(c => c.text && amountOf(c.text) === undefined)?.text,
+                });
+              },
             };
           };
           // Delete any sheet shopping row: later items in that list move up (no hole); formula rows stay sheet-only.
@@ -5632,7 +5972,7 @@ export function MoneyPage({
               const name = row.find(c => c.text && amountOf(c.text) === undefined)?.text || 'this item';
               if (table.rows.slice(i).some(r => r.some(c => c.formula))) { window.alert(`${label} has formulas under ${name}, so delete it in the sheet (Sheet ↗).`); return; }
               if (!window.confirm(`Delete ${name} from ${label}? It’s removed from the sheet and the items under it move up.`)) return;
-              void sheetResult(save(purchaseDeleteEdits(table, i)), 'the delete').then(bad => bad && window.alert(bad));
+              void save(purchaseDeleteEdits(table, i), { what: 'the delete', item: name });
             },
           });
           const delItem = delFrom(tp, 'To purchase');
@@ -5641,7 +5981,7 @@ export function MoneyPage({
           const wantGroups = wantGroupsOf(metaGet(WANT_GROUPS_KEY));
           const rowName = (r: Cell[]) => metaName(wantCols ? r[wantCols.name]?.text || '' : r.find(c => c.text)?.text || '');
           const groupOfRow = (r: Cell[]) => wantGroups.find(g => g.items.includes(rowName(r)));
-          const openWantRows = openWants?.rows || [];
+          const openWantRows = wantList?.rows || [];
           const looseWants = openWantRows.filter(r => !groupOfRow(r));
           const groupRows = (g: WantGroup) => openWantRows.filter(r => g.items.includes(rowName(r)));
           const shownGroups = wantGroups.filter(g => groupRows(g).length);
@@ -5664,10 +6004,46 @@ export function MoneyPage({
           const openGroup = wantGroups.find(g => g.id === wantGroupOpen) || null;
           const delRestock = delFrom(model.recurring, 'Restock');
           const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const todayNow = new Date();
+          const md = `${String(todayNow.getMonth() + 1).padStart(2, '0')}/${String(todayNow.getDate()).padStart(2, '0')}`;
+          // Add a row to a sheet list (To buy → Needed Purchases, Wants → Wants): it shows at once as a
+          // provisional row and the sheet puts it in place. False when the sheet has no such list.
+          const addSheetRow = (kind: 'buy' | 'want', v: { item: string; note: string; why: string; cost: string; priority: string }): boolean => {
+            const t = kind === 'buy' ? model.restockNeeded : model.wants;
+            if (!t) return false;
+            const vals = [md, v.item, v.note, v.why, v.cost, '', v.priority];
+            void save([{ tab: t.tab, addRows: true, title: kind === 'buy' ? 'Needed Purchases' : 'Wants', under: 'Date', width: 7, wholeRows: true, rows: [vals] }], {
+              shift: { tab: t.tab, row: (lastReal(t) ?? -1) + 1 },
+              pending: { list: kind === 'buy' ? 'needed' : 'wants', vals },
+              what: 'the item',
+              item: v.item,
+            });
+            return true;
+          };
+          // Add a restock item: it shows in its category at once (and in Needed now, when it's Yes / Y Low).
+          const addRestock = (vals: string[]) => {
+            if (!model.recurring) return;
+            void save([recurringAddEdit(model.recurring, vals)], {
+              shift: { tab: model.recurring.tab, row: (lastReal(model.recurring) ?? -1) + 1 },
+              pending: { list: 'restock', vals },
+              what: 'the item',
+              item: vals[1],
+            });
+            addRestockCat(vals[6]);
+          };
+          // The quick add lines: To buy and Wants go to the sheet's list when it has one, Needs stays on Life Hub.
+          const quickAdd = (kind: WishKind, item: string): boolean => {
+            if (/^[=+@]/.test(item)) {
+              setNote({ text: 'Entries cannot start with =, + or @.', tone: 'bad' });
+              return false;
+            }
+            if (kind === 'need' || !addSheetRow(kind, { item, note: '', why: '', cost: '', priority: '' })) addOwnItem(item, { buy: true, wish: kind });
+            return true;
+          };
           const stats = [
-            { id: 'shop-restock', tone: 'is-restock', n: String(neededNow.length), label: 'restock needed', sub: ordered ? `${ordered} ordered` : money(restockCost) || 'nothing low' },
+            { id: 'shop-restock', tone: 'is-restock', n: String(neededNowRows.length), label: 'restock needed', sub: ordered ? `${ordered} ordered` : money(restockCost) || 'nothing low' },
             { id: 'shop-buy', tone: 'is-buy', n: String(buyCount), label: 'to buy', sub: money(buyCost) || '—' },
-            { id: 'shop-want', tone: 'is-want', n: String(wantCount), label: 'wants', sub: money(wantCost) ? `${money(wantCost)}+` : '—' },
+            { id: 'shop-want', tone: 'is-want', n: String(wantCount + needCount), label: needCount ? 'wants + needs' : 'wants', sub: money(wantCost + needCost) ? `${money(wantCost + needCost)}+` : '—' },
             { id: 'shop-bought', tone: 'is-done', n: money(restockCost + buyCost) || '$0', label: 'planned spend', sub: `${boughtCount} bought` },
           ];
           const resupplyText = model.upcomingSpend.rows.find(r => /resupply/i.test(r[0].text))?.[1]?.text || money(restockCost) || '$0';
@@ -5681,26 +6057,32 @@ export function MoneyPage({
                     <small>{s.sub}</small>
                   </button>
                 ))}
-                <a className="sk-btn is-small shop-sheet" href={link('Restock/Purchases')} target="_blank" rel="noopener noreferrer" title="Open Restock/Purchases in the sheet">Sheet ↗</a>
+                <SheetLink queue={sheetQueue} href={link('Restock/Purchases')} />
               </div>
               <div className="shop-lanes">
                 <div id="shop-restock" className="shop-lane-wrap">
                   <Section tone="shop" className="shop-lane is-restock" title="Restock" figure={resupplyText} figureLabel="resupply">
                     <div className="shop-trigger-bar">
-                      <button type="button" className="shop-add-line" onClick={() => setShopDialog({ mode: 'add-restock', category: '' })}>
-                        <span>+ Add restock item…</span>
-                      </button>
+                      <RestockQuick
+                        categories={restockCategories}
+                        preset={quickReq}
+                        onAdd={addRestock}
+                        onDetails={typed => setShopDialog({ mode: 'add-restock', category: typed.category, item: typed.item })}
+                        onNewCategory={() => setShopDialog({ mode: 'new-category' })}
+                      />
                       <button type="button" className="shop-cat-btn" onClick={() => setShopDialog({ mode: 'new-category' })} title="Create a new Restock category">
                         + Category
                       </button>
                     </div>
-                    {model.recurring ? (
+                    {recurring ? (
                       <RestockBoard
-                        table={model.recurring}
+                        table={recurring}
                         categories={restockCategories}
                         customCats={customRestockCats}
+                        subOf={subOf}
+                        onSub={setSub}
                         onSave={save}
-                        onAddInCategory={cat => setShopDialog({ mode: 'add-restock', category: cat })}
+                        onAddInCategory={cat => setQuickReq(q => ({ category: cat, tick: (q?.tick || 0) + 1 }))}
                         onEditRow={row => setShopDialog({ mode: 'edit-restock', row })}
                         onRemoveCategory={removeRestockCat}
                         extra={r => [delRestock(r)]}
@@ -5711,11 +6093,9 @@ export function MoneyPage({
                 <div id="shop-buy" className="shop-lane-wrap">
                   <Section tone="shop" className="shop-lane is-buy" title="To buy" figure={money(buyCost) || '$0'} figureLabel="planned">
                     <div className="shop-trigger-bar">
-                      <button type="button" className="shop-add-line" onClick={() => setShopDialog({ mode: 'add-buy', kind: 'need' })}>
-                        <span>+ Add item to buy…</span>
-                      </button>
+                      <BuyQuick placeholder="+ Add item to buy…" label="Add an item to buy" onAdd={item => quickAdd('buy', item)} onDetails={item => setShopDialog({ mode: 'add-buy', kind: 'buy', item })} />
                     </div>
-                    {tpOpen.length || openNeeded?.rows.length ? (
+                    {tpOpen.length || neededList?.rows.length ? (
                       <ul className="shop-list">
                         {tp && tpCols ? tpOpen.map(r => (
                           <ShopRow
@@ -5728,22 +6108,22 @@ export function MoneyPage({
                             extra={[delItem(r)]}
                           />
                         )) : null}
-                        {openNeeded && needCols ? openNeeded.rows.map(r => (
+                        {neededList && needCols ? neededList.rows.map(r => (
                           <ShopRow
                             key={`nd${r[0].r}`}
                             row={r}
                             cols={needCols}
                             onSave={save}
                             list="Needed"
-                            onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: openNeeded, cols: needCols, list: 'Needed' })}
-                            extra={[moveItem(r, model.wants, 'Wants'), delNeeded(r)]}
+                            onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: neededList, cols: needCols, list: 'Needed' })}
+                            extra={[moveItem(r, model.wants, 'Wants', 'wants'), delNeeded(r)]}
                           />
                         )) : null}
                       </ul>
-                    ) : !wishNeed.length ? (
-                      <p className="mny-empty">Nothing to buy yet — click + Add item to buy above.</p>
+                    ) : !wishBuy.length ? (
+                      <p className="mny-empty">Nothing to buy yet — type one above to add it.</p>
                     ) : null}
-                    <WishList kind="need" items={wishes.need} hideInput onOpenItem={f => setShopDialog({ mode: 'edit-lh-buy', finding: f })} />
+                    <WishList kind="buy" items={wishes.buy} hideInput onOpenItem={f => setShopDialog({ mode: 'edit-lh-buy', finding: f })} />
                     {taskBuys.open.length ? (
                       <div className="shop-sub-block">
                         <div className="shop-subhead"><b>For tasks</b><span>{taskBuys.open.length} open</span></div>
@@ -5758,11 +6138,9 @@ export function MoneyPage({
                 <div id="shop-want" className="shop-lane-wrap">
                   <Section tone="shop" className="shop-lane is-want" title="Wants" figure={String(wantCount)} figureLabel="open">
                     <div className="shop-trigger-bar">
-                      <button type="button" className="shop-add-line" onClick={() => setShopDialog({ mode: 'add-buy', kind: 'want' })}>
-                        <span>+ Add want…</span>
-                      </button>
+                      <BuyQuick placeholder="+ Add want…" label="Add a want" onAdd={item => quickAdd('want', item)} onDetails={item => setShopDialog({ mode: 'add-buy', kind: 'want', item })} />
                     </div>
-                    {openWants && wantCols && openWants.rows.length ? (
+                    {wantList && wantCols && wantList.rows.length ? (
                       <ul className="shop-list">
                         {shownGroups.map(g => {
                           const gr = groupRows(g);
@@ -5784,15 +6162,24 @@ export function MoneyPage({
                             cols={wantCols}
                             onSave={save}
                             list="Wants"
-                            onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: openWants, cols: wantCols, list: 'Wants' })}
-                            extra={[...groupMenu(r), moveItem(r, model.restockNeeded, 'To buy (Needed)'), delWant(r)]}
+                            onEdit={() => setShopDialog({ mode: 'edit-sheet-buy', row: r, table: wantList, cols: wantCols, list: 'Wants' })}
+                            extra={[...groupMenu(r), moveItem(r, model.restockNeeded, 'To buy', 'needed'), delWant(r)]}
                           />
                         ))}
                       </ul>
                     ) : !wishWant.length ? (
-                      <p className="mny-empty">No wants listed yet — click + Add want above.</p>
+                      <p className="mny-empty">No wants listed yet — type one above to add one.</p>
                     ) : null}
                     <WishList kind="want" items={wishes.want} hideInput onOpenItem={f => setShopDialog({ mode: 'edit-lh-buy', finding: f })} />
+                    {/* Needs: the same kind of list, under Wants. Anything here or in Wants can move into To buy. */}
+                    <div className="shop-sub-block shop-needs">
+                      <div className="shop-subhead">
+                        <b>Needs</b>
+                        <span>{needCount ? `${needCount} open${needCost ? ` · ${money(needCost)}+` : ''}` : 'none yet'}</span>
+                      </div>
+                      <BuyQuick placeholder="+ Add need…" label="Add a need" onAdd={item => quickAdd('need', item)} onDetails={item => setShopDialog({ mode: 'add-buy', kind: 'need', item })} />
+                      <WishList kind="need" items={wishes.need} hideInput onOpenItem={f => setShopDialog({ mode: 'edit-lh-buy', finding: f })} />
+                    </div>
                   </Section>
                 </div>
               </div>
@@ -5805,7 +6192,7 @@ export function MoneyPage({
                   {taskBuys.bought.length ? <TaskPurchaseList items={taskBuys.bought} /> : null}
                 </Fold>
               </div>
-              {openGroup && wantCols && openWants ? (
+              {openGroup && wantCols && wantList ? (
                 <WantGroupPop
                   key={openGroup.id}
                   group={openGroup}
@@ -5813,18 +6200,22 @@ export function MoneyPage({
                   rows={groupRows(openGroup)}
                   cols={wantCols}
                   onSave={save}
-                  onEditRow={r => { setWantGroupOpen(null); setShopDialog({ mode: 'edit-sheet-buy', row: r, table: openWants, cols: wantCols, list: 'Wants' }); }}
-                  rowExtra={r => [...groupMenu(r), moveItem(r, model.restockNeeded, 'To buy (Needed)'), delWant(r)]}
+                  onEditRow={r => { setWantGroupOpen(null); setShopDialog({ mode: 'edit-sheet-buy', row: r, table: wantList, cols: wantCols, list: 'Wants' }); }}
+                  rowExtra={r => [...groupMenu(r), moveItem(r, model.restockNeeded, 'To buy', 'needed'), delWant(r)]}
                   onClose={() => setWantGroupOpen(null)}
                 />
               ) : null}
               {shopDialog ? (
                 <ShopPopOut
-                  key={JSON.stringify([shopDialog.mode, 'category' in shopDialog ? shopDialog.category : '', 'kind' in shopDialog ? shopDialog.kind : '', 'row' in shopDialog ? shopDialog.row[0]?.r : '', 'finding' in shopDialog ? shopDialog.finding.key : ''])}
+                  key={JSON.stringify([shopDialog.mode, 'category' in shopDialog ? shopDialog.category : '', 'item' in shopDialog ? shopDialog.item : '', 'kind' in shopDialog ? shopDialog.kind : '', 'row' in shopDialog ? shopDialog.row[0]?.r : '', 'finding' in shopDialog ? shopDialog.finding.key : ''])}
                   state={shopDialog}
                   model={model}
                   categories={restockCategories}
+                  subLabels={[...new Set(Object.values(subs))]}
                   onAddCategory={addRestockCat}
+                  onAddToSheet={addSheetRow}
+                  subOf={subOf}
+                  onSub={setSub}
                   onSave={save}
                   onClose={() => setShopDialog(null)}
                 />
@@ -5873,6 +6264,7 @@ export function MoneyPage({
       ) : panel?.type === 'item' ? (
         <ItemPanel key={panel.id} id={panel.id} dues={detailDues} model={model} paidAt={paidAt} onPaid={onPaid} onBack={panel.back ? () => setPanel(panel.back!) : undefined} onClose={() => setPanel(null)} />
       ) : null}
+    </SheetQueueCtx.Provider>
     </MoneyPanelCtx.Provider>
     </PaneHeadContext.Provider>
   );

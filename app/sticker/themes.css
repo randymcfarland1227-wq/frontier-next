@@ -194,7 +194,7 @@ html[data-pack="comic"] .sk-app .sk-section > .sk-shead > .sk-icon { color: var(
 .sk-app .tp-comic .cm-sun {
   top: 7vh; right: 8vw; width: 130px; height: 130px; border-radius: 50%; border: 5px solid #111;
   background: radial-gradient(circle, #ff9a1a 34%, transparent 37%) 0 0 / 10px 10px, radial-gradient(circle at 35% 35%, #fff59a, #ffd400 60%);
-  box-shadow: 0 0 0 16px #ffe60099, 0 0 0 21px #111;
+  box-shadow: 0 0 0 14px #ff9f1a, 0 0 0 19px #111, 0 0 0 30px #ffe60066;
 }
 .sk-app .tp-comic .cm-moon {
   top: 7vh; right: 9vw; width: 120px; height: 120px; border-radius: 50%; border: 5px solid #000;
@@ -268,8 +268,8 @@ html[data-pack="comic"] .sk-app .sk-section > .sk-shead > .sk-icon { color: var(
   0% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); opacity: 0; }
   2% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.25); opacity: 1; }
   4% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); opacity: 1; }
-  22% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.04); opacity: 1; }
-  25% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); opacity: 0; }
+  44% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.04); opacity: 1; }
+  47% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); opacity: 0; }
   100% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); opacity: 0; }
 }
 

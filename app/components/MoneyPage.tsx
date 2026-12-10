@@ -573,8 +573,10 @@ function RestockBoard({
 }) {
   const lit = (r: Cell[]) => /^(yes|y\s*low|ordered)$/i.test(r[0]?.text.trim() || '');
   const now = table.rows.filter(lit).sort((a, b) => NEEDED_OPTIONS.indexOf(a[0].text.trim()) - NEEDED_OPTIONS.indexOf(b[0].text.trim()));
-  // The Dollar Tree run: the items needed now that are marked for Dollar Tree.
+  // The Dollar Tree run: the items needed now that are marked for Dollar Tree. They show only there,
+  // not again under Needed now (Randy 12-10).
   const tree = now.filter(r => isDollarTree(r[5]?.text));
+  const nowOther = now.filter(r => !isDollarTree(r[5]?.text));
   const groups = new Map<string, Cell[][]>();
   for (const c of categories) groups.set(c, []);
   const catOf = (r: Cell[]) => {
@@ -615,11 +617,11 @@ function RestockBoard({
       <div className="rs-now">
         <div className="shop-subhead">
           <b>Needed now</b>
-          <span>{now.length ? `${now.length}` : 'None marked Yes / Y Low'}</span>
+          <span>{nowOther.length ? `${nowOther.length}` : tree.length ? `Only ${DOLLAR_TREE} items, below` : 'None marked Yes / Y Low'}</span>
         </div>
-        {now.length ? (
+        {nowOther.length ? (
           <ul className="shop-list rs-list">
-            {now.map(r => (
+            {nowOther.map(r => (
               <RestockRow key={r[0].r} row={r} onSave={onSave} categories={categories} onEdit={() => onEditRow(r)} extra={extra?.(r)} {...rowProps(r)} />
             ))}
           </ul>

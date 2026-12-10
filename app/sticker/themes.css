@@ -32,6 +32,7 @@ html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi[aria-curren
   background: var(--tp-nav-on) !important; color: var(--tp-nav-on-tx) !important;
   box-shadow: 3px 3px 0 0 var(--tp-accent), 3px 3px 0 2px var(--tp-side-edge) !important;
 }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi[aria-current="page"] :is(.sk-navl, span, svg) { color: var(--tp-nav-on-tx) !important; }
 html[data-pack]:not([data-pack="classic"]) .sk-app .sk-sidefoot { border-top-color: color-mix(in srgb, var(--tp-side-tx) 28%, transparent); }
 /* The pack owns the sidebar colour, so the Classic swatches hide */
 html[data-pack]:not([data-pack="classic"]) .sk-app .sk-tints { display: none; }

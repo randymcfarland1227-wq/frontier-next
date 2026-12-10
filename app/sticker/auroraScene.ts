@@ -610,7 +610,8 @@ export function mountAurora(root: HTMLElement, startNight: boolean): AuroraHandl
     if (night) { renderAurora(aimg.data, aW, aH, 40, noise); actx.putImageData(aimg, 0, 0); }
   } else raf = requestAnimationFrame(frame);
 
-  (root as HTMLElement & { tpFly?: () => void }).tpFly = () => { flyT = 0; flyKind = 0; flyDur = 17; trail.length = 0; };
+  // preview hook: start a crossing (optionally part-way through, 0..1)
+  (root as HTMLElement & { tpFly?: (p?: number, kind?: number) => void }).tpFly = (p = 0, kind = 0) => { flyKind = kind; flyDur = kind ? 11 : 17; flyT = p * flyDur; trail.length = 0; };
   return {
     setNight(v) { if (v === night) return; night = v; applyMode(); if (reduce && night) { renderAurora(aimg.data, aW, aH, 40, noise); actx.putImageData(aimg, 0, 0); } },
     flyNow() { flyT = 0; flyKind = 0; flyDur = 17; },

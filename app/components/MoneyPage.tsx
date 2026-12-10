@@ -354,7 +354,6 @@ function ShopRow({
   cols,
   onSave,
   list,
-  tag,
   onEdit,
   extra = [],
 }: {
@@ -362,7 +361,6 @@ function ShopRow({
   cols: ShopCols;
   onSave: Save;
   list: string;
-  tag?: string;
   onEdit?: () => void;
   extra?: RowMenuItem[];
 }) {
@@ -399,12 +397,6 @@ function ShopRow({
         ) : (
           <span className="shop-name">{name}</span>
         )}
-        {sub || tag ? (
-          <span className="shop-sub">
-            {tag ? <em className="shop-tag">{tag}</em> : null}
-            {sub}
-          </span>
-        ) : null}
       </div>
       {amt ? <span className={`shop-amt${amountOf(amt) === undefined ? ' is-rough' : ''}`}>{amountOf(amt) === undefined ? amt : money(amountOf(amt))}</span> : <span />}
       {pending ? (
@@ -528,8 +520,6 @@ function RestockRow({
         <button type="button" className="shop-name shop-name-btn" onClick={onEdit} disabled={held || undefined} title={fullTip || 'Edit item, category, brand or price'}>
           {name}
         </button>
-        {use ? <span className="shop-sub rs-col-use">{use}</span> : null}
-        {whereLabel ? <span className="shop-sub rs-col-where">{whereLabel}</span> : null}
       </div>
       {amt ? <span className={`shop-amt${n === undefined ? ' is-rough' : ''}`}>{n === undefined ? amt : money(n)}</span> : <span />}
       {pending ? (
@@ -690,81 +680,6 @@ function RestockBoard({
   );
 }
 
-/**
- * The inline "+ Add restock item…": a name (price optional), a category and Needed?, then Enter. The item shows
- * in its category at once; "Details" opens the full pop-out with what's typed so far, for brand, store, routine.
- */
-function RestockQuick({
-  categories,
-  preset,
-  onAdd,
-  onDetails,
-  onNewCategory,
-}: {
-  categories: string[];
-  /** The category to start in (its header's + Add was tapped); a new object each tap */
-  preset: { category: string; tick: number } | null;
-  onAdd: (vals: string[]) => void;
-  onDetails: (typed: { item: string; category: string }) => void;
-  onNewCategory: () => void;
-}) {
-  const [item, setItem] = useState('');
-  const [amt, setAmt] = useState('');
-  // A category picked here counts until the next + Add on a header picks another one.
-  const [pick, setPick] = useState<{ tick: number; cat: string } | null>(null);
-  const [need, setNeed] = useState('No');
-  const [err, setErr] = useState('');
-  const input = useRef<HTMLInputElement>(null);
-  const cat = pick && pick.tick === (preset?.tick ?? 0) ? pick.cat : (preset?.category ?? '');
-  // "+ Add" on a category header puts the cursor straight in the name box.
-  useEffect(() => {
-    if (preset) input.current?.focus();
-  }, [preset]);
-  const add = () => {
-    const name = item.trim();
-    if (!name) return;
-    const category = cat.trim();
-    if ([name, amt, category].some(v => /^[=+@]/.test(v.trim()))) return setErr('Entries cannot start with =, + or @.');
-    let price = amt.trim();
-    if (price) {
-      const n = amountOf(price);
-      if (n === undefined) return setErr('Enter a valid price, such as 6.99.');
-      price = String(n);
-    }
-    setErr('');
-    onAdd([need, name, '', '', price, '', category]);
-    // The name box stays focused, so the next item is one tap away.
-    setItem('');
-    setAmt('');
-    setNeed('No');
-    input.current?.focus();
-  };
-  return (
-    <form className="shop-quick rs-quick" onSubmit={e => { e.preventDefault(); add(); }}>
-      <input ref={input} aria-label="Restock item" placeholder="+ Add restock item…" maxLength={200} value={item} onChange={e => setItem(e.target.value)} />
-      <input aria-label="Price" inputMode="decimal" placeholder="$" maxLength={16} className="rs-quick-amt" value={amt} onChange={e => setAmt(e.target.value)} />
-      <select
-        aria-label="Category"
-        value={cat}
-        onChange={e => {
-          if (e.target.value === '__new__') return onNewCategory();
-          setPick({ tick: preset?.tick ?? 0, cat: e.target.value });
-        }}
-      >
-        <option value="">No category</option>
-        {categories.map(c => <option key={c} value={c}>{c}</option>)}
-        <option value="__new__">+ New…</option>
-      </select>
-      <select aria-label="Needed now?" value={need} onChange={e => setNeed(e.target.value)}>
-        {NEEDED_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
-      </select>
-      <button type="submit" className="sk-btn is-small is-prominent" disabled={!item.trim()}>Add</button>
-      <button type="button" className="sk-btn is-small" onClick={() => onDetails({ item: item.trim(), category: cat })} title="Brand, store, routine — the full form">Details</button>
-      {err ? <p role="alert" className="shop-err">{err}</p> : null}
-    </form>
-  );
-}
-
 /** The inline "+ Add …" of To buy, Wants and Needs: type a name, press Enter. Price, store and why are in "Details". */
 function BuyQuick({ placeholder, label, onAdd, onDetails }: { placeholder: string; label: string; onAdd: (item: string) => boolean; onDetails: (typed: string) => void }) {
   const [item, setItem] = useState('');
@@ -806,11 +721,10 @@ function WantGroupRow({ group, count, total, priced, onOpen }: { group: WantGrou
   return (
     <li className="shop-row shop-group-row">
       <span className="shop-group-n" aria-hidden="true">{count}</span>
-      <button type="button" className="shop-main shop-group-open" onClick={onOpen} title={group.note || `Open ${group.name}`}>
+      <button type="button" className="shop-main shop-group-open" onClick={onOpen} title={`${group.name} · ${count} item${count === 1 ? '' : 's'}${group.note ? ` — ${group.note}` : ''}`}>
         <span className="shop-name">{group.name}</span>
-        <span className="shop-sub">{count} item{count === 1 ? '' : 's'}{group.note ? ` · ${group.note}` : ''}</span>
       </button>
-      {cost ? <span className="shop-amt">{cost}</span> : <span className="shop-amt is-rough">no prices</span>}
+      {cost ? <span className="shop-amt">{cost}</span> : <span className="shop-amt is-rough" title="No prices yet">—</span>}
       <button type="button" className="shop-more" aria-label={`Open ${group.name}`} onClick={onOpen}>›</button>
     </li>
   );
@@ -916,7 +830,7 @@ function ShopPopOut({
 
   // Restock add / edit state
   const editRow = state.mode === 'edit-restock' ? state.row : null;
-  const initCat = state.mode === 'add-restock' ? state.category || categories[0] || '' : editRow ? (editRow[6]?.text || '').trim() : '';
+  const initCat = state.mode === 'add-restock' ? state.category || '' : editRow ? (editRow[6]?.text || '').trim() : '';
   const [rNeeded, setRNeeded] = useState(() => (editRow ? (editRow[0]?.text || 'No').trim() || 'No' : 'No'));
   const [rItem, setRItem] = useState(() => (editRow ? (editRow[1]?.text || '').trim() : state.mode === 'add-restock' ? state.item || '' : ''));
   const [rUse, setRUse] = useState(() => (editRow ? (editRow[2]?.text || '').trim() : ''));
@@ -926,6 +840,10 @@ function ShopPopOut({
   const [rCat, setRCat] = useState(() => (initCat && categories.some(c => c.toLowerCase() === initCat.toLowerCase()) ? categories.find(c => c.toLowerCase() === initCat.toLowerCase())! : initCat));
   const [rNewCat, setRNewCat] = useState('');
   const [rSub, setRSub] = useState(() => (editRow ? subOf(editRow) : ''));
+  // "Add + another" keeps the pop-out open with the same category and Needed?, ready for the next name.
+  const [rAgain, setRAgain] = useState(false);
+  const [rAdded, setRAdded] = useState<string[]>([]);
+  const rItemRef = useRef<HTMLInputElement>(null);
 
   // New category state
   const [catName, setCatName] = useState('');
@@ -1057,7 +975,13 @@ function ShopPopOut({
               const bad = await sheetResult(onSave([recurringAddEdit(table, vals)], addRestockOpts(table, vals)), 'the item');
               setBusy(false);
               if (bad) return setErr(bad);
-              onClose();
+              // The sub-label is kept on Life Hub by item name, so the new row can take it straight away.
+              if (rSub.trim()) onSub(vals.map((text, c) => ({ tab: table.tab, r: -1, c, text, formula: false, struck: false })), rSub.trim());
+              if (!rAgain) { onClose(); return; }
+              setRAdded(a => [...a, vals[1]]);
+              setRItem(''); setRAmt(''); setRUse(''); setRRoutine(''); setRWhere('');
+              if (rCat === '__new__') { setRCat(finalCat); setRNewCat(''); }
+              rItemRef.current?.focus();
               return;
             }
             const row = editRow!;
@@ -1079,7 +1003,7 @@ function ShopPopOut({
         >
           <label className="is-wide">
             <span>Item</span>
-            <input autoFocus required maxLength={200} value={rItem} onChange={e => setRItem(e.target.value)} placeholder="e.g. Whitening Strips" />
+            <input ref={rItemRef} autoFocus required maxLength={200} value={rItem} onChange={e => setRItem(e.target.value)} placeholder="e.g. Whitening Strips" />
           </label>
           <label>
             <span>Category</span>
@@ -1114,8 +1038,11 @@ function ShopPopOut({
           </label>
           <label>
             <span>Where / link</span>
-            <input maxLength={200} value={rWhere} onChange={e => setRWhere(e.target.value)} placeholder="e.g. Amazon, Target" />
+            <input list="rs-stores" maxLength={200} value={rWhere} onChange={e => setRWhere(e.target.value)} placeholder="e.g. Dollar Tree, Amazon" />
           </label>
+          <datalist id="rs-stores">
+            {[DOLLAR_TREE, 'Amazon', 'Target', 'Walmart', 'CVS'].map(l => <option key={l} value={l} />)}
+          </datalist>
           <label className="is-wide">
             <span>Brand / what I use</span>
             <input maxLength={200} value={rUse} onChange={e => setRUse(e.target.value)} placeholder="Optional — e.g. Crest 3D White" />
@@ -1124,11 +1051,17 @@ function ShopPopOut({
             <span>Routine / why</span>
             <input maxLength={200} value={rRoutine} onChange={e => setRRoutine(e.target.value)} placeholder="Optional" />
           </label>
+          {rAdded.length ? <p className="shop-modal-note" role="status">Added: {rAdded.join(', ')}</p> : null}
           {err ? <p role="alert" className="shop-modal-err">{err}</p> : null}
           <div className="bal-dlg-actions">
-            <button type="submit" className="sk-btn is-small is-prominent" disabled={busy || !rItem.trim()}>
+            <button type="submit" className="sk-btn is-small is-prominent" disabled={busy || !rItem.trim()} onClick={() => setRAgain(false)}>
               {busy ? 'Saving…' : isEdit ? 'Save changes' : 'Add to Restock'}
             </button>
+            {!isEdit ? (
+              <button type="submit" className="sk-btn is-small" disabled={busy || !rItem.trim()} onClick={() => setRAgain(true)} title="Add this one and keep the pop-out open for the next item">
+                Add + another
+              </button>
+            ) : null}
             {isEdit ? (
               <button type="button" className="sk-btn is-small" onClick={() => { onClose(); openResearch(sheetBuyKey(rItem || 'Item'), rItem || 'Item', 'Money › Restock'); }}>
                 Notes &amp; research
@@ -5158,8 +5091,6 @@ export function MoneyPage({
   const taskBuys = useTaskPurchases();
   const [shopDialog, setShopDialog] = useState<ShopDialogState | null>(null);
   const [wantGroupOpen, setWantGroupOpen] = useState<string | null>(null);
-  // "+ Add" on a Restock category header: start the inline add line in that category and focus it.
-  const [quickReq, setQuickReq] = useState<{ category: string; tick: number } | null>(null);
   const pendingRows = sheetQueue.pendingRows;
   const sheetQueueValue = useMemo(() => ({ pendingRows, isLocked: sheetQueue.isLocked }), [sheetQueue, pendingRows]);
   // A change the sheet refused is already taken back off the page; say so.
@@ -6022,17 +5953,6 @@ export function MoneyPage({
             });
             return true;
           };
-          // Add a restock item: it shows in its category at once (and in Needed now, when it's Yes / Y Low).
-          const addRestock = (vals: string[]) => {
-            if (!model.recurring) return;
-            void save([recurringAddEdit(model.recurring, vals)], {
-              shift: { tab: model.recurring.tab, row: (lastReal(model.recurring) ?? -1) + 1 },
-              pending: { list: 'restock', vals },
-              what: 'the item',
-              item: vals[1],
-            });
-            addRestockCat(vals[6]);
-          };
           // The quick add lines: To buy and Wants go to the sheet's list when it has one, Needs stays on Life Hub.
           const quickAdd = (kind: WishKind, item: string): boolean => {
             if (/^[=+@]/.test(item)) {
@@ -6065,13 +5985,9 @@ export function MoneyPage({
                 <div id="shop-restock" className="shop-lane-wrap">
                   <Section tone="shop" className="shop-lane is-restock" title="Restock" figure={resupplyText} figureLabel="resupply">
                     <div className="shop-trigger-bar">
-                      <RestockQuick
-                        categories={restockCategories}
-                        preset={quickReq}
-                        onAdd={addRestock}
-                        onDetails={typed => setShopDialog({ mode: 'add-restock', category: typed.category, item: typed.item })}
-                        onNewCategory={() => setShopDialog({ mode: 'new-category' })}
-                      />
+                      <button type="button" className="shop-add-line" onClick={() => setShopDialog({ mode: 'add-restock' })} title="Name, price, category, Needed now?, store (Dollar Tree), brand and routine">
+                        + Add restock item
+                      </button>
                       <button type="button" className="shop-cat-btn" onClick={() => setShopDialog({ mode: 'new-category' })} title="Create a new Restock category">
                         + Category
                       </button>
@@ -6084,7 +6000,7 @@ export function MoneyPage({
                         subOf={subOf}
                         onSub={setSub}
                         onSave={save}
-                        onAddInCategory={cat => setQuickReq(q => ({ category: cat, tick: (q?.tick || 0) + 1 }))}
+                        onAddInCategory={cat => setShopDialog({ mode: 'add-restock', category: cat })}
                         onEditRow={row => setShopDialog({ mode: 'edit-restock', row })}
                         onRemoveCategory={removeRestockCat}
                         extra={r => [delRestock(r)]}

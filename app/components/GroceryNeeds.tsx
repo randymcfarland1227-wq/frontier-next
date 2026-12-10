@@ -20,9 +20,8 @@ function GroceryRow({ need }: { need: GroceryNeed }) {
         {!status ? <option value="">Need</option> : null}
         {STATUS_OPTIONS.map(([s, label]) => <option key={s} value={s}>{label}</option>)}
       </select>
-      <div className="shop-main">
+      <div className="shop-main" title={`${need.name} — ${sub}`}>
         <span className="shop-name">{need.name}</span>
-        <span className="shop-sub">{sub}</span>
       </div>
       <input className="gr-qty" value={qty} placeholder="qty" aria-label={`How much to buy: ${need.name}`} title="How much to buy — saved to Body's shopping list" onChange={e => setQty(e.target.value)} onBlur={commitQty} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
     </li>

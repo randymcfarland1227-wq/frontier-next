@@ -96,7 +96,6 @@ export function LhShopRow({ f, extra = [], onOpenItem }: { f: Finding; extra?: R
       <button type="button" className="shop-check" role="checkbox" aria-checked={Boolean(f.paid)} aria-label={`Bought: ${name}`} title={f.paid ? "Bought — tap to undo" : "Mark bought"} onClick={toggle} />
       <div className="shop-main" title={fullTitle}>
         <button type="button" className="shop-name shop-name-btn" title={fullTitle} onClick={onOpenItem ? () => onOpenItem(f) : research}>{name}</button>
-        {f.where ? <span className="shop-sub">{f.where}</span> : null}
       </div>
       {f.amount != null ? <span className="shop-amt">{usd(f.amount)}</span> : <button type="button" className="shop-amt is-rough shop-amt-add" onClick={openEdit}>+ cost</button>}
       <button type="button" className="shop-more" aria-haspopup="menu" aria-label={`More for ${name}`} title="More (or right-click / long-press the row)" onClick={(e) => open(e.currentTarget)}>⋯</button>

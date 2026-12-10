@@ -8152,3 +8152,82 @@ button.ob-line-name { text-align: left; }
 }
 .sk-app .money-view .shop-page .rs-sub > .rs-subhead span { font-weight: 500; }
 
+
+/* ===== Shopping glass (12-10): every button and entry on Money › Outgoing › Shopping (and its add/edit pop-outs) has
+   one soft glass look from the --sk-glass-* recipe: frosted fill, white rim, soft shadow, gentle lift on hover, small
+   press on click. No sticker offset shadow (the yellow edge) and no dashed fields here. ===== */
+.sk-app .shop-page, .sk-app .shop-modal-form {
+  --shop-glass-fill: color-mix(in srgb, var(--sk-glass-on) 62%, transparent);
+  --shop-glass-fill-hi: color-mix(in srgb, var(--sk-glass-on) 86%, transparent);
+  --shop-glass-ease: cubic-bezier(.2, .8, .2, 1);
+}
+.frontier-shell[data-color-mode="dark"] .sk-app :is(.shop-page, .shop-modal-form) {
+  --shop-glass-fill: #ffffff14;
+  --shop-glass-fill-hi: #ffffff24;
+}
+.sk-app .money-view .shop-page :is(.sk-btn, .shop-cat-btn, .shop-add-line),
+.sk-app .shop-modal-form .sk-btn {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+  height: 28px !important; min-height: 28px !important; padding: 0 12px !important;
+  border: 1px solid var(--sk-glass-rim) !important; border-radius: 99px !important;
+  background: var(--shop-glass-fill) !important; color: var(--sk-ink) !important;
+  box-shadow: var(--sk-glass-shadow) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2);
+  font: 600 12px/1 "DM Sans", system-ui, sans-serif !important; letter-spacing: 0 !important; text-decoration: none !important; white-space: nowrap;
+  cursor: pointer; transform: none;
+  transition: transform .22s var(--shop-glass-ease), box-shadow .22s var(--shop-glass-ease), background-color .22s var(--shop-glass-ease), opacity .2s ease !important;
+}
+.sk-app .money-view .shop-page :is(.sk-btn, .shop-cat-btn, .shop-add-line):hover:not(:disabled),
+.sk-app .shop-modal-form .sk-btn:hover:not(:disabled) {
+  background: var(--shop-glass-fill-hi) !important; box-shadow: var(--sk-glass-lift) !important; transform: translateY(-1px);
+}
+.sk-app .money-view .shop-page :is(.sk-btn, .shop-cat-btn, .shop-add-line):active:not(:disabled),
+.sk-app .shop-modal-form .sk-btn:active:not(:disabled) {
+  transform: translateY(0) scale(.97); box-shadow: var(--sk-glass-shadow) !important; transition-duration: .08s !important;
+}
+.sk-app .money-view .shop-page :is(.sk-btn, .shop-cat-btn, .shop-add-line):focus-visible,
+.sk-app .shop-modal-form .sk-btn:focus-visible { outline: 2px solid color-mix(in srgb, var(--sk-ink) 55%, transparent); outline-offset: 2px; }
+.sk-app .money-view .shop-page .sk-btn:disabled, .sk-app .shop-modal-form .sk-btn:disabled { opacity: .45; cursor: default; box-shadow: none !important; }
+/* The main action of a form reads a touch stronger: bolder text and a fuller pane, still glass (no yellow edge). */
+.sk-app .money-view .shop-page .sk-btn.is-prominent, .sk-app .shop-modal-form .sk-btn.is-prominent {
+  background: var(--shop-glass-fill-hi) !important; font-weight: 700 !important;
+  box-shadow: var(--sk-glass-shadow), inset 0 0 0 1px color-mix(in srgb, var(--sk-ink) 14%, transparent) !important;
+}
+/* Restock: one "+ Add restock item" bar that opens the pop-out, with + Category beside it. */
+.sk-app .money-view .shop-page .shop-trigger-bar { display: flex; align-items: center; gap: 6px; }
+.sk-app .money-view .shop-page .shop-add-line { flex: 1 1 auto !important; min-width: 0; justify-content: flex-start !important; color: var(--sk-ink-2) !important; font-weight: 500 !important; }
+.sk-app .money-view .shop-page .shop-add-line:hover { color: var(--sk-ink) !important; }
+.sk-app .money-view .shop-page .shop-cat-btn { flex: none !important; color: var(--sk-ink-2) !important; }
+/* Quick add lines (To buy, Wants, Needs) and pop-out fields: a frosted inset field, solid edge, soft focus ring. */
+.sk-app .money-view .shop-page .shop-quick { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+.sk-app .money-view .shop-page .shop-quick input,
+.sk-app .shop-modal-form :is(input, select, textarea) {
+  height: 28px !important; min-height: 28px !important; padding: 0 12px !important;
+  border: 1px solid var(--sk-glass-rim) !important; border-radius: 99px !important;
+  background: color-mix(in srgb, var(--sk-ink) 4%, var(--shop-glass-fill)) !important; color: var(--sk-ink) !important;
+  box-shadow: inset 0 1px 3px #1b12401a, 0 1px 0 #ffffff80 !important;
+  font: 500 12px/1 "DM Sans", system-ui, sans-serif !important;
+  transition: box-shadow .22s var(--shop-glass-ease), background-color .22s var(--shop-glass-ease) !important;
+}
+.sk-app .money-view .shop-page .shop-quick input { flex: 1 1 auto !important; min-width: 0 !important; }
+.sk-app .shop-modal-form :is(input, select) { width: 100%; box-sizing: border-box; }
+.sk-app .shop-modal-form textarea { height: auto !important; padding: 8px 12px !important; border-radius: 14px !important; }
+.sk-app .money-view .shop-page .shop-quick input:focus,
+.sk-app .shop-modal-form :is(input, select, textarea):focus {
+  outline: none !important; background: var(--shop-glass-fill-hi) !important;
+  box-shadow: inset 0 1px 2px #1b124014, 0 0 0 3px color-mix(in srgb, var(--sk-ink) 14%, transparent) !important;
+}
+.sk-app .shop-modal-note { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--sk-ink-2); }
+/* Groceries (Body › Food) fold head: the same glass pill. */
+.sk-app .money-view .shop-page .shop-lane .mg-fold > summary {
+  border: 1px solid var(--sk-glass-rim); border-radius: 12px; background: var(--shop-glass-fill); box-shadow: var(--sk-glass-shadow);
+  transition: box-shadow .22s var(--shop-glass-ease), background-color .22s var(--shop-glass-ease);
+}
+.sk-app .money-view .shop-page .shop-lane .mg-fold > summary:hover { background: var(--shop-glass-fill-hi); box-shadow: var(--sk-glass-lift); }
+/* Rows: name left (one line, full width now the detail line is gone), price right. Details live in the pop-out. */
+.sk-app .money-view .shop-page .shop-main { overflow: hidden !important; }
+.sk-app .money-view .shop-page .shop-name { flex: 1 1 auto !important; }
+.sk-app .money-view .shop-page .shop-amt { justify-self: end; text-align: right; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .money-view .shop-page :is(.sk-btn, .shop-cat-btn, .shop-add-line), .sk-app .shop-modal-form .sk-btn { transition: none !important; transform: none !important; }
+}

@@ -244,7 +244,7 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
       const kids = members.map(row1);
       const total = sum(kids);
       out.push({ id: `g:${g[0]}:${key}`, tag: '$', tone: kids[0].tone, title: g[1], pinTitle: g[1], amount: total,
-        note: [`${kids.length} · ${names(kids)}`, total ? money(total) : ''].filter(Boolean).join(' · '), pins: kids.flatMap(r => r.pins), ids: kids.flatMap(r => r.ids), children: kids, plKeys: kids.map(r => r.billKey!), plTitle: g[1] });
+        note: [members[0].days < 0 ? `${-members[0].days}d overdue` : '', `${kids.length} · ${names(kids)}`, total ? money(total) : ''].filter(Boolean).join(' · '), pins: kids.flatMap(r => r.pins), ids: kids.flatMap(r => r.ids), children: kids, plKeys: kids.map(r => r.billKey!), plTitle: g[1] });
     }
     return out;
   };

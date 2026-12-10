@@ -117,7 +117,7 @@ html[data-pack="aurora"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
 }
 /* scene layers (canvas engine) */
 .sk-app .tp-aurora > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
-.sk-app .tp-aurora > .tpa-aurora { height: 62%; filter: blur(1.2px) saturate(1.15); mix-blend-mode: screen; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 9%); mask-image: linear-gradient(180deg, transparent 0%, #000 9%); }
+.sk-app .tp-aurora > .tpa-aurora { height: 44%; filter: blur(1.2px) saturate(1.15); mix-blend-mode: screen; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 52%, transparent 96%); mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 52%, transparent 96%); }
 .sk-app .tp-aurora > .tpa-fly { height: 60%; }
 /* the photo: .tpa-back = day photo with its real sky, .tpa-land = cut-out mountain (night grade, or day copy over the sleigh) */
 .sk-app .tp-aurora > :is(.tpa-back, .tpa-land) { opacity: 0; transition: opacity 1.2s ease; }
@@ -271,16 +271,26 @@ html[data-pack="comic"] .sk-app .sk-section > .sk-shead > .sk-icon { color: var(
   100% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); opacity: 0; }
 }
 
-/* ── Picker (sidebar foot) ── */
-.sk-app .tp-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.sk-app .tp-picker .sk-cap { flex-basis: 100%; }
-.sk-app .tp-chip {
-  width: 30px; height: 22px; padding: 0; border-radius: 8px; cursor: pointer; border: 2px solid var(--sk-edge);
+/* ── Look button (sidebar tools): one button for theme, day/night and Classic sidebar colour ── */
+.sk-app .tp-look-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.sk-app .tp-look-sw {
+  width: 16px; height: 16px; border-radius: 5px; flex: none; border: 1.5px solid var(--sk-edge, #0003);
   background: linear-gradient(135deg, var(--a) 0 50%, var(--b) 50% 100%);
 }
-.sk-app .tp-chip:hover { transform: translate(-1px, -1px); }
-.sk-app .tp-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--sk-sidebg), 0 0 0 4px var(--sk-sidetx); }
-.sk-app[data-side="slim"] .tp-picker .sk-cap { display: none; }
+.sk-app .tp-look-sw.is-big { width: 44px; height: 30px; border-radius: 8px; }
+.sk-app[data-side="slim"] .tp-look-name { display: none; }
+.sk-app .tp-look-packs { display: grid; gap: 6px; }
+.sk-app .tp-look-pack {
+  display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; cursor: pointer; text-align: left;
+  border: 1px solid var(--sk-line); background: transparent; color: inherit; font: inherit;
+}
+.sk-app .tp-look-pack:hover { background: color-mix(in srgb, var(--sk-ink) 6%, transparent); }
+.sk-app .tp-look-pack[aria-pressed="true"] { border-color: var(--sk-ink); box-shadow: inset 0 0 0 1px var(--sk-ink); }
+.sk-app .tp-look-pname { font-weight: 700; }
+.sk-app .tp-look-panel .sk-display-choices button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.sk-app .tp-look-panel .sk-tints { display: flex; margin-top: 12px; }
+.sk-app .tp-look-panel .sk-tints .sk-cap { font-weight: 700; color: inherit; }
+.sk-app .tp-look-panel .sk-tint[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--sk-paper), 0 0 0 4px var(--sk-ink); }
 
 @media (prefers-reduced-motion: reduce) {
   .sk-app .tp-sky *, .sk-app .tp-sky *::before, html[data-pack] .sk-app .sk-hero::before { animation: none !important; }

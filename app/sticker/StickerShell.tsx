@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { SourceId, SourceSnapshot, SpaceId } from "../../lib/types";
 import { sourceById } from "../../lib/sources";
 import { DisplayControls } from "./DisplayControls";
+import { LookMenu } from "./LookMenu";
 import { useSavedPageZoom } from "../components/ZoomControl";
 import { DISPLAY_KEY, displaySettings, type DisplaySettings } from "../../lib/displaySettings";
 import { Icon, type IconName } from "./Icon";
@@ -267,15 +268,25 @@ export function StickerShell({
         >
           <Icon name="settings" size={14} />
         </button>
-        <button
-          type="button"
-          className="sk-btn is-small is-icon"
-          onClick={onToggleTheme}
-          aria-label={theme === "dark" ? "Light mode" : "Dark mode"}
-          title={theme === "dark" ? "Light mode" : "Dark mode"}
-        >
-          <Icon name={theme === "dark" ? "sun" : "moon"} size={14} />
-        </button>
+        <LookMenu pack={pack} onPack={pickPack} night={theme === "dark"} onToggleNight={onToggleTheme}>
+          {pack === "classic" ? (
+              <div className="sk-tints" role="group" aria-label="Sidebar colour">
+                <span className="sk-cap">Sidebar</span>
+                {SIDE_TINTS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className="sk-tint"
+                    style={{ background: t.swatch }}
+                    aria-pressed={tint === t.id}
+                    aria-label={`${t.name} sidebar`}
+                    title={t.name}
+                    onClick={() => pickTint(t.id)}
+                  />
+                ))}
+              </div>
+          ) : null}
+        </LookMenu>
         <DisplayControls settings={display} onChange={changeDisplay} />
       </div>
     </>
@@ -355,36 +366,6 @@ export function StickerShell({
           {sites}
         </nav>
         <div className="sk-sidefoot">
-          <div className="tp-picker" role="group" aria-label="Theme">
-            <span className="sk-cap">Theme · {THEME_PACKS.find((p) => p.id === pack)?.name}</span>
-            {THEME_PACKS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className="tp-chip"
-                style={{ ["--a" as string]: p.day, ["--b" as string]: p.night }}
-                aria-pressed={pack === p.id}
-                aria-label={`${p.name} theme`}
-                title={`${p.name}: ${p.hint}`}
-                onClick={() => pickPack(p.id)}
-              />
-            ))}
-          </div>
-          <div className="sk-tints" role="group" aria-label="Sidebar colour">
-            <span className="sk-cap">Sidebar</span>
-            {SIDE_TINTS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className="sk-tint"
-                style={{ background: t.swatch }}
-                aria-pressed={tint === t.id}
-                aria-label={`${t.name} sidebar`}
-                title={t.name}
-                onClick={() => pickTint(t.id)}
-              />
-            ))}
-          </div>
           {tools}
         </div>
       </aside>

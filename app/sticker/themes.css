@@ -71,20 +71,10 @@ html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-open { -
 html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-focus { --skf: var(--tp-t4); }
 html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-habit { --skf: var(--tp-t5); }
 
-/* Section title bars (Today, Doing Now, Sites, Review, Insights…): the bar only, never the body */
-html[data-pack]:not([data-pack="classic"]) .sk-app .sk-section > .sk-shead {
-  background: var(--tp-head) !important; border-left: 3px solid var(--tp-accent); border-radius: 10px;
-}
+/* Section titles (Today, Doing Now, Sites, Review, Insights…): title colour only (Comic keeps its own inked title boxes below). No strip behind the title:
+   its edge read as a stray line across the sections, collapsed and open (Randy 12-09). Layout stays as Classic. */
 html[data-pack]:not([data-pack="classic"]) .sk-app .sk-section > .sk-shead .sk-title { color: var(--tp-head-tx) !important; text-shadow: var(--tp-head-glow, none); }
 html[data-pack]:not([data-pack="classic"]) .sk-app .sk-section > .sk-shead > .sk-icon { color: var(--tp-accent); }
-/* Collapsed sections (Doing Now, Review…) get the same glass box as Today instead of a bare strip (Randy 12-09).
-   Only while collapsed, so nothing is painted behind an open section's contents. */
-html[data-pack]:not([data-pack="classic"]) .sk-app .sk-section:not(.is-open):not(#sk-brief):not(#sk-focus) {
-  padding: var(--sk-s3) var(--sk-s4) var(--sk-s4); border-radius: 26px; border: 1px solid var(--gl-panel-border);
-  background: var(--gl-panel-bg); box-shadow: var(--gl-panel-shadow);
-  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
-}
-html[data-pack]:not([data-pack="classic"]) .sk-app .sk-section:not(.is-open) > .sk-shead { background: transparent !important; }
 
 /* ══ Aurora Holiday (realistic) ══ */
 html[data-pack="aurora"] .frontier-shell[data-color-mode="dark"] .sk-app {
@@ -182,7 +172,7 @@ html[data-pack="comic"] .frontier-shell .sk-app .sk-hero .sk-ro {
 html[data-pack="comic"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter { background: #ffffff8c; outline: 2px solid var(--cm-ink); }
 html[data-pack="comic"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i { background: var(--cm-ink); }
 html[data-pack="comic"] .sk-app .sk-section > .sk-shead {
-  border: 3px solid var(--cm-ink) !important; border-radius: 4px; box-shadow: 4px 4px 0 var(--cm-ink);
+  background: var(--tp-head) !important; border: 3px solid var(--cm-ink) !important; border-radius: 4px; box-shadow: 4px 4px 0 var(--cm-ink);
 }
 html[data-pack="comic"] .sk-app .sk-section > .sk-shead .sk-title { text-transform: uppercase; letter-spacing: .05em; font-style: italic; font-weight: 900; }
 html[data-pack="comic"] .sk-app .sk-section > .sk-shead > .sk-icon { color: var(--tp-head-tx); }

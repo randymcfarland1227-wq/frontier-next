@@ -78,7 +78,7 @@ function glowSprite(rgb: string, size = 64) {
 type Kind = "fire" | "smoke" | "spray" | "spark" | "silver";
 type P = { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; kind: Kind };
 type Bolt = { pts: [number, number][]; branch: [number, number][][]; t0: number };
-type Arrow = { from: [number, number]; to: [number, number]; t0: number; dur: number; silver: boolean; hit: boolean };
+type Arrow = { from: [number, number]; to: [number, number]; t0: number; dur: number; silver: boolean; hit: boolean; hitT?: number };
 type Cloud = { img: HTMLCanvasElement; x: number; y: number; speed: number; front: boolean; alpha: number };
 
 function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
@@ -118,7 +118,11 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
     let landL: HTMLCanvasElement | null = null;
     let clouds: Cloud[] = [];
     let storm: HTMLCanvasElement[] = [];
-    let twinkle: { x: number; y: number; r: number; f: number; o: number }[] = [];
+    let twinkle: { x: number; y: number; r: number; f: number; o: number; c: number }[] = [];
+    // Snow: flakes shed off the summit drift down and downwind; spindrift blows off the plateau.
+    type Flake = { x: number; y: number; vy: number; sw: number; ph: number; r: number; a: number };
+    const flakes: Flake[] = [];
+    let drift: { x: number; y: number; age: number; life: number; s: number }[] = [];
     const parts: P[] = [];
     let bolts: Bolt[] = [];
     let arrows: Arrow[] = [];
@@ -134,6 +138,8 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
       silver: glowSprite("215,228,255"),
       hermes: glowSprite("220,255,190"),
     };
+    const flakeSpr = glowSprite("255,255,255", 16);
+    const starSpr = [sprite.silver, glowSprite("200,140,255"), glowSprite("130,170,255"), glowSprite("255,150,210")];
 
     const horizon = () => H * 0.84;
     const peak = (): [number, number] => [W / 2, H * 0.16];
@@ -199,7 +205,40 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
           g.arc(x, y, (0.5 + m * 1.4) / 2, 0, Math.PI * 2);
           g.fill();
         }
-        twinkle = Array.from({ length: 34 }, () => ({ x: r() * W, y: Math.pow(r(), 1.4) * horizon() * 0.85, r: 0.9 + r() * 1.1, f: 0.4 + r() * 0.9, o: r() * 6 }));
+        // Galaxy colour, only in places: two faint nebula clouds on the Milky Way and a scatter of tinted stars near them.
+        g.globalCompositeOperation = "lighter";
+        const neb: [number, number, number, string[]][] = [
+          [0.3, 0.06, 0.16, ["150,70,200", "70,110,230", "230,90,170"]],
+          [0.72, -0.05, 0.12, ["80,130,240", "170,80,210", "240,110,190"]],
+        ];
+        const nebCols: string[] = [];
+        for (const [t, off, rad, cols] of neb) {
+          const cx = lerp(bx0, bx1, t) + (nx / nl) * off * H;
+          const cy = lerp(by0, by1, t) + (ny / nl) * off * H;
+          cols.forEach((col, k) => {
+            for (let j = 0; j < 7; j++) {
+              const x = cx + (r() - 0.5) * H * rad * 1.6 + k * H * 0.03;
+              const y = cy + (r() - 0.5) * H * rad + k * H * 0.015;
+              const rr = H * rad * (0.35 + r() * 0.5);
+              const ng = g.createRadialGradient(x, y, 0, x, y, rr);
+              ng.addColorStop(0, `rgba(${col},${0.05 * dim})`);
+              ng.addColorStop(1, `rgba(${col},0)`);
+              g.fillStyle = ng;
+              g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+            }
+            nebCols.push(col);
+          });
+          for (let j = 0; j < 40; j++) {
+            const x = cx + (r() + r() - 1) * H * rad * 1.4;
+            const y = cy + (r() + r() - 1) * H * rad;
+            g.fillStyle = `rgba(${cols[j % 3].split(",").map((v) => Math.min(255, +v + 60)).join(",")},${(0.4 + r() * 0.5) * dim})`;
+            g.beginPath();
+            g.arc(x, y, 0.5 + r() * 0.7, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+        g.globalCompositeOperation = "source-over";
+        twinkle = Array.from({ length: 34 }, (_, i) => ({ x: r() * W, y: Math.pow(r(), 1.4) * horizon() * 0.85, r: 0.9 + r() * 1.1, f: 0.4 + r() * 0.9, o: r() * 6, c: i % 5 === 0 ? 1 + (i % 3) : 0 }));
       } else twinkle = [];
       const hg = g.createLinearGradient(0, horizon() - H * 0.25, 0, horizon());
       hg.addColorStop(0, "rgba(0,0,0,0)");
@@ -300,15 +339,21 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
       const [px, py] = peak();
       const L = W * 0.12;
       const R = W * 0.88;
+      // A broad summit plateau the temple stands on (shoulders fall away under it), not a single spike.
+      const pw = Math.max(34, W * 0.06);
       ridge = [];
       const n = 26;
       for (let i = 0; i <= n; i++) {
         const t = i / n;
-        ridge.push([lerp(L, px, t), lerp(horizon(), py, Math.pow(t, 0.75)) + (i && i < n ? (r() - 0.5) * H * 0.035 + Math.sin(t * 9) * H * 0.012 : 0)]);
+        ridge.push([lerp(L, px - pw, t), lerp(horizon(), py + H * 0.012, Math.pow(t, 0.75)) + (i && i < n ? (r() - 0.5) * H * 0.035 + Math.sin(t * 9) * H * 0.012 : 0)]);
       }
-      for (let i = 1; i <= n; i++) {
+      // Rounded lip, then a gently uneven flat top.
+      ridge.push([px - pw * 0.82, py + H * 0.002]);
+      for (let i = 0; i <= 6; i++) ridge.push([lerp(px - pw * 0.66, px + pw * 0.66, i / 6), py + (i % 2 ? 0.6 : -0.4) + (r() - 0.5) * 1.2]);
+      ridge.push([px + pw * 0.82, py + H * 0.003]);
+      for (let i = 0; i <= n; i++) {
         const t = i / n;
-        ridge.push([lerp(px, R, t), lerp(py, horizon(), Math.pow(t, 1.3)) + (i < n ? (r() - 0.5) * H * 0.035 + Math.sin(t * 7) * H * 0.012 : 0)]);
+        ridge.push([lerp(px + pw, R, t), lerp(py + H * 0.014, horizon(), Math.pow(t, 1.3)) + (i && i < n ? (r() - 0.5) * H * 0.035 + Math.sin(t * 7) * H * 0.012 : 0)]);
       }
       const outline: [number, number][] = [...ridge, [R, horizon()], [L, horizon()]];
       const body = g.createLinearGradient(0, py, 0, horizon());
@@ -385,7 +430,15 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
       const tw = Math.max(30, W * 0.05);
       const th = tw * 0.62;
       const tx = px - tw / 2;
-      const ty = py - th + 3;
+      const ty = py - th + 1;
+      // Plinth: a stone terrace cut into the plateau, wider than the temple, with a soft contact shadow.
+      const sh2 = g.createRadialGradient(px, py + 2, 0, px, py + 2, pw * 1.1);
+      sh2.addColorStop(0, "rgba(0,0,12,.35)");
+      sh2.addColorStop(1, "rgba(0,0,12,0)");
+      g.fillStyle = sh2;
+      g.fillRect(px - pw * 1.2, py - 4, pw * 2.4, 14);
+      g.fillStyle = night ? "#6f7896" : "#cdbf9f";
+      g.fillRect(px - pw * 0.72, py - 2, pw * 1.44, 4);
       const marble = night ? "#cfd6ea" : "#fff8e6";
       const marbleShade = night ? "#8892b0" : "#d8ccb0";
       if (night || phase === "dusk") {
@@ -508,6 +561,123 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
     };
     const emit = (q: Omit<P, "age">) => parts.push({ ...q, age: 0 });
 
+    /* ── the gods: cut-out bronze/silver statue figures (public/olympus), lit to sit in the scene ── */
+    type Fig = "poseidon" | "zeus" | "hades" | "apollo" | "artemis";
+    const imgs: Partial<Record<Fig, HTMLImageElement>> = {};
+    const litCache = new Map<string, HTMLCanvasElement>();
+    (["poseidon", "zeus", "hades", "apollo", "artemis"] as Fig[]).forEach((n) => {
+      const im = new Image();
+      im.decoding = "async";
+      im.onload = () => {
+        imgs[n] = im;
+        if (still) draw(performance.now(), 16);
+      };
+      im.src = `${import.meta.env.BASE_URL}olympus/${n}.png`;
+    });
+    /** The statue at 2× with ambient shade for the time of day and a coloured rim light from (lx, ly). */
+    const litFig = (n: Fig, rim: string, lx: number, ly: number, dark: number, under = "") => {
+      const key = `${n}|${rim}|${lx}|${ly}|${dark}|${under}|${phase}`;
+      const hit = litCache.get(key);
+      if (hit) return hit;
+      const im = imgs[n];
+      if (!im) return null;
+      const s = 2;
+      const w = im.width * s;
+      const h = im.height * s;
+      const c = layer(w, h);
+      const g = c.getContext("2d")!;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(im, 0, 0, w, h);
+      g.globalCompositeOperation = "source-atop";
+      g.fillStyle = phase === "night" ? `rgba(10,16,40,${dark + 0.15})` : phase === "day" ? `rgba(30,24,20,${dark * 0.6})` : `rgba(40,20,40,${dark})`;
+      g.fillRect(0, 0, w, h);
+      if (under) {
+        // Light thrown up from below (fire) or from the water.
+        const ug = g.createLinearGradient(0, h, 0, h * 0.25);
+        ug.addColorStop(0, `rgba(${under},.55)`);
+        ug.addColorStop(1, `rgba(${under},0)`);
+        g.fillStyle = ug;
+        g.fillRect(0, 0, w, h);
+      }
+      // Rim: the silhouette minus itself shifted away from the light leaves a thin lit edge on the light side.
+      const m = layer(w, h);
+      const mg = m.getContext("2d")!;
+      mg.drawImage(im, 0, 0, w, h);
+      mg.globalCompositeOperation = "source-in";
+      mg.fillStyle = `rgb(${rim})`;
+      mg.fillRect(0, 0, w, h);
+      mg.globalCompositeOperation = "destination-out";
+      mg.drawImage(im, -lx * 2.4 * s, -ly * 2.4 * s, w, h);
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = 0.9;
+      g.drawImage(m, 0, 0);
+      g.globalAlpha = 0.25;
+      for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.drawImage(m, ox * s, oy * s);
+      litCache.set(key, c);
+      return c;
+    };
+    const scratch = layer(8, 8);
+    const sg = scratch.getContext("2d")!;
+    /**
+     * Draw a figure `hgt` px tall with its anchor (ax, ay as 0–1 of the sprite) at (x, y). `fadeBottom` melts the
+     * lower part (into cloud/fire), `clipY` hides everything below a surface line (water, ground).
+     */
+    const drawFig = (c: HTMLCanvasElement | null, x: number, y: number, hgt: number, o: { ax?: number; ay?: number; a?: number; rot?: number; flip?: boolean; fadeBottom?: number; clipY?: number } = {}) => {
+      if (!c || hgt < 2) return null;
+      const w = (hgt * c.width) / c.height;
+      const ax = o.ax ?? 0.5;
+      const ay = o.ay ?? 1;
+      let src: HTMLCanvasElement = c;
+      if (o.fadeBottom) {
+        if (scratch.width !== c.width || scratch.height !== c.height) {
+          scratch.width = c.width;
+          scratch.height = c.height;
+        } else sg.clearRect(0, 0, c.width, c.height);
+        sg.globalCompositeOperation = "source-over";
+        sg.drawImage(c, 0, 0);
+        sg.globalCompositeOperation = "destination-out";
+        const fg = sg.createLinearGradient(0, c.height * (1 - o.fadeBottom), 0, c.height);
+        fg.addColorStop(0, "rgba(0,0,0,0)");
+        fg.addColorStop(1, "rgba(0,0,0,1)");
+        sg.fillStyle = fg;
+        sg.fillRect(0, 0, c.width, c.height);
+        src = scratch;
+      }
+      ctx.save();
+      if (o.clipY !== undefined) {
+        ctx.beginPath();
+        ctx.rect(0, 0, W, o.clipY);
+        ctx.clip();
+      }
+      ctx.globalAlpha = o.a ?? 1;
+      ctx.translate(x, y);
+      if (o.rot) ctx.rotate(o.rot);
+      if (o.flip) ctx.scale(-1, 1);
+      ctx.drawImage(src, -w * ax, -hgt * ay, w, hgt);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      // Where a point on the sprite (0–1) lands on screen (no rotation/flip).
+      return (u: number, v: number): [number, number] => [x + (u - ax) * w, y + (v - ay) * hgt];
+    };
+    /** In 0→1, hold, out 1→0 over an act. */
+    const present = (p: number, a = 0.04, b = 0.86) => smooth((p - a) / 0.16) * (1 - smooth((p - b) / 0.11));
+    const glint = (x: number, y: number, k: number, col = "255,240,200") => {
+      if (k <= 0) return;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = k;
+      ctx.drawImage(sprite.core, x - 14, y - 14, 28, 28);
+      ctx.strokeStyle = `rgba(${col},${0.8 * k})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x - 18 * k, y);
+      ctx.lineTo(x + 18 * k, y);
+      ctx.moveTo(x, y - 12 * k);
+      ctx.lineTo(x, y + 12 * k);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    };
+
     const draw = (t: number, dt: number) => {
       const sec = dt / 1000;
       const ph = phaseOf(new Date().getHours());
@@ -539,7 +709,7 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
       // Twinkling stars (slow).
       for (const s of twinkle) {
         ctx.globalAlpha = (phase === "night" ? 1 : 0.35) * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.001 * s.f + s.o)));
-        ctx.drawImage(sprite.silver, s.x - s.r * 3, s.y - s.r * 3, s.r * 6, s.r * 6);
+        ctx.drawImage(starSpr[s.c] || sprite.silver, s.x - s.r * 3, s.y - s.r * 3, s.r * 6, s.r * 6);
       }
       ctx.globalAlpha = 1;
 
@@ -560,43 +730,100 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
       }
       ctx.globalAlpha = 1;
 
-      // Hermes circles the peak once; the back half of the loop passes behind it.
-      const hermes = act === "hermes" ? bell(p, 0.03, 0.97) : 0;
+      // Hermes flies a wide loop round the peak on winged sandals; the far half of the loop passes behind it.
+      const hermes = act === "hermes" ? present(p, 0.03, 0.9) : 0;
       const hermesAt = (k: number): [number, number, number] => {
         const a = k * Math.PI * 2 - Math.PI / 2;
-        return [px + Math.cos(a) * W * 0.27, H * 0.36 + Math.sin(a) * H * 0.12, Math.sin(a)];
+        return [px + Math.cos(a) * W * 0.3, H * 0.34 + Math.sin(a) * H * 0.1, Math.sin(a)];
       };
       const drawHermes = (front: boolean) => {
         if (!hermes) return;
-        const k = smooth((p - 0.06) / 0.88);
-        const trail = 40;
-        for (let i = trail; i >= 0; i--) {
-          const kk = k - i * 0.0035;
-          if (kk < 0) continue;
-          const [x, y, z] = hermesAt(kk);
-          if (z > 0 !== front) continue;
-          const sz = i ? 14 * (1 - i / trail) : 26;
-          ctx.globalAlpha = hermes * (i ? (1 - i / trail) * 0.7 : 1) * (front ? 1 : 0.45);
-          ctx.drawImage(sprite.hermes, x - sz / 2, y - sz / 2, sz, sz);
-        }
-        ctx.globalAlpha = 1;
+        const k = smooth((p - 0.05) / 0.85);
         const [x, y, z] = hermesAt(k);
-        if (z > 0 === front) {
-          const flap = Math.sin(t * 0.012) * 0.5;
-          ctx.fillStyle = `rgba(245,255,235,${hermes * (front ? 0.95 : 0.4)})`;
-          for (const s of [-1, 1]) {
+        if (z > 0 !== front) return;
+        const right = hermesAt(k + 0.002)[0] >= x;
+        const depth = 0.72 + 0.28 * z;
+        const hgt = H * 0.26 * depth;
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 2; i < 30; i++) {
+          const kk = k - i * 0.0035;
+          if (kk < 0) break;
+          const [tx, ty, tz] = hermesAt(kk);
+          if (tz > 0 !== front) continue;
+          ctx.globalAlpha = hermes * (1 - i / 30) * 0.14;
+          ctx.drawImage(sprite.hermes, tx - 6, ty - 6 + hgt * 0.25, 12, 12);
+        }
+        ctx.globalCompositeOperation = "source-over";
+        const yy = y + Math.sin(t * 0.004) * 2;
+        const rot = (right ? 1 : -1) * 0.95;
+        const a = hermes * (front ? 1 : 0.75);
+        drawFig(litFig("zeus", "225,255,205", right ? 1 : -1, -0.6, 0.2), x, yy, hgt, { ax: 0.45, ay: 0.55, a, rot, flip: !right });
+        // Winged sandals: small feathered wings at both heels, flapping.
+        const im = imgs.zeus;
+        if (!im) return;
+        const fw = (hgt * im.width) / im.height;
+        const flap = Math.sin(t * 0.03) * 0.5;
+        const cr = Math.cos(rot);
+        const sr = Math.sin(rot);
+        for (const u of [0.12, 0.62]) {
+          const lx = (u - 0.45) * fw * (right ? 1 : -1);
+          const ly = (0.98 - 0.55) * hgt;
+          const fx2 = x + lx * cr - ly * sr;
+          const fy2 = yy + lx * sr + ly * cr;
+          const back = right ? -1 : 1;
+          ctx.fillStyle = `rgba(250,250,240,${a * 0.9})`;
+          for (let f = 0; f < 3; f++) {
+            const len = hgt * (0.1 - f * 0.018);
+            const ang = -0.9 + f * 0.35 + flap;
             ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.quadraticCurveTo(x + 6 * s, y - 10 - flap * 6, x + 13 * s, y - 7 - flap * 5);
-            ctx.quadraticCurveTo(x + 7 * s, y - 3, x, y);
+            ctx.moveTo(fx2, fy2);
+            ctx.quadraticCurveTo(fx2 + back * len * 0.5, fy2 - len * 0.6 * Math.cos(ang), fx2 + back * len * Math.cos(ang * 0.5), fy2 - len * Math.sin(-ang));
+            ctx.lineTo(fx2 + back * 1.5, fy2 - 1);
             ctx.fill();
           }
-          if (front && Math.random() < sec * 30) emit({ x, y, vx: (Math.random() - 0.5) * 10, vy: 8 + Math.random() * 10, life: 1.6, size: 6, kind: "spark" });
         }
       };
       drawHermes(false);
 
       if (landL) ctx.drawImage(landL, 0, 0, W, H);
+
+      // Snow. Flakes are born around the summit and fall slowly, swaying, carried downwind (to the right) and
+      // fading as they sink into the cloud band; spindrift plumes stream off the plateau edge.
+      if (!still) {
+        const want = Math.round(W * 0.1);
+        while (flakes.length < want) {
+          const born = flakes.length < want * 0.6 && !flakes.length ? Math.random() : 0;
+          flakes.push({ x: px + (Math.random() - 0.5) * W * 0.22, y: py - H * 0.06 + born * H * 0.4 + Math.random() * H * 0.05, vy: 9 + Math.random() * 12, sw: 6 + Math.random() * 10, ph: Math.random() * 6, r: 0.8 + Math.random() * 1.4, a: 0.4 + Math.random() * 0.45 });
+        }
+        const wind = 10 + Math.sin(t * 0.00023) * 6;
+        for (let i = flakes.length - 1; i >= 0; i--) {
+          const f = flakes[i];
+          f.y += f.vy * pace * sec;
+          f.x += (wind + Math.sin(t * 0.0011 + f.ph) * f.sw) * pace * sec;
+          if (f.y > H * 0.56 || f.x > W + 4) flakes.splice(i, 1);
+        }
+        if (Math.random() < sec * 1.4 * pace) drift.push({ x: px + W * 0.02, y: py - 2, age: 0, life: 2.4 + Math.random() * 1.6, s: 0.7 + Math.random() * 0.6 });
+        drift = drift.filter((d) => (d.age += sec) < d.life);
+      }
+      const snowA = phase === "night" ? 0.8 : 1;
+      for (const d of drift) {
+        const k = d.age / d.life;
+        for (let j = 0; j < 9; j++) {
+          const q = k - j * 0.025;
+          if (q < 0) break;
+          const x = d.x + q * W * 0.16 * d.s + j * 1.5;
+          const y = d.y - Math.sin(q * 2.4) * H * 0.03 * d.s + q * H * 0.05;
+          const sz = (6 + q * 26) * d.s;
+          ctx.globalAlpha = snowA * 0.11 * Math.sin(Math.PI * k) * (1 - j / 9);
+          ctx.drawImage(flakeSpr, x - sz / 2, y - sz / 2, sz, sz);
+        }
+      }
+      for (const f of flakes) {
+        const fade = 1 - smooth((f.y - H * 0.4) / (H * 0.16));
+        ctx.globalAlpha = snowA * f.a * fade;
+        ctx.drawImage(flakeSpr, f.x - f.r * 1.6, f.y - f.r * 1.6, f.r * 3.2, f.r * 3.2);
+      }
+      ctx.globalAlpha = 1;
 
       // The temple glows softly.
       ctx.globalAlpha = 0.18 + (0.5 + 0.5 * Math.sin(t * 0.0012)) * 0.14;
@@ -618,9 +845,9 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
         ctx.fillRect(0, 0, W, H);
         ctx.globalCompositeOperation = "source-over";
         const n = Math.floor(90 * hades * sec + Math.random());
-        const spread = W * 0.035 * hades;
+        const spread = W * 0.07 * hades;
         for (let i = 0; i < n; i++) {
-          emit({ x: fx + (Math.random() - 0.5) * spread, y: fy, vx: (Math.random() - 0.5) * 14, vy: -(45 + Math.random() * 55) * (0.6 + hades * 0.6), life: 1.4 + Math.random() * 0.9, size: 18 + Math.random() * 26 * hades, kind: "fire" });
+          emit({ x: fx + (Math.random() - 0.5) * spread, y: fy, vx: (Math.random() - 0.5) * 14, vy: -(30 + Math.random() * 40) * (0.6 + hades * 0.5), life: 0.8 + Math.random() * 0.6, size: 12 + Math.random() * 16 * hades, kind: "fire" });
           if (Math.random() < 0.25) emit({ x: fx + (Math.random() - 0.5) * spread, y: fy - 30, vx: (Math.random() - 0.5) * 8, vy: -(20 + Math.random() * 20), life: 3 + Math.random() * 2, size: 30 + Math.random() * 30, kind: "smoke" });
         }
       }
@@ -633,6 +860,13 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
       }
       ctx.globalAlpha = 1;
 
+      // Hades rises out of the burning cleft, lit from below by the fire.
+      if (hades) {
+        const hh = H * 0.58;
+        const rise = present(p, 0.05, 0.84);
+        drawFig(litFig("hades", "255,160,80", 0, 1, 0.2, "255,120,50"), fx, fy + hh * (1 - 0.82 * rise), hh, { clipY: fy + 2, a: Math.min(1, rise * 1.3), fadeBottom: 0.22, rot: Math.sin(t * 0.0006) * 0.01 });
+      }
+
       // Zeus: storm clouds gather over the peak; three strikes that flicker like real lightning.
       if (zeus) {
         storm.forEach((img, i) => {
@@ -640,11 +874,27 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
           ctx.drawImage(img, px - img.width / 2 + (i - 1) * W * 0.17 + Math.sin(t * 0.00015 + i * 2) * W * 0.02, -img.height * 0.42 - (i % 2) * H * 0.02);
         });
         ctx.globalAlpha = 1;
+        // Zeus stands in the storm, dark against the cloud until his own lightning lights him up.
+        let flash = 0;
+        for (const b of bolts) {
+          const age = (t - b.t0) / 700;
+          flash = Math.max(flash, age < 0.08 ? 1 : age < 0.14 ? 0.35 : age < 0.24 ? 0.95 : 1 - smooth((age - 0.24) / 0.76));
+        }
+        const zIn = present(p, 0.02, 0.88);
+        const zh = H * 0.56;
+        const zx = px - W * 0.21;
+        const zy = H * 0.03 + zh + (1 - zIn) * H * 0.05;
+        const zMap = drawFig(litFig("zeus", "160,190,255", 1, -0.3, 0.6), zx, zy, zh, { a: zIn * 0.9, fadeBottom: 0.42 });
+        if (flash > 0.02) drawFig(litFig("zeus", "230,240,255", 1, -0.5, 0), zx, zy, zh, { a: zIn * flash * 0.85, fadeBottom: 0.42 });
+        ctx.globalAlpha = zIn * 0.85;
+        ctx.drawImage(storm[1], zx - storm[1].width * 0.5, zy - zh * 0.38);
+        ctx.globalAlpha = 1;
+        const hand: [number, number] = zMap ? zMap(0.1, 0.05) : [zx, H * 0.08];
         [0.3, 0.52, 0.74].forEach((at, i) => {
           if (once(`b${i}`, at)) {
-            const x0 = px + (Math.random() - 0.5) * W * 0.25;
+            const x0 = hand[0];
             const to: [number, number] = i === 2 ? [px, py] : [W * (0.2 + Math.random() * 0.6), lerp(H * 0.5, hz, Math.random())];
-            const pts = makeBolt(x0, H * 0.08, to[0], to[1]);
+            const pts = makeBolt(x0, hand[1], to[0], to[1]);
             const branch = [0, 1, 2].map(() => {
               const s = pts[Math.floor(pts.length * (0.25 + Math.random() * 0.45))];
               return makeBolt(s[0], s[1], s[0] + (Math.random() - 0.5) * W * 0.16, s[1] + H * (0.1 + Math.random() * 0.12));
@@ -709,107 +959,121 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
       }
 
       if (poseidon) {
-        // One long swell rolls in from the left and breaks against the foot of the mountain.
-        const k = smooth((p - 0.08) / 0.5);
-        if (p > 0.08 && p < 0.66) {
-          const cx = lerp(-W * 0.15, W * 0.36, k);
-          const hgt = H * 0.26 * Math.sin(Math.min(1, k * 1.1) * Math.PI * 0.85 + 0.15);
-          const wave = ctx.createLinearGradient(0, sTop - hgt, 0, sTop);
-          wave.addColorStop(0, "rgba(210,250,255,.95)");
-          wave.addColorStop(0.25, "rgba(70,200,225,.95)");
-          wave.addColorStop(1, "rgba(22,110,160,1)");
-          ctx.fillStyle = wave;
+        // Poseidon rises out of the sea to the thighs, trident raised, water streaming off him; then sinks back.
+        const rise = present(p, 0.04, 0.84);
+        const ppx = W * 0.25;
+        const phg = H * 0.66;
+        const py0 = sTop + phg * (1 - 0.6 * rise);
+        const rot = Math.sin(t * 0.0007) * 0.012;
+        const lit = litFig("poseidon", phase === "night" ? "190,215,255" : "255,236,200", src && src[0] < ppx ? -1 : 1, -0.4, 0.35, "60,200,220");
+        // Reflection, broken up by the swell.
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, sTop + 1, W, H - sTop);
+        ctx.clip();
+        ctx.translate(0, sTop * 2);
+        ctx.scale(1, -1);
+        drawFig(lit, ppx, py0, phg, { a: 0.14 * rise, rot: -rot });
+        ctx.restore();
+        const pMap = drawFig(lit, ppx, py0, phg, { clipY: sTop + 1.5, a: Math.min(1, rise * 1.5), rot });
+        // Foam where he breaks the surface and rings spreading out.
+        const fwid = phg * 0.2;
+        const fg = ctx.createRadialGradient(ppx, sTop, 0, ppx, sTop, fwid);
+        fg.addColorStop(0, `rgba(235,252,255,${0.7 * rise})`);
+        fg.addColorStop(1, "rgba(235,252,255,0)");
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.ellipse(ppx, sTop + 1, fwid, fwid * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 1;
+        for (let j = 0; j < 4; j++) {
+          const k = ((t / 1000) * 0.35 + j / 4) % 1;
+          const rx = fwid * 0.8 + k * W * 0.16;
+          ctx.strokeStyle = `rgba(220,248,255,${(1 - k) * 0.35 * rise})`;
           ctx.beginPath();
-          ctx.moveTo(cx - W * 0.34, sTop + 3);
-          ctx.bezierCurveTo(cx - W * 0.16, sTop, cx - W * 0.06, sTop - hgt * 0.9, cx, sTop - hgt);
-          ctx.bezierCurveTo(cx + W * 0.04, sTop - hgt * 1.04, cx + W * 0.07, sTop - hgt * 0.8, cx + W * 0.055, sTop - hgt * 0.55);
-          ctx.bezierCurveTo(cx + W * 0.04, sTop - hgt * 0.4, cx + W * 0.06, sTop - hgt * 0.1, cx + W * 0.08, sTop + 3);
-          ctx.closePath();
-          ctx.fill();
-          const n = Math.floor(60 * sec + Math.random());
-          for (let i = 0; i < n; i++) emit({ x: cx + W * 0.05 + Math.random() * 8, y: sTop - hgt * (0.55 + Math.random() * 0.45), vx: 30 + Math.random() * 60, vy: -40 - Math.random() * 50, life: 1.1, size: 10 + Math.random() * 10, kind: "spray" });
+          ctx.ellipse(ppx, sTop + 2 + k * 4, rx, rx * 0.09, 0, 0, Math.PI * 2);
+          ctx.stroke();
         }
-        if (once("crash", 0.58)) for (let i = 0; i < 70; i++) emit({ x: W * 0.38 + Math.random() * 30, y: sTop - Math.random() * 20, vx: (Math.random() - 0.3) * 120, vy: -60 - Math.random() * 140, life: 1.6, size: 10 + Math.random() * 14, kind: "spray" });
-        const tri = bell(p, 0.55, 0.98);
-        if (tri) {
-          const x = W * 0.3;
-          const y0 = sTop + 8 - smooth((p - 0.55) / 0.22) * H * 0.4;
-          ctx.lineCap = "round";
-          const stroke = (w: number, col: string) => {
-            ctx.strokeStyle = col;
-            ctx.lineWidth = w;
-            ctx.beginPath();
-            ctx.moveTo(x, sTop + 8);
-            ctx.lineTo(x, y0);
-            ctx.moveTo(x - 15, y0 - 12);
-            ctx.lineTo(x - 15, y0 + 6);
-            ctx.quadraticCurveTo(x - 15, y0 + 16, x, y0 + 16);
-            ctx.quadraticCurveTo(x + 15, y0 + 16, x + 15, y0 + 6);
-            ctx.lineTo(x + 15, y0 - 12);
-            ctx.moveTo(x, y0 + 16);
-            ctx.lineTo(x, y0 - 20);
-            ctx.stroke();
-          };
-          stroke(10, `rgba(120,240,255,${tri * 0.22})`);
-          stroke(3.2, `rgba(255,232,160,${tri})`);
+        if (!still && pMap) {
+          // Water pouring off him while he rises, then drips.
+          const rising = p > 0.04 && p < 0.24 ? 1 : p > 0.84 ? 0.6 : 0;
+          const n = Math.floor((rising * 70 + 10 * rise) * sec + Math.random());
+          for (let i = 0; i < n; i++) {
+            const [qx, qy] = pMap(0.2 + Math.random() * 0.6, 0.15 + Math.random() * 0.4);
+            if (qy < sTop) emit({ x: qx, y: qy, vx: (Math.random() - 0.5) * 8, vy: 10 + Math.random() * 20, life: 0.9, size: 3 + Math.random() * 3, kind: "spray" });
+          }
+          if (rising) for (let i = 0; i < Math.floor(40 * sec * rising + Math.random()); i++) emit({ x: ppx + (Math.random() - 0.5) * fwid * 1.6, y: sTop, vx: (Math.random() - 0.5) * 50, vy: -50 - Math.random() * 70, life: 1.1, size: 3 + Math.random() * 5, kind: "spray" });
+          // He raises the sea: a burst of spray all round him.
+          if (once("surge", 0.5)) for (let i = 0; i < 140; i++) emit({ x: ppx + (Math.random() - 0.5) * fwid * 2.4, y: sTop, vx: (Math.random() - 0.5) * 110, vy: -70 - Math.random() * 160, life: 1.5, size: 3 + Math.random() * 6, kind: "spray" });
+          const [gx, gy] = pMap(0.93, 0.04);
+          glint(gx, gy, Math.max(bell(p, 0.3, 0.42), bell(p, 0.48, 0.6)) * rise, "210,250,255");
         }
       }
 
-      // Apollo (gold, from the sun) and Artemis (silver, from the moon) loose arrows at the summit.
+      // Apollo (gold, on the sun side) and Artemis (silver, on the moon side) stand on the cloud band and loose
+      // arrows of light at the summit; each leans into the draw just before letting go.
       if (act === "twins") {
-        [0.12, 0.3, 0.48, 0.66].forEach((at, i) => {
+        const vis = present(p, 0.03, 0.88);
+        const th2 = H * 0.46;
+        const by = H * 0.68 + (1 - vis) * H * 0.06;
+        const shots: [number, boolean][] = [[0.2, false], [0.34, true], [0.52, false], [0.66, true]];
+        const lean = (silver: boolean) => shots.reduce((m, [at, s2]) => (s2 === silver ? Math.max(m, bell(p, at - 0.09, at + 0.015)) : m), 0) * 0.03;
+        const aMap = drawFig(litFig("apollo", "255,214,130", -1, -0.3, 0.3), W * 0.15, by, th2, { a: vis, fadeBottom: 0.3, rot: -lean(false) });
+        const rMap = drawFig(litFig("artemis", "215,228,255", 1, -0.3, 0.2), W * 0.85, by, th2, { a: vis, fadeBottom: 0.3, rot: lean(true) });
+        shots.forEach(([at, silver], i) => {
           if (once(`a${i}`, at)) {
-            const silver = i % 2 === 1;
-            const from: [number, number] = silver ? moon || [W * 0.96, H * 0.22] : sun || [W * 0.04, H * 0.3];
-            arrows.push({ from, to: [px + (Math.random() - 0.5) * W * 0.1, py + H * (0.02 + Math.random() * 0.12)], t0: t, dur: 2600, silver, hit: false });
+            const from: [number, number] = silver ? (rMap ? rMap(0.03, 0.27) : [W * 0.8, H * 0.4]) : aMap ? aMap(0.97, 0.3) : [W * 0.2, H * 0.4];
+            arrows.push({ from, to: [px + (Math.random() - 0.5) * W * 0.06, py + H * (0.01 + Math.random() * 0.06)], t0: t, dur: 1500, silver, hit: false });
           }
         });
-        for (const a of arrows) {
-          const k = smooth((t - a.t0) / a.dur);
-          const at = (q: number): [number, number] => [lerp(a.from[0], a.to[0], q), lerp(a.from[1], a.to[1], q) - Math.sin(q * Math.PI) * H * 0.2];
+        for (const ar of arrows) {
+          const k = ar.hit ? 1 : clamp01((t - ar.t0) / ar.dur);
+          const at = (q: number): [number, number] => [lerp(ar.from[0], ar.to[0], q), lerp(ar.from[1], ar.to[1], q) - Math.sin(q * Math.PI) * H * 0.06];
           const [x, y] = at(k);
-          const spr = a.silver ? sprite.silver : sprite.spark;
-          for (let i = 1; i <= 24; i++) {
-            const q = k - i * 0.008;
-            if (q <= 0) break;
-            const [qx, qy] = at(q);
-            const sz = 10 * (1 - i / 25);
-            ctx.globalAlpha = (1 - i / 25) * 0.55;
-            ctx.drawImage(spr, qx - sz / 2, qy - sz / 2, sz, sz);
-          }
-          ctx.globalAlpha = 1;
           if (k < 1) {
-            const [bx, by] = at(Math.max(0, k - 0.01));
+            const [bx, by2] = at(Math.max(0, k - 0.06));
+            const col = ar.silver ? "225,235,255" : "255,215,140";
+            const streak = ctx.createLinearGradient(bx, by2, x, y);
+            streak.addColorStop(0, `rgba(${col},0)`);
+            streak.addColorStop(1, `rgba(${col},.5)`);
+            ctx.globalCompositeOperation = "lighter";
+            ctx.strokeStyle = streak;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bx, by2);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.globalCompositeOperation = "source-over";
             ctx.save();
             ctx.translate(x, y);
-            ctx.rotate(Math.atan2(y - by, x - bx));
-            const col = a.silver ? "#e6edff" : "#ffd88a";
-            ctx.strokeStyle = col;
-            ctx.fillStyle = col;
-            ctx.lineWidth = 1.8;
+            ctx.rotate(Math.atan2(y - by2, x - bx));
+            ctx.strokeStyle = `rgb(${col})`;
+            ctx.fillStyle = `rgb(${col})`;
+            ctx.lineWidth = 1.2;
             ctx.beginPath();
-            ctx.moveTo(-24, 0);
+            ctx.moveTo(-18, 0);
             ctx.lineTo(0, 0);
-            ctx.moveTo(-20, 0);
-            ctx.lineTo(-26, -4);
-            ctx.moveTo(-20, 0);
-            ctx.lineTo(-26, 4);
+            ctx.moveTo(-15, 0);
+            ctx.lineTo(-19, -2.5);
+            ctx.moveTo(-15, 0);
+            ctx.lineTo(-19, 2.5);
             ctx.stroke();
             ctx.beginPath();
-            ctx.moveTo(5, 0);
-            ctx.lineTo(-3, -3.5);
-            ctx.lineTo(-3, 3.5);
+            ctx.moveTo(3.5, 0);
+            ctx.lineTo(-2, -2);
+            ctx.lineTo(-2, 2);
             ctx.closePath();
             ctx.fill();
             ctx.restore();
-          } else if (!a.hit) {
-            a.hit = true;
-            for (let i = 0; i < 26; i++) {
+          } else if (!ar.hit) {
+            ar.hit = true;
+            ar.hitT = t;
+            for (let i = 0; i < 14; i++) {
               const ang = Math.random() * Math.PI * 2;
-              const sp = 30 + Math.random() * 70;
-              emit({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 1.2, size: 8, kind: a.silver ? "silver" : "spark" });
+              const sp = 20 + Math.random() * 45;
+              emit({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 1, size: 6, kind: ar.silver ? "silver" : "spark" });
             }
-          }
+          } else glint(x, y, 1 - clamp01((t - (ar.hitT ?? t)) / 600), ar.silver ? "225,235,255" : "255,225,160");
         }
       }
 

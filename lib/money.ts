@@ -132,6 +132,8 @@ export type Cell = {
   text: string;
   formula: boolean;
   struck: boolean;
+  /** A row added or moved on Life Hub that the sheet hasn't confirmed yet (negative `r`); it can't be edited until it lands */
+  pending?: boolean;
 };
 
 class Grid {

@@ -53,8 +53,8 @@ export type Finding = {
   /** Task purchases: the focus / task it belongs to, and where to buy it */
   task?: string;
   where?: string;
-  /** own: items: a plain purchase that sits in Money › Purchases › Needed or Wants (not task-based) */
-  wish?: 'need' | 'want';
+  /** own: items: a plain purchase kept on Life Hub (not task-based): To buy, the Needs list or the Wants list */
+  wish?: 'buy' | 'need' | 'want';
   /** Research pop-out record to open for this item when it isn't its own key (e.g. the Self task it came from) */
   rkey?: string;
   /** Day (YYYY-MM-DD) it was last checked */

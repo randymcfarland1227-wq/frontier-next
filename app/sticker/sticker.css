@@ -8092,3 +8092,62 @@ button.ob-line-name { text-align: left; }
   /* Phone/tablet: stop above the fixed bottom tab bar (48px buttons + 12px padding + 2px border + safe area). */
   .sk-app .settings-view.logs-view.is-embed { height: calc(100vh - 62px); height: calc(100dvh - 62px - env(safe-area-inset-bottom)); }
 }
+
+/* ══════════════════════════════════════════
+   Shopping saves, quick add, Dollar Tree list, sub-labels, Needs (2026-12-10)
+   ══════════════════════════════════════════ */
+/* A row the sheet hasn't confirmed yet (added or moved) shows a quiet pulse; a row waiting on it is dimmed. */
+.sk-app .money-view .shop-page .shop-row.is-pending { opacity: .8; }
+.sk-app .money-view .shop-page .shop-row.is-held { opacity: .6; }
+.sk-app .money-view .shop-page .shop-row.is-held .shop-name-btn { cursor: default; }
+.sk-app .money-view .shop-page .shop-row.is-held .shop-name-btn:hover { text-decoration: none; }
+.sk-app .money-view .shop-page .shop-check.is-saving,
+.sk-app .money-view .shop-page .rs-status.is-saving {
+  display: inline-grid; place-items: center;
+  border: 1.5px solid color-mix(in srgb, var(--sk-edge) 38%, transparent); border-radius: 7px;
+  color: var(--sk-ink-2); font: 600 var(--shop-fs-sm, 11px)/1 "DM Sans", system-ui, sans-serif;
+  animation: shop-pulse 1.1s ease-in-out infinite;
+}
+@keyframes shop-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .money-view .shop-page :is(.shop-check, .rs-status).is-saving { animation: none; opacity: .8; }
+}
+.sk-app .money-view .shop-sheet.is-saving { opacity: .85; font-variant-numeric: tabular-nums; }
+
+/* The inline add lines: type a name, press Enter. */
+.sk-app .money-view .shop-trigger-bar .shop-quick { flex: 1 1 auto; min-width: 0; }
+.sk-app .money-view .shop-quick > :is(input, select) {
+  flex: 0 1 auto; min-width: 0; height: 28px; padding: 0 8px; color: var(--sk-ink);
+  border: 1px solid color-mix(in srgb, var(--sk-ink) 16%, var(--sk-line)); border-radius: 7px;
+  background: color-mix(in srgb, var(--sk-ink) 4%, var(--sk-paper));
+  font: 500 12px/1 "DM Sans", system-ui, sans-serif;
+}
+.sk-app .money-view .shop-quick > input:first-child { flex: 1 1 150px; min-width: 120px; }
+.sk-app .money-view .shop-quick > input::placeholder { color: var(--sk-ink-2); }
+.sk-app .money-view .shop-quick > :is(input, select):focus {
+  outline: none; border-color: color-mix(in srgb, var(--sk-ink) 42%, var(--sk-line)); background: var(--sk-paper);
+}
+.sk-app .money-view .shop-quick .rs-quick-amt { flex: 0 0 60px; }
+.sk-app .money-view .shop-quick .sk-btn { flex: none; min-height: 28px; }
+.sk-app .money-view .shop-page .shop-needs > .shop-quick { margin: 2px 0 4px; }
+
+/* Dollar Tree list inside Needed now */
+.sk-app .money-view .shop-page .rs-tree {
+  margin-top: 6px; padding: 4px 7px 6px; border-radius: 8px;
+  background: color-mix(in srgb, var(--sk-ink) 5%, transparent);
+}
+.sk-app .money-view .shop-page .rs-tree > .shop-subhead { margin-top: 0; }
+.sk-app .money-view .shop-page .rs-tree-empty { margin: 0; font-size: var(--shop-fs-sm, 11px); line-height: 1.35; color: var(--sk-ink-2); }
+
+/* Sub-labels inside a Restock category (Self Care › Haircare): labelled items sit under their label */
+.sk-app .money-view .shop-page .rs-sub { display: grid; min-width: 0; }
+.sk-app .money-view .shop-page .rs-sub > .rs-subhead,
+.sk-app .money-view .shop-page .rs-sub > .shop-list {
+  margin-left: 2px; padding-left: 7px;
+  border-left: 2px solid color-mix(in srgb, var(--sk-edge) 40%, transparent);
+}
+.sk-app .money-view .shop-page .rs-sub > .rs-subhead {
+  display: flex; align-items: baseline; gap: 6px; margin-top: 5px;
+  font: 700 var(--shop-fs-sm, 11px)/1.3 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2);
+}
+.sk-app .money-view .shop-page .rs-sub > .rs-subhead span { font-weight: 500; }

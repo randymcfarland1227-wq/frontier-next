@@ -59,6 +59,8 @@ export type MetaEntry = {
   cats?: string[];
   /** shop:want-groups → Wants grouped on Life Hub (e.g. Handycam cords); items are metaName(item title) */
   wantGroups?: WantGroup[];
+  /** shop:restock-subs → Restock sub-labels, one per item (metaName(item)), e.g. Self Care › Haircare; they set the order inside a category */
+  subs?: Record<string, string>;
   /** figs:<card> → the card's figures signature and the sheet read that first showed them (lib/cardFresh.ts) */
   sig?: string;
   seenAt?: string;

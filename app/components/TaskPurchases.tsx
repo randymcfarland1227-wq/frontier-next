@@ -19,20 +19,28 @@ export function useTaskPurchases() {
   return { open: all.filter((f) => !f.paid), bought: all.filter((f) => f.paid) };
 }
 
-/** Needs / wants typed on Life Hub (own: items with `wish`), shown under the sheet's Needed / Wants rows. */
+/** Which Life Hub list a kept purchase sits on: To buy (the middle lane), Needs or Wants (the right lane). */
+export type WishKind = NonNullable<Finding["wish"]>;
+const WISH_NAME: Record<WishKind, string> = { buy: "To buy", need: "Needs", want: "Wants" };
+
+/** Purchases kept on Life Hub (own: items with `wish`): To buy, Needs, Wants. */
 export function useWishItems() {
   const store = useFindings();
   const all = ownItems(store).filter((f) => f.wish);
-  return { need: all.filter((f) => f.wish === "need"), want: all.filter((f) => f.wish === "want") };
+  return { buy: all.filter((f) => f.wish === "buy"), need: all.filter((f) => f.wish === "need"), want: all.filter((f) => f.wish === "want") };
 }
 
-/** Life Hub needs or wants (not in the sheet): same rows as the sheet's lists (circle · item · cost · ⋯). */
-export function WishList({ kind, items, hideInput = false, onOpenItem }: { kind: "need" | "want"; items: Finding[]; hideInput?: boolean; onOpenItem?: (f: Finding) => void }) {
+/**
+ * Purchases kept on Life Hub, one list: To buy, Needs or Wants. Same rows as the sheet's lists
+ * (circle · item · cost · ⋯). ⋯ moves an item to To buy, or to the other of Needs / Wants.
+ */
+export function WishList({ kind, items, hideInput = false, onOpenItem }: { kind: WishKind; items: Finding[]; hideInput?: boolean; onOpenItem?: (f: Finding) => void }) {
   const [name, setName] = useState("");
   const open = items.filter((f) => !f.paid);
   const bought = items.filter((f) => f.paid);
-  const other = kind === "need" ? "Wants" : "To buy (Needed)";
-  const move = (f: Finding): RowMenuItem => ({ label: `Move to ${other}`, onSelect: () => setFinding(f.key, { wish: kind === "need" ? "want" : "need" }) });
+  const moveTo = (f: Finding, k: WishKind): RowMenuItem => ({ label: `Move to ${WISH_NAME[k]}`, onSelect: () => setFinding(f.key, { wish: k }) });
+  const other: WishKind = kind === "need" ? "want" : "need";
+  const move = (f: Finding): RowMenuItem[] => (kind === "buy" ? [moveTo(f, "need"), moveTo(f, "want")] : [moveTo(f, "buy"), moveTo(f, other)]);
   const add = () => {
     if (!name.trim()) return;
     addOwnItem(name, { buy: true, wish: kind });
@@ -41,10 +49,10 @@ export function WishList({ kind, items, hideInput = false, onOpenItem }: { kind:
   if (hideInput && !open.length && !bought.length) return null;
   return (
     <div className="tp tp-wish">
-      {open.length ? <ul className="shop-list">{open.map((f) => <LhShopRow key={f.key} f={f} extra={[move(f)]} onOpenItem={onOpenItem} />)}</ul> : null}
+      {open.length ? <ul className="shop-list">{open.map((f) => <LhShopRow key={f.key} f={f} extra={move(f)} onOpenItem={onOpenItem} />)}</ul> : null}
       {hideInput ? null : (
         <form className="tp-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === "need" ? "＋ Add a need (on Life Hub)" : "＋ Add a want (on Life Hub)"} aria-label={kind === "need" ? "Add a need" : "Add a want"} />
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={`＋ Add to ${WISH_NAME[kind]} (on Life Hub)`} aria-label={`Add to ${WISH_NAME[kind]}`} />
           {name.trim() ? <button type="submit" className="sk-btn is-small">Add</button> : null}
         </form>
       )}
@@ -67,7 +75,7 @@ export function LhShopRow({ f, extra = [], onOpenItem }: { f: Finding; extra?: R
   const [amt, setAmt] = useState(f.amount != null ? String(f.amount) : "");
   const [where, setWhere] = useState(f.where || "");
   const name = f.name || "Untitled";
-  const sub = f.wish ? `Money › Purchases › ${f.wish === "need" ? "Needed" : "Wants"}` : `Task purchase${f.task ? ` · ${f.task}` : ""}`;
+  const sub = f.wish ? `Money › Shopping › ${WISH_NAME[f.wish]}` : `Task purchase${f.task ? ` · ${f.task}` : ""}`;
   const toggle = () => setFinding(f.key, { paid: !f.paid });
   const research = () => openResearch(f.rkey || f.key, name, sub);
   const openEdit = () => (onOpenItem ? onOpenItem(f) : setEditing((v) => !v));

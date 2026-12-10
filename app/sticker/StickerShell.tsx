@@ -318,7 +318,7 @@ export function StickerShell({
       {/* Night mode only (CSS): stars, planets, constellations, shooting stars and an astronaut. */}
       <DaySky />
       <NightSky />
-      <ThemeSky pack={pack} />
+      <ThemeSky pack={pack} night={theme === "dark"} />
       <aside className="sk-side" data-tint={tint} aria-label="Life Hub">
         <div className="sk-sidehead">
           <button type="button" className="sk-brand" onClick={() => go("home")}>

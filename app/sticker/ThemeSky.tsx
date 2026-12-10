@@ -1,27 +1,51 @@
 "use client";
 
 /**
- * Theme packs (Randy 2026-12-09): each pack paints the page background, sidebar, top header, the Home dashboard
- * tiles and the section title bars, with a day and a night version (the existing light/dark switch picks which).
- * "Classic" is the original look (DaySky / NightSky). The paint lives in themes.css under html[data-pack].
- * This component draws the moving scenery for the other packs. Decorative only (aria-hidden, no pointer
- * events); everything moves with transform/opacity, and reduced motion stops it.
+ * Theme packs (Randy 2026-12-09, reworked after the first round read as colour swaps): each pack is one whole,
+ * committed scene with a day and a night version (the existing light/dark switch picks which).
+ *  - Classic: the original look (DaySky / NightSky); this component draws nothing for it.
+ *  - Aurora Holiday (realistic): a rendered snowy mountain range, aurora curtains in the sky only (night),
+ *    falling snow, and now and then a sleigh team or a leaping reindeer. Canvas engine in auroraScene.ts.
+ *  - Pop Art Comic (cartoon): Ben-Day halftone sky, inked comic skyline, POW/ZAP/BAM starbursts and a
+ *    generic caped hero flying past now and then. SVG + CSS (themes.css).
+ * The paint for the sidebar, header, tiles and section title bars lives in themes.css under html[data-pack].
+ * Decorative only: aria-hidden, no pointer events; reduced motion stops the movement.
  */
 
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type ReactElement } from "react";
+import { mountAurora, type AuroraHandle } from "./auroraScene";
 
-export type ThemePackId = "classic" | "aurora" | "tide" | "synth";
+export type ThemePackId = "classic" | "aurora" | "comic";
 
 export const THEME_PACKS: { id: ThemePackId; name: string; hint: string; day: string; night: string }[] = [
   { id: "classic", name: "Classic", hint: "The original park day and starry night", day: "#6cbcf0", night: "#3a2f6b" },
-  { id: "aurora", name: "Aurora Holiday", hint: "Northern lights, snowfall and pines", day: "#b8102f", night: "#0b3d33" },
-  { id: "tide", name: "Tide", hint: "Sunlit lagoon by day, glowing deep sea by night", day: "#00b3c7", night: "#003b4a" },
-  { id: "synth", name: "Synthwave", hint: "Neon sun, grid and mountains", day: "#ff6fb5", night: "#2b0752" },
+  { id: "aurora", name: "Aurora Holiday", hint: "Snowy mountains, northern lights and a sleigh now and then", day: "#0e3a2b", night: "#062a2c" },
+  { id: "comic", name: "Pop Art Comic", hint: "Halftone skies, an inked city, POW and a flying hero", day: "#e8202a", night: "#5a0f8f" },
 ];
 
 export const PACK_KEY = "lifehub-theme-pack";
 
-/** Small seeded random so the scene is the same on every render. */
+function Aurora({ night }: { night: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const handle = useRef<AuroraHandle | null>(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    handle.current = mountAurora(ref.current, night);
+    return () => {
+      handle.current?.destroy();
+      handle.current = null;
+    };
+    // mount once; mode changes go through setNight below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    handle.current?.setNight(night);
+  }, [night]);
+  return <div ref={ref} className="tp-sky tp-aurora" aria-hidden="true" />;
+}
+
+/* ── Pop Art Comic ── */
+
 function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -33,208 +57,156 @@ function rng(seed: number) {
   };
 }
 
-/** A star field as one box-shadow list (cheap: one element). */
-function starShadow(seed: number, n: number, color: string) {
+/** Starburst polygon points around (cx, cy). */
+function burst(cx: number, cy: number, r1: number, r2: number, n: number, seed: number) {
   const r = rng(seed);
-  return Array.from({ length: n }, () => `${Math.round(r() * 2000)}px ${Math.round(r() * 1100)}px 0 ${r() < 0.15 ? 1 : 0}px ${color}`).join(",");
-}
-
-type Bit = CSSProperties & Record<string, string | number>;
-
-/** Falling / rising particles with seeded positions, sizes and timings. */
-function particles(seed: number, n: number, size: [number, number], dur: [number, number]): Bit[] {
-  const r = rng(seed);
-  return Array.from({ length: n }, () => ({
-    left: `${(r() * 100).toFixed(2)}%`,
-    "--s": `${(size[0] + r() * size[1]).toFixed(1)}px`,
-    "--d": `${(dur[0] + r() * dur[1]).toFixed(1)}s`,
-    "--dl": `${(-r() * dur[1] * 1.5).toFixed(1)}s`,
-    "--x": `${Math.round(-40 + r() * 80)}px`,
-    "--o": (0.45 + r() * 0.55).toFixed(2),
-  }));
-}
-
-/** A row of pines along a ridge (path data), seeded. */
-function pines(seed: number, base: number, count: number, hMin: number, hVar: number, width = 1600) {
-  const r = rng(seed);
-  let d = "";
-  for (let i = 0; i < count; i++) {
-    const x = (i + r() * 0.8) * (width / count);
-    const h = hMin + r() * hVar;
-    const w = h * (0.32 + r() * 0.08);
-    const y = base + Math.sin(x / 210) * 14;
-    d += `M${x.toFixed(0)} ${(y - h).toFixed(0)} L${(x - w * 0.34).toFixed(0)} ${(y - h * 0.62).toFixed(0)} L${(x - w * 0.18).toFixed(0)} ${(y - h * 0.62).toFixed(0)} L${(x - w * 0.5).toFixed(0)} ${(y - h * 0.24).toFixed(0)} L${(x - w * 0.22).toFixed(0)} ${(y - h * 0.24).toFixed(0)} L${(x - w * 0.6).toFixed(0)} ${y.toFixed(0)} L${(x + w * 0.6).toFixed(0)} ${y.toFixed(0)} L${(x + w * 0.22).toFixed(0)} ${(y - h * 0.24).toFixed(0)} L${(x + w * 0.5).toFixed(0)} ${(y - h * 0.24).toFixed(0)} L${(x + w * 0.18).toFixed(0)} ${(y - h * 0.62).toFixed(0)} L${(x + w * 0.34).toFixed(0)} ${(y - h * 0.62).toFixed(0)} Z `;
+  const pts: string[] = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i / (n * 2)) * Math.PI * 2;
+    const rad = i % 2 ? r2 * (0.85 + r() * 0.3) : r1 * (0.8 + r() * 0.4);
+    pts.push(`${(cx + Math.cos(a) * rad).toFixed(1)},${(cy + Math.sin(a) * rad).toFixed(1)}`);
   }
-  return d;
+  return pts.join(" ");
 }
 
-const SNOW = particles(11, 70, [2, 4.5], [9, 10]);
-const SNOW_DAY = particles(12, 45, [2.5, 4], [11, 9]);
-const BUBBLES = particles(21, 26, [4, 12], [10, 12]);
-const PLANKTON = particles(22, 40, [1.5, 2.5], [3, 4]);
+type Bldg = { x: number; w: number; h: number; fill: string; roof: number; seed: number };
 
-function Aurora() {
+/** The inked skyline: seeded buildings in flat comic colours with window grids. */
+function skyline(): Bldg[] {
+  const r = rng(12);
+  const fills = ["red", "yellow", "blue", "teal", "pink", "purple"];
+  const out: Bldg[] = [];
+  let x = -20;
+  while (x < 1620) {
+    const w = 70 + Math.round(r() * 90);
+    out.push({ x, w, h: 150 + Math.round(r() * 260), fill: fills[Math.floor(r() * fills.length)], roof: Math.floor(r() * 4), seed: Math.floor(r() * 1e6) });
+    x += w - 6 + Math.round(r() * 14);
+  }
+  return out;
+}
+const BLDGS = skyline();
+
+function Building({ b }: { b: Bldg }) {
+  const r = rng(b.seed);
+  const top = 900 - b.h;
+  const cols = Math.max(2, Math.floor((b.w - 16) / 18));
+  const rows = Math.floor((b.h - 40) / 26);
+  const wins: ReactElement[] = [];
+  for (let i = 0; i < rows; i++)
+    for (let j = 0; j < cols; j++) {
+      const lit = r() < 0.55;
+      wins.push(
+        <rect key={`${i}-${j}`} className={lit ? "cw-lit" : "cw"} x={b.x + 10 + j * ((b.w - 20) / cols) + 2} y={top + 24 + i * 26} width={(b.w - 20) / cols - 6} height={14} />,
+      );
+    }
   return (
-    <div className="tp-sky tp-aurora" aria-hidden="true">
-      <div className="tp-night">
-        <i className="tp-stars" style={{ boxShadow: starShadow(5, 260, "#e9f6ff") }} />
-        <i className="tp-stars tp-stars-b" style={{ boxShadow: starShadow(6, 90, "#bfe9ff") }} />
-        <div className="tp-au-band b1" />
-        <div className="tp-au-band b2" />
-        <div className="tp-au-band b3" />
-        <i className="tp-moon" />
-        <svg className="tp-ridge" viewBox="0 0 1600 360" preserveAspectRatio="xMidYMax slice">
-          <defs>
-            <linearGradient id="tpAuSnowN" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#bfe3f2" />
-              <stop offset="1" stopColor="#5d8fb0" />
-            </linearGradient>
-          </defs>
-          <path d="M0 210 C 220 150 420 190 640 160 S 1080 120 1300 170 S 1520 150 1600 160 V360 H0Z" fill="#0d2a3f" />
-          <path d={pines(31, 250, 46, 70, 60)} fill="#06202a" />
-          <path d="M0 300 C 300 270 520 300 800 285 S 1300 265 1600 290 V360 H0Z" fill="url(#tpAuSnowN)" opacity=".9" />
-          <path d={pines(32, 320, 30, 90, 80)} fill="#031417" />
-        </svg>
-        <div className="tp-snow">{SNOW.map((s, i) => <i key={i} style={s} />)}</div>
-      </div>
-      <div className="tp-day">
-        <i className="tp-sun" />
-        <svg className="tp-ridge" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice">
-          <defs>
-            <linearGradient id="tpAuMtn" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#ffffff" />
-              <stop offset=".55" stopColor="#dcecff" />
-              <stop offset="1" stopColor="#9cc3ea" />
-            </linearGradient>
-            <linearGradient id="tpAuGround" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#ffffff" />
-              <stop offset="1" stopColor="#d6e9fb" />
-            </linearGradient>
-          </defs>
-          <path d="M0 260 L180 120 L300 190 L470 60 L640 200 L820 90 L1010 210 L1200 70 L1390 190 L1600 110 V420 H0Z" fill="url(#tpAuMtn)" />
-          <path d="M470 60 L420 110 L455 104 L490 122 L520 96 Z M1200 70 L1150 124 L1192 112 L1230 128 L1255 104 Z M820 90 L780 130 L815 124 L850 138 Z" fill="#7fa9d6" opacity=".55" />
-          <path d={pines(41, 300, 40, 70, 60)} fill="#1d5a3c" />
-          <path d="M0 330 C 300 300 560 330 820 315 S 1300 300 1600 320 V420 H0Z" fill="url(#tpAuGround)" />
-          <path d={pines(42, 380, 26, 90, 70)} fill="#14472f" />
-          <path d={pines(42, 380, 26, 90, 70)} fill="none" stroke="#ffffff" strokeWidth="5" strokeDasharray="10 34" opacity=".85" />
-        </svg>
-        <div className="tp-snow is-day">{SNOW_DAY.map((s, i) => <i key={i} style={s} />)}</div>
-      </div>
-    </div>
+    <g>
+      {b.roof === 1 && <rect className="cb-ink" x={b.x + b.w / 2 - 3} y={top - 60} width={6} height={62} />}
+      {b.roof === 1 && <circle className="cb-beacon" cx={b.x + b.w / 2} cy={top - 62} r={6} />}
+      {b.roof === 2 && (
+        <g className="cb-tower">
+          <rect x={b.x + 14} y={top - 46} width={34} height={30} rx={4} />
+          <path d={`M${b.x + 10} ${top - 46} L${b.x + 31} ${top - 64} L${b.x + 52} ${top - 46} Z`} />
+          <path d={`M${b.x + 18} ${top - 16} V${top} M${b.x + 44} ${top - 16} V${top}`} />
+        </g>
+      )}
+      {b.roof === 3 && <path className={`cb cb-${b.fill}`} d={`M${b.x + 8} ${top} L${b.x + b.w / 2} ${top - 40} L${b.x + b.w - 8} ${top} Z`} />}
+      <rect className={`cb cb-${b.fill}`} x={b.x} y={top} width={b.w} height={b.h + 10} />
+      <rect className="cb-shade" x={b.x + b.w * 0.62} y={top} width={b.w * 0.38} height={b.h} />
+      {wins}
+    </g>
   );
 }
 
-function Jelly({ className }: { className: string }) {
+const BURSTS = [
+  { x: 9, y: 14, word: "POW!", fill: "#ffe600", core: "#ff2a2a", rot: -12, seed: 3, delay: 0 },
+  { x: 84, y: 12, word: "ZAP!", fill: "#2ee6ff", core: "#ffe600", rot: 10, seed: 8, delay: -4.5 },
+  { x: 76, y: 44, word: "BAM!", fill: "#ff4fd1", core: "#ffe600", rot: -6, seed: 14, delay: -9 },
+  { x: 18, y: 46, word: "WHAM!", fill: "#7dff4f", core: "#ff7a00", rot: 8, seed: 21, delay: -13.5 },
+];
+
+function Hero() {
+  // a generic caped flyer: no real character, just the archetype
   return (
-    <svg className={`tp-jelly ${className}`} viewBox="0 0 100 160">
-      <defs>
-        <radialGradient id={`tpJ-${className}`} cx="50%" cy="35%" r="60%">
-          <stop offset="0" stopColor="#ffffff" stopOpacity=".95" />
-          <stop offset=".45" stopColor="var(--tp-jelly)" stopOpacity=".7" />
-          <stop offset="1" stopColor="var(--tp-jelly)" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <path d="M8 52 C 8 10 92 10 92 52 C 80 46 70 56 60 50 C 50 58 42 48 32 54 C 22 46 16 58 8 52Z" fill={`url(#tpJ-${className})`} />
-      <g stroke="var(--tp-jelly)" strokeWidth="2" fill="none" strokeLinecap="round" opacity=".7" className="tp-jelly-legs">
-        <path d="M24 54 C 18 80 30 100 22 140" />
-        <path d="M40 56 C 46 86 34 110 42 156" />
-        <path d="M58 54 C 52 84 64 108 56 150" />
-        <path d="M76 54 C 82 82 70 104 78 136" />
+    <svg className="cm-hero" viewBox="0 0 260 120" aria-hidden="true">
+      <g className="cm-speed">
+        <path d="M2 46 H70 M18 60 H84 M6 74 H64 M26 88 H78" />
       </g>
+      <path className="cm-cape" d="M120 44 C96 40 70 46 52 58 C70 60 74 70 60 84 C82 82 96 74 112 64 Z" />
+      <path className="cm-suit" d="M112 44 C136 36 168 38 196 46 L200 58 C172 64 140 66 114 62 Z" />
+      <path className="cm-belt" d="M138 42 L142 64" />
+      <path className="cm-suit" d="M112 58 C96 62 86 66 74 66 L72 74 C90 76 104 72 118 64 Z" />
+      <path className="cm-suit" d="M196 46 C210 42 222 40 236 40 L238 48 C224 50 212 54 200 58 Z" />
+      <circle className="cm-fist" cx={242} cy={44} r={8} />
+      <circle className="cm-head" cx={182} cy={30} r={13} />
+      <path className="cm-mask" d="M172 27 H194 V33 H172 Z" />
+      <path className="cm-hair" d="M170 26 C170 14 190 12 196 22 C188 20 180 22 170 26 Z" />
+      <path className="cm-emblem" d="M150 46 L156 40 L162 46 L156 54 Z" />
     </svg>
   );
 }
 
-function Fish({ className }: { className: string }) {
+function Comic() {
+  const rs = rng(31);
+  const stars = Array.from({ length: 26 }, () => ({ x: rs() * 100, y: rs() * 50, s: 8 + rs() * 14, d: -rs() * 4 }));
   return (
-    <svg className={`tp-fish ${className}`} viewBox="0 0 60 24">
-      <path d="M2 12 C 14 0 36 0 46 12 C 36 24 14 24 2 12Z M46 12 L58 3 L56 12 L58 21Z" fill="currentColor" />
-      <circle cx="14" cy="10" r="1.6" fill="#ffffff" />
-    </svg>
-  );
-}
-
-function Tide() {
-  return (
-    <div className="tp-sky tp-tide" aria-hidden="true">
-      <div className="tp-night">
-        <i className="tp-caustics" />
-        <Jelly className="j1" />
-        <Jelly className="j2" />
-        <Jelly className="j3" />
-        <Jelly className="j4" />
-        <div className="tp-plankton">{PLANKTON.map((s, i) => <i key={i} style={{ ...s, top: `${(i * 37) % 100}%` }} />)}</div>
-        <div className="tp-bubbles">{BUBBLES.map((s, i) => <i key={i} style={s} />)}</div>
-        <svg className="tp-ridge" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice">
-          <path d="M0 200 C 200 150 360 230 560 190 S 960 140 1160 200 S 1460 170 1600 190 V300 H0Z" fill="#012733" />
-          <g fill="none" stroke="#2cf5d4" strokeWidth="3" strokeLinecap="round" opacity=".55" className="tp-kelp">
-            <path d="M120 300 C 100 240 150 200 120 130" />
-            <path d="M150 300 C 170 250 130 210 160 160" />
-            <path d="M1380 300 C 1360 230 1410 190 1380 110" />
-            <path d="M1420 300 C 1440 240 1400 200 1430 150" />
-          </g>
-          <path d="M0 260 C 300 240 600 270 900 250 S 1400 240 1600 260 V300 H0Z" fill="#001a22" />
-        </svg>
+    <div className="tp-sky tp-comic" aria-hidden="true">
+      <div className="cm-rays" />
+      <div className="cm-dots" />
+      <div className="cm-sun" />
+      <div className="cm-moon" />
+      <div className="cm-stars">
+        {stars.map((s, i) => (
+          <svg key={i} viewBox="0 0 20 20" style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, animationDelay: `${s.d.toFixed(1)}s` }}>
+            <path d="M10 0 L12.5 7.5 L20 10 L12.5 12.5 L10 20 L7.5 12.5 L0 10 L7.5 7.5 Z" />
+          </svg>
+        ))}
       </div>
-      <div className="tp-day">
-        <i className="tp-rays" />
-        <i className="tp-caustics" />
-        <Fish className="f1" />
-        <Fish className="f2" />
-        <Fish className="f3" />
-        <div className="tp-bubbles">{BUBBLES.slice(0, 16).map((s, i) => <i key={i} style={s} />)}</div>
-        <svg className="tp-ridge" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice">
-          <path d="M0 230 C 260 200 520 240 800 222 S 1340 200 1600 228 V300 H0Z" fill="#f6dca6" />
-          <g fill="#ff7a5c">
-            <path d="M180 236 C 170 200 150 190 160 170 C 175 180 180 200 186 212 C 190 190 200 172 214 168 C 214 190 200 210 196 236Z" />
-            <path d="M1300 230 C 1292 196 1276 184 1284 162 C 1300 172 1304 192 1310 204 C 1314 182 1326 166 1340 162 C 1340 184 1326 206 1320 230Z" />
-          </g>
-          <g fill="#c84fd1" opacity=".85">
-            <circle cx="240" cy="228" r="12" />
-            <circle cx="1250" cy="224" r="10" />
-          </g>
-          <path d="M0 268 C 400 252 800 276 1200 258 S 1500 262 1600 266 V300 H0Z" fill="#eacb8c" />
-        </svg>
+      <div className="cm-clouds">
+        {[0, 1, 2].map((i) => (
+          <svg key={i} className={`cm-cloud c${i}`} viewBox="0 0 220 90">
+            <path d="M30 76 C6 76 4 50 26 46 C22 24 52 14 66 30 C74 8 112 4 122 28 C138 12 170 18 168 40 C196 38 210 70 184 76 Z" />
+          </svg>
+        ))}
       </div>
+      <div className="cm-beams">
+        <i />
+        <i />
+      </div>
+      <div className="cm-flyer">
+        <Hero />
+      </div>
+      {BURSTS.map((b) => (
+        <svg
+          key={b.word}
+          className="cm-burst"
+          viewBox="0 0 240 180"
+          style={{ left: `${b.x}%`, top: `${b.y}%`, animationDelay: `${b.delay}s`, ["--rot" as string]: `${b.rot}deg` }}
+        >
+          <polygon className="cm-burst-out" points={burst(120, 90, 64, 112, 14, b.seed)} style={{ fill: b.fill }} />
+          <polygon className="cm-burst-in" points={burst(120, 90, 40, 70, 11, b.seed + 1)} style={{ fill: b.core }} />
+          <text x="120" y="104" textAnchor="middle">
+            {b.word}
+          </text>
+        </svg>
+      ))}
+      <svg className="cm-city" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <pattern id="cm-ht" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <circle cx="4.5" cy="4.5" r="2.4" />
+          </pattern>
+        </defs>
+        {BLDGS.map((b, i) => (
+          <Building key={i} b={b} />
+        ))}
+        <rect className="cb-street" x="-10" y="884" width="1620" height="30" />
+      </svg>
     </div>
   );
 }
 
-function Synth() {
-  return (
-    <div className="tp-sky tp-synth" aria-hidden="true">
-      <div className="tp-night">
-        <i className="tp-stars" style={{ boxShadow: starShadow(7, 180, "#ffd6ff") }} />
-        <i className="tp-streak" />
-        <i className="tp-sun" />
-        <svg className="tp-ridge tp-mtn" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice">
-          <path d="M0 300 L140 170 L260 230 L420 110 L560 220 L700 150 L800 300Z M800 300 L900 160 L1040 230 L1180 100 L1320 210 L1460 140 L1600 260 V300Z" fill="#1a0533" stroke="#3ff0ff" strokeWidth="2.5" strokeLinejoin="round" />
-          <path d="M420 110 L470 300 M1180 100 L1130 300 M140 170 L200 300 M1460 140 L1400 300" stroke="#3ff0ff" strokeWidth="1.2" opacity=".5" />
-        </svg>
-        <div className="tp-grid"><i /></div>
-      </div>
-      <div className="tp-day">
-        <i className="tp-cloud c1" />
-        <i className="tp-cloud c2" />
-        <i className="tp-sun" />
-        <svg className="tp-ridge tp-mtn" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice">
-          <path d="M0 300 L160 180 L300 240 L460 130 L600 230 L800 300Z M800 300 L940 170 L1080 240 L1220 120 L1360 220 L1600 160 V300Z" fill="#b98cff" stroke="#ffffff" strokeWidth="2.5" strokeLinejoin="round" opacity=".9" />
-          <g fill="#6b2fd1">
-            <path d="M210 300 C 214 250 220 210 230 170 L236 172 C 228 210 224 250 222 300Z" />
-            <path d="M230 172 C 200 160 182 168 170 182 C 196 174 212 176 230 176Z M232 170 C 250 148 272 146 290 156 C 266 158 250 164 234 176Z M231 171 C 214 146 198 140 182 142 C 204 152 218 162 230 176Z M233 172 C 258 168 276 176 288 192 C 268 182 250 178 234 178Z" />
-            <path d="M1390 300 C 1386 252 1380 214 1370 176 L1364 178 C 1372 216 1376 254 1378 300Z" />
-            <path d="M1370 178 C 1400 166 1418 174 1430 188 C 1404 180 1388 182 1370 182Z M1368 176 C 1350 154 1328 152 1310 162 C 1334 164 1350 170 1366 182Z M1369 177 C 1386 152 1402 146 1418 148 C 1396 158 1382 168 1370 182Z" />
-          </g>
-        </svg>
-        <div className="tp-grid"><i /></div>
-      </div>
-    </div>
-  );
-}
-
-export function ThemeSky({ pack }: { pack: ThemePackId }) {
-  if (pack === "aurora") return <Aurora />;
-  if (pack === "tide") return <Tide />;
-  if (pack === "synth") return <Synth />;
+export function ThemeSky({ pack, night }: { pack: ThemePackId; night: boolean }) {
+  if (pack === "aurora") return <Aurora night={night} />;
+  if (pack === "comic") return <Comic />;
   return null;
 }

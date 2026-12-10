@@ -8152,5 +8152,3 @@ button.ob-line-name { text-align: left; }
 }
 .sk-app .money-view .shop-page .rs-sub > .rs-subhead span { font-weight: 500; }
 
-/* Daily Brief › This week: upcoming payments get a Paid circle (12-10) */
-#sk-brief-buckets .sk-brow-pay { flex: none; align-self: center; margin: 0 2px; }

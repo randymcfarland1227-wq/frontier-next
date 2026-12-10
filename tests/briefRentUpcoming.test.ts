@@ -22,10 +22,12 @@ test('overdue rent folds into one Rent row with its own total', () => {
   assert.deepEqual(late[0].plKeys, ['bill:rent-old', 'bill:rent-dec']);
 });
 
-test('This week lists unpaid payments till next Tuesday, each with a Paid circle', () => {
+test('This week folds payments till next Tuesday into one pop-out row', () => {
   const bills = [due('a', 'Dave Advance Repay', 5, 111), due('b', 'Cloudflare', 6, 5.15), due('c', 'Tilt Advance Repay', 1, 29), due('d', 'Old', -1, 9)];
   const week = briefBuckets([{ id: 'money', label: '', rows: [] }], bills, [], [], [], new Date('2026-12-10T12:00:00'))[1];
-  assert.deepEqual(week.rows.map(r => r.title), ['Tilt Advance Repay', 'Dave Advance Repay']);
-  assert.ok(week.rows.every(r => r.payKey && r.ids.length));
+  assert.equal(week.rows.length, 1);
+  assert.equal(week.rows[0].title, '2 due by Tue');
+  assert.deepEqual(week.rows[0].plKeys, ['bill:c', 'bill:a']);
+  assert.equal(week.rows[0].plTitle, 'Due by Tuesday');
   assert.match(week.hint, /\$140 to pay by Tue/);
 });

@@ -47,6 +47,7 @@ import {
 } from '../lib/ticktickComplete';
 import { StickerShell } from './sticker/StickerShell';
 import './sticker/sticker.css';
+import './sticker/themes.css';
 import { HomeView } from './components/HomeView';
 import { SourceCard } from './components/SourceCard';
 import { PAY_BILL_EVENT, UNPAY_BILL_EVENT, requestOpenDebt } from '../lib/finLinks';

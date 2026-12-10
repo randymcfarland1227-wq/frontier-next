@@ -1,0 +1,290 @@
+/* ══ Theme packs (2026-12-09, rebuilt as whole scenes) ═══════════════════════════════════════════════════
+   html[data-pack] picks the pack; .frontier-shell[data-color-mode] picks day or night. A pack paints ONLY:
+   the page background + scenery, the sidebar + phone tab bar, the Home top header, its dashboard tiles
+   (Needs You, Done Today, Open, Short-term Focus, Habits) and the section title bars (Today, Doing Now…).
+   Text boxes and everything inside the sections keep the Classic colours. "classic" = no overrides at all.
+   Each pack/mode sets --tp-* variables on .sk-app; the shared rules below apply them.
+   Aurora Holiday = realistic (canvas scene from auroraScene.ts). Pop Art Comic = committed cartoon (SVG). */
+
+/* ── Scenery visibility ── */
+.sk-app .tp-sky { display: none; }
+html[data-pack]:not([data-pack="classic"]) .sk-app :is(.sk-sky-day, .sk-sky-night, .sk-sky-astro) { display: none !important; }
+html[data-pack="aurora"] .sk-app .tp-aurora,
+html[data-pack="comic"] .sk-app .tp-comic {
+  display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: var(--tp-bg);
+}
+
+/* ── Shared paint (any pack but classic) ── */
+html[data-pack]:not([data-pack="classic"]) .sk-app { background: var(--tp-base) !important; }
+/* Sidebar */
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side {
+  --sk-sidebg: var(--tp-side); --sk-sidetx: var(--tp-side-tx);
+  background: var(--tp-side-paint, var(--tp-side)) !important; color: var(--tp-side-tx) !important;
+  border-right: 2px solid var(--tp-side-edge) !important; box-shadow: var(--tp-side-glow, none);
+}
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side :is(.sk-navi, .sk-navl, .sk-navh-btn, .sk-brand, .sk-cap, .sk-sec) { color: var(--tp-side-tx); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi:not([aria-current="page"]) {
+  background: color-mix(in srgb, var(--tp-side-tx) 9%, transparent) !important; color: var(--tp-side-tx) !important;
+  border-color: color-mix(in srgb, var(--tp-side-tx) 22%, transparent) !important; box-shadow: none !important;
+}
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi:not([aria-current="page"]):hover { background: color-mix(in srgb, var(--tp-side-tx) 18%, transparent) !important; }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi[aria-current="page"] {
+  background: var(--tp-nav-on) !important; color: var(--tp-nav-on-tx) !important;
+  box-shadow: 3px 3px 0 0 var(--tp-accent), 3px 3px 0 2px var(--tp-side-edge) !important;
+}
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi[aria-current="page"] :is(.sk-navl, span, svg) { color: var(--tp-nav-on-tx) !important; }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-sidefoot { border-top-color: color-mix(in srgb, var(--tp-side-tx) 28%, transparent); }
+/* The pack owns the sidebar colour, so the Classic swatches hide */
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-tints { display: none; }
+/* Phone tab bar follows the sidebar */
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-tabbar { background: var(--tp-side) !important; border-top-color: var(--tp-side-edge) !important; }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-tabbar button { color: color-mix(in srgb, var(--tp-side-tx) 75%, transparent); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-tabbar button[aria-current="page"] { color: var(--tp-accent); }
+
+/* Top header (Home) */
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero {
+  position: relative; overflow: hidden;
+  background: var(--tp-hero) !important; border: 2px solid var(--tp-hero-edge) !important;
+  box-shadow: var(--tp-hero-shadow) !important; color: var(--tp-hero-tx);
+}
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero::before {
+  content: ""; position: absolute; inset: -40% -60%; pointer-events: none; z-index: 0;
+  background: var(--tp-hero-sheen, none); animation: tp-sheen 14s ease-in-out infinite alternate;
+}
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero > * { position: relative; z-index: 1; }
+@keyframes tp-sheen { from { transform: translateX(-12%) rotate(-4deg); } to { transform: translateX(12%) rotate(4deg); } }
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero :is(.sk-greet, .sk-large, .sk-status) { color: var(--tp-hero-tx) !important; }
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-greet { text-shadow: var(--tp-greet-glow, none); }
+
+/* Dashboard tiles in the header */
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro {
+  background: color-mix(in srgb, var(--skf) var(--tp-ro-mix), var(--tp-ro-base)) !important;
+  border: 1px solid color-mix(in srgb, var(--skf) 55%, transparent) !important;
+  box-shadow: 0 6px 16px var(--tp-ro-shadow), inset 0 1px 0 #ffffff2e !important;
+  color: var(--tp-ro-tx) !important; --sk-on-fill: var(--tp-ro-tx);
+}
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro :is(.sk-ro-top, .sk-figure, .sk-ro-note, span, b, small) { color: var(--tp-ro-tx); }
+html[data-pack]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i { background: var(--skf); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-needs { --skf: var(--tp-t1); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-done { --skf: var(--tp-t2); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-open { --skf: var(--tp-t3); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-focus { --skf: var(--tp-t4); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-hero .sk-ro.tone-habit { --skf: var(--tp-t5); }
+
+/* Section title bars (Today, Doing Now, Sites, Review, Insights…): the bar only, never the body */
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-section > .sk-shead {
+  background: var(--tp-head) !important; border-left: 3px solid var(--tp-accent); border-radius: 10px;
+}
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-section > .sk-shead .sk-title { color: var(--tp-head-tx) !important; text-shadow: var(--tp-head-glow, none); }
+html[data-pack]:not([data-pack="classic"]) .sk-app .sk-section > .sk-shead > .sk-icon { color: var(--tp-accent); }
+
+/* ══ Aurora Holiday (realistic) ══ */
+html[data-pack="aurora"] .frontier-shell[data-color-mode="dark"] .sk-app {
+  --tp-base: #01040b; --tp-bg: #01040b;
+  --tp-side: #04161a; --tp-side-paint: linear-gradient(180deg, #072227 0%, #031014 55%, #02080d 100%);
+  --tp-side-tx: #e8fff4; --tp-side-edge: #000;
+  --tp-side-glow: inset -1px 0 0 #1fe08f33, 6px 0 30px #00000088;
+  --tp-nav-on: linear-gradient(100deg, #19d98a, #17b8c8); --tp-nav-on-tx: #011510; --tp-accent: #ff3b5c;
+  --tp-hero:
+    radial-gradient(70% 120% at 18% -10%, #1fe08f4d 0%, transparent 60%),
+    radial-gradient(60% 110% at 85% -20%, #8f5bff47 0%, transparent 58%),
+    linear-gradient(115deg, #020a17 0%, #04202a 45%, #120a2c 100%);
+  --tp-hero-edge: #000; --tp-hero-tx: #f4fffa;
+  --tp-hero-shadow: inset 0 1px 0 #1fe08f40, inset 0 -40px 60px -30px #000000aa, 0 14px 40px #000000b3;
+  --tp-hero-sheen: linear-gradient(100deg, transparent 28%, #2bffa630 40%, #2ee6d61f 48%, #a46bff2e 58%, transparent 72%);
+  --tp-greet-glow: 0 0 22px #2bffa680;
+  --tp-ro-base: #030d16; --tp-ro-mix: 46%; --tp-ro-tx: #f6fffb; --tp-ro-shadow: #000000a6;
+  --tp-t1: #e0284a; --tp-t2: #13b874; --tp-t3: #d9a21f; --tp-t4: #2f8fe8; --tp-t5: #8a5cf0;
+  --tp-head: linear-gradient(90deg, #04202ae6 0%, #04202a99 55%, transparent 100%); --tp-head-tx: #ffd66b; --tp-head-glow: 0 0 14px #ffd66b66;
+}
+html[data-pack="aurora"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --tp-base: #1c64c4; --tp-bg: #1c64c4;
+  --tp-side: #0b3326; --tp-side-paint: linear-gradient(180deg, #0f3f2f 0%, #0a2b20 60%, #071f17 100%);
+  --tp-side-tx: #f2fff8; --tp-side-edge: #04140e; --tp-side-glow: 6px 0 26px #04140e55;
+  --tp-nav-on: linear-gradient(100deg, #ffffff, #e6f4ff); --tp-nav-on-tx: #0b3326; --tp-accent: #d4213d;
+  --tp-hero:
+    radial-gradient(60% 120% at 90% -20%, #ffffff2e 0%, transparent 60%),
+    linear-gradient(115deg, #6d0819 0%, #a3112c 38%, #5a0f2a 62%, #0b3d2c 100%);
+  --tp-hero-edge: #3a0410; --tp-hero-tx: #ffffff;
+  --tp-hero-shadow: inset 0 1px 0 #ffffff40, inset 0 -40px 60px -30px #00000066, 0 14px 34px #0b1d3a66;
+  --tp-hero-sheen: radial-gradient(2px 2px at 10% 30%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 30% 70%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 55% 20%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 75% 60%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 90% 35%, #fff 50%, transparent 51%);
+  --tp-greet-glow: 0 2px 10px #00000059;
+  --tp-ro-base: #0c1a26; --tp-ro-mix: 52%; --tp-ro-tx: #ffffff; --tp-ro-shadow: #0000006b;
+  --tp-t1: #e0284a; --tp-t2: #16a865; --tp-t3: #e0a81e; --tp-t4: #2b7fe0; --tp-t5: #8257e6;
+  --tp-head: linear-gradient(90deg, #0b3326e6 0%, #0b332699 55%, transparent 100%); --tp-head-tx: #ffffff; --tp-head-glow: 0 1px 6px #00000066;
+}
+/* scene layers (canvas engine) */
+.sk-app .tp-aurora > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.sk-app .tp-aurora > .tpa-aurora { height: 62%; filter: blur(1.2px) saturate(1.15); mix-blend-mode: screen; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 9%); mask-image: linear-gradient(180deg, transparent 0%, #000 9%); }
+.sk-app .tp-aurora > .tpa-fly { height: 60%; }
+/* the photo: .tpa-back = day photo with its real sky, .tpa-land = cut-out mountain (night grade, or day copy over the sleigh) */
+.sk-app .tp-aurora > :is(.tpa-back, .tpa-land) { opacity: 0; transition: opacity 1.2s ease; }
+.sk-app .tp-aurora > .tpa-land.is-in, .sk-app .tp-aurora[data-mode="day"] > .tpa-back { opacity: 1; }
+.sk-app .tp-aurora > .tpa-twinkle { position: absolute; left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%; animation: tpa-twinkle 3.4s ease-in-out infinite alternate; }
+.sk-app .tp-aurora[data-mode="day"] > :is(.tpa-aurora, .tpa-twinkle) { display: none; }
+@keyframes tpa-twinkle { from { opacity: .35; } to { opacity: 1; } }
+
+/* ══ Pop Art Comic (committed cartoon) ══ */
+html[data-pack="comic"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --tp-base: #1aa7ff;
+  --tp-bg: linear-gradient(180deg, #0a8cff 0%, #1fb4ff 45%, #7fe0ff 100%);
+  --cm-ray: #ffffff2e; --cm-dot: #ffffff52; --cm-ink: #111;
+  --cm-red: #ff3b3b; --cm-yellow: #ffd21f; --cm-blue: #2f6bff; --cm-teal: #17cdb9; --cm-pink: #ff4fb8; --cm-purple: #8a4fff;
+  --cm-win: #c9f4ff; --cm-win-lit: #ffffff; --cm-tower: #e0843a;
+  --tp-side: #e8202a; --tp-side-paint: radial-gradient(circle, #ffffff30 30%, transparent 33%) 0 0 / 11px 11px, linear-gradient(180deg, #ff2a35 0%, #c80d1d 100%);
+  --tp-side-tx: #ffffff; --tp-side-edge: #111;
+  --tp-nav-on: #ffe600; --tp-nav-on-tx: #111; --tp-accent: #111;
+  --tp-hero: radial-gradient(circle, #00000030 28%, transparent 31%) 0 0 / 12px 12px, linear-gradient(115deg, #a8001a 0%, #e0102a 42%, #ff4a00 100%);
+  --tp-hero-edge: #111; --tp-hero-tx: #ffffff; --tp-hero-shadow: 8px 8px 0 #111;
+  --tp-hero-sheen: repeating-conic-gradient(from 0deg at 88% 50%, #ffe60026 0deg 7deg, transparent 7deg 16deg);
+  --tp-greet-glow: 3px 3px 0 #111, -1px -1px 0 #111, 1px -1px 0 #111, -1px 1px 0 #111;
+  --tp-ro-base: #ffffff; --tp-ro-mix: 100%; --tp-ro-tx: #111; --tp-ro-shadow: #11111100;
+  --tp-t1: #ffe600; --tp-t2: #3ff07a; --tp-t3: #2ee6ff; --tp-t4: #ff7ad9; --tp-t5: #c9a6ff;
+  --tp-head: #ffe600; --tp-head-tx: #111;
+}
+html[data-pack="comic"] .frontier-shell[data-color-mode="dark"] .sk-app {
+  --tp-base: #14063a;
+  --tp-bg: linear-gradient(180deg, #0c0330 0%, #23075a 50%, #4a0a6e 100%);
+  --cm-ray: #ff2fa014; --cm-dot: #ff2fa04d; --cm-ink: #000;
+  --cm-red: #a3123f; --cm-yellow: #a8740a; --cm-blue: #1d2c94; --cm-teal: #0c6670; --cm-pink: #8c1a78; --cm-purple: #3e1a94;
+  --cm-win: #0b0a24; --cm-win-lit: #ffe14d; --cm-tower: #6b3a1f;
+  --tp-side: #1a0a4f; --tp-side-paint: radial-gradient(circle, #ff2fa03b 30%, transparent 33%) 0 0 / 11px 11px, linear-gradient(180deg, #2a0b6b 0%, #14063a 100%);
+  --tp-side-tx: #ffffff; --tp-side-edge: #000;
+  --tp-nav-on: #ff2fa0; --tp-nav-on-tx: #ffffff; --tp-accent: #000;
+  --tp-hero: radial-gradient(circle, #ff2fa047 28%, transparent 31%) 0 0 / 12px 12px, linear-gradient(115deg, #1c0650 0%, #4b0d86 45%, #a3105c 100%);
+  --tp-hero-edge: #000; --tp-hero-tx: #ffffff; --tp-hero-shadow: 8px 8px 0 #000, 0 0 40px #ff2fa040;
+  --tp-hero-sheen: repeating-conic-gradient(from 0deg at 88% 50%, #2ee6ff1f 0deg 7deg, transparent 7deg 16deg);
+  --tp-greet-glow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 0 18px #ff2fa0;
+  --tp-ro-base: #0e0428; --tp-ro-mix: 78%; --tp-ro-tx: #111; --tp-ro-shadow: #00000000;
+  --tp-t1: #ffd400; --tp-t2: #2fe07a; --tp-t3: #26d8f0; --tp-t4: #ff4fc4; --tp-t5: #b28bff;
+  --tp-head: #ff2fa0; --tp-head-tx: #ffffff;
+}
+/* ink: thick outlines and hard offset shadows on everything the pack owns */
+html[data-pack="comic"] .sk-app .sk-side { border-right: 4px solid var(--cm-ink) !important; }
+html[data-pack="comic"] .sk-app .sk-side .sk-navi[aria-current="page"] { box-shadow: 3px 3px 0 0 var(--cm-ink), 0 0 0 2px var(--cm-ink) !important; }
+html[data-pack="comic"] .sk-app .sk-side .sk-brand { font-style: italic; text-shadow: 2px 2px 0 var(--cm-ink); letter-spacing: .02em; }
+html[data-pack="comic"] .sk-app .sk-tabbar { border-top: 4px solid var(--cm-ink) !important; }
+html[data-pack="comic"] .frontier-shell .sk-app[data-page="home"] .sk-hero { border: 4px solid var(--cm-ink) !important; border-radius: 14px; }
+html[data-pack="comic"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-greet { font-style: italic; letter-spacing: .01em; }
+html[data-pack="comic"] .frontier-shell .sk-app .sk-hero .sk-ro {
+  background: var(--skf) !important; border: 3px solid var(--cm-ink) !important; box-shadow: 4px 4px 0 var(--cm-ink) !important;
+}
+html[data-pack="comic"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter { background: #ffffff8c; outline: 2px solid var(--cm-ink); }
+html[data-pack="comic"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i { background: var(--cm-ink); }
+html[data-pack="comic"] .sk-app .sk-section > .sk-shead {
+  border: 3px solid var(--cm-ink) !important; border-radius: 4px; box-shadow: 4px 4px 0 var(--cm-ink);
+}
+html[data-pack="comic"] .sk-app .sk-section > .sk-shead .sk-title { text-transform: uppercase; letter-spacing: .05em; font-style: italic; font-weight: 900; }
+html[data-pack="comic"] .sk-app .sk-section > .sk-shead > .sk-icon { color: var(--tp-head-tx); }
+
+/* scene */
+.sk-app .tp-comic > * { position: absolute; }
+.sk-app .tp-comic .cm-rays {
+  inset: -60%; background: repeating-conic-gradient(from 0deg at 50% 50%, var(--cm-ray) 0deg 6deg, transparent 6deg 13deg);
+  animation: cm-spin 220s linear infinite;
+}
+.sk-app .tp-comic .cm-dots {
+  inset: 0; background: radial-gradient(circle, var(--cm-dot) 34%, transparent 37%) 0 0 / 13px 13px;
+  -webkit-mask-image: linear-gradient(180deg, #0000 0%, #000a 45%, #000 100%); mask-image: linear-gradient(180deg, #0000 0%, #000a 45%, #000 100%);
+}
+.sk-app .tp-comic .cm-sun {
+  top: 7vh; right: 8vw; width: 130px; height: 130px; border-radius: 50%; border: 5px solid #111;
+  background: radial-gradient(circle, #ff9a1a 34%, transparent 37%) 0 0 / 10px 10px, radial-gradient(circle at 35% 35%, #fff59a, #ffd400 60%);
+  box-shadow: 0 0 0 14px #ff9f1a, 0 0 0 19px #111, 0 0 0 30px #ffe60066;
+}
+.sk-app .tp-comic .cm-moon {
+  top: 7vh; right: 9vw; width: 120px; height: 120px; border-radius: 50%; border: 5px solid #000;
+  background: radial-gradient(circle at 30% 34%, #d9c45a 9%, transparent 10%), radial-gradient(circle at 62% 58%, #d9c45a 12%, transparent 13%),
+    radial-gradient(circle at 48% 80%, #d9c45a 7%, transparent 8%), radial-gradient(circle, #e6c84d 32%, transparent 35%) 0 0 / 9px 9px, #fff3a0;
+  box-shadow: 0 0 60px #fff3a066;
+}
+.sk-app .tp-comic .cm-stars { inset: 0; }
+.sk-app .tp-comic .cm-stars svg { position: absolute; fill: #fff; stroke: #000; stroke-width: 1.4; animation: cm-twinkle 2.6s ease-in-out infinite alternate; }
+.sk-app .tp-comic .cm-clouds { inset: 0; }
+.sk-app .tp-comic .cm-cloud { position: absolute; width: 230px; fill: #fff; stroke: #111; stroke-width: 5; stroke-linejoin: round; animation: cm-drift 90s linear infinite; }
+.sk-app .tp-comic .cm-cloud.c0 { top: 16vh; animation-delay: -10s; }
+.sk-app .tp-comic .cm-cloud.c1 { top: 30vh; width: 170px; animation-duration: 120s; animation-delay: -70s; }
+.sk-app .tp-comic .cm-cloud.c2 { top: 6vh; width: 150px; animation-duration: 105s; animation-delay: -40s; }
+.sk-app .tp-comic .cm-beams { inset: 0; }
+.sk-app .tp-comic .cm-beams i {
+  position: absolute; bottom: 20vh; width: 220px; height: 95vh; transform-origin: 50% 100%;
+  background: linear-gradient(0deg, #fff6a8b3 0%, #fff6a826 70%, transparent 100%);
+  clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); animation: cm-sweep 14s ease-in-out infinite alternate;
+}
+.sk-app .tp-comic .cm-beams i:first-child { left: 18vw; }
+.sk-app .tp-comic .cm-beams i:last-child { left: 64vw; animation-duration: 17s; animation-delay: -6s; }
+.sk-app .tp-comic .cm-flyer { top: 24vh; left: 0; width: clamp(180px, 18vw, 280px); animation: cm-fly 28s linear infinite; animation-delay: -21s; }
+.sk-app .tp-comic .cm-hero { width: 100%; overflow: visible; filter: drop-shadow(5px 5px 0 #0000004d); }
+.sk-app .tp-comic .cm-hero path, .sk-app .tp-comic .cm-hero circle { stroke: #111; stroke-width: 3.5; stroke-linejoin: round; }
+.sk-app .tp-comic .cm-cape { fill: #ff2a2a; transform-origin: 120px 50px; animation: cm-cape .35s ease-in-out infinite alternate; }
+.sk-app .tp-comic .cm-suit { fill: #2f6bff; }
+.sk-app .tp-comic .cm-belt { fill: none; stroke: #ffd21f !important; stroke-width: 5 !important; }
+.sk-app .tp-comic .cm-fist, .sk-app .tp-comic .cm-head { fill: #ffc9a0; }
+.sk-app .tp-comic .cm-mask { fill: #111; }
+.sk-app .tp-comic .cm-hair { fill: #111; }
+.sk-app .tp-comic .cm-emblem { fill: #ffd21f; }
+.sk-app .tp-comic .cm-speed path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; }
+.sk-app .tp-comic .cm-burst {
+  width: clamp(120px, 12vw, 200px); overflow: visible; transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); opacity: 0;
+  animation: cm-pop 18s ease-out infinite; filter: drop-shadow(6px 6px 0 #00000059);
+}
+.sk-app .tp-comic .cm-burst polygon { stroke: #111; stroke-width: 5; stroke-linejoin: round; }
+.sk-app .tp-comic .cm-burst text {
+  font: 900 46px/1 Impact, "Arial Black", "Helvetica Neue", sans-serif; fill: #fff; stroke: #111; stroke-width: 7; paint-order: stroke; letter-spacing: 1px;
+}
+.sk-app .tp-comic .cm-city { left: 0; bottom: 0; width: 100%; height: 48vh; min-height: 300px; }
+.sk-app .tp-comic .cb { stroke: var(--cm-ink); stroke-width: 5; stroke-linejoin: round; }
+.sk-app .tp-comic .cb-red { fill: var(--cm-red); } .sk-app .tp-comic .cb-yellow { fill: var(--cm-yellow); }
+.sk-app .tp-comic .cb-blue { fill: var(--cm-blue); } .sk-app .tp-comic .cb-teal { fill: var(--cm-teal); }
+.sk-app .tp-comic .cb-pink { fill: var(--cm-pink); } .sk-app .tp-comic .cb-purple { fill: var(--cm-purple); }
+.sk-app .tp-comic .cb-shade { fill: url(#cm-ht); }
+.sk-app .tp-comic #cm-ht circle { fill: #000; opacity: .38; }
+.sk-app .tp-comic .cw { fill: var(--cm-win); stroke: var(--cm-ink); stroke-width: 2; }
+.sk-app .tp-comic .cw-lit { fill: var(--cm-win-lit); stroke: var(--cm-ink); stroke-width: 2; }
+.sk-app .tp-comic .cb-ink, .sk-app .tp-comic .cb-street { fill: var(--cm-ink); }
+.sk-app .tp-comic .cb-beacon { fill: #ff2a2a; stroke: #111; stroke-width: 3; }
+.sk-app .tp-comic .cb-tower :is(rect, path) { fill: var(--cm-tower); stroke: var(--cm-ink); stroke-width: 4; stroke-linejoin: round; }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .tp-comic :is(.cm-moon, .cm-stars, .cm-beams) { display: none; }
+.frontier-shell[data-color-mode="dark"] .sk-app .tp-comic :is(.cm-sun, .cm-clouds) { display: none; }
+.frontier-shell[data-color-mode="dark"] .sk-app .tp-comic .cw-lit { filter: drop-shadow(0 0 4px #ffd400); }
+.frontier-shell[data-color-mode="dark"] .sk-app .tp-comic .cb-beacon { animation: cm-blink 1.6s steps(2) infinite; }
+.frontier-shell[data-color-mode="dark"] .sk-app .tp-comic .cm-speed path { stroke: #2ee6ff; }
+@keyframes cm-spin { to { transform: rotate(360deg); } }
+@keyframes cm-twinkle { from { transform: scale(.6) rotate(0deg); opacity: .6; } to { transform: scale(1.1) rotate(20deg); opacity: 1; } }
+@keyframes cm-drift { from { transform: translateX(-260px); } to { transform: translateX(110vw); } }
+@keyframes cm-sweep { from { transform: rotate(-28deg); } to { transform: rotate(24deg); } }
+@keyframes cm-blink { 50% { opacity: .15; } }
+@keyframes cm-cape { from { transform: scaleY(.85) skewX(-6deg); } to { transform: scaleY(1.12) skewX(6deg); } }
+@keyframes cm-fly {
+  0% { transform: translate(-30vw, 0) rotate(-4deg); }
+  30% { transform: translate(120vw, -10vh) rotate(-8deg); }
+  100% { transform: translate(120vw, -10vh) rotate(-8deg); }
+}
+@keyframes cm-pop {
+  0% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); opacity: 0; }
+  2% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.25); opacity: 1; }
+  4% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); opacity: 1; }
+  44% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.04); opacity: 1; }
+  47% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); opacity: 0; }
+  100% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); opacity: 0; }
+}
+
+/* ── Picker (sidebar foot) ── */
+.sk-app .tp-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sk-app .tp-picker .sk-cap { flex-basis: 100%; }
+.sk-app .tp-chip {
+  width: 30px; height: 22px; padding: 0; border-radius: 8px; cursor: pointer; border: 2px solid var(--sk-edge);
+  background: linear-gradient(135deg, var(--a) 0 50%, var(--b) 50% 100%);
+}
+.sk-app .tp-chip:hover { transform: translate(-1px, -1px); }
+.sk-app .tp-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--sk-sidebg), 0 0 0 4px var(--sk-sidetx); }
+.sk-app[data-side="slim"] .tp-picker .sk-cap { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .tp-sky *, .sk-app .tp-sky *::before, html[data-pack] .sk-app .sk-hero::before { animation: none !important; }
+  /* still frame: bursts shown, hero parked */
+  .sk-app .tp-comic .cm-burst { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); opacity: 1; }
+  .sk-app .tp-comic .cm-flyer { display: none; }
+}

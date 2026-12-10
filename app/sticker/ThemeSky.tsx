@@ -119,10 +119,10 @@ function Building({ b }: { b: Bldg }) {
 }
 
 const BURSTS = [
-  { x: 9, y: 14, word: "POW!", fill: "#ffe600", core: "#ff2a2a", rot: -12, seed: 3, delay: 0 },
-  { x: 84, y: 12, word: "ZAP!", fill: "#2ee6ff", core: "#ffe600", rot: 10, seed: 8, delay: -4.5 },
-  { x: 76, y: 44, word: "BAM!", fill: "#ff4fd1", core: "#ffe600", rot: -6, seed: 14, delay: -9 },
-  { x: 18, y: 46, word: "WHAM!", fill: "#7dff4f", core: "#ff7a00", rot: 8, seed: 21, delay: -13.5 },
+  { x: 32, y: 13, word: "POW!", fill: "#ffe600", core: "#ff2a2a", rot: -12, seed: 3, delay: 0 },
+  { x: 90, y: 34, word: "ZAP!", fill: "#2ee6ff", core: "#ffe600", rot: 10, seed: 8, delay: -4.5 },
+  { x: 66, y: 46, word: "BAM!", fill: "#ff4fd1", core: "#ffe600", rot: -6, seed: 14, delay: -9 },
+  { x: 46, y: 30, word: "WHAM!", fill: "#7dff4f", core: "#ff7a00", rot: 8, seed: 21, delay: -13.5 },
 ];
 
 function Hero() {

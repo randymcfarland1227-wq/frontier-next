@@ -7,8 +7,8 @@ import "./dash-motion.css";
 /**
  * Today › Dashboard ambient motion: a living backdrop for the always-on screen across the room.
  * Two canvases sit behind the boxes: a low-res aurora (slow colour ribbons, blurred by being scaled up)
- * and a particle field (drifting embers that link into constellations), plus a ripple that leaves the
- * clock every minute (a bigger triple ring on the hour) and shooting stars at night.
+ * and a particle field (drifting embers that link into constellations), plus shooting stars at night.
+ * Runs at the screen's full frame rate; every motion is timed in seconds so it stays smooth.
  * Colours follow the time of day; a theme can override them with --hb-fx-1 / --hb-fx-2 / --hb-fx-3 on #sk-board.
  * Lively / Calm / Off is saved per device. Pauses when the tab is hidden.
  */
@@ -52,7 +52,6 @@ const phaseOf = (h: number) => (h < 5 || h >= 21 ? "night" : h < 8 ? "dawn" : h 
 const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 type Dot = { x: number; y: number; vx: number; vy: number; r: number; c: number; tw: number };
-type Ring = { x: number; y: number; t0: number; big: boolean };
 type Star = { x: number; y: number; vx: number; vy: number; t0: number };
 
 export function DashMotion({ level }: { level: MotionLevel }) {
@@ -70,13 +69,11 @@ export function DashMotion({ level }: { level: MotionLevel }) {
     if (!actx || !ctx) return;
 
     const lively = level === "lively";
-    const fps = lively ? 30 : 20;
-    const speed = lively ? 1 : 0.45;
+    const speed = lively ? 0.5 : 0.25;
     let dpr = 1;
     let W = 0;
     let H = 0;
     let dots: Dot[] = [];
-    const rings: Ring[] = [];
     let star: Star | null = null;
     let nextStar = performance.now() + 8000;
     let palette: RGB[] = PALETTES.night;
@@ -126,13 +123,6 @@ export function DashMotion({ level }: { level: MotionLevel }) {
       while (dots.length < want) dots.push(spawn(true));
       dots = dots.slice(0, want);
     };
-    const clockAt = () => {
-      const dial = board.querySelector(".hb-dial");
-      const b = board.getBoundingClientRect();
-      if (!dial) return { x: W * 0.18, y: H * 0.2 };
-      const r = dial.getBoundingClientRect();
-      return { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height / 2 };
-    };
 
     const drawAurora = (t: number) => {
       const w = aur.width;
@@ -145,7 +135,7 @@ export function DashMotion({ level }: { level: MotionLevel }) {
         const amp = h * 0.1;
         actx.beginPath();
         for (let x = 0; x <= w; x += 2) {
-          const y = base + Math.sin(x / (w / (2.2 + i)) + t * 0.00018 * speed * (1 + i * 0.4) + i * 2) * amp + Math.sin(x / (w / 5.3) - t * 0.00011 * speed + i) * amp * 0.45;
+          const y = base + Math.sin(x / (w / (2.2 + i)) + t * 0.00012 * speed * (1 + i * 0.4) + i * 2) * amp + Math.sin(x / (w / 5.3) - t * 0.00008 * speed + i) * amp * 0.45;
           if (x === 0) actx.moveTo(x, y);
           else actx.lineTo(x, y);
         }
@@ -190,38 +180,16 @@ export function DashMotion({ level }: { level: MotionLevel }) {
       }
       ctx.globalCompositeOperation = "lighter";
       for (const d of dots) {
-        const glow = 0.55 + 0.45 * Math.sin(t * 0.002 + d.tw);
+        const glow = 0.55 + 0.45 * Math.sin(t * 0.0012 + d.tw);
         const s = d.r * 7 * (0.8 + glow * 0.4);
         ctx.globalAlpha = 0.35 + glow * 0.55;
         ctx.drawImage(sprites[d.c], d.x - s / 2, d.y - s / 2, s, s);
       }
       ctx.globalAlpha = 1;
 
-      // Minute ripple from the clock (triple on the hour).
-      for (let i = rings.length - 1; i >= 0; i--) {
-        const rg = rings[i];
-        const life = (t - rg.t0) / (rg.big ? 4200 : 3000);
-        if (life >= 1) {
-          rings.splice(i, 1);
-          continue;
-        }
-        const reach = Math.hypot(W, H) * (rg.big ? 0.75 : 0.5);
-        const waves = rg.big ? 3 : 1;
-        for (let k = 0; k < waves; k++) {
-          const l = life - k * 0.12;
-          if (l <= 0) continue;
-          const ease = 1 - Math.pow(1 - l, 3);
-          ctx.strokeStyle = rgba(palette[k % 3], (1 - l) * 0.55);
-          ctx.lineWidth = 2 + (1 - l) * 6;
-          ctx.beginPath();
-          ctx.arc(rg.x, rg.y, 20 + ease * reach, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-
       // Shooting star at night (lively only).
       if (star) {
-        const life = (t - star.t0) / 1100;
+        const life = (t - star.t0) / 1600;
         if (life >= 1) star = null;
         else {
           const x = star.x + star.vx * life;
@@ -242,24 +210,22 @@ export function DashMotion({ level }: { level: MotionLevel }) {
 
     const frame = (t: number) => {
       raf = requestAnimationFrame(frame);
-      if (document.hidden) return;
-      const dt = Math.min(100, t - last || 33);
-      if (dt < 1000 / fps - 2) return;
+      if (document.hidden) {
+        last = t;
+        return;
+      }
+      const dt = Math.min(50, last ? t - last : 16);
       last = t;
       const now = new Date();
       const m = now.getMinutes();
       if (m !== lastMinute) {
-        if (lastMinute !== -1) {
-          const at = clockAt();
-          rings.push({ ...at, t0: t, big: m === 0 });
-          if (m % 10 === 0) readPalette();
-        }
+        if (lastMinute !== -1 && m % 10 === 0) readPalette();
         lastMinute = m;
       }
       const h = now.getHours();
       if (lively && !star && t > nextStar && (h < 6 || h >= 19)) {
         star = { x: W * (0.3 + Math.random() * 0.7), y: H * Math.random() * 0.35, vx: -(W * 0.35), vy: H * 0.18, t0: t };
-        nextStar = t + 18000 + Math.random() * 25000;
+        nextStar = t + 25000 + Math.random() * 35000;
       }
       drawAurora(t);
       drawDots(t, dt);
@@ -269,12 +235,9 @@ export function DashMotion({ level }: { level: MotionLevel }) {
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(board);
-    // A first ripple on start so the motion is obvious straight away.
-    const kick = window.setTimeout(() => rings.push({ ...clockAt(), t0: performance.now(), big: false }), 900);
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
-      window.clearTimeout(kick);
       ro.disconnect();
     };
   }, [level]);

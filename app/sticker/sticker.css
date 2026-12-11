@@ -8242,3 +8242,5 @@ button.ob-line-name { text-align: left; }
 .sk-app .shop-link:hover { background: var(--shop-glass-fill-hi, color-mix(in srgb, var(--sk-glass-on) 86%, transparent)); box-shadow: var(--sk-glass-lift); transform: translateY(-1px); }
 .sk-app .shop-link:active { transform: scale(.96); }
 .sk-app .shop-link:focus-visible { outline: 2px solid color-mix(in srgb, var(--sk-ink) 55%, transparent); outline-offset: 1px; }
+.sk-app .shop-main:has(> .shop-links) { display: flex; align-items: center; gap: 6px; }
+.sk-app .shop-main:has(> .shop-links) > .shop-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }

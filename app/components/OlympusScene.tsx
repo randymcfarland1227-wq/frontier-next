@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { MotionLevel } from "./DashMotion";
+import { clamp01, cloudSprite, layer, lerp, mix, mixHex, paintMassif, paintRanges, seaLayer, smooth, templeSprite, type TemplePal } from "./olympusPaint";
 
 /**
  * Today › Dashboard › Olympus: the centrepiece. A mountain above the clouds with a temple on top; every 16 seconds
@@ -28,39 +29,43 @@ const GODS: Record<GodId, { name: string; icon: string; verb: string; tint: stri
 
 type Phase = "night" | "dawn" | "day" | "dusk";
 const phaseOf = (h: number): Phase => (h < 5 || h >= 19 ? "night" : h < 8 ? "dawn" : h < 17 ? "day" : "dusk");
-/** Sky gradient stops (top → horizon), the haze distant ranges fade into, and cloud lighting. */
-const SKY: Record<Phase, { stops: string[]; haze: string; cloudLit: string; cloudShade: string; cloudA: number }> = {
-  night: { stops: ["#010208", "#040a1c", "#0b1430", "#16213f"], haze: "#1b2746", cloudLit: "#7d89a8", cloudShade: "#1c2338", cloudA: 0.55 },
-  dawn: { stops: ["#141d45", "#3d3f78", "#a9739a", "#f4b88e"], haze: "#c4909c", cloudLit: "#ffd6c0", cloudShade: "#6d5a85", cloudA: 0.85 },
-  day: { stops: ["#2c66c0", "#4d8fdc", "#8fc1ec", "#d4eaf7"], haze: "#a9cbe8", cloudLit: "#ffffff", cloudShade: "#a9b9cf", cloudA: 0.92 },
-  dusk: { stops: ["#0f1534", "#3b2f63", "#a4567a", "#f08a4b"], haze: "#9a6a86", cloudLit: "#ffc49a", cloudShade: "#4a3a63", cloudA: 0.85 },
+/**
+ * Each time of day: sky gradient stops (top → horizon), the haze distant ranges fade into, cloud lighting, the massif's
+ * lit and shaded rock and snow, the temple's marble, the sea from horizon to foreground (far, mid, deep) and its crests.
+ */
+const SKY: Record<Phase, { stops: string[]; haze: string; cloudLit: string; cloudShade: string; cloudA: number; rockLit: string; rockShade: string; snowLit: string; snowShade: string; temple: TemplePal; sea: string[]; crest: string; trough: string }> = {
+  night: {
+    stops: ["#010208", "#040a1c", "#0b1430", "#16213f"], haze: "#1b2746", cloudLit: "#bcc8e4", cloudShade: "#242d4a", cloudA: 0.55,
+    rockLit: "#454f78", rockShade: "#0f1428", snowLit: "#d2dcf4", snowShade: "#4d5a80",
+    temple: { lit: "#e4eaf8", mid: "#b4bfd8", shade: "#737f9f", deep: "#2c3452", inner: "rgba(255,196,110,.8)" },
+    sea: ["#22304f", "#13223c", "#070d1c"], crest: "rgb(190,208,240)", trough: "rgb(4,14,32)",
+  },
+  dawn: {
+    stops: ["#141d45", "#3d3f78", "#a9739a", "#f4b88e"], haze: "#c4909c", cloudLit: "#ffe9dc", cloudShade: "#6a5a80", cloudA: 0.85,
+    rockLit: "#c2949a", rockShade: "#3a3154", snowLit: "#ffe6da", snowShade: "#8578a0",
+    temple: { lit: "#fff4e0", mid: "#ead8bd", shade: "#a898a2", deep: "#5a4a68", inner: "rgba(255,196,110,.55)" },
+    sea: ["#e0a898", "#4f8fb2", "#16406a"], crest: "rgb(255,230,218)", trough: "rgb(20,40,70)",
+  },
+  day: {
+    stops: ["#2c66c0", "#4d8fdc", "#8fc1ec", "#d4eaf7"], haze: "#a9cbe8", cloudLit: "#ffffff", cloudShade: "#9fb0cf", cloudA: 0.92,
+    rockLit: "#a89fb4", rockShade: "#3c3858", snowLit: "#ffffff", snowShade: "#a8b8d6",
+    temple: { lit: "#fffdf6", mid: "#efe5cf", shade: "#c0b49c", deep: "#6f6a85" },
+    sea: ["#b4d9ee", "#3f9fcb", "#145a8c"], crest: "rgb(255,255,255)", trough: "rgb(10,50,90)",
+  },
+  dusk: {
+    stops: ["#0f1534", "#3b2f63", "#a4567a", "#f08a4b"], haze: "#9a6a86", cloudLit: "#ffe9d6", cloudShade: "#5e4a70", cloudA: 0.85,
+    rockLit: "#bb93a2", rockShade: "#271f3e", snowLit: "#ffd8c0", snowShade: "#776a96",
+    temple: { lit: "#fff3dc", mid: "#ead6b9", shade: "#a8979f", deep: "#5c4a68", inner: "rgba(255,196,110,.8)" },
+    sea: ["#c47c86", "#2b8fae", "#0c3354"], crest: "rgb(255,226,205)", trough: "rgb(8,26,52)",
+  },
 };
 
 function rng(seed: number) {
   let s = seed;
   return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 }
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
-const smooth = (t: number) => {
-  const x = clamp01(t);
-  return x * x * (3 - 2 * x);
-};
 /** 0 → 1 → 0 over [a, b] with soft ends. */
 const bell = (p: number, a: number, b: number) => (p <= a || p >= b ? 0 : Math.sin(((p - a) / (b - a)) * Math.PI));
-const mixRgb = (a: string, b: string, t: number) => {
-  const pa = parseInt(a.slice(1), 16);
-  const pb = parseInt(b.slice(1), 16);
-  const ch = (s: number) => Math.round(lerp((pa >> s) & 255, (pb >> s) & 255, t));
-  return [ch(16), ch(8), ch(0)];
-};
-const mix = (a: string, b: string, t: number, alpha = 1) => `rgba(${mixRgb(a, b, t).join(",")},${alpha})`;
-const layer = (w: number, h: number) => {
-  const c = document.createElement("canvas");
-  c.width = Math.max(1, Math.round(w));
-  c.height = Math.max(1, Math.round(h));
-  return c;
-};
 /** Soft round glow sprite for particles. */
 function glowSprite(rgb: string, size = 64) {
   const c = layer(size, size);
@@ -128,7 +133,10 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
     let arrows: Arrow[] = [];
     let fired = new Set<string>();
     let lastAct = -1;
-    let ridge: [number, number][] = [];
+    let seaL: HTMLCanvasElement | null = null;
+    // Sea crests and troughs: q is 0 at the horizon and 1 at the front; nearer ones are longer, thicker and quicker.
+    type Wave = { x0: number; q: number; len: number; sp: number; th: number; a: number; light: boolean };
+    let waves: Wave[] = [];
     const sprite: Record<Kind | "core" | "hermes", HTMLCanvasElement> = {
       fire: glowSprite("255,150,60"),
       core: glowSprite("255,230,170"),
@@ -149,6 +157,12 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
       return { sun, moon };
     };
     const cleft = (): [number, number] => [W * 0.64, H * 0.8];
+    /** Where the light comes from: the sun or moon's side (−1 left … 1 right), and how high it stands. */
+    const light = () => {
+      const [px] = peak();
+      const { sun, moon } = lights();
+      return { x: Math.max(-1, Math.min(1, ((sun || moon || [W * 0.8, 0])[0] - px) / (W * 0.3))), up: phase === "day" ? 0.85 : phase === "night" ? 0.4 : 0.3 };
+    };
 
     /* ── still layers ── */
     const paintSky = () => {
@@ -297,138 +311,33 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
       skyL = c;
     };
 
-    const range = (r: () => number, cx: number, top: number, half: number, rough: number) => {
-      const pts: [number, number][] = [[cx - half, horizon()]];
-      const n = 22;
-      for (let i = 1; i < n; i++) {
-        const t = i / n;
-        pts.push([cx - half + t * half * 2, top + Math.pow(Math.abs(t - 0.5) * 2, 1.15) * (horizon() - top) + (r() - 0.5) * rough]);
-      }
-      pts.push([cx + half, horizon()]);
-      return pts;
-    };
-
     const paintLand = () => {
       const c = layer(W * dpr, H * dpr);
       const g = c.getContext("2d")!;
       g.scale(dpr, dpr);
-      const r = rng(23);
       const s = SKY[phase];
       const night = phase === "night";
-      const rock = night ? ["#2a3150", "#1a2038", "#10142a"] : phase === "day" ? ["#8d8aa8", "#6a6688", "#4a4766"] : ["#7a5f86", "#57446a", "#382c4c"];
-      const path = (pts: [number, number][]) => {
-        g.beginPath();
-        pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-        g.closePath();
-      };
-      // Far ranges fading into the haze (atmospheric depth).
-      [
-        [W * 0.2, H * 0.4, W * 0.28, 0.72],
-        [W * 0.8, H * 0.36, W * 0.3, 0.68],
-        [W * 0.33, H * 0.5, W * 0.22, 0.5],
-        [W * 0.7, H * 0.48, W * 0.22, 0.48],
-      ].forEach(([cx, top, half, fade]) => {
-        const gr = g.createLinearGradient(0, top, 0, horizon());
-        gr.addColorStop(0, mix(rock[1], s.haze, fade));
-        gr.addColorStop(1, mix(rock[2], s.haze, fade * 0.8));
-        g.fillStyle = gr;
-        path(range(r, cx, top, half, H * 0.035));
-        g.fill();
-      });
-      // The main peak.
+      const hz = horizon();
       const [px, py] = peak();
-      const L = W * 0.12;
-      const R = W * 0.88;
-      // A broad summit plateau the temple stands on (shoulders fall away under it), not a single spike.
+      const lightX = light().x;
+      const lightUp = light().up;
+      // Distant ranges fading into the haze (atmospheric depth), then real peaks either side, hazier the further they stand.
+      paintRanges(g, { W, H, hz, rock: s.rockShade, haze: s.haze });
+      const far = (t: number): typeof s => ({ ...s, rockLit: mixHex(s.rockLit, s.haze, t), rockShade: mixHex(s.rockShade, s.haze, t * 0.8), snowLit: mixHex(s.snowLit, s.haze, t * 0.6), snowShade: mixHex(s.snowShade, s.haze, t) });
+      paintMassif(g, { px: W * 0.16, py: H * 0.44, hz, halfL: W * 0.19, halfR: W * 0.2, pw: W * 0.012, pal: far(0.52), lightX, lightUp });
+      paintMassif(g, { px: W * 0.85, py: H * 0.38, hz, halfL: W * 0.21, halfR: W * 0.19, pw: W * 0.014, pal: far(0.44), lightX, lightUp });
+      // The main peak: a broad summit plateau the temple stands on (shoulders fall away under it), not a single spike.
       const pw = Math.max(34, W * 0.06);
-      ridge = [];
-      const n = 26;
-      for (let i = 0; i <= n; i++) {
-        const t = i / n;
-        ridge.push([lerp(L, px - pw, t), lerp(horizon(), py + H * 0.012, Math.pow(t, 0.75)) + (i && i < n ? (r() - 0.5) * H * 0.035 + Math.sin(t * 9) * H * 0.012 : 0)]);
-      }
-      // Rounded lip, then a gently uneven flat top.
-      ridge.push([px - pw * 0.82, py + H * 0.002]);
-      for (let i = 0; i <= 6; i++) ridge.push([lerp(px - pw * 0.66, px + pw * 0.66, i / 6), py + (i % 2 ? 0.6 : -0.4) + (r() - 0.5) * 1.2]);
-      ridge.push([px + pw * 0.82, py + H * 0.003]);
-      for (let i = 0; i <= n; i++) {
-        const t = i / n;
-        ridge.push([lerp(px + pw, R, t), lerp(py + H * 0.014, horizon(), Math.pow(t, 1.3)) + (i && i < n ? (r() - 0.5) * H * 0.035 + Math.sin(t * 7) * H * 0.012 : 0)]);
-      }
-      const outline: [number, number][] = [...ridge, [R, horizon()], [L, horizon()]];
-      const body = g.createLinearGradient(0, py, 0, horizon());
-      body.addColorStop(0, rock[0]);
-      body.addColorStop(0.55, rock[1]);
-      body.addColorStop(1, rock[2]);
-      g.fillStyle = body;
-      path(outline);
-      g.fill();
-      g.save();
-      path(outline);
-      g.clip();
-      // Light comes from the moon/sun side; the far face sits in shadow.
-      const { sun, moon } = lights();
-      const lightX = (sun || moon || [W * 0.8, 0])[0];
-      const shadeLeft = lightX > px;
-      const face = g.createLinearGradient(px - W * 0.05, 0, px + W * 0.05, 0);
-      face.addColorStop(0, shadeLeft ? "rgba(0,0,10,.38)" : "rgba(0,0,10,0)");
-      face.addColorStop(1, shadeLeft ? "rgba(0,0,10,0)" : "rgba(0,0,10,.38)");
-      g.fillStyle = face;
-      g.fillRect(0, 0, W, H);
-      // Rock texture: soft shadowed folds that curve down the slopes, with faint lit spurs beside them.
-      for (let i = 0; i < 70; i++) {
-        const [sx, sy] = ridge[1 + Math.floor(r() * (ridge.length - 3))];
-        const dir = sx < px ? -1 : 1;
-        const len = (horizon() - sy) * (0.12 + r() * 0.32);
-        const pts: [number, number][] = [];
-        let x = sx;
-        let y = sy + 3;
-        for (let k = 0; k <= 10; k++) {
-          pts.push([x, y]);
-          x += dir * (len / 10) * (0.35 + r() * 0.25) + Math.sin(k + i) * 1.5;
-          y += (len / 10) * (0.85 + r() * 0.3);
-        }
-        const w = 3 + r() * 9;
-        for (const [off, col] of [[0, `rgba(4,6,20,${0.06 + r() * 0.07})`], [w * 0.7 * -dir, `rgba(255,255,255,${0.025 + r() * 0.03})`]] as [number, string][]) {
-          g.beginPath();
-          pts.forEach(([qx, qy], k) => (k ? g.lineTo(qx + off, qy) : g.moveTo(qx + off, qy)));
-          g.strokeStyle = col;
-          g.lineWidth = w;
-          g.lineCap = "round";
-          g.lineJoin = "round";
-          g.stroke();
-        }
-      }
-      // Snow cap with a ragged lower edge.
-      const capY = py + H * 0.16;
-      const top = ridge.filter(([, y]) => y < capY);
-      g.beginPath();
-      top.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-      const xr = top[top.length - 1][0];
-      const xl = top[0][0];
-      for (let i = 0; i <= 16; i++) {
-        const t = i / 16;
-        const drip = Math.abs(Math.sin(t * 23)) * H * 0.035 + r() * H * 0.02;
-        g.lineTo(lerp(xr, xl, t), lerp(capY - H * 0.04, capY, 1 - Math.abs(t - 0.5) * 2) + drip - H * 0.02);
-      }
-      g.closePath();
-      const snow = g.createLinearGradient(px - W * 0.06, 0, px + W * 0.06, 0);
-      const snowLit = night ? "#c9d4ee" : phase === "day" ? "#ffffff" : "#ffe2d2";
-      const snowShade = night ? "#5c6888" : phase === "day" ? "#b9c6dc" : "#8f7aa0";
-      snow.addColorStop(0, shadeLeft ? snowShade : snowLit);
-      snow.addColorStop(1, shadeLeft ? snowLit : snowShade);
-      g.fillStyle = snow;
-      g.fill();
-      g.restore();
+      paintMassif(g, { px, py, hz, halfL: W * 0.27, halfR: W * 0.27, pw, pal: s, lightX, lightUp });
       // Low mist at the foot.
-      const mist = g.createLinearGradient(0, horizon() - H * 0.22, 0, horizon());
+      const mist = g.createLinearGradient(0, hz - H * 0.22, 0, hz);
       mist.addColorStop(0, "rgba(0,0,0,0)");
       mist.addColorStop(1, mix(s.haze, "#ffffff", 0.1, 0.55));
       g.fillStyle = mist;
-      g.fillRect(0, horizon() - H * 0.22, W, H * 0.22);
+      g.fillRect(0, hz - H * 0.22, W, H * 0.22);
       // Temple: steps, columns, entablature, pediment; warm light inside after dark.
       const tw = Math.max(30, W * 0.05);
-      const th = tw * 0.62;
+      const th = tw * 0.78;
       const tx = px - tw / 2;
       const ty = py - th + 1;
       // Plinth: a stone terrace cut into the plateau, wider than the temple, with a soft contact shadow.
@@ -439,93 +348,47 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
       g.fillRect(px - pw * 1.2, py - 4, pw * 2.4, 14);
       g.fillStyle = night ? "#6f7896" : "#cdbf9f";
       g.fillRect(px - pw * 0.72, py - 2, pw * 1.44, 4);
-      const marble = night ? "#cfd6ea" : "#fff8e6";
-      const marbleShade = night ? "#8892b0" : "#d8ccb0";
       if (night || phase === "dusk") {
-        const warm = g.createRadialGradient(px, ty + th * 0.55, 0, px, ty + th * 0.55, tw * 1.4);
-        warm.addColorStop(0, "rgba(255,196,110,.55)");
+        const warm = g.createRadialGradient(px, ty + th * 0.6, 0, px, ty + th * 0.6, tw * 1.6);
+        warm.addColorStop(0, "rgba(255,196,110,.5)");
         warm.addColorStop(1, "rgba(255,196,110,0)");
         g.fillStyle = warm;
-        g.fillRect(px - tw * 1.5, ty - tw, tw * 3, tw * 2.5);
-        g.fillStyle = "rgba(255,206,130,.85)";
-        g.fillRect(tx + tw * 0.08, ty + th * 0.32, tw * 0.84, th * 0.5);
+        g.fillRect(px - tw * 1.7, ty - tw, tw * 3.4, tw * 2.5);
       }
-      g.fillStyle = marbleShade;
-      g.fillRect(tx - tw * 0.08, ty + th * 0.86, tw * 1.16, th * 0.14);
-      g.fillStyle = marble;
-      g.fillRect(tx - tw * 0.04, ty + th * 0.8, tw * 1.08, th * 0.08);
-      for (let i = 0; i < 6; i++) {
-        const cx = tx + tw * 0.06 + (i * (tw * 0.88)) / 5;
-        g.fillStyle = marble;
-        g.fillRect(cx - tw * 0.028, ty + th * 0.32, tw * 0.056, th * 0.48);
-        g.fillStyle = marbleShade;
-        g.fillRect(cx + tw * 0.008, ty + th * 0.32, tw * 0.02, th * 0.48);
-      }
-      g.fillStyle = marble;
-      g.fillRect(tx - tw * 0.03, ty + th * 0.22, tw * 1.06, th * 0.1);
-      g.beginPath();
-      g.moveTo(tx - tw * 0.06, ty + th * 0.22);
-      g.lineTo(px, ty);
-      g.lineTo(tx + tw * 1.06, ty + th * 0.22);
-      g.closePath();
-      g.fill();
-      g.fillStyle = marbleShade;
-      g.beginPath();
-      g.moveTo(px - tw * 0.32, ty + th * 0.19);
-      g.lineTo(px, ty + th * 0.06);
-      g.lineTo(px + tw * 0.32, ty + th * 0.19);
-      g.closePath();
-      g.fill();
+      g.drawImage(templeSprite(tw, th, s.temple, lightX >= 0 ? 1 : -1), tx, ty, tw, th);
       landL = c;
     };
 
-    /** Soft shaded cumulus: many overlapping puffs, lit from above, shaded underneath. */
-    const cloudSprite = (seed: number, w: number, h: number, dark = false) => {
-      const c = layer(w, h);
-      const g = c.getContext("2d")!;
-      const r = rng(seed);
-      const s = SKY[phase];
-      for (let i = 0; i < 42; i++) {
-        const t = r();
-        const x = w * (0.12 + t * 0.76);
-        const hump = Math.sin(t * Math.PI);
-        const y = h * (0.62 - hump * 0.28 * r()) + (r() - 0.5) * h * 0.08;
-        const rad = h * (0.12 + hump * 0.22 * (0.5 + r() * 0.5));
-        const pg = g.createRadialGradient(x, y, 0, x, y, rad);
-        pg.addColorStop(0, "rgba(255,255,255,.9)");
-        pg.addColorStop(0.6, "rgba(255,255,255,.55)");
-        pg.addColorStop(1, "rgba(255,255,255,0)");
-        g.fillStyle = pg;
-        g.beginPath();
-        g.arc(x, y, rad, 0, Math.PI * 2);
-        g.fill();
-      }
-      g.globalCompositeOperation = "source-atop";
-      const shade = g.createLinearGradient(0, h * 0.2, 0, h * 0.85);
-      shade.addColorStop(0, dark ? "#5a6078" : s.cloudLit);
-      shade.addColorStop(1, dark ? "#14161f" : s.cloudShade);
-      g.fillStyle = shade;
-      g.fillRect(0, 0, w, h);
-      return c;
-    };
     const makeClouds = () => {
       const r = rng(31);
       const s = SKY[phase];
+      const lightX = light().x;
       clouds = [];
-      for (let i = 0; i < 4; i++) {
-        const w = W * (0.22 + r() * 0.12);
-        clouds.push({ img: cloudSprite(100 + i, w, w * 0.32), x: r() * W * 1.3 - W * 0.15, y: H * (0.18 + r() * 0.22), speed: 3 + r() * 3, front: false, alpha: s.cloudA * 0.55 });
+      // Thin clouds behind the peak, softened by distance.
+      for (let i = 0; i < 5; i++) {
+        const w = W * (0.18 + r() * 0.12);
+        clouds.push({ img: cloudSprite(w, w * 0.36, mixHex(s.cloudLit, s.haze, 0.4), mixHex(s.cloudShade, s.haze, 0.5), 100 + i, lightX), x: r() * W * 1.3 - W * 0.15, y: H * (0.2 + r() * 0.2), speed: 3 + r() * 3, front: false, alpha: s.cloudA * 0.6 });
       }
-      for (let i = 0; i < 6; i++) {
-        const w = W * (0.2 + r() * 0.14);
-        clouds.push({ img: cloudSprite(200 + i, w, w * 0.34), x: (i / 6) * W * 1.4 - W * 0.2, y: H * (0.5 + r() * 0.14), speed: 5 + r() * 5, front: true, alpha: s.cloudA });
+      // The sea of clouds Olympus rises above: flat bases just over the horizon, round lit tops.
+      for (let i = 0; i < 9; i++) {
+        const w = W * (0.2 + r() * 0.26);
+        const ch = w * (0.34 + r() * 0.14);
+        clouds.push({ img: cloudSprite(w, ch, s.cloudLit, s.cloudShade, 200 + i, lightX), x: (i / 9) * W * 1.5 - W * 0.25 + (r() - 0.5) * W * 0.1, y: H * (0.79 + r() * 0.1) - ch, speed: 4 + r() * 6, front: true, alpha: s.cloudA * (0.82 + r() * 0.18) });
       }
     };
     const build = () => {
       paintSky();
       paintLand();
+      // Still water: the finished backdrop mirrored into the sea.
+      if (skyL && landL) {
+        const comp = layer(W * dpr, H * dpr);
+        const cg = comp.getContext("2d")!;
+        cg.drawImage(skyL, 0, 0);
+        cg.drawImage(landL, 0, 0);
+        seaL = seaLayer(W, H, horizon(), dpr, comp, SKY[phase].sea, phase === "night" ? 0.36 : 0.5);
+      }
       makeClouds();
-      storm = [0, 1, 2].map((i) => cloudSprite(400 + i, W * 0.36, W * 0.13, true));
+      storm = [0, 1, 2].map((i) => cloudSprite(W * 0.36, W * 0.15, "#6a7088", "#1c1f2b", 400 + i));
     };
     const resize = () => {
       const w = box.clientWidth;
@@ -536,6 +399,13 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
       dpr = Math.min(1.5, window.devicePixelRatio || 1);
       cvs.width = Math.max(1, Math.round(W * dpr));
       cvs.height = Math.max(1, Math.round(H * dpr));
+      const r = rng(77);
+      waves = [];
+      for (let i = 0; i < Math.round(W / 8); i++) {
+        const light = r() < 0.62;
+        const q = Math.pow(r(), 0.8);
+        waves.push({ x0: r() * W, q, len: (light ? 10 : 16) + q * (light ? 70 : 90) * (0.5 + r()), sp: (light ? 5 : 3) * (0.4 + q) * (r() < 0.5 ? -1 : 1), th: 0.6 + q * 1.3, a: (light ? 0.34 : 0.26) * (0.2 + q * 0.8), light });
+      }
       build();
       return true;
     };
@@ -930,23 +800,32 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
         }
       }
 
-      // Sea at the foot, with a glitter path under the moon or sun.
+      // Sea at the foot: still water (the sky and the mountain mirrored) under moving crests and troughs, a lit
+      // horizon line and a glitter path under the moon or sun.
       const poseidon = act === "poseidon" ? bell(p, 0.02, 0.98) : 0;
       const sTop = hz - poseidon * H * 0.03;
-      const wg = ctx.createLinearGradient(0, sTop, 0, H);
-      wg.addColorStop(0, "#2aa6c9");
-      wg.addColorStop(1, "#0b3a63");
-      ctx.fillStyle = wg;
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(0, H);
-      for (let x = 0; x <= W; x += 6) ctx.lineTo(x, sTop + Math.sin(x * 0.02 + t * 0.0008) * 1.6 + Math.sin(x * 0.007 - t * 0.0005) * 2.2);
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.fill();
-      if (phase === "night") {
-        ctx.fillStyle = "rgba(0,8,30,.35)";
-        ctx.fillRect(0, sTop, W, H - sTop);
+      ctx.rect(-4, sTop, W + 8, H - sTop + 4);
+      ctx.clip();
+      if (seaL) ctx.drawImage(seaL, 0, sTop, W, H - sTop);
+      for (const w of waves) {
+        const y = sTop + 2 + Math.pow(w.q, 1.5) * (H - hz) * 0.97;
+        const x = ((((w.x0 + t * 0.001 * w.sp) % (W + w.len)) + W + w.len) % (W + w.len)) - w.len;
+        ctx.globalAlpha = w.q * w.a * (0.5 + 0.5 * Math.sin(t * 0.0012 * Math.abs(w.sp) + w.x0));
+        ctx.fillStyle = w.light ? SKY[phase].crest : SKY[phase].trough;
+        ctx.fillRect(x, y, w.len, w.th);
       }
+      ctx.restore();
+      // The horizon itself: a soft line of light where the water takes the sky's glow.
+      const horizonGlow = ctx.createLinearGradient(0, sTop - 4, 0, sTop + 8);
+      horizonGlow.addColorStop(0, "rgba(0,0,0,0)");
+      horizonGlow.addColorStop(0.36, `${SKY[phase].stops[SKY[phase].stops.length - 1]}73`);
+      horizonGlow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = horizonGlow;
+      ctx.fillRect(-4, sTop - 4, W + 8, 12);
+      ctx.globalAlpha = 1;
       const src = moon && phase === "night" ? moon : sun;
       if (src) {
         for (let i = 0; i < 36; i++) {
@@ -957,7 +836,6 @@ function Scene({ acts, level }: { acts: Act[]; level: MotionLevel }) {
           ctx.fillRect(src[0] + wobble - len / 2, y, len, 1.2);
         }
       }
-
       if (poseidon) {
         // Poseidon rises out of the sea to the thighs, trident raised, water streaming off him; then sinks back.
         const rise = present(p, 0.04, 0.84);

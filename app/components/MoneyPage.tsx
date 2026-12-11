@@ -310,6 +310,11 @@ function shopCols(table: Table, hide: number[]): ShopCols {
 }
 
 const isUrl = (t?: string) => /^https?:\/\//i.test((t || '').trim());
+/** Every web link in a row's cells (a Link cell can hold several, separated by spaces), in order, no repeats. */
+const rowLinks = (row: Cell[]) => [...new Set(row.flatMap(c => (c.text || '').match(/https?:\/\/[^\s|,]+/gi) || []))];
+const STORE_NAMES: [RegExp, string][] = [[/amazon\.|amzn\./i, 'Amazon'], [/walmart\./i, 'Walmart'], [/bestbuy\./i, 'Best Buy'], [/bhphotovideo\./i, 'B&H'], [/newegg/i, 'Newegg'], [/target\./i, 'Target'], [/ebay\./i, 'eBay'], [/adorama\./i, 'Adorama']];
+/** Short store name for a link button ("Amazon", "Walmart"), else the site's host. */
+const storeOf = (url: string) => STORE_NAMES.find(([re]) => re.test(url))?.[1] ?? (() => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return 'Link'; } })();
 const shopAmount = (row: Cell[], col: number) => (col >= 0 ? amountOf(row[col]?.text || '') || 0 : 0);
 
 /** Turn an onSave result into an error line (or null when every edit landed). */
@@ -371,14 +376,14 @@ function ShopRow({
   const held = !pending && isLocked(row[0]?.tab || '', row[0]?.r || 0);
   const name = row[cols.name]?.text || row.find(c => c.text && amountOf(c.text) === undefined)?.text || '—';
   const sub = cols.subs.map(i => row[i]?.text?.trim()).filter(t => t && !isUrl(t)).join(' · ');
-  const url = row.find(c => isUrl(c.text))?.text.trim();
+  const links = rowLinks(row);
   const amt = cols.amt >= 0 ? row[cols.amt]?.text || '' : '';
   const toggle = () => void onSave([strikeEdit(row, !struck)]);
   const { bind, menu, open } = useRowMenu(() => [
     { label: struck ? 'Not bought — un-cross it' : 'Bought — cross it out', onSelect: toggle, hidden: pending },
     { label: 'Edit details…', hidden: !onEdit || pending || held, onSelect: () => onEdit?.() },
     { label: 'Notes & price research', onSelect: () => openResearch(sheetBuyKey(name), name, `Money › Purchases › ${list}`) },
-    { label: 'Open link ↗', href: url, hidden: !url },
+    ...links.map(u => ({ label: `Open on ${storeOf(u)} ↗`, href: u })),
     ...extra,
   ], name);
   const fullTip = [name, sub].filter(Boolean).join(' — ');
@@ -397,6 +402,15 @@ function ShopRow({
         ) : (
           <span className="shop-name">{name}</span>
         )}
+        {links.length ? (
+          <span className="shop-links">
+            {links.map(u => (
+              <a key={u} className="shop-link" href={u} target="_blank" rel="noopener noreferrer" title={`Open ${name} on ${storeOf(u)}`} onClick={e => e.stopPropagation()}>
+                {storeOf(u)} ↗
+              </a>
+            ))}
+          </span>
+        ) : null}
       </div>
       {amt ? <span className={`shop-amt${amountOf(amt) === undefined ? ' is-rough' : ''}`}>{amountOf(amt) === undefined ? amt : money(amountOf(amt))}</span> : <span />}
       {pending ? (

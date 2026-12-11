@@ -8231,3 +8231,14 @@ button.ob-line-name { text-align: left; }
 @media (prefers-reduced-motion: reduce) {
   .sk-app .money-view .shop-page :is(.sk-btn, .shop-cat-btn, .shop-add-line), .sk-app .shop-modal-form .sk-btn { transition: none !important; transform: none !important; }
 }
+/* Store links on a Shopping row (12-11): small glass chips after the name, one per link in the row ("Amazon ↗"). */
+.sk-app .shop-links { flex: none; display: inline-flex; gap: 4px; margin-left: 2px; }
+.sk-app .shop-link {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border: 1px solid var(--sk-glass-rim); border-radius: 99px;
+  background: var(--shop-glass-fill, color-mix(in srgb, var(--sk-glass-on) 62%, transparent)); box-shadow: var(--sk-glass-shadow); color: var(--sk-ink); text-decoration: none;
+  font: 600 10.5px/1 "DM Sans", system-ui, sans-serif; white-space: nowrap;
+  transition: transform .22s var(--shop-glass-ease, ease), box-shadow .22s var(--shop-glass-ease, ease), background-color .22s var(--shop-glass-ease, ease);
+}
+.sk-app .shop-link:hover { background: var(--shop-glass-fill-hi, color-mix(in srgb, var(--sk-glass-on) 86%, transparent)); box-shadow: var(--sk-glass-lift); transform: translateY(-1px); }
+.sk-app .shop-link:active { transform: scale(.96); }
+.sk-app .shop-link:focus-visible { outline: 2px solid color-mix(in srgb, var(--sk-ink) 55%, transparent); outline-offset: 1px; }

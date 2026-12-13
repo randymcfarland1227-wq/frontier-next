@@ -192,7 +192,9 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
   const buckets = briefBuckets(sections, bills,
     soon.map(e => ({ id: e.id, title: e.title, start: eventStart(e), allDay: e.allDay })),
     focusCards, steps, new Date(nowMs))
-    .map(b => ({ ...b, rows: withoutActionListRows(b.rows, key => lanes[key]?.lane === PLAN).filter(r => !r.ids.every(id => gone[id]) && !(r.tag === 'ship' && shipOnList(r))) }));
+    .map(b => ({ ...b, rows: withoutActionListRows(b.rows, key => lanes[key]?.lane === PLAN).filter(r => !r.ids.every(id => gone[id]) && !(r.tag === 'ship' && shipOnList(r))) }))
+    // The "$ to pay by Tue" hint only stays while a payment row is still showing (pinned/cleared ones are gone).
+    .map(b => b.id === 'week' && !b.rows.some(r => r.tag === '$') ? { ...b, hint: 'Next 7 days' } : b);
   const [unfold, setUnfold] = useState<Record<string, boolean>>({});
   const inbox = useInbox();
   const [inboxOpen, setInboxOpen] = useState(false);
@@ -266,7 +268,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
               </li>;
             })}</ul> : <p className="sk-brief-empty">{s.empty}</p>}
           </>}
-        </section>; return <>{sec(cols[0])}<div className="sk-brief-rest sk-buckets" id="sk-brief-buckets">{buckets.map(b => <section key={b.id} className={`sk-bucket is-${b.id}`} aria-label={b.title}>
+        </section>; return <>{sec(cols[0])}<div className="sk-brief-rest sk-buckets" id="sk-brief-buckets">{buckets.filter(b => b.id === 'today' || b.rows.length).map(b => <section key={b.id} className={`sk-bucket is-${b.id}`} aria-label={b.title}>
           <header className="sk-bucket-head">
             <button type="button" className="sk-bucket-fold" aria-expanded={!folds[`b:${b.id}`]} onClick={() => toggle(`b:${b.id}`)}>
               <span className="sk-bucket-title">{b.title}</span><span className="sk-bucket-count">{b.rows.length + (b.id === 'today' && inboxRow ? 1 : 0)}</span>

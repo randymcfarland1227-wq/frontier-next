@@ -17,6 +17,7 @@ import { useTickTickDay } from "../components/TickTickRings";
 import { reveal } from "./kit";
 import { Icon, type IconName } from "./Icon";
 import { sunTimes, towsonHours, towsonTime } from "../../lib/sun";
+import { useFold } from "../components/Collapsible";
 
 const DAY_START = 6;
 const DAY_HOURS = 18;
@@ -322,10 +323,10 @@ function DayRibbon({ events, now }: { events: CalEvent[]; now: Date }) {
  * (Update Today), four readout stickers that jump to where each number lives, and the day ribbon.
  */
 /** "☀️ 62° · H 66 L 48" after the date; asks for your location once. */
-function WeatherChip() {
+function WeatherChip({ compact = false }: { compact?: boolean }) {
   const { reading, state, retry } = useWeather();
   if (!reading) {
-    if (state === "loading" || state === "idle") return null;
+    if (state === "loading" || state === "idle" || compact) return null;
     return (
       <button
         type="button"
@@ -345,15 +346,17 @@ function WeatherChip() {
   return (
     <button
       type="button"
-      className="sk-weather"
+      className={`sk-weather${compact ? " is-compact" : ""}`}
       onClick={retry}
-      title={`${d.label} where you are now · tap to refresh`}
+      title={`${d.label} where you are now · H ${reading.high} L ${reading.low} · tap to refresh`}
     >
       <span aria-hidden="true">{d.icon}</span>
       <b>{reading.temp}°</b>
-      <small>
-        {d.label} · H {reading.high} L {reading.low}
-      </small>
+      {compact ? null : (
+        <small>
+          {d.label} · H {reading.high} L {reading.low}
+        </small>
+      )}
     </button>
   );
 }
@@ -389,6 +392,7 @@ export function HomeTop({
   /** Completes a task or checks in a habit (same path as Home's other TickTick checks). */
   onCompleteTask?: (source: SourceId, task: TaskItem) => void;
 }) {
+  const [collapsed, toggle] = useFold("hero");
   const now = useNow();
   const brief = useBrief(snapshots, bills);
   const needs = brief.reduce((n, s) => n + s.rows.length, 0);
@@ -429,6 +433,47 @@ export function HomeTop({
     .filter(Boolean)
     .join(" ");
 
+  if (collapsed) {
+    return (
+      <div className="sk-hero is-collapsed">
+        <header className="sk-hero-bar">
+          <button
+            type="button"
+            className="sk-hero-bar-main"
+            onClick={toggle}
+            aria-expanded={false}
+            aria-label="Expand header"
+            title="Expand header"
+          >
+            <Icon name="chevron" size={15} className="sk-hero-chev" />
+            <span className="sk-greet sk-hero-greet">{greeting(now)} Randy</span>
+            <span className="sk-hero-sep" aria-hidden="true">·</span>
+            <span className="sk-hero-date">
+              {weekday}, {date}
+            </span>
+            <span className="sk-hero-sep" aria-hidden="true">·</span>
+            <span className="sk-hero-time">{time(now)}</span>
+          </button>
+          <WeatherChip compact />
+          <div className="sk-hero-bar-right">
+            <button
+              type="button"
+              className="sk-btn is-prominent sk-hero-today"
+              onClick={openFocus}
+              title="Today: what you said you'd do today"
+            >
+              <Icon name="sparkles" />
+              Today&apos;s List
+              {unfinished ? (
+                <span className="sk-btn-count">{unfinished}</span>
+              ) : null}
+            </button>
+          </div>
+        </header>
+      </div>
+    );
+  }
+
   return (
     <div className="sk-hero">
       <header className="sk-top">
@@ -443,18 +488,30 @@ export function HomeTop({
           <p className="sk-status">{status}</p>
         </div>
         <DayRibbon events={events} now={now} />
-        <button
-          type="button"
-          className="sk-btn is-prominent"
-          onClick={openFocus}
-          title="Today: what you said you'd do today"
-        >
-          <Icon name="sparkles" />
-          Today&apos;s List
-          {unfinished ? (
-            <span className="sk-btn-count">{unfinished}</span>
-          ) : null}
-        </button>
+        <div className="sk-hero-actions">
+          <button
+            type="button"
+            className="sk-btn is-prominent"
+            onClick={openFocus}
+            title="Today: what you said you'd do today"
+          >
+            <Icon name="sparkles" />
+            Today&apos;s List
+            {unfinished ? (
+              <span className="sk-btn-count">{unfinished}</span>
+            ) : null}
+          </button>
+          <button
+            type="button"
+            className="sk-hero-fold"
+            onClick={toggle}
+            aria-expanded={true}
+            aria-label="Collapse header"
+            title="Collapse header"
+          >
+            <Icon name="chevronDown" size={16} />
+          </button>
+        </div>
       </header>
 
       <section className="sk-readouts" aria-label="Today at a glance">

@@ -8244,3 +8244,53 @@ button.ob-line-name { text-align: left; }
 .sk-app .shop-link:focus-visible { outline: 2px solid color-mix(in srgb, var(--sk-ink) 55%, transparent); outline-offset: 1px; }
 .sk-app .shop-main:has(> .shop-links) { display: flex; align-items: center; gap: 6px; }
 .sk-app .shop-main:has(> .shop-links) > .shop-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+
+/* ── Collapsible Home hero header ── */
+.sk-app .sk-hero-actions { display: inline-flex; align-items: center; gap: 6px; }
+.sk-app .sk-hero-fold {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; border-radius: 99px;
+  border: 1px solid var(--sk-glass-rim); background: var(--sk-glass-disc);
+  color: inherit; cursor: pointer; box-shadow: var(--sk-glass-shadow);
+  transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+.sk-app .sk-hero-fold:hover { background: var(--sk-glass-on); color: var(--sk-ink); box-shadow: var(--sk-glass-lift); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-hero-fold:hover { background: #ffffff2e; color: #fff; }
+.sk-app .sk-hero-fold:active { transform: scale(.94); }
+.sk-app .sk-hero-fold .sk-icon { transform: rotate(180deg); }
+
+.sk-app[data-page="home"] .sk-hero.is-collapsed { padding: 7px 14px; border-radius: 14px; }
+.sk-app[data-spacing="compact"][data-page="home"] .sk-hero.is-collapsed { padding: 6px 12px; }
+.sk-app .sk-hero-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sk-app .sk-hero-bar-main {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 auto;
+  padding: 2px 4px 2px 0; border: 0; background: none; color: inherit; cursor: pointer;
+  font: inherit; text-align: left; white-space: nowrap; overflow: hidden;
+}
+.sk-app .sk-hero-bar-main:hover .sk-hero-chev { transform: translateX(2px); }
+.sk-app .sk-hero-chev { flex: none; opacity: .78; transition: transform .15s ease; }
+.sk-app[data-page] .sk-hero.is-collapsed .sk-hero-greet {
+  margin: 0; font-family: "Unbounded", "DM Sans", system-ui, sans-serif;
+  font-size: 16px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.sk-app .sk-hero-sep { opacity: .45; flex: none; font-weight: 600; }
+.sk-app .sk-hero-date,
+.sk-app .sk-hero-time {
+  font-size: 13.5px; font-weight: 500; line-height: 1.2;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.sk-app .sk-hero-date { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sk-app .sk-hero-time { opacity: .88; flex: none; }
+.sk-app .sk-hero.is-collapsed .sk-weather.is-compact { flex: none; padding: 2px 8px; font-size: 12px; }
+.sk-app .sk-hero-bar-right { margin-left: auto; flex: none; display: inline-flex; align-items: center; }
+.sk-app .sk-hero-bar-right .sk-hero-today { min-height: 28px; padding: 3px 10px; font-size: 12px; }
+.sk-app .sk-hero-bar-right .sk-hero-today .sk-icon { width: 13px; height: 13px; }
+@media (max-width: 760px) {
+  .sk-app[data-page="home"] .sk-hero.is-collapsed { padding: 6px 10px; }
+  .sk-app[data-page] .sk-hero.is-collapsed .sk-hero-greet { font-size: 13.5px; }
+  .sk-app .sk-hero-date, .sk-app .sk-hero-time { font-size: 12px; }
+  .sk-app .sk-hero-bar { gap: 6px; }
+  .sk-app .sk-hero-bar-main { gap: 5px; }
+  .sk-app .sk-hero-bar-right .sk-hero-today { display: none; }
+}

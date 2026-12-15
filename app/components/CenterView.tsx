@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CompletionLedger } from "../../lib/completions";
 import type { FocusAreaConfig } from "../../lib/focusAreas";
 import {
   computeEnergy,
+  dayKey,
   loadAvailabilityHistory,
   type Availability,
   type BalanceSettings,
@@ -14,8 +15,17 @@ import {
 import type { Goal } from "../../lib/goals";
 import type { BillDue } from "../../lib/schedule";
 import { isRealCompletion } from "../../lib/syncState";
-import { dayKey } from "../../lib/energy";
 import { buildCenter, centerSummary, CHAKRA_ORDER, CHAKRAS, type CenterArea } from "../../lib/center";
+
+/*
+ * How it's drawn, kept cheap so it stays smooth on a phone:
+ *  - ctr-glow: the colour clouds, drawn on a tiny canvas the browser stretches (no full-size pass).
+ *  - ctr-fig:  the figure, drawn once per size; its slow breathing is a CSS opacity animation.
+ *  - ctr-fx:   the moving lights (wheels, lights, threads, motes), all from small pre-drawn glows.
+ *  - ctr-grain: still film grain, a CSS layer (it used to be redrawn as moving static every frame).
+ * Thread anchors are measured only when the layout changes, never per frame, and nothing runs
+ * while Center is off screen.
+ */
 
 const WINDOWS: [EnergyWindow, string][] = [
   ["today", "Today"],
@@ -28,10 +38,36 @@ const rgba = (h: string, a: number) => {
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
 };
 
-type Sprite = { key: string; fig: HTMLCanvasElement; mask: HTMLCanvasElement };
+/** Where the figure stands, in CSS pixels of the stage. */
+const geometry = (w: number, h: number, narrow: boolean) =>
+  narrow ? { cx: w / 2, top: 128, hf: Math.min(490, w * 1.05) } : { cx: w / 2, top: h * 0.12, hf: h * 0.8 };
 
-/** The figure in light: solid parts unioned into a mask, a glowing edge, soft muscle lines. Cached by size. */
-function drawFigure(W: number, H: number, cx: number, top: number, hf: number, sc: number): Sprite {
+/** Width of the cloud canvas; the browser stretches it to the stage. */
+const CLOUD_W = 200;
+
+let grainUrl = "";
+/** One still tile of film grain, made once per page load. */
+function grain(): string {
+  if (grainUrl) return grainUrl;
+  const e = document.createElement("canvas");
+  e.width = e.height = 160;
+  const g = e.getContext("2d")!;
+  const img = g.createImageData(160, 160);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.random() * 255;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  grainUrl = e.toDataURL("image/png");
+  return grainUrl;
+}
+
+/**
+ * The figure in light: solid parts unioned into a mask, a glowing edge, soft muscle lines. Drawn
+ * once per size into its own canvas (it never changes frame to frame). Returns the body mask.
+ */
+function drawFigure(fig: HTMLCanvasElement, W: number, H: number, cx: number, top: number, hf: number, sc: number): HTMLCanvasElement {
   const mk = () => {
     const e = document.createElement("canvas");
     e.width = W;
@@ -126,7 +162,8 @@ function drawFigure(W: number, H: number, cx: number, top: number, hf: number, s
   }
   g.globalCompositeOperation = "destination-in";
   g.drawImage(mask, 0, 0);
-  const fig = mk(), f = fig.getContext("2d")!;
+  const f = fig.getContext("2d")!;
+  f.clearRect(0, 0, W, H);
   f.drawImage(mask, 0, 0);
   f.globalCompositeOperation = "source-in";
   const inner = f.createRadialGradient(X(0), Y(0.3), 0, X(0), Y(0.42), S(0.6));
@@ -136,26 +173,31 @@ function drawFigure(W: number, H: number, cx: number, top: number, hf: number, s
   f.fillRect(0, 0, W, H);
   f.globalCompositeOperation = "source-over";
   f.drawImage(lines, 0, 0);
+  // The soft halo round the edge. Canvas blur isn't in every Safari, so fall back to a
+  // shrink-and-stretch blur that looks the same.
   f.save();
-  f.filter = `blur(${Math.round(5 * sc)}px)`;
   f.globalAlpha = 0.9;
-  f.drawImage(ring, 0, 0);
+  if ("filter" in CanvasRenderingContext2D.prototype) {
+    f.filter = `blur(${Math.round(5 * sc)}px)`;
+    f.drawImage(ring, 0, 0);
+  } else {
+    const small = document.createElement("canvas"), k = 1 / Math.max(4, Math.round(5 * sc));
+    small.width = Math.max(1, Math.round(W * k));
+    small.height = Math.max(1, Math.round(H * k));
+    const sm = small.getContext("2d")!;
+    sm.imageSmoothingQuality = "high";
+    sm.drawImage(ring, 0, 0, small.width, small.height);
+    f.imageSmoothingQuality = "high";
+    f.globalAlpha = 1;
+    f.drawImage(small, 0, 0, W, H);
+  }
   f.restore();
   f.globalAlpha = 0.85;
   f.drawImage(ring, 0, 0);
   f.globalAlpha = 1;
-  return { key: [W, H, cx, top, hf].map(Math.round).join(","), fig, mask };
+  return mask;
 }
-
-export function CenterView({
-  ledger,
-  config,
-  goals,
-  overdue,
-  today,
-  settings,
-  suggestions,
-}: {
+type Props = {
   ledger: CompletionLedger;
   config: FocusAreaConfig;
   goals: Goal[];
@@ -163,7 +205,11 @@ export function CenterView({
   today: Availability;
   settings: BalanceSettings;
   suggestions?: Record<string, Suggestion[]>;
-}) {
+};
+
+type Light = { a: CenterArea; i: number; x: number; y: number; p: number; q: number; col: string; foc: number };
+
+function CenterViewInner({ ledger, config, goals, overdue, today, settings, suggestions }: Props) {
   const [win, setWin] = useState<EnergyWindow>("last7");
   const [sel, setSel] = useState("");
   const [narrow, setNarrow] = useState(false);
@@ -181,13 +227,17 @@ export function CenterView({
   }, [ledger]);
 
   const boxRef = useRef<HTMLElement | null>(null);
-  const cvRef = useRef<HTMLCanvasElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const glowRef = useRef<HTMLCanvasElement | null>(null);
+  const figRef = useRef<HTMLCanvasElement | null>(null);
+  const fxRef = useRef<HTMLCanvasElement | null>(null);
+  const grainRef = useRef<HTMLDivElement | null>(null);
   const els = useRef<Record<string, HTMLElement | null>>({});
   const live = useRef({ areas, sel, narrow });
-  const redraw = useRef<(() => void) | null>(null);
+  const changed = useRef<(() => void) | null>(null);
   useEffect(() => {
     live.current = { areas, sel, narrow };
-    redraw.current?.();
+    changed.current?.();
   }, [areas, sel, narrow]);
 
   useEffect(() => {
@@ -199,258 +249,292 @@ export function CenterView({
   }, []);
 
   useEffect(() => {
-    const cv = cvRef.current;
-    if (!cv) return;
+    const stage = stageRef.current, glow = glowRef.current, figCv = figRef.current, fx = fxRef.current;
+    if (!stage || !glow || !figCv || !fx) return;
+    if (grainRef.current) grainRef.current.style.backgroundImage = `url(${grain()})`;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const grain = document.createElement("canvas");
-    grain.width = grain.height = 180;
-    const gc = grain.getContext("2d")!;
-    const img = gc.createImageData(180, 180);
-    for (let i = 0; i < img.data.length; i += 4) {
-      const v = Math.random() * 255;
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-      img.data[i + 3] = 255;
-    }
-    gc.putImageData(img, 0, 0);
-    const mid = document.createElement("canvas");
-    let lo: HTMLCanvasElement | null = null;
-    let sprite: Sprite | null = null;
-    const amp = new Map<string, number>();
-    const motes = Array.from({ length: 70 }, () => ({ x: (Math.random() - 0.5) * 0.55, y: Math.random(), sp: 0.015 + Math.random() * 0.03, ph: Math.random() * 10, s: 0.5 + Math.random() }));
-    let raf = 0;
 
-    const draw = (t: number) => {
-      const { areas: A, sel: on, narrow: nar } = live.current;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
-      if (!W || !H || !A.length) return;
-      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-      const sc = W / cv.clientWidth;
-      const top = nar ? 128 * sc : H * 0.12;
-      const hf = nar ? Math.min(490 * sc, W * 1.05) : H * 0.8;
-      const cx = W / 2;
-      for (const a of A) {
-        const was = amp.get(a.id);
-        amp.set(a.id, was === undefined ? a.level : was + (a.level - was) * 0.04);
-      }
-      const lit = A.filter((a) => a.level >= 75).length / A.length;
-      const P = (fx: number, fy: number): [number, number] => [cx + fx * hf, top + fy * hf];
-      const key = [W, H, cx, top, hf].map(Math.round).join(",");
-      if (!sprite || sprite.key !== key) sprite = drawFigure(W, H, cx, top, hf, sc);
-      // soft colour clouds at low resolution
-      const lw = 120, lh = Math.max(40, Math.round((lw * H) / W)), k = lw / W;
-      if (!lo || lo.height !== lh) {
-        lo = document.createElement("canvas");
-        lo.width = lw;
-        lo.height = lh;
-        mid.width = lw * 3;
-        mid.height = lh * 3;
-      }
-      const l = lo.getContext("2d")!;
-      l.globalCompositeOperation = "source-over";
-      const base = l.createLinearGradient(0, 0, 0, lh);
-      base.addColorStop(0, "#1f1036");
-      base.addColorStop(0.45, "#33195a");
-      base.addColorStop(1, "#150b26");
-      l.fillStyle = base;
-      l.fillRect(0, 0, lw, lh);
-      l.globalCompositeOperation = "screen";
-      const [hx, hy] = P(0, 0.42);
-      const halo = l.createRadialGradient(hx * k, hy * k, 0, hx * k, hy * k, hf * 0.62 * k);
-      halo.addColorStop(0, `rgba(255,226,205,${0.16 + 0.16 * lit})`);
-      halo.addColorStop(1, "rgba(255,226,205,0)");
-      l.fillStyle = halo;
-      l.fillRect(0, 0, lw, lh);
-      const pts = A.map((a, i) => {
-        const col = CHAKRAS[a.chakra].color;
-        const p = (amp.get(a.id) || 0) / 100, q = Math.min(1.1, p);
-        const [x, y] = P(a.dx, CHAKRAS[a.chakra].y);
-        const flick = p < 0.75 ? 0.55 + 0.3 * Math.sin(t * 2.3 + i * 3) * Math.sin(t * 1.1 + i) : 1;
-        const me = on === a.id, dim = on && !me ? 0.5 : 1;
-        const al = Math.min(1, (0.25 + 0.7 * q) * flick * dim * (me ? 1.3 : 1));
-        const r = hf * (0.05 + 0.08 * q) * (me ? 1.3 : 1) * (1 + 0.04 * Math.sin(t * 0.8 + i));
-        const gr = l.createRadialGradient(x * k, y * k, 0, x * k, y * k, r * k);
-        gr.addColorStop(0, rgba(col, al));
-        gr.addColorStop(0.5, rgba(col, al * 0.4));
+    // Small pre-drawn glows, stretched with drawImage: far cheaper than a new gradient per light per frame.
+    const sprites = new Map<string, HTMLCanvasElement>();
+    const glowOf = (col: string, core: boolean) => {
+      const id = col + (core ? "*" : "");
+      let e = sprites.get(id);
+      if (!e) {
+        e = document.createElement("canvas");
+        e.width = e.height = 64;
+        const g = e.getContext("2d")!, gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        if (core) {
+          gr.addColorStop(0, "rgba(255,255,255,1)");
+          gr.addColorStop(0.3, rgba(col, 0.85));
+        } else {
+          gr.addColorStop(0, rgba(col, 1));
+          gr.addColorStop(0.5, rgba(col, 0.4));
+        }
         gr.addColorStop(1, rgba(col, 0));
-        l.fillStyle = gr;
-        l.fillRect(0, 0, lw, lh);
-        return { x, y, p, col };
-      });
-      l.globalAlpha = 0.3 + 0.15 * lit;
-      l.drawImage(sprite.mask, 0, 0, lw, lh);
-      l.globalAlpha = 1;
-      const mc = mid.getContext("2d")!;
-      mc.imageSmoothingEnabled = true;
-      mc.imageSmoothingQuality = "high";
-      mc.drawImage(lo, 0, 0, mid.width, mid.height);
-      const c = cv.getContext("2d")!;
-      c.globalCompositeOperation = "source-over";
-      c.globalAlpha = 1;
-      c.imageSmoothingEnabled = true;
-      c.imageSmoothingQuality = "high";
-      c.drawImage(mid, 0, 0, W, H);
-      c.globalCompositeOperation = "lighter";
-      c.globalAlpha = 0.88 + 0.12 * Math.sin(t * 0.7);
-      c.drawImage(sprite.fig, 0, 0);
-      c.globalAlpha = 1;
-      // threads from each reading to its place on the body
-      if (!nar) {
-        const cr = cv.getBoundingClientRect(), ux = W / cr.width, uy = H / cr.height;
-        A.forEach((a, i) => {
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 64, 64);
+        sprites.set(id, e);
+      }
+      return e;
+    };
+
+    let w = 0, h = 0, dpr = 1, G = geometry(1, 1, false), figKey = "";
+    let lowMask: HTMLCanvasElement | null = null;
+    let base: CanvasGradient | null = null;
+    let spine: CanvasGradient | null = null;
+    let dirty = true;
+    const anchors = new Map<string, [number, number]>();
+    const eased = new Map<string, { amp: number; foc: number }>();
+    const motes = Array.from({ length: 44 }, () => ({ x: (Math.random() - 0.5) * 0.55, y: Math.random(), sp: 0.015 + Math.random() * 0.03, ph: Math.random() * 10, s: 0.5 + Math.random() }));
+
+    const layout = () => {
+      dirty = false;
+      w = stage.clientWidth;
+      h = stage.clientHeight;
+      if (!w || !h) return;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      G = geometry(w, h, live.current.narrow);
+      const W = Math.round(w * dpr), H = Math.round(h * dpr);
+      const key = [W, H, G.cx, G.top, G.hf].map(Math.round).join(",");
+      if (fx.width !== W || fx.height !== H) {
+        fx.width = W;
+        fx.height = H;
+      }
+      const lw = CLOUD_W, lh = Math.max(40, Math.round((CLOUD_W * h) / w));
+      if (glow.width !== lw || glow.height !== lh) {
+        glow.width = lw;
+        glow.height = lh;
+        base = null;
+      }
+      if (key !== figKey) {
+        figKey = key;
+        figCv.width = W;
+        figCv.height = H;
+        const mask = drawFigure(figCv, W, H, G.cx * dpr, G.top * dpr, G.hf * dpr, dpr);
+        lowMask = document.createElement("canvas");
+        lowMask.width = lw;
+        lowMask.height = lh;
+        const lm = lowMask.getContext("2d")!;
+        lm.imageSmoothingQuality = "high";
+        lm.drawImage(mask, 0, 0, lw, lh);
+        spine = null;
+      }
+      if (!base) {
+        const l = glow.getContext("2d")!;
+        base = l.createLinearGradient(0, 0, 0, lh);
+        base.addColorStop(0, "#1f1036");
+        base.addColorStop(0.45, "#33195a");
+        base.addColorStop(1, "#150b26");
+      }
+      if (!spine) {
+        const c = fx.getContext("2d")!;
+        spine = c.createLinearGradient(0, G.top + CHAKRAS.root.y * G.hf, 0, G.top + CHAKRAS.crown.y * G.hf);
+        [...CHAKRA_ORDER].reverse().forEach((id, j) => spine!.addColorStop(j / 6, rgba(CHAKRAS[id].color, 0.45)));
+      }
+      // Where each reading's thread starts: the outer edge of its ring.
+      anchors.clear();
+      if (!live.current.narrow) {
+        const sr = stage.getBoundingClientRect();
+        for (const a of live.current.areas) {
           const el = els.current[a.id];
-          if (!el) return;
-          const er = el.getBoundingClientRect();
-          const { x: bx, y: by, p, col } = pts[i], q = Math.min(1, p);
-          const ax = ((a.side === "l" ? er.right : er.left) - cr.left) * ux + (a.side === "l" ? 6 : -6) * sc;
-          const ay = (er.top + 30 - cr.top) * uy;
-          const me = on === a.id, dim = on && !me ? 0.25 : 1;
+          if (!el) continue;
+          const r = el.getBoundingClientRect();
+          anchors.set(a.id, [(a.side === "l" ? r.right + 6 : r.left - 6) - sr.left, r.top + 30 - sr.top]);
+        }
+      }
+    };
+
+    const draw = (t: number, dt: number) => {
+      if (dirty) layout();
+      const { areas: A, sel: on, narrow: nar } = live.current;
+      if (!w || !h || !A.length) return;
+      // Values glide to new numbers and to a new selection instead of jumping.
+      const kAmp = 1 - Math.exp(-dt * 1.6), kFoc = 1 - Math.exp(-dt * 7);
+      const L: Light[] = A.map((a, i) => {
+        let e = eased.get(a.id);
+        if (!e) eased.set(a.id, (e = { amp: a.level, foc: 1 }));
+        const target = !on ? 1 : on === a.id ? 1.3 : 0.4;
+        e.amp += (a.level - e.amp) * (dt ? kAmp : 1);
+        e.foc += (target - e.foc) * (dt ? kFoc : 1);
+        const p = e.amp / 100;
+        return {
+          a, i, p, q: Math.min(1.1, p), foc: e.foc, col: CHAKRAS[a.chakra].color,
+          x: G.cx + a.dx * G.hf, y: G.top + (CHAKRAS[a.chakra].y + a.dy) * G.hf,
+        };
+      });
+      // Areas that need you breathe slowly and dimly; bright ones hold steady.
+      const breath = (p: number, i: number) => (p < 0.75 ? 0.66 + 0.24 * Math.sin(t * 1.1 + i * 1.7) : 1);
+      const lit = A.filter((a) => a.level >= 75).length / A.length;
+
+      // 1. Colour clouds, on the small canvas.
+      const l = glow.getContext("2d")!, k = glow.width / w;
+      l.globalCompositeOperation = "source-over";
+      l.globalAlpha = 1;
+      l.fillStyle = base!;
+      l.fillRect(0, 0, glow.width, glow.height);
+      l.globalCompositeOperation = "screen";
+      const blot = (col: string, x: number, y: number, r: number, alpha: number) => {
+        l.globalAlpha = Math.max(0, Math.min(1, alpha));
+        l.drawImage(glowOf(col, false), (x - r) * k, (y - r) * k, 2 * r * k, 2 * r * k);
+      };
+      blot("#ffe2cd", G.cx, G.top + 0.42 * G.hf, G.hf * 0.62, 0.16 + 0.16 * lit);
+      for (const { col, x, y, q, foc, i, p } of L) {
+        const big = foc > 1 ? foc : 1;
+        blot(col, x, y, G.hf * (0.05 + 0.08 * q) * big * (1 + 0.04 * Math.sin(t * 0.8 + i)), (0.25 + 0.7 * q) * breath(p, i) * Math.min(1.3, foc));
+      }
+      for (const id of CHAKRA_ORDER)
+        if (!L.some((x) => x.a.chakra === id)) blot(CHAKRAS[id].color, G.cx, G.top + CHAKRAS[id].y * G.hf, G.hf * 0.05, 0.22);
+      if (lowMask) {
+        l.globalAlpha = 0.3 + 0.15 * lit;
+        l.drawImage(lowMask, 0, 0);
+      }
+      l.globalAlpha = 1;
+      l.globalCompositeOperation = "source-over";
+
+      // 2. Moving lights, at full sharpness.
+      const c = fx.getContext("2d")!;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, fx.width, fx.height);
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.globalCompositeOperation = "lighter";
+      const dot = (col: string, core: boolean, x: number, y: number, r: number, alpha: number) => {
+        if (alpha <= 0.01) return;
+        c.globalAlpha = Math.min(1, alpha);
+        c.drawImage(glowOf(col, core), x - r, y - r, 2 * r, 2 * r);
+      };
+
+      // Threads from each reading to its place on the body, a pulse of light running inward.
+      if (!nar) {
+        for (const { a, i, x: bx, y: by, p, q, col, foc } of L) {
+          const an = anchors.get(a.id);
+          if (!an) continue;
+          const [ax, ay] = an, qq = Math.min(1, q), dim = Math.min(1.5, foc);
           const k1x = ax + (bx - ax) * 0.45, k2x = bx + (ax - bx) * 0.25;
-          c.strokeStyle = rgba(col, (0.18 + 0.32 * q) * dim * (me ? 1.6 : 1));
-          c.lineWidth = sc * (0.8 + 1.2 * q);
-          if (p < 0.75) { c.setLineDash([6 * sc, 7 * sc]); c.lineDashOffset = -t * 14 * sc; } else c.setLineDash([]);
+          c.globalAlpha = 1;
+          c.strokeStyle = rgba(col, (0.14 + 0.3 * qq) * dim);
+          c.lineWidth = 0.8 + 1.2 * qq;
           c.beginPath();
           c.moveTo(ax, ay);
           c.bezierCurveTo(k1x, ay, k2x, by, bx, by);
           c.stroke();
-          c.setLineDash([]);
-          const u = (((t * (0.12 + 0.25 * q) + i * 0.29) % 1) + 1) % 1, v = 1 - u;
+          const u = (t * (0.1 + 0.22 * qq) + i * 0.29) % 1, v = 1 - u;
           const px = v * v * v * ax + 3 * v * v * u * k1x + 3 * v * u * u * k2x + u * u * u * bx;
           const py = v * v * v * ay + 3 * v * v * u * ay + 3 * v * u * u * by + u * u * u * by;
-          const rr = 7 * sc * (0.6 + q), fade = Math.sin(u * Math.PI) * dim;
-          const gl = c.createRadialGradient(px, py, 0, px, py, rr);
-          gl.addColorStop(0, `rgba(255,255,255,${(0.9 * fade).toFixed(3)})`);
-          gl.addColorStop(0.4, rgba(col, 0.6 * fade));
-          gl.addColorStop(1, rgba(col, 0));
-          c.fillStyle = gl;
-          c.fillRect(px - rr, py - rr, rr * 2, rr * 2);
-        });
+          dot(col, true, px, py, 7 * (0.6 + qq), 0.85 * Math.sin(u * Math.PI) * Math.min(1, foc) * breath(p, i));
+        }
       }
-      // the channel up the spine
-      const [rx0, ry0] = P(0, CHAKRAS.root.y), [, ry1] = P(0, CHAKRAS.crown.y);
-      const ch = c.createLinearGradient(0, ry0, 0, ry1);
-      [...CHAKRA_ORDER].reverse().forEach((id, j) => ch.addColorStop(j / 6, rgba(CHAKRAS[id].color, 0.45)));
-      c.strokeStyle = ch;
-      c.lineWidth = 2 * sc;
+
+      // The channel up the spine, with a light rising through it.
+      const rootY = G.top + CHAKRAS.root.y * G.hf, crownY = G.top + CHAKRAS.crown.y * G.hf;
+      c.globalAlpha = 1;
+      c.strokeStyle = spine!;
+      c.lineWidth = 2;
       c.beginPath();
-      c.moveTo(rx0, ry0);
-      c.lineTo(rx0, ry1);
+      c.moveTo(G.cx, rootY);
+      c.lineTo(G.cx, crownY);
       c.stroke();
-      const up = (t * 0.22) % 1, upY = ry0 + (ry1 - ry0) * up, ur = 14 * sc;
-      const ug = c.createRadialGradient(rx0, upY, 0, rx0, upY, ur);
-      ug.addColorStop(0, `rgba(255,255,255,${(0.8 * Math.sin(up * Math.PI)).toFixed(3)})`);
-      ug.addColorStop(1, "rgba(255,255,255,0)");
-      c.fillStyle = ug;
-      c.fillRect(rx0 - ur, upY - ur, ur * 2, ur * 2);
-      // a turning wheel at each chakra
+      const up = (t * 0.2) % 1;
+      dot("#ffffff", false, G.cx, rootY + (crownY - rootY) * up, 14, 0.8 * Math.sin(up * Math.PI));
+
+      // A turning wheel at each chakra, brighter and faster the better its areas are doing.
       CHAKRA_ORDER.forEach((id, j) => {
         const { color: col, y: fy, petals } = CHAKRAS[id];
-        const mine = A.filter((a) => a.chakra === id);
-        if (!mine.length) return;
-        const p = mine.reduce((s, a) => s + (amp.get(a.id) || 0), 0) / mine.length / 100, q = Math.min(1.1, p);
-        const me = mine.some((a) => a.id === on), dim = on && !me ? 0.35 : 1;
-        const [x, y] = P(0, fy);
-        const r = sc * (13 + 11 * q) * (me ? 1.25 : 1);
-        const spin = t * (0.15 + 0.35 * q) * (j % 2 ? -1 : 1);
-        const flick = p < 0.75 ? 0.55 + 0.35 * Math.abs(Math.sin(t * 2.7 + j * 2)) : 1;
-        const n = Math.max(6, petals);
-        for (let k2 = 0; k2 < n; k2++) {
-          const ang = spin + (k2 * Math.PI * 2) / n;
-          const px = x + Math.cos(ang) * r, py = y + Math.sin(ang) * r * 0.92, pr = sc * (2.2 + 2 * q);
-          const pg = c.createRadialGradient(px, py, 0, px, py, pr * 2);
-          pg.addColorStop(0, rgba(col, 0.9 * flick * dim));
-          pg.addColorStop(1, rgba(col, 0));
-          c.fillStyle = pg;
-          c.fillRect(px - pr * 2, py - pr * 2, pr * 4, pr * 4);
+        const mine = L.filter((x) => x.a.chakra === id);
+        const empty = !mine.length;
+        const p = empty ? 0.3 : mine.reduce((s, x) => s + x.p, 0) / mine.length, q = Math.min(1.1, p);
+        const foc = empty ? (on ? 0.4 : 0.75) : Math.max(...mine.map((x) => x.foc));
+        const x = G.cx, y = G.top + fy * G.hf;
+        const r = (13 + 11 * q) * (foc > 1 ? foc * 0.96 : 1);
+        const spin = t * (0.12 + 0.3 * q) * (j % 2 ? -1 : 1);
+        const b = empty ? 1 : breath(p, j) * Math.min(1, foc);
+        const n = Math.max(6, petals), pr = 2.2 + 2 * q;
+        for (let m = 0; m < n; m++) {
+          const ang = spin + (m * Math.PI * 2) / n;
+          dot(col, false, x + Math.cos(ang) * r, y + Math.sin(ang) * r * 0.92, pr * 2, 0.9 * b * (empty ? foc * 0.6 : 1));
         }
-        c.strokeStyle = rgba(col, 0.45 * flick * dim);
-        c.lineWidth = 1.2 * sc;
+        c.globalAlpha = 1;
+        c.strokeStyle = rgba(col, 0.45 * b * (empty ? foc * 0.6 : 1));
+        c.lineWidth = 1.2;
         c.beginPath();
         c.arc(x, y, r * 0.62, 0, Math.PI * 2);
         c.stroke();
-        if (p > 1.3) {
-          const ph = (t * 0.45 + j * 0.2) % 1;
-          c.strokeStyle = rgba(col, (1 - ph) * 0.6 * dim);
-          c.lineWidth = 1.5 * sc;
-          c.beginPath();
-          c.arc(x, y, r * (1 + ph * 2.2), 0, Math.PI * 2);
-          c.stroke();
-        }
       });
-      // each area's own light inside its chakra
-      A.forEach((a, i) => {
-        const { x, y, p, col } = pts[i], q = Math.min(1.1, p);
-        const me = on === a.id, dim = on && !me ? 0.35 : 1;
-        const flick = p < 0.75 ? 0.5 + 0.4 * Math.abs(Math.sin(t * 3.1 + i * 2)) : 1;
-        const r = sc * (4 + 5 * q) * (me ? 1.35 : 1);
-        const g = c.createRadialGradient(x, y, 0, x, y, r * 2.2);
-        g.addColorStop(0, `rgba(255,255,255,${(0.95 * flick * dim).toFixed(3)})`);
-        g.addColorStop(0.3, rgba(col, 0.85 * flick * dim));
-        g.addColorStop(1, rgba(col, 0));
-        c.fillStyle = g;
-        c.fillRect(x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4);
-      });
-      // rising motes of light
+
+      // Each reading's own light inside its chakra.
+      for (const { col, x, y, p, q, foc, i } of L) {
+        const r = (4 + 5 * q) * (foc > 1 ? foc * 1.04 : 1);
+        dot(col, true, x, y, r * 2.2, 0.95 * breath(p, i) * Math.max(0.35, Math.min(1, foc)));
+      }
+
+      // Motes of light rising round the figure.
+      c.strokeStyle = "rgb(255,250,240)";
+      c.lineWidth = 0.9;
       for (const mo of motes) {
         const yy = (((mo.y - t * mo.sp) % 1) + 1) % 1;
-        const [x, y] = P(mo.x * (0.6 + 0.4 * yy), yy * 1.02 - 0.02);
+        const mx = G.cx + mo.x * (0.6 + 0.4 * yy) * G.hf, my = G.top + (yy * 1.02 - 0.02) * G.hf;
         const tw = Math.max(0, Math.sin(t * 1.3 + mo.ph));
-        const b = tw * tw * (0.35 + 0.65 * lit) * Math.sin(yy * Math.PI);
-        if (b < 0.05) continue;
-        const len = 3.5 * sc * mo.s * (0.6 + b);
-        c.strokeStyle = `rgba(255,250,240,${(0.8 * b).toFixed(3)})`;
-        c.lineWidth = Math.max(1, 0.8 * sc);
+        const bright = tw * tw * (0.35 + 0.65 * lit) * Math.sin(yy * Math.PI);
+        if (bright < 0.05) continue;
+        const len = 3.5 * mo.s * (0.6 + bright);
+        c.globalAlpha = 0.8 * bright;
         c.beginPath();
-        c.moveTo(x - len, y);
-        c.lineTo(x + len, y);
-        c.moveTo(x, y - len);
-        c.lineTo(x, y + len);
+        c.moveTo(mx - len, my);
+        c.lineTo(mx + len, my);
+        c.moveTo(mx, my - len);
+        c.lineTo(mx, my + len);
         c.stroke();
-      }
-      c.globalCompositeOperation = "source-over";
-      const tg = c.createLinearGradient(0, 0, 0, 170 * sc);
-      tg.addColorStop(0, "rgba(14,6,24,.45)");
-      tg.addColorStop(1, "rgba(14,6,24,0)");
-      c.fillStyle = tg;
-      c.fillRect(0, 0, W, 170 * sc);
-      c.globalCompositeOperation = "overlay";
-      c.globalAlpha = 0.13;
-      const pat = c.createPattern(grain, "repeat");
-      if (pat) {
-        c.save();
-        c.translate(-Math.random() * 180, -Math.random() * 180);
-        c.fillStyle = pat;
-        c.fillRect(0, 0, W + 180, H + 180);
-        c.restore();
       }
       c.globalAlpha = 1;
       c.globalCompositeOperation = "source-over";
     };
-    const tick = (ms: number) => {
-      draw(ms / 1000);
-      if (!reduce) raf = requestAnimationFrame(tick);
+
+    let raf = 0, last = 0, t = 0, onScreen = true;
+    const frame = (ms: number) => {
+      raf = 0;
+      const dt = last ? Math.min(0.1, (ms - last) / 1000) : 0;
+      last = ms;
+      t += dt;
+      draw(t, dt);
+      if (onScreen && !reduce) raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(tick);
-    // With reduced motion there is one still frame: draw it again when the data or the size changes.
-    redraw.current = reduce ? () => requestAnimationFrame(tick) : null;
-    const ro = reduce ? new ResizeObserver(() => requestAnimationFrame(tick)) : null;
-    ro?.observe(cv);
+    const kick = () => {
+      if (!raf) {
+        last = 0;
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    // With reduced motion there is one still frame, drawn again when the data, selection or size changes.
+    const relayout = () => {
+      dirty = true;
+      if (reduce || !onScreen) kick();
+    };
+    changed.current = relayout;
+    const ro = new ResizeObserver(relayout);
+    ro.observe(stage);
+    document.fonts?.ready.then(relayout).catch(() => {});
+    const io = new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting;
+      if (onScreen) kick();
+    });
+    io.observe(stage);
+    kick();
     return () => {
       cancelAnimationFrame(raf);
-      ro?.disconnect();
-      redraw.current = null;
+      ro.disconnect();
+      io.disconnect();
+      changed.current = null;
     };
   }, []);
 
-  const reading = (a: CenterArea) => {
-    const col = CHAKRAS[a.chakra].color;
+  const card = (a: CenterArea, wide: boolean) => {
+    const ch = CHAKRAS[a.chakra];
     const me = sel === a.id;
     return (
       <button
         key={a.id}
         type="button"
         className={`ctr-co${me ? " is-on" : ""}${sel && !me ? " is-dim" : ""}`}
-        ref={(el) => { els.current[a.id] = el; }}
+        ref={wide ? (el) => { els.current[a.id] = el; } : undefined}
         aria-pressed={me}
         onClick={() => setSel(me ? "" : a.id)}
       >
@@ -458,22 +542,28 @@ export function CenterView({
           <span
             className="ctr-ring"
             aria-hidden="true"
-            style={{ background: `conic-gradient(${col} ${a.pct}%, rgba(255,255,255,.14) 0)` }}
+            style={{ background: `conic-gradient(${ch.color} ${a.pct}%, rgba(255,255,255,.14) 0)` }}
           />
           <span className="ctr-co-txt">
-            <span className="ctr-co-name">{a.name}</span>
-            <span className="ctr-co-meta">
-              <span style={{ color: col }}>{CHAKRAS[a.chakra].name}</span> · {a.status}
-              {a.goal ? ` · ${a.goal}` : ""}
+            <span className="ctr-co-name">
+              {a.name} <span className={`ctr-st is-${a.progress}`}>{a.status}</span>
             </span>
+            {wide ? (
+              <span className="ctr-co-meta">
+                <span style={{ color: ch.color }}>{ch.name}</span> · {ch.theme}
+              </span>
+            ) : null}
           </span>
         </span>
-        <span className="ctr-dots" aria-label={`Something done here on ${a.days.filter(Boolean).length} of the last 7 days`}>
-          {a.days.map((hit, i) => (
-            <span key={i} style={hit ? { background: col, boxShadow: `0 0 6px ${col}` } : undefined} />
-          ))}
-        </span>
+        {a.days.length ? (
+          <span className="ctr-dots" aria-label={`Something done here on ${a.days.filter(Boolean).length} of the last 7 days`}>
+            {a.days.map((hit, i) => (
+              <span key={i} style={hit ? { background: ch.color, boxShadow: `0 0 6px ${ch.color}` } : undefined} />
+            ))}
+          </span>
+        ) : null}
         <span className={`ctr-fact${a.warn ? " is-warn" : ""}`}>{a.fact}</span>
+        {a.note ? <span className="ctr-note">{a.note}</span> : null}
       </button>
     );
   };
@@ -481,31 +571,77 @@ export function CenterView({
   const late = overdue.length;
   return (
     <section ref={boxRef} className={`ctr${narrow ? " is-narrow" : ""}`} aria-label="Center: how each part of your life is doing">
-      <canvas
-        ref={cvRef}
-        className="ctr-cv"
-        role="img"
-        aria-label="You, drawn in light, with seven chakras along your spine. Each life area sits in a chakra, bright where it's going well and faint where it needs you."
-      />
-      <div className="ctr-top">
-        <div className="ctr-head">
-          <p className="ctr-sum">{centerSummary(areas, win)}</p>
-          <div className="ctr-pills">
-            <span>{doneToday} done today</span>
-            {late ? <span className="is-warn">{late} overdue {late === 1 ? "bill" : "bills"}</span> : null}
+      <div ref={stageRef} className="ctr-stage">
+        <canvas ref={glowRef} className="ctr-glow" aria-hidden="true" />
+        <canvas
+          ref={figRef}
+          className="ctr-fig"
+          role="img"
+          aria-label="You, drawn in light, with seven chakras along your spine. Each life area sits in the chakra that matches it, bright where it's going well and faint where it needs you."
+        />
+        <canvas ref={fxRef} className="ctr-fx" aria-hidden="true" />
+        <div ref={grainRef} className="ctr-grain" aria-hidden="true" />
+        <div className="ctr-top">
+          <div className="ctr-head">
+            <p className="ctr-sum">{centerSummary(areas, win)}</p>
+            <div className="ctr-pills">
+              <span>{doneToday} done today</span>
+              {late ? <span className="is-warn">{late} overdue {late === 1 ? "bill" : "bills"}</span> : null}
+            </div>
+          </div>
+          <div className="ctr-win" role="group" aria-label="Time window">
+            {WINDOWS.map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={win === id} onClick={() => setWin(id)}>
+                {label}
+              </button>
+            ))}
           </div>
         </div>
-        <div className="ctr-win" role="group" aria-label="Time window">
-          {WINDOWS.map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={win === id} onClick={() => setWin(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        {!narrow ? (
+          <>
+            <div className="ctr-col ctr-col-l">{areas.filter((a) => a.side === "l").map((a) => card(a, true))}</div>
+            <div className="ctr-col ctr-col-r">{areas.filter((a) => a.side === "r").map((a) => card(a, true))}</div>
+          </>
+        ) : null}
       </div>
-      <div className="ctr-figspace" aria-hidden="true" />
-      <div className="ctr-col ctr-col-l">{areas.filter((a) => a.side === "l").map(reading)}</div>
-      <div className="ctr-col ctr-col-r">{areas.filter((a) => a.side === "r").map(reading)}</div>
+      {narrow ? (
+        <div className="ctr-list">
+          {CHAKRA_ORDER.map((id) => {
+            const mine = areas.filter((a) => a.chakra === id);
+            if (!mine.length) return null;
+            const ch = CHAKRAS[id];
+            return (
+              <div key={id} className="ctr-grp">
+                <p className="ctr-gh">
+                  <span className="ctr-gh-dot" style={{ background: ch.color, boxShadow: `0 0 8px ${ch.color}` }} aria-hidden="true" />
+                  <span style={{ color: ch.color }}>{ch.name}</span>
+                  <span className="ctr-gh-theme">{ch.theme}</span>
+                </p>
+                <div className="ctr-grid">{mine.map((a) => card(a, false))}</div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
     </section>
   );
 }
+
+const overdueKey = (o: BillDue[]) => o.map((d) => `${d.key}:${d.bill.amount || 0}`).join("|");
+
+/**
+ * Home re-renders often (clock, syncs) and hands Center a fresh overdue list and, before goals
+ * load, a fresh empty goals list each time. Compare those by content so Center only re-renders,
+ * and only recomputes Balance, when something it shows has changed.
+ */
+export const CenterView = memo(
+  CenterViewInner,
+  (a, b) =>
+    a.ledger === b.ledger &&
+    a.config === b.config &&
+    a.today === b.today &&
+    a.settings === b.settings &&
+    a.suggestions === b.suggestions &&
+    (a.goals === b.goals || (!a.goals.length && !b.goals.length)) &&
+    (a.overdue === b.overdue || overdueKey(a.overdue) === overdueKey(b.overdue)),
+);

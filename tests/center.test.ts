@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildCenter, centerSummary, lastDaysDone, CENTER_PLACES } from '../lib/center';
+import { buildCenter, centerSummary, lastDaysDone, purposeReading, CENTER_PLACES, CHAKRA_ORDER, PURPOSE_ID } from '../lib/center';
+import type { Goal } from '../lib/goals';
 import type { EnergyReport, AreaEnergy } from '../lib/energy';
 import type { FocusAreaConfig } from '../lib/focusAreas';
 import type { CompletionLedger } from '../lib/completions';
@@ -24,8 +25,26 @@ const ledger: CompletionLedger = {
   },
 } as unknown as CompletionLedger;
 
-test('every area has a place in a chakra', () => {
+test('every area has a place in the chakra that matches what it is', () => {
   for (const id of IDS) assert.ok(CENTER_PLACES[id], id);
+  const at = (id: string) => CENTER_PLACES[id].chakra;
+  // Root: safety and the body's needs. Solar plexus: will and ambition. Heart: love and care.
+  // Throat: voice. Third eye: a clear mind. Crown: purpose.
+  assert.deepEqual(['money', 'home', 'body'].map(at), ['root', 'root', 'root']);
+  assert.deepEqual(['work', 'venture'].map(at), ['solar', 'solar']);
+  assert.deepEqual(['connection', 'marvel'].map(at), ['heart', 'heart']);
+  assert.equal(at('creative'), 'throat');
+  assert.equal(at('self'), 'eye');
+  assert.equal(at(PURPOSE_ID), 'crown');
+});
+
+test('each column runs head to spine base, so threads never cross', () => {
+  for (const side of ['l', 'r'] as const) {
+    const ys = Object.values(CENTER_PLACES)
+      .filter(p => p.side === side)
+      .map(p => CHAKRA_ORDER.indexOf(p.chakra) * 10 + p.dy * 100);
+    assert.deepEqual(ys, [...ys].sort((a, b) => a - b), side);
+  }
 });
 
 test('last 7 days marks only real completions inside the window', () => {
@@ -43,7 +62,7 @@ test('Money shows overdue bills with their total; Charge areas show what would l
   const out = buildCenter({
     report: report(IDS.map(id => (id === 'creative' ? area(id, { progress: 'charge', ratio: 0.3, toInLine: 2 }) : id === 'home' ? area(id, { idle: true, done: 0, goal: 0, ratio: 0 }) : area(id)))),
     ledger, config, now: NOW,
-    goals: [{ id: 'g', title: 'Analyst role', why: '', status: 'active', categoryId: 'x', focusAreaId: 'work', horizon: 'now' }],
+    goals: [],
     overdue,
     suggestions: { creative: [{ title: 'Vocal warm-up', source: 'ticktick', why: 'habit' }] },
   });
@@ -52,8 +71,22 @@ test('Money shows overdue bills with their total; Charge areas show what would l
   assert.equal(by.money.warn, true);
   assert.equal(by.creative.fact, 'Next: Vocal warm-up');
   assert.equal(by.creative.status, 'Charge');
-  assert.equal(by.work.goal, 'Analyst role');
-  assert.equal(by.self.goal, null);
   assert.equal(by.home.fact, 'Nothing on its plate');
-  assert.equal(centerSummary(out, 'last7'), '8 of your 9 areas are bright over 7 days. Music needs you most.');
+  assert.equal(centerSummary(out, 'last7'), '8 of your 9 areas are bright over 7 days. Your throat needs you most: Music.');
+  // Purpose comes first (crown), Home last (root).
+  assert.equal(out[0].id, PURPOSE_ID);
+  assert.equal(out[out.length - 1].id, 'home');
+});
+
+test('Purpose (crown) reads the goal reviews', () => {
+  const g = (id: string, momentum?: string): Goal => ({
+    id, title: id, why: '', status: 'active', categoryId: 'x',
+    review: momentum ? { momentum, date: '2026-12-01' } : undefined,
+  });
+  const p = purposeReading([g('Sleep', 'On Track'), g('Credit', 'Slipping'), g('Guitar', 'On Track'), g('Savings', 'Stalled'), g('Reading')]);
+  assert.equal(p.fact, '2 of 4 goals on track');
+  assert.equal(p.note, 'Slipping: Credit and Savings');
+  assert.equal(p.status, 'In-Line');
+  assert.equal(purposeReading([g('Sleep')]).fact, '1 goal, none reviewed yet');
+  assert.equal(purposeReading([]).fact, 'No goals set on the Why page');
 });

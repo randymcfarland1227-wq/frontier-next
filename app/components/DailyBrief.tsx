@@ -218,6 +218,8 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
     else if (r.pins.length > 1 || r.id === 'g:tick') createMix(r.pinTitle || r.title, r.pins);
     else placePin(r.pins[0], PLAN);
   };
+  // Bucket cards with nothing in them stay hidden, Do today included (Randy, Dec 14): with all cleared, only the Action List shows.
+  const shown = buckets.filter(b => b.rows.length || (b.id === 'today' && inboxRow));
   const all = [...sections.flatMap(s => s.rows.map(r => r.id)), ...buckets.flatMap(b => b.rows.flatMap(r => r.ids))];
   const fresh = all.filter(id => !seen.includes(id)).length;
   const markSeen = () => { writeSaved(SEEN_KEY, all); setSeen(all); };
@@ -247,7 +249,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
       {fresh ? <button type="button" className="sk-link" onClick={markSeen} title="Clears the new marks; items stay until they’re dealt with"><Icon name="eye" size={14} />Mark Seen</button> : null}
       <button type="button" className="sk-link sk-brief-refresh" onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))} title="Pull the latest available source feeds"><Icon name="refresh" size={14} />Refresh Sources</button>
     </>}>
-      <div className="sk-brief-sections">
+      <div className={`sk-brief-sections${shown.length ? '' : ' is-solo'}`}>
         {/* Action List is its own column; Mail → Coming Up always stack in the right column. */}
         {(() => { const sec = (s: BCol) => <section key={s.id} className={`sk-brief-section${s.compact ? ' is-compact' : ''}${s.id === 'doing' ? ' is-numbered' : ''}`} aria-label={s.title}>
           <ListHead title={s.title} meta={s.rows.length} shut={Boolean(folds[s.id])} onToggle={() => toggle(s.id)} />
@@ -268,7 +270,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
               </li>;
             })}</ul> : <p className="sk-brief-empty">{s.empty}</p>}
           </>}
-        </section>; return <>{sec(cols[0])}<div className="sk-brief-rest sk-buckets" id="sk-brief-buckets">{buckets.filter(b => b.id === 'today' || b.rows.length).map(b => <section key={b.id} className={`sk-bucket is-${b.id}`} aria-label={b.title}>
+        </section>; return <>{sec(cols[0])}{shown.length ? <div className="sk-brief-rest sk-buckets" id="sk-brief-buckets">{shown.map(b => <section key={b.id} className={`sk-bucket is-${b.id}`} aria-label={b.title}>
           <header className="sk-bucket-head">
             <button type="button" className="sk-bucket-fold" aria-expanded={!folds[`b:${b.id}`]} onClick={() => toggle(`b:${b.id}`)}>
               <span className="sk-bucket-title">{b.title}</span><span className="sk-bucket-count">{b.rows.length + (b.id === 'today' && inboxRow ? 1 : 0)}</span>
@@ -276,7 +278,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
             <span className="sk-bucket-hint">{b.hint}</span>
           </header>
           {folds[`b:${b.id}`] ? null : b.rows.length || (b.id === 'today' && inboxRow) ? <ul className="sk-bucket-rows">{b.id === 'today' ? inboxRow : null}{b.rows.map(r => bucketRow(r, 0))}</ul> : <p className="sk-bucket-empty">{b.id === 'today' ? 'Nothing due today. Nice.' : b.id === 'week' ? 'Nothing on the calendar this week.' : 'No open focus tasks.'}</p>}
-        </section>)}</div></>; })()}
+        </section>)}</div> : null}</>; })()}
       </div>
     </Group>
     {inboxOpen && inbox.length ? <RoutineInboxPop items={inbox} close={() => setInboxOpen(false)} /> : null}

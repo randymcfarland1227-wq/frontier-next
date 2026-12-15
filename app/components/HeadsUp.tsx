@@ -40,12 +40,14 @@ const FOLD = 6;
 const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
 
 /**
- * Night-before heads-up (top of the Daily Brief; Randy named it, Dec 15). What's coming that isn't
- * an every-day thing: habits on a weekly or longer rhythm (weigh-in, waist, photos) and one-off tasks
- * like vacuuming the car. From 5 PM it shows tomorrow; earlier in the day, today's non-daily habits
- * (today's tasks are already in Do today), with a time and a late mark where a habit has a set time.
+ * Night-before heads-up (Randy named it, Dec 15). What's coming tomorrow that isn't an every-day
+ * thing: habits on a weekly or longer rhythm (weigh-in, waist, photos) and tasks due tomorrow, like
+ * vacuuming the car. Randy, Dec 15: it isn't a standing card. Once every habit today is checked in or
+ * marked, it pops up once (mode "popup", mounted on Home); after that it sits in Daily Rhythm (mode
+ * "card") so he can look again. From 11:30 PM it's in Daily Rhythm even if some habits are still open.
  */
-export function HeadsUp({ ledger, schedule: cal, snapshots, complete }: {
+export function HeadsUp({ mode, ledger, schedule: cal, snapshots, complete }: {
+  mode: 'card' | 'popup';
   ledger?: CompletionLedger;
   schedule: ScheduleSnapshot | null;
   snapshots?: Record<SourceId, SourceSnapshot>;
@@ -69,7 +71,7 @@ export function HeadsUp({ ledger, schedule: cal, snapshots, complete }: {
   const hu = headsUp(schedule, ledger, now, { edits, events, off, tasks, allHandled });
   // Pops up on its own once a day, when the last habit of the day is checked in or marked.
   const [popped, setPopped] = useState(loadPopped);
-  const popOpen = allHandled && hu.when === 'tomorrow' && hu.items.length > 0 && popped !== dayKey(now);
+  const popOpen = mode === 'popup' && allHandled && hu.show && hu.items.length > 0 && popped !== dayKey(now);
   const closePop = () => { const d = dayKey(now); savePopped(d); setPopped(d); };
   const okRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -85,13 +87,14 @@ export function HeadsUp({ ledger, schedule: cal, snapshots, complete }: {
   const findTask = (source: string, id: string) => snapshots?.[source as SourceId]?.tasks?.find(t => t.id === id);
 
   if (!schedule && !tasks.length) return null;
+  if (mode === 'card' && !hu.show) return null;
   if (!hu.items.length && !editing) return null;
 
   const rows = hu.items;
   const shown = showAll ? rows : rows.slice(0, FOLD);
   const left = rows.filter(i => !i.done);
   const firstBy = left.find(i => i.by)?.by;
-  const head = evening ? 'Tomorrow' : now.getHours() < 12 ? 'This morning' : 'Today';
+  const head = evening ? (dayKey(hu.day) === todayKey ? 'Today' : 'Tomorrow') : now.getHours() < 12 ? 'This morning' : 'Today';
   const sub = editing ? 'Pick which habits show here and by when.'
     : evening ? (left.length ? `${things(left.length)} coming up${firstBy ? `, the first by ${clockLabel(firstBy)}` : ''}` : 'Nothing coming up tomorrow')
     : !left.length ? 'All done'
@@ -147,8 +150,8 @@ export function HeadsUp({ ledger, schedule: cal, snapshots, complete }: {
   );
 
   const host = popOpen && typeof document !== 'undefined' ? document.querySelector('.sk-app') || document.body : null;
+  if (mode === 'card') return card(false);
   return <>
-    {card(false)}
     {host ? createPortal(
       <div className="sk-hu-pop" role="dialog" aria-modal="true" aria-label="Night-before heads-up">
         <button type="button" className="sk-hu-scrim" aria-label="Close" onClick={closePop} />

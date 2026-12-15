@@ -78,7 +78,7 @@ export function selfSnapshotFrom(allItems: SelfItem[]): SourceSnapshot {
 export function addSelfItem(
   title: string,
   detail = '',
-  extra?: Pick<SelfItem, 'focusAreaId' | 'fromCaptureId' | 'due' | 'forEvent' | 'from' | 'home'>,
+  extra?: Pick<SelfItem, 'focusAreaId' | 'fromCaptureId' | 'due' | 'forEvent' | 'from' | 'home' | 'blist'>,
 ): SelfItem[] {
   const items = loadSelfItems();
   const next: SelfItem = {

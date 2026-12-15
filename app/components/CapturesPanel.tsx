@@ -118,7 +118,7 @@ export function CapturesPanel({
   onStatus: (id: string, status: Exclude<CaptureStatus, 'promoted'>) => void;
   /** Re-sort a capture (voice memo type or typed kind) into another catch list */
   onPatch?: (id: string, patch: Partial<Capture>) => void;
-  onPromote: (capture: Capture) => void;
+  onPromote: (capture: Capture, opts?: { home?: string; blist?: boolean; openPanel?: boolean }) => void;
   onAddTask: (title: string, detail: string, focusAreaId: string, due?: string, home?: string) => void;
   /** Record something already done (off-site) so it counts */
   onLogTask: (title: string, detail: string, focusAreaId: string, at: string) => void;
@@ -444,7 +444,7 @@ export function CapturesPanel({
       ) : null}
 
       <VoiceMemoList memos={memos} onStatus={onStatus} onPromote={onPromote} onSort={(m, to) => patch(m.id, catchPatch(m, to))} />
-      <CatchLists captures={captures.filter(c => c.status !== 'dropped')} onStatus={onStatus} onPatch={patch} />
+      <CatchLists captures={captures.filter(c => c.status !== 'dropped')} areas={areas} onStatus={onStatus} onPatch={patch} onPromote={onPromote} />
       </div>
       <div className="self-items-column">
       {starredTasks.length ? (
@@ -556,6 +556,9 @@ export function CapturesPanel({
                         <span>{ago(c.createdAt)}</span>
                       </span>
                       {c.notes ? <span className="sk-capnote">{c.notes}</span> : null}
+                      {c.done ? (
+                        <span className="sk-capnote">Completed{c.completedAt ? ` · ${shortDay(c.completedAt)}` : ''}</span>
+                      ) : null}
                       {c.status === 'promoted' ? (
                         <span className="sk-capnote">Now a Self task · {task ? (task.done ? 'done' : 'open') : 'removed'}</span>
                       ) : null}
@@ -568,8 +571,11 @@ export function CapturesPanel({
                       <button type="button" className="sk-link" onClick={() => onPromote(c)}>
                         Promote
                       </button>
-                      <button type="button" className="sk-link" onClick={() => onStatus(c.id, c.status === 'inbox' ? 'parked' : 'inbox')}>
-                        {c.status === 'inbox' ? 'Park' : 'Unpark'}
+                      <button type="button" className="sk-link" onClick={() => {
+                        if (c.done) patch(c.id, { done: false, completedAt: undefined, status: 'inbox' });
+                        else onStatus(c.id, c.status === 'inbox' ? 'parked' : 'inbox');
+                      }}>
+                        {c.done ? 'Reopen' : c.status === 'inbox' ? 'Park' : 'Unpark'}
                       </button>
                       <button type="button" className="sk-link" onClick={() => onStatus(c.id, 'dropped')}>
                         Drop

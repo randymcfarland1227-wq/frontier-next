@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { headsUp, shortHabitName, timingFor } from '../lib/habitTiming';
+import { headsUp, isNearlyDaily, timingFor } from '../lib/habitTiming';
 
 const WEIGH = { id: 'habit-6afc0f8e8f087a59c826d494', title: 'Weigh-in — Morning, Before Food', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR', targetStartDate: 20261118, exDates: [] };
 const WAIST = { id: 'habit-6afc0f928f08cf67d963cb7a', title: 'Measure Belly (Waist at Navel)', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO', targetStartDate: 20261123, exDates: [] };
@@ -47,8 +47,40 @@ test('a habit skipped today drops out of today’s heads-up', () => {
   assert.ok(!hu.items.some(i => i.title === WEIGH.title));
 });
 
-test('card names are short and plain', () => {
-  assert.equal(shortHabitName('Weigh-in — Morning, Before Food'), 'Weigh-in');
-  assert.equal(shortHabitName('Measure Belly (Waist at Navel)'), 'Measure belly');
-  assert.equal(shortHabitName('Progress Photos — Every 2 Weeks'), 'Progress photos');
+test('only what isn’t every day: daily habits stay out, tomorrow’s tasks come in', () => {
+  const tasks = [
+    { source: 'ticktick', task: { id: 't1', title: 'Vacuum the car', due: '2026-12-16' } },
+    { source: 'ticktick', task: { id: 't2', title: 'Call the bank', due: '2026-12-16T14:30:00' } },
+    { source: 'ticktick', task: { id: 't3', title: 'Already done', due: '2026-12-16', status: 'done' } },
+    { source: 'ticktick', task: { id: 't4', title: 'Next week', due: '2026-12-22' } },
+  ];
+  const hu = headsUp(schedule, empty, new Date(2026, 11, 15, 21, 0), { tasks });
+  const titles = hu.items.map(i => i.title);
+  assert.ok(!titles.includes(TEETH.title) && !titles.includes(WATER.title));
+  assert.ok(titles.includes('Vacuum the car') && titles.includes('Call the bank'));
+  assert.ok(!titles.includes('Already done') && !titles.includes('Next week'));
+  assert.equal(hu.items.find(i => i.title === 'Call the bank')?.by, '14:30');
+  // During the day, today's tasks are already in Do today.
+  const day = headsUp(schedule, empty, new Date(2026, 11, 16, 8, 0), { tasks });
+  assert.ok(!day.items.some(i => i.kind === 'task'));
+});
+
+test('a weekly habit with no set time still shows; a hidden one does not', () => {
+  const MOW = { id: 'habit-x1', title: 'Wash the dog', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=WE', targetStartDate: 20261101, exDates: [] };
+  const hu = headsUp([MOW], empty, new Date(2026, 11, 15, 21, 0));
+  assert.equal(hu.items[0]?.title, 'Wash the dog');
+  assert.equal(hu.items[0]?.by, undefined);
+  const hid = headsUp([MOW], empty, new Date(2026, 11, 15, 21, 0), { edits: { x1: { off: true } } });
+  assert.equal(hid.items.length, 0);
+  assert.equal(isNearlyDaily(TEETH), true);
+  assert.equal(isNearlyDaily(WEIGH), false);
+});
+
+test('four or more days a week counts as routine', () => {
+  const GYM = { id: 'habit-g', title: 'Full Gym Session', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SA', targetStartDate: 20260829, exDates: [] };
+  const EVERY3 = { id: 'habit-r', title: 'Read', repeatRule: 'RRULE:FREQ=DAILY;INTERVAL=3', targetStartDate: 20260428, exDates: [] };
+  const PHOTOS = { id: 'habit-p', title: 'Progress Photos', repeatRule: 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=SU', targetStartDate: 20261122, exDates: [] };
+  assert.equal(isNearlyDaily(GYM), true);
+  assert.equal(isNearlyDaily(EVERY3), false);
+  assert.equal(isNearlyDaily(PHOTOS), false);
 });

@@ -4,14 +4,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../sticker/Icon';
 import type { CompletionLedger } from '../../lib/completions';
 import type { TaskItem } from '../../lib/types';
-import { dayKey, habitDueOn } from '../../lib/energy';
+import { dayKey } from '../../lib/energy';
 import { eventStart, type ScheduleSnapshot } from '../../lib/schedule';
 import { getHabitSchedule, TICKTICK_DAYLOG_EVENT } from '../../lib/ticktickDone';
 import { useTickTickOff } from '../../lib/ticktickLog';
 import {
-  baseHabitId, clockLabel, HABIT_TIMING_EVENT, headsUp, loadTimingEdits, MACROS_HABIT_ID, saveTimingEdit, shortHabitName, timingFor,
+  baseHabitId, clockLabel, HABIT_TIMING_EVENT, headsUp, isNearlyDaily, loadTimingEdits, saveTimingEdit, timingFor,
 } from '../../lib/habitTiming';
-import { EatingCheck } from './EatingCheck';
+import { sourceById } from '../../lib/sources';
+import type { SourceId, SourceSnapshot } from '../../lib/types';
 
 /** Re-read the habit schedule after each TickTick pull, and tick the clock every minute. */
 function useHabitClock() {
@@ -33,48 +34,52 @@ function useHabitClock() {
   return { now, schedule, edits };
 }
 
-const minutesOf = (hhmm?: string) => { if (!hhmm) return 9999; const [h, m] = hhmm.split(':').map(Number); return h * 60 + (m || 0); };
+/** Rows shown before "Show more". */
+const FOLD = 6;
 const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
 
 /**
- * Night-before heads-up (top of the Daily Brief; Randy chose the name, Dec 15): habits that have a set time, shown before the time passes.
- * From 5 PM it shows tomorrow morning; the rest of the day it shows today's, with a late mark once
- * a time has gone by. In the evening it also asks how eating went (the looser macros check).
+ * Night-before heads-up (top of the Daily Brief; Randy named it, Dec 15). What's coming that isn't
+ * an every-day thing: habits on a weekly or longer rhythm (weigh-in, waist, photos) and one-off tasks
+ * like vacuuming the car. From 5 PM it shows tomorrow; earlier in the day, today's non-daily habits
+ * (today's tasks are already in Do today), with a time and a late mark where a habit has a set time.
  */
-export function HeadsUp({ ledger, schedule: cal, completeHabit }: {
+export function HeadsUp({ ledger, schedule: cal, snapshots, complete }: {
   ledger?: CompletionLedger;
   schedule: ScheduleSnapshot | null;
-  completeHabit?: (t: TaskItem) => void;
+  snapshots?: Record<SourceId, SourceSnapshot>;
+  complete?: (source: SourceId, t: TaskItem) => void;
 }) {
   const { now, schedule, edits } = useHabitClock();
   const off = useTickTickOff();
   const [editing, setEditing] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const events = useMemo(
     () => (cal?.events || [])
       .filter(e => e.myStatus === 'owner' || e.myStatus === 'yes')
       .map(e => ({ id: e.id, title: e.title, start: eventStart(e), allDay: e.allDay })),
     [cal],
   );
-  const hu = headsUp(schedule, ledger, now, { edits, events, off });
+  const tasks = useMemo(
+    () => Object.entries(snapshots || {}).flatMap(([source, snap]) => (snap?.tasks || []).map(task => ({ source, task }))),
+    [snapshots],
+  );
+  const hu = headsUp(schedule, ledger, now, { edits, events, off, tasks });
   const evening = hu.when === 'tomorrow';
   const todayKey = dayKey(now);
-  const macros = (schedule || []).find(h => h.id === MACROS_HABIT_ID);
-  const macrosDue = Boolean(macros && habitDueOn(macros, now)) && !off[MACROS_HABIT_ID];
-  const macrosDone = Boolean(ledger && Object.values(ledger.entries).some(e => e.source === 'ticktick' && e.taskId === MACROS_HABIT_ID && dayKey(new Date(e.completedAt)) === todayKey && (!e.reopenedAt || e.reopenedAt < e.completedAt)));
-  const askEating = evening && macrosDue;
   const asTask = (id: string, title: string): TaskItem => ({ id, title, status: 'open', kind: 'habit', due: todayKey });
-  const checkMacros = completeHabit && macros && macrosDue ? () => completeHabit(asTask(macros.id, macros.title || 'Hit Macros')) : undefined;
+  const findTask = (source: string, id: string) => snapshots?.[source as SourceId]?.tasks?.find(t => t.id === id);
 
-  if (!schedule) return null;
-  if (!hu.items.length && !askEating && !editing) return null;
+  if (!schedule && !tasks.length) return null;
+  if (!hu.items.length && !editing) return null;
 
-  const rows = [...hu.items].sort((x, y) => minutesOf(x.by) - minutesOf(y.by));
+  const rows = hu.items;
+  const shown = showAll ? rows : rows.slice(0, FOLD);
   const left = rows.filter(i => !i.done);
   const firstBy = left.find(i => i.by)?.by;
-  const before = firstBy ? ` before ${clockLabel(firstBy)}` : '';
-  const head = evening ? 'Tomorrow morning' : now.getHours() < 12 ? 'This morning' : 'Today';
+  const head = evening ? 'Tomorrow' : now.getHours() < 12 ? 'This morning' : 'Today';
   const sub = editing ? 'Pick which habits show here and by when.'
-    : evening ? (left.length ? `${things(left.length)} to do${before}` : 'Nothing timed tomorrow morning')
+    : evening ? (left.length ? `${things(left.length)} coming up${firstBy ? `, the first by ${clockLabel(firstBy)}` : ''}` : 'Nothing coming up tomorrow')
     : !left.length ? 'All done'
     : left.some(i => i.late) ? `${clockLabel(left.find(i => i.late)!.by!)} has passed. You can still log it.`
     : `${things(left.length)} left${firstBy ? `, by ${clockLabel(firstBy)}` : ''}`;
@@ -96,20 +101,20 @@ export function HeadsUp({ ledger, schedule: cal, completeHabit }: {
         </button>
       </div>
 
-      {editing ? <TimingEditor schedule={schedule} edits={edits} /> : <>
+      {editing ? <TimingEditor schedule={schedule || []} edits={edits} /> : <>
         {rows.length ? <ol className="sk-hu-tl">
-          {rows.map((i, n) => {
-            const same = n > 0 && rows[n - 1].by === i.by;
+          {shown.map((i, n) => {
+            const same = n > 0 && shown[n - 1].by === i.by;
             return (
-              <li key={i.id} className={`${i.done ? 'is-done' : ''}${i.late ? ' is-late' : ''}`}>
+              <li key={i.id} className={`is-${i.kind}${i.done ? ' is-done' : ''}${i.late ? ' is-late' : ''}`}>
                 <time className={same ? 'is-same' : undefined}>{i.by ? clockLabel(i.by) : 'Any time'}</time>
                 <span className="sk-hu-rail"><span className="sk-hu-dot" /></span>
                 <span className="sk-hu-what">
-                  <b>{shortHabitName(i.title)}</b>
-                  {i.cue || i.late ? <small>{i.late ? 'Time passed · ' : ''}{i.cue}</small> : null}
+                  <b>{i.title}</b>
+                  {i.cue || i.late || i.kind === 'task' ? <small>{[i.late ? 'Time passed' : '', i.cue, i.kind === 'task' ? sourceById[i.source as SourceId]?.shortName || 'Task' : ''].filter(Boolean).join(' · ')}</small> : null}
                 </span>
-                {!evening && completeHabit ? (
-                  <button type="button" className="sk-hu-ok" disabled={i.done} aria-label={`${i.done ? 'Done' : 'Mark done'}: ${i.title}`} title="Checks it in on TickTick" onClick={() => completeHabit(asTask(i.id, i.title))}>
+                {!evening && complete ? (
+                  <button type="button" className="sk-hu-ok" disabled={i.done} aria-label={`${i.done ? 'Done' : 'Mark done'}: ${i.title}`} title={i.kind === 'habit' ? 'Checks it in on TickTick' : 'Marks it done'} onClick={() => i.kind === 'habit' ? complete('ticktick', asTask(i.id, i.title)) : (() => { const t = findTask(i.source!, i.id); if (t) complete(i.source as SourceId, t); })()}>
                     <Icon name="check" size={17} />
                   </button>
                 ) : <span />}
@@ -117,49 +122,41 @@ export function HeadsUp({ ledger, schedule: cal, completeHabit }: {
             );
           })}
         </ol> : null}
-        {hu.early.length ? <p className="sk-hu-also">
-          Also on the calendar: {hu.early.slice(0, 2).map(e => `${e.title} at ${e.start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`).join(', ')}
-        </p> : null}
-        {askEating ? <div className="sk-hu-tonight">
-          <span className="sk-hu-eyebrow"><Icon name="moon" size={12} />Before bed</span>
-          <EatingCheck checkIn={checkMacros} checkedIn={macrosDone} />
-        </div> : null}
+        {rows.length > FOLD ? <button type="button" className="sk-hu-more" aria-expanded={showAll} onClick={() => setShowAll(v => !v)}>
+          {showAll ? 'Show less' : `Show ${rows.length - FOLD} more`}
+        </button> : null}
+        {rows.some(i => i.kind === 'task') ? <p className="sk-hu-key" aria-hidden="true"><span><i />Habit</span><span><i className="is-task" />Task</span></p> : null}
       </>}
     </section>
   );
 }
 
 function TimingEditor({ schedule, edits }: { schedule: NonNullable<ReturnType<typeof getHabitSchedule>>; edits: ReturnType<typeof loadTimingEdits> }) {
-  const habits = schedule.filter(h => h.title).map(h => ({ h, t: timingFor(h, edits) }));
-  const timed = habits.filter(x => x.t).sort((a, b) => (a.t!.by || '99').localeCompare(b.t!.by || '99'));
-  const others = habits.filter(x => !x.t).sort((a, b) => a.h.title!.localeCompare(b.h.title!));
+  const habits = schedule
+    .filter(h => h.title && !isNearlyDaily(h))
+    .map(h => ({ h, t: timingFor(h, edits), hidden: Boolean(edits[baseHabitId(h.id)]?.off) }))
+    .sort((a, b) => Number(a.hidden) - Number(b.hidden) || (a.t?.by || '99').localeCompare(b.t?.by || '99') || a.h.title!.localeCompare(b.h.title!));
   const set = (id: string, patch: { by?: string; cue?: string; off?: boolean }) => {
     const cur = timingFor(schedule.find(h => h.id === id)!, edits) || {};
     saveTimingEdit(id, { by: cur.by, cue: cur.cue, ...patch });
   };
   return (
     <div className="sk-hu-editor">
-      <p className="sk-hu-also">These show the night before and that morning. Times are kept on this device.</p>
+      <p className="sk-hu-also">Your habits that don’t come round every day. Give one a time if it has to happen by then. Kept on this device.</p>
       <ul className="sk-hu-rows">
-        {timed.map(({ h, t }) => (
-          <li key={h.id} className="sk-hu-row is-edit">
-            <input type="time" className="sk-hu-input" value={t!.by || ''} aria-label={`Do ${h.title} by`} onChange={e => set(h.id, { by: e.target.value || undefined })} />
+        {habits.map(({ h, t, hidden }) => (
+          <li key={h.id} className={`sk-hu-row${hidden ? ' is-hidden' : ''}`}>
+            <input type="time" className="sk-hu-input" value={t?.by || ''} disabled={hidden} aria-label={`Do ${h.title} by`} onChange={e => set(h.id, { by: e.target.value || undefined })} />
             <span className="sk-hu-main">
               <span className="sk-hu-name">{h.title}</span>
-              <input type="text" className="sk-hu-cue" value={t!.cue || ''} placeholder="How, e.g. before food" aria-label={`How to do ${h.title}`} onChange={e => set(h.id, { cue: e.target.value || undefined })} />
+              <input type="text" className="sk-hu-cue" value={t?.cue || ''} disabled={hidden} placeholder="How, e.g. before food" aria-label={`How to do ${h.title}`} onChange={e => set(h.id, { cue: e.target.value || undefined })} />
             </span>
-            <button type="button" className="sk-link" onClick={() => saveTimingEdit(h.id, { off: true })} title="Stop showing this habit in the heads-up">Remove</button>
+            <button type="button" className="sk-link" onClick={() => hidden ? saveTimingEdit(h.id, null) : saveTimingEdit(h.id, { ...(t || {}), off: true })}>
+              {hidden ? 'Show' : 'Hide'}
+            </button>
           </li>
         ))}
       </ul>
-      {others.length ? <label className="sk-hu-add">
-        <span>Add a habit:</span>
-        <select value="" onChange={e => { if (e.target.value) saveTimingEdit(e.target.value, { by: '09:00' }); }}>
-          <option value="">Pick one…</option>
-          {others.map(({ h }) => <option key={h.id} value={baseHabitId(h.id)}>{h.title}</option>)}
-        </select>
-      </label> : null}
     </div>
   );
 }
-

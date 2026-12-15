@@ -60,12 +60,6 @@ export function timingFor(h: ScheduleWithReminders, edits: Record<string, HabitT
   return reminder ? { by: reminder } : null;
 }
 
-/** A short name for the card: "Weigh-in — Morning, Before Food" → "Weigh-in", "Measure Belly (Waist at Navel)" → "Measure belly". */
-export function shortHabitName(title: string): string {
-  const head = title.split(/\s+[—–-]\s+|\s*\(/)[0].trim() || title;
-  return head.replace(/(\s)(\p{Lu})(\p{Ll}+)/gu, (_, sp, a, b) => sp + a.toLowerCase() + b);
-}
-
 /** "9:00 AM" from "09:00". */
 export function clockLabel(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number);
@@ -76,6 +70,10 @@ export function clockLabel(hhmm: string): string {
 export type HeadsUpItem = {
   id: string;
   title: string;
+  /** A habit (checks in on TickTick) or a one-off task from one of the sites. */
+  kind: 'habit' | 'task';
+  /** Where a task comes from (site id), for completing it and its label. */
+  source?: string;
   by?: string;
   cue?: string;
   /** Checked in already on the target day. */
@@ -83,6 +81,22 @@ export type HeadsUpItem = {
   /** Its time has gone by today and it isn't done. */
   late: boolean;
 };
+
+/** A task as Life Hub has it, with the site it came from. */
+export type HeadsUpTask = { source: string; task: { id: string; title: string; status?: string; due?: string; scheduled?: string; kind?: string } };
+
+/**
+ * Routine habits don't need a heads-up: Randy wants only what doesn't come round every day (Dec 15),
+ * like the weigh-in. Every day, or four or more days a week (gym, Marvel care), counts as routine;
+ * three days a week or less often (weigh-in, every 3 days, every 2 weeks) gets a heads-up.
+ */
+export function isNearlyDaily(h: HabitSchedule): boolean {
+  const rule = Object.fromEntries(String(h.repeatRule || '').replace(/^RRULE:/, '').split(';').filter(Boolean).map(p => p.split('=')));
+  const every = !rule.INTERVAL || rule.INTERVAL === '1';
+  if (rule.FREQ === 'DAILY') return every;
+  if (rule.FREQ === 'WEEKLY') return every && String(rule.BYDAY || '').split(',').filter(Boolean).length >= 4;
+  return false;
+}
 
 export type HeadsUpEvent = { id: string; title: string; start: Date; allDay?: boolean };
 
@@ -115,7 +129,7 @@ export function headsUp(
   schedule: ScheduleWithReminders[] | null,
   ledger: CompletionLedger | undefined,
   now: Date,
-  opts: { edits?: Record<string, HabitTiming>; events?: HeadsUpEvent[]; off?: Record<string, unknown> } = {},
+  opts: { edits?: Record<string, HabitTiming>; events?: HeadsUpEvent[]; off?: Record<string, unknown>; tasks?: HeadsUpTask[] } = {},
 ): HeadsUp {
   const evening = now.getHours() >= EVENING_HOUR;
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (evening ? 1 : 0), 12);
@@ -123,16 +137,28 @@ export function headsUp(
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const items: HeadsUpItem[] = [];
   for (const h of schedule || []) {
-    if (!h.title || !habitDueOn(h, day)) continue;
-    const t = timingFor(h, opts.edits || {});
-    if (!t) continue;
+    if (!h.title || isNearlyDaily(h) || !habitDueOn(h, day)) continue;
+    const id = baseHabitId(h.id);
+    if (opts.edits?.[id]?.off) continue;
+    const t = timingFor(h, opts.edits || {}) || {};
     // Skipped / marked not done today (here or in TickTick): it's handled, leave it out.
     if (!evening && opts.off?.[h.id]) continue;
     const done = doneOn(ledger, h.id, key);
     const late = !evening && !done && Boolean(t.by) && nowMin > minutes(t.by!);
-    items.push({ id: h.id, title: h.title, by: t.by, cue: t.cue, done, late });
+    items.push({ id: h.id, title: h.title, kind: 'habit', by: t.by, cue: t.cue, done, late });
   }
-  items.sort((a, b) => Number(a.done) - Number(b.done) || (a.by ? minutes(a.by) : 9999) - (b.by ? minutes(b.by) : 9999) || a.title.localeCompare(b.title));
+  // Tasks only for tomorrow: today's are already in Do today.
+  if (evening) {
+    for (const { source, task } of opts.tasks || []) {
+      if (task.status === 'done' || task.kind === 'habit' || task.id.startsWith('habit-') || !task.title) continue;
+      const when = task.scheduled || task.due;
+      if (!when || when.slice(0, 10) !== key) continue;
+      const clock = /T(\d{2}:\d{2})/.exec(when)?.[1];
+      items.push({ id: task.id, title: task.title.trim(), kind: 'task', source, by: clock && clock !== '00:00' ? clock : undefined, done: false, late: false });
+    }
+  }
+  // Timed first, then habits, then tasks.
+  items.sort((a, b) => (a.by ? minutes(a.by) : 9999) - (b.by ? minutes(b.by) : 9999) || Number(a.kind === 'task') - Number(b.kind === 'task') || a.title.localeCompare(b.title));
   const early = (opts.events || [])
     .filter(e => !e.allDay && dayKey(e.start) === key && e.start.getHours() < 12 && (evening || e.start.getTime() > now.getTime()))
     .sort((a, b) => a.start.getTime() - b.start.getTime());

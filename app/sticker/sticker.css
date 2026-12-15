@@ -8476,7 +8476,7 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-hu-gear { flex: none; align-self: flex-start; width: 40px; height: 40px; border-radius: 12px; border: 0; display: grid; place-items: center; cursor: pointer; background: #ffffff1a; color: #fff; }
 .sk-app .sk-hu-gear:hover, .sk-app .sk-hu-gear[aria-pressed="true"] { background: #ffffff33; }
 .sk-app .sk-hu-tl { list-style: none; margin: 0; padding: 0; display: grid; }
-.sk-app .sk-hu-tl li { display: grid; grid-template-columns: 72px 18px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 56px; }
+.sk-app .sk-hu-tl li { display: grid; grid-template-columns: 72px 18px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 52px; }
 .sk-app .sk-hu-tl time { font-size: 13px; font-weight: 800; text-align: right; color: var(--hu-acc); }
 .sk-app .sk-hu-tl time.is-same { visibility: hidden; }
 .sk-app .sk-hu-rail { position: relative; align-self: stretch; display: grid; place-items: center; }
@@ -8497,11 +8497,6 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-hu-tl li.is-late .sk-hu-what { background: #e5484d33; box-shadow: inset 0 0 0 1px #ff8a8e66; }
 @media (max-width: 480px) { .sk-app .sk-hu-tl li { grid-template-columns: 58px 14px minmax(0, 1fr) auto; column-gap: 8px; } .sk-app .sk-hu-tl time { font-size: 12px; } }
 .sk-app .sk-hu-also { margin: 0; font-size: 12.5px; color: #ffffffbf; }
-.sk-app .sk-hu-tonight { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid #ffffff2b; }
-.sk-app .sk-hu .sk-eat { background: #ffffff14; border-color: #ffffff26; }
-.sk-app .sk-hu .sk-eat-q b { color: #fff; }
-.sk-app .sk-hu .sk-eat-q small { color: #ffffffbf; }
-.sk-app .sk-hu .sk-eat-pick:not(.is-on) { background: #ffffff14; border-color: #ffffff40; color: #fff; }
 .sk-app .sk-hu-editor { display: grid; gap: 8px; }
 .sk-app .sk-hu-editor .sk-hu-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .sk-app .sk-hu-editor .sk-hu-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: #ffffff17; }
@@ -8511,8 +8506,6 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-hu-input { flex: none; width: 108px; font: inherit; font-size: 12.5px; padding: 4px 6px; border-radius: 8px; border: 1px solid #ffffff4d; background: #ffffff14; color: #fff; color-scheme: dark; }
 .sk-app .sk-hu-cue { font: inherit; font-size: 12px; padding: 3px 6px; border-radius: 7px; border: 1px solid #ffffff33; background: transparent; color: #ffffffd9; }
 .sk-app .sk-hu-cue::placeholder { color: #ffffff80; }
-.sk-app .sk-hu-add { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #ffffffcc; }
-.sk-app .sk-hu-add select { font: inherit; font-size: 12.5px; max-width: 100%; color-scheme: dark; }
 .sk-app .sk-eat { display: grid; gap: 6px; padding: 7px 9px; border-radius: 12px; background: color-mix(in srgb, var(--sk-ink) 6%, transparent); border: 1px solid color-mix(in srgb, var(--sk-ink) 10%, transparent); }
 .sk-app .sk-eat.is-compact { padding: 5px 7px; gap: 4px; }
 .sk-app .sk-eat-q { display: grid; gap: 1px; }
@@ -8525,3 +8518,12 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-eat-pick.is-close.is-on { background: #2f9e5a; }
 .sk-app .sk-eat-pick.is-over.is-on { background: #d9822b; }
 .sk-app .sk-eat-pick.is-under.is-on { background: #3b82f6; }
+.sk-app .sk-hu-editor .sk-hu-row.is-hidden { opacity: .55; }
+.sk-app .sk-hu-more { justify-self: start; margin-left: 100px; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid #ffffff40; background: #ffffff14; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.sk-app .sk-hu-more:hover { background: #ffffff26; }
+@media (max-width: 480px) { .sk-app .sk-hu-more { margin-left: 0; } }
+.sk-app .sk-hu-tl li.is-task .sk-hu-dot { border-radius: 4px; }
+.sk-app .sk-hu-key { display: flex; gap: 14px; margin: 0 0 0 100px; font-size: 12px; color: #ffffffbf; }
+.sk-app .sk-hu-key i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--hu-acc); }
+.sk-app .sk-hu-key i.is-task { border-radius: 2px; }
+@media (max-width: 480px) { .sk-app .sk-hu-key { margin-left: 0; } }

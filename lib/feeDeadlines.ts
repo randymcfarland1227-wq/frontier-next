@@ -2,7 +2,7 @@ import type { BillDue } from './schedule';
 import type { FindingStore } from './finFindings';
 
 /**
- * "Avoid a fee" rows (Money, 2026-12-15): every last day to pay before a late fee, a suspension or a
+ * "Pay by these dates to skip a fee" rows (Money, 2026-12-15): every last day to pay before a late fee, a suspension or a
  * higher amount, as its own row. Before this a Pay by date only showed as a small chip on a bill, and a
  * past-due bill held to its Pay by date (lib/billEdits.ts holdForPayBy, Randy's Nov 30 rule) left
  * Overdue without landing anywhere loud, so the date could be missed.

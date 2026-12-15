@@ -5248,10 +5248,10 @@ export function MoneyPage({
     closed: { n: closedLoans.length, sum: closedLoans.reduce((t, l) => t + (l.bal || 0), 0) },
   };
   const overdueOpen = overdue.filter(d => !paidAt[d.key]);
-  // Avoid a fee: every last day to pay before a fee or a higher amount, as its own row (lib/feeDeadlines.ts)
+  // Pay by these dates to skip a fee: every last day to pay before a fee or a higher amount, as its own row (lib/feeDeadlines.ts)
   const fees = feeDeadlines(dues, paidAt, findings, dayKey(new Date()));
   const feeSection = (
-    <Section tone="owed" title="Avoid a fee" className="mny-fee-sec" figure={fees.length ? money(fees.reduce((t, f) => t + (f.d.bill.amount || 0), 0)) : undefined} figureLabel={fees.length ? `${fees.length} to pay by the date` : undefined} hint="The last day to pay each one before a late fee, a shut-off or a higher amount. Paying by the date on the left avoids it.">
+    <Section tone="owed" title="Pay by these dates to skip a fee" className="mny-fee-sec" figure={fees.length ? money(fees.reduce((t, f) => t + (f.d.bill.amount || 0), 0)) : undefined} figureLabel={fees.length ? `${fees.length} to pay by the date` : undefined} hint="Bills and payments with a last day before a late fee, a shut-off or a higher amount. Pay by the big date on the left and there’s no fee.">
       {fees.length ? <FeeDeadlineList rows={fees} onPaid={onPaid} onOpen={panelApi.openDue} /> : <p className="mny-empty">No fee deadlines in the next 30 days.</p>}
     </Section>
   );

@@ -123,7 +123,7 @@ function areaFor(config: FocusAreaConfig, source: SourceId, task: Partial<TaskIt
   return resolveFocusArea({ source, taskId: task.id, title: task.title, kind: task.kind, projectId: task.projectId }, config);
 }
 
-function entryArea(config: FocusAreaConfig, e: CompletionEntry): FocusAreaId | undefined {
+export function entryArea(config: FocusAreaConfig, e: CompletionEntry): FocusAreaId | undefined {
   return e.focusAreaId ?? resolveFocusArea({ source: e.source, taskId: e.taskId, title: e.title }, config);
 }
 

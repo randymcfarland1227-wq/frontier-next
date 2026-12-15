@@ -9,8 +9,8 @@ const WATER = { id: 'habit-6a939b9a8f08defd959116e4', title: 'Drink 5 Bottles of
 const schedule = [WEIGH, WAIST, TEETH, WATER];
 const empty = { entries: {} };
 
-test('Tuesday evening shows Wednesday’s weigh-in, not the Monday-only waist', () => {
-  const hu = headsUp(schedule, empty, new Date(2026, 11, 15, 21, 0));
+test('At 11:45 PM Tuesday it shows Wednesday’s weigh-in, not the Monday-only waist', () => {
+  const hu = headsUp(schedule, empty, new Date(2026, 11, 15, 23, 45));
   assert.equal(hu.when, 'tomorrow');
   const titles = hu.items.map(i => i.title);
   assert.ok(titles.includes(WEIGH.title));
@@ -20,8 +20,8 @@ test('Tuesday evening shows Wednesday’s weigh-in, not the Monday-only waist', 
   assert.equal(hu.items[0].by, '09:00');
 });
 
-test('Sunday evening shows both Monday morning check-ins', () => {
-  const hu = headsUp(schedule, empty, new Date(2026, 11, 20, 19, 0));
+test('At 11:30 PM Sunday it shows both Monday morning check-ins', () => {
+  const hu = headsUp(schedule, empty, new Date(2026, 11, 20, 23, 30));
   assert.deepEqual(hu.items.filter(i => i.by === '09:00').map(i => i.title).sort(), [WAIST.title, WEIGH.title].sort());
 });
 
@@ -54,7 +54,7 @@ test('only what isn’t every day: daily habits stay out, tomorrow’s tasks com
     { source: 'ticktick', task: { id: 't3', title: 'Already done', due: '2026-12-16', status: 'done' } },
     { source: 'ticktick', task: { id: 't4', title: 'Next week', due: '2026-12-22' } },
   ];
-  const hu = headsUp(schedule, empty, new Date(2026, 11, 15, 21, 0), { tasks });
+  const hu = headsUp(schedule, empty, new Date(2026, 11, 15, 23, 45), { tasks });
   const titles = hu.items.map(i => i.title);
   assert.ok(!titles.includes(TEETH.title) && !titles.includes(WATER.title));
   assert.ok(titles.includes('Vacuum the car') && titles.includes('Call the bank'));
@@ -67,10 +67,10 @@ test('only what isn’t every day: daily habits stay out, tomorrow’s tasks com
 
 test('a weekly habit with no set time still shows; a hidden one does not', () => {
   const MOW = { id: 'habit-x1', title: 'Wash the dog', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=WE', targetStartDate: 20261101, exDates: [] };
-  const hu = headsUp([MOW], empty, new Date(2026, 11, 15, 21, 0));
+  const hu = headsUp([MOW], empty, new Date(2026, 11, 15, 23, 45));
   assert.equal(hu.items[0]?.title, 'Wash the dog');
   assert.equal(hu.items[0]?.by, undefined);
-  const hid = headsUp([MOW], empty, new Date(2026, 11, 15, 21, 0), { edits: { x1: { off: true } } });
+  const hid = headsUp([MOW], empty, new Date(2026, 11, 15, 23, 45), { edits: { x1: { off: true } } });
   assert.equal(hid.items.length, 0);
   assert.equal(isNearlyDaily(TEETH), true);
   assert.equal(isNearlyDaily(WEIGH), false);
@@ -88,9 +88,9 @@ test('four or more days a week counts as routine', () => {
 test('Healthy Minds, vocal warm-ups and Marvel play stay out unless shown again', () => {
   const VOCAL = { id: 'habit-6a7e8b2d9a80983d7dae9e59', title: 'Vocal Training / Warm-Ups', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR', targetStartDate: 20260813, exDates: [] };
   const ABS = { id: 'habit-6a9fb6da8f08ea0eca04480d', title: 'Abdominal Training — Gym', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', targetStartDate: 20260908, exDates: [] };
-  const hu = headsUp([VOCAL, ABS, WEIGH], empty, new Date(2026, 11, 15, 21, 0));
+  const hu = headsUp([VOCAL, ABS, WEIGH], empty, new Date(2026, 11, 15, 23, 45));
   assert.deepEqual(hu.items.map(i => i.title), [WEIGH.title, ABS.title]);
-  const shown = headsUp([VOCAL, ABS, WEIGH], empty, new Date(2026, 11, 15, 21, 0), { edits: { '6a7e8b2d9a80983d7dae9e59': { off: false } } });
+  const shown = headsUp([VOCAL, ABS, WEIGH], empty, new Date(2026, 11, 15, 23, 45), { edits: { '6a7e8b2d9a80983d7dae9e59': { off: false } } });
   assert.ok(shown.items.some(i => i.title === VOCAL.title));
 });
 
@@ -103,4 +103,17 @@ test('tomorrow comes up once every habit today is checked in or marked', () => {
   const hu = headsUp(schedule, ledger, tue, { allHandled: true });
   assert.equal(hu.when, 'tomorrow');
   assert.ok(hu.items.some(i => i.title === WEIGH.title));
+});
+
+test('it stays hidden in the evening until the habits are handled or it is 11:30 PM', () => {
+  const nine = headsUp(schedule, empty, new Date(2026, 11, 15, 21, 0));
+  assert.equal(nine.show, false);
+  assert.equal(headsUp(schedule, empty, new Date(2026, 11, 15, 23, 29)).show, false);
+  assert.equal(headsUp(schedule, empty, new Date(2026, 11, 15, 23, 30)).show, true);
+  assert.equal(headsUp(schedule, empty, new Date(2026, 11, 15, 21, 0), { allHandled: true }).show, true);
+  // At 1 AM it's still the night before: it shows the day that has just started.
+  const late = headsUp(schedule, empty, new Date(2026, 11, 16, 1, 0));
+  assert.equal(late.show, true);
+  assert.equal(late.day.getDate(), 16);
+  assert.ok(late.items.some(i => i.title === WEIGH.title));
 });

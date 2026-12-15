@@ -123,16 +123,20 @@ export function isNearlyDaily(h: HabitSchedule): boolean {
 export type HeadsUpEvent = { id: string; title: string; start: Date; allDay?: boolean };
 
 export type HeadsUp = {
-  /** 'tomorrow' in the evening, 'today' the rest of the time. */
+  /** 'tomorrow' once it's showing (habits all handled, or 11:30 PM), 'today' the rest of the time. */
   when: 'tomorrow' | 'today';
+  /** Show it in Daily Rhythm: every habit today is handled, or it's 11:30 PM or later (until 4 AM). */
+  show: boolean;
   day: Date;
   items: HeadsUpItem[];
   /** Early calendar events on that day (before noon), so the morning plan fits around them. */
   early: HeadsUpEvent[];
 };
 
-/** From 5 PM the heads-up looks at tomorrow; before that, at today. */
-export const EVENING_HOUR = 17;
+/** Randy, Dec 15: it comes up once every habit today is handled, or at 11:30 PM even if some aren't. */
+export const LATE_NIGHT = '23:30';
+/** Until 4 AM it's still the night before: the heads-up stays up for the day that has just started. */
+export const SMALL_HOURS_END = 4;
 
 const minutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -174,11 +178,12 @@ export function headsUp(
   now: Date,
   opts: { edits?: Record<string, HabitTiming>; events?: HeadsUpEvent[]; off?: Record<string, unknown>; tasks?: HeadsUpTask[]; allHandled?: boolean } = {},
 ): HeadsUp {
-  // Tomorrow from 5 PM, or as soon as today's habits are all handled (not in the small hours).
-  const evening = now.getHours() >= EVENING_HOUR || (Boolean(opts.allHandled) && now.getHours() >= 4);
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (evening ? 1 : 0), 12);
-  const key = dayKey(day);
+  // Tomorrow once today's habits are all handled or from 11:30 PM; in the small hours it's still last night's.
   const nowMin = now.getHours() * 60 + now.getMinutes();
+  const small = now.getHours() < SMALL_HOURS_END;
+  const evening = small || nowMin >= minutes(LATE_NIGHT) || Boolean(opts.allHandled);
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (evening && !small ? 1 : 0), 12);
+  const key = dayKey(day);
   const items: HeadsUpItem[] = [];
   for (const h of schedule || []) {
     if (!h.title || isNearlyDaily(h) || !habitDueOn(h, day)) continue;
@@ -205,7 +210,7 @@ export function headsUp(
   const early = (opts.events || [])
     .filter(e => !e.allDay && dayKey(e.start) === key && e.start.getHours() < 12 && (evening || e.start.getTime() > now.getTime()))
     .sort((a, b) => a.start.getTime() - b.start.getTime());
-  return { when: evening ? 'tomorrow' : 'today', day, items, early };
+  return { when: evening ? 'tomorrow' : 'today', show: evening, day, items, early };
 }
 
 // ---------------------------------------------------------------------------

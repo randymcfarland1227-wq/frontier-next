@@ -23,6 +23,7 @@ import { completeFocusPin, isFocusPinId } from "../../lib/focusPins";
 import { GroundingSummary } from "./DailyGrounding";
 import { ReviewPanel } from "./ReviewPanel";
 import { DailyBrief, BriefSummary } from "./DailyBrief";
+import { HeadsUp } from "./HeadsUp";
 import { useBriefPush } from "../../lib/dailyBrief";
 import { shownMetric } from "../../lib/actionable";
 import { PLAN, groupSteps, usePriorityPins } from "../../lib/priorityPins";
@@ -559,7 +560,10 @@ export function HomeView({
         t === "worksheet" ? (
           <WorksheetTab mentions={mentionOpts} openMention={openMention} />
         ) : t === "rhythm" ? (
-          <FocusSection bare snapshots={snapshots} ledger={ledger} completeHabit={(x) => onCompleteTask("ticktick", x)} enter={enter} focus={shortTerm} events={linkItems} bills={bills} openFinance={(id, tab) => { requestOpenDebt(id, tab); enter("money"); }} />
+          <>
+            <HeadsUp mode="card" ledger={ledger} schedule={schedule} snapshots={snapshots} />
+            <FocusSection bare snapshots={snapshots} ledger={ledger} completeHabit={(x) => onCompleteTask("ticktick", x)} enter={enter} focus={shortTerm} events={linkItems} bills={bills} openFinance={(id, tab) => { requestOpenDebt(id, tab); enter("money"); }} />
+          </>
         ) : t === "sites" ? (
           <SitePicker
             snapshots={noHabits}
@@ -623,8 +627,6 @@ export function HomeView({
         ) : (
           <DailyBrief
             complete={payFromPriority}
-            ledger={ledger}
-            completeTask={onCompleteTask}
             snapshots={snapshots}
             bills={bills}
             schedule={schedule}
@@ -640,6 +642,7 @@ export function HomeView({
 
   return (
     <>
+      <HeadsUp mode="popup" ledger={ledger} schedule={schedule} snapshots={snapshots} />
       <HomeTop
         snapshots={snapshots}
         bills={bills}

@@ -67,6 +67,8 @@ export type Bill = {
   priority?: boolean;
   /** Last day to pay before a late fee / suspension — YYYY-MM-DD; still overdue after the due date */
   payBy?: string;
+  /** What happens after the Pay by date, when a notice says (e.g. "service suspended after this day") */
+  payByWhy?: string;
 };
 
 /** A dated task on the calendar: a Self task with a day, or a Priority item given a day. */

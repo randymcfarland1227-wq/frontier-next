@@ -5,7 +5,9 @@ import { LinkDevicePrompt } from './LinkDevicePrompt';
 import { FinanceDrawer as Modal, FinanceLabel, FinanceName, FinanceType, useFinanceLabel } from './FinanceDrawer';
 import { MoneyZoom } from './MoneyZoom';
 import { TaskPurchaseList, WishList, useTaskPurchases, useWishItems, type WishKind } from './TaskPurchases';
-import { addOwnItem, removeFinding, setFinding, type Finding } from '../../lib/finFindings';
+import { addOwnItem, removeFinding, setFinding, useFindings, type Finding } from '../../lib/finFindings';
+import { feeDeadlines } from '../../lib/feeDeadlines';
+import { FeeDeadlineList } from './FeeDeadlines';
 import { SHEET_SAVE_FAILED, type PendingRow, type QueuedRow, type Save, type SaveOpts, type SheetQueue, type SheetSaveFailure } from '../../lib/sheetQueue';
 import { GroceryNeedsBlock } from './GroceryNeeds';
 import { openResearch, sheetBuyKey } from '../../lib/research';
@@ -3071,7 +3073,7 @@ function withPayBy(list: BillDue[], rules?: Array<{ match: string; kinds?: strin
     // A notice's pay-by belongs to the one payment it follows (due on or just before it), never later months.
     const r = rules.find(x => normName(d.bill.nameBeforeLabel ?? d.bill.name).includes(normName(x.match)) && (!x.kinds || x.kinds.includes(d.bill.kind || 'bill'))
       && d.due <= x.date && daysBetween(fromDayKey(d.due), fromDayKey(x.date)) <= 45);
-    return r ? holdForPayBy({ ...d, bill: { ...d.bill, payBy: r.date, notes: [d.bill.notes, r.why].filter(Boolean).join(' · ') } }) : d;
+    return r ? holdForPayBy({ ...d, bill: { ...d.bill, payBy: r.date, payByWhy: r.why || undefined, notes: [d.bill.notes, r.why].filter(Boolean).join(' · ') } }) : d;
   });
 }
 
@@ -4932,6 +4934,7 @@ export function MoneyPage({
   financeTasks?: ReactNode;
 }) {
   const debtFile = useDebtFile();
+  const findings = useFindings();
   const billEditsNow = useBillEdits();
   // Inside a Today pane the tab line is the header (same as the other tabs); undefined on the Money page itself.
   const paneSlot = useContext(PaneHeadContext);
@@ -5231,6 +5234,13 @@ export function MoneyPage({
     closed: { n: closedLoans.length, sum: closedLoans.reduce((t, l) => t + (l.bal || 0), 0) },
   };
   const overdueOpen = overdue.filter(d => !paidAt[d.key]);
+  // Pay by these dates to skip a fee: every last day to pay before a fee or a higher amount, as its own row (lib/feeDeadlines.ts)
+  const fees = feeDeadlines(dues, paidAt, findings, dayKey(new Date()));
+  const feeSection = (
+    <Section tone="owed" title="Pay by these dates to skip a fee" className="mny-fee-sec" figure={fees.length ? money(fees.reduce((t, f) => t + (f.d.bill.amount || 0), 0)) : undefined} figureLabel={fees.length ? `${fees.length} to pay by the date` : undefined} hint="Bills and payments with a last day before a late fee, a shut-off or a higher amount. Pay by the big date on the left and there’s no fee.">
+      {fees.length ? <FeeDeadlineList rows={fees} onPaid={onPaid} onOpen={panelApi.openDue} /> : <p className="mny-empty">No fee deadlines in the next 30 days.</p>}
+    </Section>
+  );
   const parts = outstandingParts(model, debtFile.file, marks, monthDues, paidAt, owedDone);
   const tix = ticketTotals(debtFile.file, marks);
   const dashOwed = [
@@ -5427,6 +5437,7 @@ export function MoneyPage({
         {tab !== 'overview' ? viewHead : null}
         {tab === 'flow' && flowView === 'week' ? (
           <div className="mny-stack">
+            {fees.length ? feeSection : null}
             <WeekBoard dues={dues} monthDues={monthDues} paidAt={paidAt} onPaid={onPaid} onOpen={panelApi.openDue} onAdd={k => setBalancePicks([k], true)} isAdded={k => book.plan.picks.has(k)}>
               <BalancingSheet period="week" book={book} model={model} onSave={save} />
             </WeekBoard>
@@ -5676,6 +5687,7 @@ export function MoneyPage({
           ];
           return (
           <div className="mny-stack">
+            <div id="mny-ov-fees">{feeSection}</div>
             <nav className="sk-group tone-plan skm-sec mny-toc" aria-label="Finance table of contents">
               <header className="sk-ghead skm-head">
                 <div className="skm-titles">

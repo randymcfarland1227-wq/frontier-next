@@ -27,11 +27,12 @@
 
 .sk-app #sk-board .hb-fx-toggle { min-width: 92px; }
 
-/* ── Olympus centrepiece (OlympusScene.tsx) ── */
+/* ── Dashboard centrepiece (ThemeScene.tsx: Olympus or the North Pole, by theme) ── */
 .sk-app #sk-board .hb-olympus .hb-hold, .sk-app #sk-board.hb-v7 .hb-olympus:not(.hb-sky) > .hb-hold { padding: 0; overflow: hidden; }
 .sk-app #sk-board .hb-olympus .hb-body { display: flex; flex-direction: column; height: 100%; zoom: 1 !important; }
 .sk-app #sk-board .ol-stage { position: relative; flex: 1 1 auto; min-height: 320px; overflow: hidden; border-radius: 0 0 18px 18px; }
 .sk-app #sk-board .ol-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+.sk-app #sk-board .ol-back { pointer-events: none; }
 .sk-app #sk-board .ol-cap {
   position: absolute; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 28px);
   padding: 8px 14px 8px 10px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--ol-tint) 70%, transparent);

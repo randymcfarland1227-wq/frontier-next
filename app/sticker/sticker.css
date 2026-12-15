@@ -1105,6 +1105,21 @@
 .sk-app .mny-fee-row.is-hot .mny-fee-left { color: var(--sk-alert-ink); font-weight: 700; }
 .sk-app .mny-fee-amt { font: var(--sk-headline); white-space: nowrap; }
 .sk-app .mny-fee-tools { display: flex; align-items: center; gap: 4px; }
+/* Will this week's cash cover it? (2026-12-15): the answer in words first, then the three figures */
+.sk-app .mny-cover { border: 2px solid var(--sk-edge); border-left: 6px solid var(--sk-ink-2); border-radius: 10px; background: var(--sk-paper); color: var(--sk-ink); padding: 10px 12px; display: grid; gap: 8px; }
+.sk-app .mny-cover.is-ok { border-left-color: var(--sk-done-ink); }
+.sk-app .mny-cover.is-short { border-left-color: var(--sk-alert); background: color-mix(in srgb, var(--sk-alert) 10%, var(--sk-paper)); }
+.sk-app .mny-cover-head { display: grid; gap: 2px; }
+.sk-app .mny-cover-head h2 { margin: 0; }
+.sk-app .mny-cover-answer { margin: 0; font: var(--sk-body); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.sk-app .mny-cover.is-ok .mny-cover-answer b { color: var(--sk-done-ink); }
+.sk-app .mny-cover.is-short .mny-cover-answer b { color: var(--sk-alert-ink); }
+.sk-app .mny-cover-answer span { color: var(--sk-ink-2); }
+.sk-app .mny-cover-figs { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.sk-app .mny-cover-figs div { display: grid; gap: 1px; }
+.sk-app .mny-cover-figs dt { font: var(--sk-caption); color: var(--sk-ink-2); }
+.sk-app .mny-cover-figs dd { margin: 0; font: var(--sk-headline); }
+.sk-app .mny-cover-figs .is-left dd { font-weight: 800; }
 @media (max-width: 640px) {
   .sk-app .mny-fee-row { grid-template-columns: 52px minmax(0, 1fr) auto; }
   .sk-app .mny-fee-left { grid-column: 2; }

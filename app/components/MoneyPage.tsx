@@ -8,6 +8,8 @@ import { TaskPurchaseList, WishList, useTaskPurchases, useWishItems, type WishKi
 import { addOwnItem, removeFinding, setFinding, useFindings, type Finding } from '../../lib/finFindings';
 import { feeDeadlines } from '../../lib/feeDeadlines';
 import { FeeDeadlineList } from './FeeDeadlines';
+import { coverCheck } from '../../lib/coverCheck';
+import { CoverBar } from './CoverBar';
 import { SHEET_SAVE_FAILED, type PendingRow, type QueuedRow, type Save, type SaveOpts, type SheetQueue, type SheetSaveFailure } from '../../lib/sheetQueue';
 import { GroceryNeedsBlock } from './GroceryNeeds';
 import { openResearch, sheetBuyKey } from '../../lib/research';
@@ -5250,6 +5252,8 @@ export function MoneyPage({
   const overdueOpen = overdue.filter(d => !paidAt[d.key]);
   // Avoid a fee: every last day to pay before a fee or a higher amount, as its own row (lib/feeDeadlines.ts)
   const fees = feeDeadlines(dues, paidAt, findings, dayKey(new Date()));
+  // Will this week's cash cover it? On hand − late − due through Sunday + logged incoming (lib/coverCheck.ts)
+  const coverBar = <CoverBar c={coverCheck(amountOf(model.cashOnHand?.text || ''), overdueOpen, next7, incoming, paidAt, dayKey(sunday))} onFix={() => go('accounts', () => setAcctView('checking'))} />;
   const feeSection = (
     <Section tone="owed" title="Avoid a fee" className="mny-fee-sec" figure={fees.length ? money(fees.reduce((t, f) => t + (f.d.bill.amount || 0), 0)) : undefined} figureLabel={fees.length ? `${fees.length} to pay by the date` : undefined} hint="The last day to pay each one before a late fee, a shut-off or a higher amount. Paying by the date on the left avoids it.">
       {fees.length ? <FeeDeadlineList rows={fees} onPaid={onPaid} onOpen={panelApi.openDue} /> : <p className="mny-empty">No fee deadlines in the next 30 days.</p>}
@@ -5436,9 +5440,11 @@ export function MoneyPage({
           </div>
         ) : null}
         {viewHead}
+        {sec === 'plan' ? coverBar : null}
         {tab === 'flow' && flowView === 'week' ? (
           <div className="mny-stack">
             {feeSection}
+            {coverBar}
             <WeekBoard dues={dues} monthDues={monthDues} paidAt={paidAt} onPaid={onPaid} onOpen={panelApi.openDue} onAdd={k => setBalancePicks([k], true)} isAdded={k => book.plan.picks.has(k)}>
               <BalancingSheet period="week" book={book} model={model} onSave={save} />
             </WeekBoard>

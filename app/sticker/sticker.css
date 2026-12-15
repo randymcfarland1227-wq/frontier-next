@@ -7659,6 +7659,8 @@ button.ob-line-name { text-align: left; }
 .sk-app .money-view[data-finance-view="save"]     { --mt: #2690cf; --mt-soft: var(--sk-save); }
 /* tabs: each tab's swatch in its own colour, the open tab underlined in it */
 .sk-app .money-view .skm-tab.mt-overview { --tc: #7c5cff; } .sk-app .money-view .skm-tab.mt-flow { --tc: #e59a00; }
+/* The five tabs (2026-12-15) reuse the colours above: Due = flow, Plan = overview, Accounts, Owed = debts, Spending = spend */
+.sk-app .money-view .skm-tab.mt-due { --tc: #e59a00; } .sk-app .money-view .skm-tab.mt-plan { --tc: #7c5cff; }
 .sk-app .money-view .skm-tab.mt-accounts { --tc: #17a57a; } .sk-app .money-view .skm-tab.mt-spend { --tc: #f2692e; }
 .sk-app .money-view .skm-tab.mt-debts { --tc: #e0434b; } .sk-app .money-view .skm-tab.mt-owed { --tc: #c93d98; }
 .sk-app .money-view .skm-tab.mt-save { --tc: #2690cf; }
@@ -8052,6 +8054,7 @@ button.ob-line-name { text-align: left; }
 .sk-app .money-view .skm-tab.mt-flow { --tc: #5677c9; } .sk-app .money-view .skm-tab.mt-spend { --tc: #2a98a6; }
 .sk-app .money-view .skm-tab.mt-debts { --tc: #c4687a; } .sk-app .money-view .skm-tab.mt-owed { --tc: #9a6aa6; }
 .sk-app .money-view .skm-tab.mt-save { --tc: #b08a3a; }
+.sk-app .money-view .skm-tab.mt-due { --tc: #5677c9; } .sk-app .money-view .skm-tab.mt-owed { --tc: #c4687a; }
 .sk-app:has(.money-view[data-finance-view="flow"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #5677c9; }
 .sk-app:has(.money-view[data-finance-view="spend"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #2a98a6; }
 .sk-app:has(.money-view[data-finance-view="debts"]) :is(dialog.finance-drawer, .mb-ca-dialog) { --drw: #c4687a; }

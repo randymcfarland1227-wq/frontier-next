@@ -299,7 +299,7 @@ function AssetTasks({ a, model, monthDues, paidAt }: { a: AssetView; model: Mone
         </select>
       </div>
       <div className="skm-as-add">
-        <input type="text" value={name} placeholder="New task (adds to Liabilities › Personal too)" onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} aria-label="New task" />
+        <input type="text" value={name} placeholder="New task (adds to the Personal list in Owed too)" onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} aria-label="New task" />
         <input type="text" inputMode="decimal" value={amt} placeholder="$ cost" onChange={e => setAmt(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} aria-label="Cost" className="is-amt" />
         <button type="button" className="sk-btn is-small" onClick={add} disabled={!name.trim()}>Add</button>
       </div>

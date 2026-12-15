@@ -24,7 +24,7 @@ import { isLedgerPaid, ledgerMonthRows } from '../../lib/moneyLedger';
 import { DebtFile } from './DebtFile';
 import { CardPayoff } from './CardPayoff';
 import { billHistory } from '../../lib/billHistory';
-import { AccountsBoard, CardsTable, LoansTable, MoneyDash, PaySources, WeekBoard, cardRows, loanRows, nearest, type CardRow, type CellView, type DashCredit } from './MoneyBoards';
+import { AccountsBoard, CardsTable, LoansTable, PaySources, WeekBoard, cardRows, loanRows, nearest, type CardRow, type CellView, type DashCredit } from './MoneyBoards';
 import { cardSig, figsKey, freshLabel, freshPatches } from '../../lib/cardFresh';
 import { CashAdvanceSection, outstandingParts, ticketTotals } from './OutstandingView';
 import { AssetBlock, AssetPanel, AssetsBoard } from './AssetsBoard';
@@ -4890,11 +4890,15 @@ function MonthBoard({ duesFor, thisMonth, paidAt, model, onPaid }: { duesFor?: (
 }
 
 const NEEDED_OPTIONS = ['Yes', 'Y Low', 'No', 'Ordered'];
-type TabId = 'plan' | 'overview' | 'flow' | 'accounts' | 'spend' | 'owed' | 'debts' | 'save';
-const TAB_IDS: TabId[] = ['overview', 'flow', 'accounts', 'spend', 'debts', 'owed', 'save'];
+type TabId = 'plan' | 'flow' | 'accounts' | 'spend' | 'owed' | 'debts' | 'save';
+/** The five tabs Randy sees (2026-12-15): Due, Plan, Accounts, Owed, Spending. Each holds views drawn from the TabId blocks. */
+type MoneySec = 'due' | 'plan' | 'accounts' | 'owed' | 'spend';
+/** Each tab keeps one colour across its views (the stylesheet colours by the old tab names). */
+const SEC_COLOUR: Record<MoneySec, string> = { due: 'flow', plan: 'overview', accounts: 'accounts', owed: 'debts', spend: 'spend' };
+const TAB_IDS: TabId[] = ['flow', 'plan', 'accounts', 'spend', 'debts', 'owed', 'save'];
 /** Old saved tabs → the merged container they now live in */
-const LEGACY_TAB: Record<string, TabId> = { week: 'flow', month: 'flow', due: 'flow', cards: 'accounts', bills: 'spend', subs: 'spend', shop: 'spend' };
-const FLOW_IDS = ['week', 'month', 'ledger'] as const;
+const LEGACY_TAB: Record<string, TabId> = { week: 'flow', month: 'flow', due: 'flow', cards: 'accounts', bills: 'flow', subs: 'spend', shop: 'spend', overview: 'flow' };
+const FLOW_IDS = ['week', 'list', 'calendar', 'month', 'ledger'] as const;
 const LEDGER_IDS = ['date', 'category', 'selector', 'forecast'] as const;
 const ACCT_IDS = ['checking', 'cards', 'assets'] as const;
 const SPEND_IDS = ['out', 'bills', 'from', 'paylater', 'cash', 'subs', 'shop'] as const;
@@ -4951,8 +4955,19 @@ export function MoneyPage({
   }, [dues]);
   const [note, setNote] = useState<{ text: string; tone: 'ok' | 'bad' } | null>(null);
   const [provider, setProvider] = useState('All');
-  const [legacyTab] = useState(() => readSaved<string>(TAB_KEY, 'overview'));
-  const [tab, setTabState] = useState<TabId>(() => (TAB_IDS.includes(legacyTab as TabId) ? (legacyTab as TabId) : LEGACY_TAB[legacyTab] || 'overview'));
+  const [legacyTab] = useState(() => {
+    const t = readSaved<string>(TAB_KEY, 'overview');
+    // First visit after the five-tab change (2026-12-15): Overview opens on Due › This week, and
+    // Outgoing › All or Bills on Due › All of the month, instead of whatever Ledger view was saved last.
+    if (t === 'overview') writeSaved('lifehub-money-flow', 'week');
+    else if (t === 'spend' && ['out', 'bills'].includes(readSaved<string>('lifehub-money-spend', 'out'))) writeSaved('lifehub-money-flow', 'list');
+    return t;
+  });
+  const [tab, setTabState] = useState<TabId>(() => {
+    const t = TAB_IDS.includes(legacyTab as TabId) ? (legacyTab as TabId) : LEGACY_TAB[legacyTab] || 'flow';
+    // Outgoing › All and Bills were the month list again: they live in Due › All of the month now (2026-12-15).
+    return t === 'spend' && ['out', 'bills'].includes(readSaved<string>('lifehub-money-spend', 'out')) ? 'flow' : t;
+  });
   const [flowView, setFlowView] = useSavedChoice('lifehub-money-flow', FLOW_IDS, 'week', legacyTab === 'month' || legacyTab === 'due' ? 'month' : undefined);
   const [hidePaid, setHidePaid] = useState(() => readSaved<boolean>('lifehub-money-ledger-hide-paid', false));
   const [ledgerView, setLedgerView] = useSavedChoice('lifehub-money-ledger', LEDGER_IDS, 'date');
@@ -4973,14 +4988,13 @@ export function MoneyPage({
   }, [ledgerView, fcStore, dues, monthDues, duesForMonth, debtFile.file?.payby, billEditsNow]);
   const [acctView, setAcctView] = useSavedChoice('lifehub-money-accounts', ACCT_IDS, 'checking', legacyTab === 'cards' ? 'cards' : undefined);
   const [spendView, setSpendView] = useSavedChoice('lifehub-money-spend', SPEND_IDS, 'out', legacyTab === 'subs' ? 'subs' : legacyTab === 'shop' ? 'shop' : undefined);
-  const [overviewView, setOverviewView] = useState<'overview' | 'summary'>('overview');
   // switching a tab or sub-tab eases the new view in instead of snapping (skipped when motion is reduced)
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = panelRef.current;
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     el.animate([{ opacity: 0.35, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.7,.3,1)' });
-  }, [tab, flowView, ledgerView, acctView, spendView, overviewView]);
+  }, [tab, flowView, ledgerView, acctView, spendView]);
   const incomeList = useIncoming();
   const incoming = useMemo(() => incomingDues(incomeList, new Date(), 0, 45), [incomeList]);
   // The balancing sheet also needs this week's past days (deposits already added to an account).
@@ -5250,23 +5264,49 @@ export function MoneyPage({
     { label: 'OOS tickets', sum: tix.oosFee, note: `${money(tix.oos)} + late fees`, go: 'owed' },
     { label: 'Misc', sum: parts.sum(parts.taxes) + parts.sum(parts.projects), note: 'Debts, personal and taxes', go: 'owed' },
   ];
-  const goDash = (where: string) => {
-    if (where === 'accounts') go('accounts', () => setAcctView('checking'));
-    else if (where === 'cards') go('accounts', () => setAcctView('cards'));
-    else if (where === 'savings') go('accounts', () => setAcctView('checking'));
-    else if (where === 'week') go('flow', () => setFlowView('week'));
-    else if (where === 'credit') setTab('debts');
-    else setTab('owed');
+
+  // The five Money tabs (2026-12-15 redesign, step 2): one question each, two levels at most.
+  // A view only picks which of the blocks below shows, so every list and tool is the same one as before.
+  type MoneyView = { id: string; label: string; fig?: string; on: boolean; go: () => void };
+  const viewsBy: Record<MoneySec, MoneyView[]> = {
+    due: [
+      { id: 'week', label: 'This week', fig: overdueOpen.length ? `${overdueOpen.length} late · ${money(dueWeek)}` : money(dueWeek), on: tab === 'flow' && flowView === 'week', go: () => go('flow', () => setFlowView('week')) },
+      { id: 'list', label: `All of ${monthName}`, fig: money(weekLeft(OUT_KINDS)) ? `${money(weekLeft(OUT_KINDS))} this wk` : '', on: tab === 'flow' && flowView === 'list', go: () => go('flow', () => setFlowView('list')) },
+      { id: 'check', label: 'Check off the month', fig: `${monthPaid} of ${monthCount} paid`, on: tab === 'flow' && flowView === 'ledger' && ledgerView !== 'forecast', go: () => go('flow', () => { setFlowView('ledger'); if (ledgerView === 'forecast') setLedgerView('date'); }) },
+      { id: 'calendar', label: 'Calendar', on: tab === 'flow' && flowView === 'calendar', go: () => go('flow', () => setFlowView('calendar')) },
+    ],
+    plan: [
+      { id: 'balance', label: 'Balance the month', fig: monthName, on: tab === 'flow' && flowView === 'month', go: () => go('flow', () => setFlowView('month')) },
+      { id: 'forecast', label: 'Forecast', on: tab === 'flow' && flowView === 'ledger' && ledgerView === 'forecast', go: () => go('flow', () => { setFlowView('ledger'); setLedgerView('forecast'); }) },
+      { id: 'extra', label: 'Extra payments', on: tab === 'plan', go: () => setTab('plan') },
+      { id: 'from', label: 'What pays what', on: tab === 'spend' && spendView === 'from', go: () => go('spend', () => setSpendView('from')) },
+    ],
+    accounts: [
+      { id: 'checking', label: 'Checking & savings', fig: model.cashOnHand?.text ? `${model.cashOnHand.text} on hand` : model.accounts?.total?.[1]?.text, on: tab === 'accounts' && acctView === 'checking', go: () => go('accounts', () => setAcctView('checking')) },
+      { id: 'save', label: 'Savings funds', fig: model.accounts?.total?.[2]?.text, on: tab === 'save', go: () => setTab('save') },
+      { id: 'assets', label: 'Assets', on: tab === 'accounts' && acctView === 'assets', go: () => go('accounts', () => setAcctView('assets')) },
+    ],
+    owed: [
+      { id: 'cards', label: 'Credit cards', fig: model.cards?.total?.[1]?.text ? `${model.cards.total[1].text} owed` : '', on: tab === 'accounts' && acctView === 'cards', go: () => go('accounts', () => setAcctView('cards')) },
+      { id: 'paylater', label: 'Pay later', fig: money(payLaterOwedTotal(plOwed)), on: tab === 'spend' && spendView === 'paylater', go: () => go('spend', () => setSpendView('paylater')) },
+      { id: 'cash', label: 'Cash advances', fig: money(weekLeft(['cash'])), on: tab === 'spend' && spendView === 'cash', go: () => go('spend', () => setSpendView('cash')) },
+      { id: 'credit', label: 'Loans & credit', fig: dashCredit.collections.n ? `${dashCredit.collections.n} in collections` : '', on: tab === 'debts', go: () => setTab('debts') },
+      { id: 'tickets', label: 'Tickets, taxes & legal', fig: money(dashOwed.reduce((t, o) => t + o.sum, 0)), on: tab === 'owed', go: () => setTab('owed') },
+    ],
+    spend: [
+      { id: 'subs', label: 'Subscriptions', fig: `${money(subsMonthly)}/mo`, on: tab === 'spend' && spendView === 'subs', go: () => go('spend', () => setSpendView('subs')) },
+      { id: 'shop', label: 'Shopping', fig: `${neededNow.length + (openNeeded?.rows.length || 0)}`, on: tab === 'spend' && spendView === 'shop', go: () => go('spend', () => setSpendView('shop')) },
+    ],
   };
-  const TABS: Array<{ id: TabId; tone: Tone; label: string; figure: string }> = [
-    { id: 'overview', tone: 'cash', label: 'Overview', figure: overdueOpen.length ? `${overdueOpen.length} late` : '' },
-    { id: 'flow', tone: 'due', label: 'Ledger', figure: money(dueWeek) },
-    { id: 'accounts', tone: 'cash', label: 'Balances', figure: model.cashOnHand?.text || '' },
-    { id: 'spend', tone: 'sub', label: 'Outgoing', figure: `${billsLeft} left` },
-    { id: 'debts', tone: 'owed', label: 'Credit', figure: dashCredit.collections.n ? `${dashCredit.collections.n} open` : '' },
-    { id: 'owed', tone: 'owed', label: 'Liabilities', figure: money(dashOwed.reduce((t, o) => t + o.sum, 0)) },
-    { id: 'save', tone: 'save', label: 'Savings', figure: model.accounts?.total?.[2]?.text || '' },
+  const TABS: Array<{ id: MoneySec; tone: Tone; label: string; figure: string }> = [
+    { id: 'due', tone: 'due', label: 'Due', figure: overdueOpen.length ? `${overdueOpen.length} late` : money(dueWeek) },
+    { id: 'plan', tone: 'plan', label: 'Plan', figure: '' },
+    { id: 'accounts', tone: 'cash', label: 'Accounts', figure: model.cashOnHand?.text || '' },
+    { id: 'owed', tone: 'owed', label: 'Owed', figure: '' },
+    { id: 'spend', tone: 'sub', label: 'Spending', figure: `${money(subsMonthly)}/mo` },
   ];
+  const sec: MoneySec = TABS.find(t => viewsBy[t.id].some(v => v.on))?.id || 'due';
+  const secViews = viewsBy[sec];
 
   const financeTools = (
           <>
@@ -5295,15 +5335,19 @@ export function MoneyPage({
   // One view head, the same on all 21 Money views: tab dot · view name · one-sentence answer … key figure · small figures · one button.
   const late = overdueOpen.length;
   const cashText = model.cashOnHand?.text || '—';
-  const ledgerName: Record<string, string> = { date: 'By date', category: 'By category', selector: 'Selector tool', forecast: 'Forecaster' };
+  const ledgerName: Record<string, string> = { date: 'By date', category: 'By category', selector: 'Pick the order', forecast: 'Forecast' };
   const head: { name: string; answer: string; fig?: string; figLabel?: string; small?: string[] } = (() => {
-    if (tab === 'overview') return overviewView === 'summary'
-      ? { name: 'Summary', answer: 'Every money figure on one page.', fig: cashText, figLabel: 'on hand', small: [`${money(dueWeek)} due this week`] }
-      : { name: 'Overview', answer: late ? `${late} payment${late === 1 ? ' is' : 's are'} late; ${money(dueWeek)} is due this week.` : `Nothing late; ${money(dueWeek)} is due this week.`, fig: cashText, figLabel: 'on hand', small: [late ? `${late} late` : 'none late'] };
     if (tab === 'flow') {
-      if (flowView === 'week') return { name: 'This week', answer: overdue.length ? `${overdue.length} overdue, then this week's payments by day.` : "This week's payments by day.", fig: money(dueWeek), figLabel: 'due this week' };
-      if (flowView === 'month') return { name: monthName, answer: `What is still due the rest of ${monthName}.`, fig: money(sum(restOfMonth)), figLabel: 'left this month' };
-      return { name: `Month ledger · ${ledgerName[ledgerView] || ''}`, answer: 'Every line of the month, paid and unpaid.', fig: `${monthPaid} of ${monthCount}`, figLabel: 'paid' };
+      if (flowView === 'week') {
+        const hot = fees.filter(f => f.daysLeft <= 7).length;
+        const parts = [hot ? `${hot} fee date${hot === 1 ? '' : 's'} this week` : '', late ? `${late} late` : ''].filter(Boolean);
+        return { name: 'This week', answer: parts.length ? `${parts.join(', ')}. Then this week's payments by day.` : "Nothing late and no fee dates close. This week's payments by day.", fig: money(dueWeek), figLabel: 'due this week', small: [`${cashText} on hand`] };
+      }
+      if (flowView === 'list') return { name: `All of ${monthName}`, answer: 'Every bill, card, plan, advance and subscription still to pay this month.', fig: money(sum(restOfMonth)), figLabel: 'left this month' };
+      if (flowView === 'calendar') return { name: 'Calendar', answer: `${monthName} by day. Paid ones stay, struck through.` };
+      if (flowView === 'month') return { name: 'Balance the month', answer: `Does what you have cover the rest of ${monthName}? The sheet's month balancing, plus its bill and card tables.`, fig: money(sum(restOfMonth)), figLabel: 'left this month' };
+      if (ledgerView === 'forecast') return { name: 'Forecast', answer: 'Week by week: money coming in beside what goes out.' };
+      return { name: `Check off the month · ${ledgerName[ledgerView] || ''}`, answer: 'Every line of the month, paid and unpaid.', fig: `${monthPaid} of ${monthCount}`, figLabel: 'paid' };
     }
     if (tab === 'accounts') {
       if (acctView === 'cards') return { name: 'Credit cards', answer: 'What each card owes and what it can still spend.', fig: model.cards?.total?.[1]?.text || '—', figLabel: 'owed' };
@@ -5317,14 +5361,14 @@ export function MoneyPage({
         paylater: { name: 'Pay Later', answer: 'Affirm, Afterpay, Klarna, Zip: nothing counts as paid until you tap Paid.', fig: money(payLaterOwedTotal(plOwed)), figLabel: 'owed', small: [`${money(weekLeft(['paylater']))} this week`] },
         cash: { name: 'Cash advances', answer: 'Advances and when each one comes out.', fig: money(weekLeft(['cash'])), figLabel: 'this week' },
         subs: { name: 'Subscriptions', answer: 'What renews every month.', fig: `${money(subsMonthly)}/mo` },
-        from: { name: 'Pay from', answer: 'Which account each payment comes out of.' },
+        from: { name: 'What pays what', answer: 'Which account each payment comes out of.' },
         shop: { name: 'Shopping', answer: 'What to restock, buy and want, in order.', fig: `${neededNow.length + (openNeeded?.rows.length || 0)}`, figLabel: 'needed' },
       };
       return m[spendView] || m.out;
     }
-    if (tab === 'debts') return { name: 'Credit', answer: 'Collections, bureaus and letters on file.', fig: dashCredit.collections.n ? `${dashCredit.collections.n}` : '0', figLabel: 'open' };
-    if (tab === 'owed') return { name: 'Liabilities', answer: 'Everything owed outside cards and pay later.', fig: money(dashOwed.reduce((x, o) => x + o.sum, 0)), figLabel: 'owed' };
-    if (tab === 'save') return { name: 'Savings', answer: 'Money set aside and what it is for.', fig: model.accounts?.total?.[2]?.text || '—', figLabel: 'saved' };
+    if (tab === 'debts') return { name: 'Loans & credit', answer: 'Loans, collections, credit reports and letters on file.', fig: dashCredit.collections.n ? `${dashCredit.collections.n}` : '0', figLabel: 'open' };
+    if (tab === 'owed') return { name: 'Tickets, taxes & legal', answer: 'Everything owed outside cards and pay later.', fig: money(dashOwed.reduce((x, o) => x + o.sum, 0)), figLabel: 'owed' };
+    if (tab === 'save') return { name: 'Savings funds', answer: 'Money set aside and what it is for.', fig: model.accounts?.total?.[2]?.text || '—', figLabel: 'saved' };
     return { name: '', answer: '' };
   })();
   const viewHead = head.name ? (
@@ -5344,7 +5388,7 @@ export function MoneyPage({
       <div className="skm-tabs">
         <div className="skm-tablist" role="tablist" aria-label="Money sections">
           {TABS.map(t => (
-            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`skm-tab tone-${t.tone} mt-${t.id}${tab === t.id ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>
+            <button key={t.id} type="button" role="tab" aria-selected={sec === t.id} className={`skm-tab tone-${t.tone} mt-${t.id}${sec === t.id ? ' is-on' : ''}`} onClick={() => { if (sec !== t.id) viewsBy[t.id][0].go(); }}>
               <i className="sk-sw" aria-hidden="true" />
               <span className="skm-tab-l">{t.label}</span>
               {t.figure ? <span className="skm-tab-f">{t.figure}</span> : null}
@@ -5371,7 +5415,7 @@ export function MoneyPage({
     <PaneHeadContext.Provider value={undefined}>
     <MoneyPanelCtx.Provider value={panelApi}>
     <SheetQueueCtx.Provider value={sheetQueueValue}>
-    <div ref={foldRoot} className="settings-view money-view mny skm" data-finance-view={tab}>
+    <div ref={foldRoot} className="settings-view money-view mny skm" data-finance-view={SEC_COLOUR[sec]} data-money-tab={sec}>
       {paneSlot === undefined ? <header className="mb-finance-toolbar"><h1 className="sk-large">Money</h1>{financeTools}</header> : null}
       {financeTabs}
       {paneSlot !== undefined && note ? (
@@ -5382,68 +5426,30 @@ export function MoneyPage({
 
 
       <div className="mny-panel" role="tabpanel" ref={panelRef}>
-        {tab === 'overview' ? <SubTabs label="Overview views" value={overviewView} onChange={setOverviewView} options={[["overview", "Overview"], ["summary", "Summary"]]} /> : null}
-        {tab === 'overview' ? viewHead : null}
-        <section className="mb-summary-dashboard" hidden={tab !== 'overview' || overviewView !== 'summary'} aria-label="Summary Dashboard">
-          <h2 className="sk-hl">Summary</h2>
-      <MoneyDash
-        paneSlot={null}
-        model={model}
-        overdue={overdue.filter(d => !paidAt[d.key])}
-        monthPaid={monthPaid}
-        monthCount={monthCount}
-        credit={dashCredit}
-        owed={dashOwed}
-        onGo={goDash}
-        onOpenAccount={panelApi.openAccount}
-        onOpenCard={panelApi.openCard}
-        top={null}
-      />
-        </section>
-        {tab === 'flow' ? (
-          <SubTabs
-            label="Week, month or ledger"
-            value={flowView}
-            onChange={setFlowView}
-            options={[
-              ['week', 'Week', overdue.length ? `${overdue.length} overdue · ${money(dueWeek)}` : money(dueWeek)],
-              ['month', monthName, money(sum(restOfMonth))],
-              ['ledger', 'Month ledger', `${monthPaid} of ${monthCount} paid`],
-            ]}
-          />
+        {secViews.length > 1 ? (
+          <SubTabs label={`${TABS.find(t => t.id === sec)?.label} views`} value={secViews.find(v => v.on)?.id || secViews[0].id} onChange={id => secViews.find(v => v.id === id)?.go()} options={secViews.map(v => [v.id, v.label, v.fig || undefined] as [string, string, string?])} />
         ) : null}
-        {tab === 'flow' && flowView === 'ledger' ? (
+        {tab === 'flow' && flowView === 'ledger' && ledgerView !== 'forecast' ? (
           <div className="money-ledger-toolbar">
-            <SubTabs label="Ledger view" value={ledgerView} onChange={setLedgerView} options={[['date', 'By date'], ['category', 'By category'], ['selector', 'Selector tool'], ['forecast', 'Forecaster']]} />
+            <SubTabs label="Ledger view" value={ledgerView} onChange={setLedgerView} options={[['date', 'By date'], ['category', 'By category'], ['selector', 'Pick the order']]} />
             <button type="button" className="sk-btn is-small" aria-pressed={hidePaid} onClick={() => { setHidePaid(!hidePaid); writeSaved('lifehub-money-ledger-hide-paid', !hidePaid); }}>{hidePaid ? 'Show paid items' : 'Hide paid items'}</button>
           </div>
         ) : null}
-        {tab === 'accounts' ? (
-          <SubTabs
-            label="Accounts"
-            value={acctView}
-            onChange={setAcctView}
-            options={[['checking', 'Checking & savings', model.cashOnHand?.text ? `${model.cashOnHand.text} on hand` : model.accounts?.total?.[1]?.text], ['cards', 'Credit cards', model.cards?.total?.[1]?.text ? `${model.cards.total[1].text} owed` : ''], ['assets', 'Assets', '']]}
-          />
-        ) : null}
-        {tab === 'spend' ? (
-          <SubTabs
-            label="Spending"
-            value={spendView}
-            onChange={setSpendView}
-            options={[['out', 'All', money(weekLeft(OUT_KINDS))], ['bills', 'Bills', `${billsLeft}`], ['paylater', 'Pay Later', money(payLaterOwedTotal(plOwed))], ['cash', 'Cash advances', money(weekLeft(['cash']))], ['subs', 'Subscriptions', `${money(subsMonthly)}/mo`], ['from', 'Pay from', ''], ['shop', 'Shopping', `${neededNow.length + (openNeeded?.rows.length || 0)}`]]}
-          />
-        ) : null}
-        {tab !== 'overview' ? viewHead : null}
+        {viewHead}
         {tab === 'flow' && flowView === 'week' ? (
           <div className="mny-stack">
-            {fees.length ? feeSection : null}
+            {feeSection}
             <WeekBoard dues={dues} monthDues={monthDues} paidAt={paidAt} onPaid={onPaid} onOpen={panelApi.openDue} onAdd={k => setBalancePicks([k], true)} isAdded={k => book.plan.picks.has(k)}>
               <BalancingSheet period="week" book={book} model={model} onSave={save} />
             </WeekBoard>
             <Section tone="cash" title="Incoming funds" hint="Log money you expect; it shows up on the right to add to the sheet. Synced, not written to the sheet.">
               <IncomeSection list={incomeList} upcoming={incoming} />
             </Section>
+            {financeTasks ? (
+              <Section tone="plan" title="Financial focus" hint="The Radall tasks and what needs attention first — tickets, renewals, the big items.">
+                {financeTasks}
+              </Section>
+            ) : null}
           </div>
         ) : null}
 
@@ -5483,14 +5489,14 @@ export function MoneyPage({
         ) : null}
 
         {tab === 'flow' && flowView === 'ledger' && ledgerView === 'selector' ? (
-          <Section tone="due" title="Selector tool" hint="Choose types in the order you want them listed. Each type adds all matching payments; individual additions stay grouped by type.">
+          <Section tone="due" title="Pick the order" hint="Choose types in the order you want them listed. Each type adds all matching payments; individual additions stay grouped by type.">
             <MoneySelector dues={ledgerMonthRows([...dues, ...monthDues], model.items, today)} paidAt={paidAt} hidePaid={hidePaid}
               renderRow={d => <MonthRow key={d.key} d={d} paidAt={paidAt} onPaid={onPaid} fullDate />} />
           </Section>
         ) : null}
 
         {tab === 'flow' && flowView === 'ledger' && ledgerView === 'forecast' ? (
-          <Section tone="plan" title="Forecaster" hint="Each week: income on the left, what's due on the right. Take items off to the Pool, add a solve chart to work a shortfall; @Dave plans an advance that only counts once you confirm it.">
+          <Section tone="plan" title="Forecast" hint="Each week: income on the left, what's due on the right. Take items off to the Pool, add a solve chart to work a shortfall; @Dave plans an advance that only counts once you confirm it.">
             <Forecaster dues={fcDues} paidAt={paidAt} onPaid={onPaid} />
           </Section>
         ) : null}
@@ -5583,25 +5589,12 @@ export function MoneyPage({
           </div>
         ) : null}
 
-        {tab === 'spend' && spendView === 'out' ? (
+        {tab === 'flow' && flowView === 'list' ? (
           <div className="mny-stack">
-            <Section tone="due" title={`Outgoing · ${monthName}`} hint="Bills, card minimums, Pay Later, cash advances and subscriptions together." figure={money(weekLeft(OUT_KINDS))} figureLabel="left this week" href={link('Randy')}>
+            <Section tone="due" title={`All of ${monthName}`} hint="Bills, card minimums, Pay Later, cash advances and subscriptions together." figure={money(weekLeft(OUT_KINDS))} figureLabel="left this week" href={link('Randy')}>
               <MonthView dues={monthDues} carry={carryDues} paidAt={paidAt} model={model} onPaid={onPaid} kinds={OUT_KINDS} foldPaid />
-            </Section>
-          </div>
-        ) : null}
-
-        {tab === 'spend' && spendView === 'bills' ? (
-          <div className="mny-stack">
-            <Section tone="due" title={`Bills · ${monthName}`} hint="Bills and card minimums." figure={money(weekLeft(['bill', 'card']))} figureLabel="left this week" href={link('Randy')}>
-              <MonthView dues={monthDues} carry={carryDues} paidAt={paidAt} model={model} onPaid={onPaid} kinds={['bill', 'card']} foldPaid />
               <AddBar kind="bill" />
             </Section>
-            {model.bills ? (
-              <Section tone="due" title="In the sheet" hint="Click any amount or date to change it in the sheet." href={link('Randy')}>
-                <SheetTable table={model.bills} onSave={save} />
-              </Section>
-            ) : null}
           </div>
         ) : null}
 
@@ -5639,137 +5632,13 @@ export function MoneyPage({
           </Section>
         ) : null}
 
-        {tab === 'overview' && overviewView === 'overview' ? (() => {
-          const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          const scoreSummary = latestScores.map(x => x.s?.score).filter(Boolean).join(' / ') || 'View';
-          const tocGroups: Array<{ title: string; items: Array<{ label: string; meta: string; tone?: string; onClick: () => void }> }> = [
-            {
-              title: 'Ledger & Planning',
-              items: [
-                { label: 'Week balancing sheet', meta: money(dueWeek), onClick: () => go('flow', () => setFlowView('week')) },
-                { label: 'Month balancing sheet', meta: monthName, onClick: () => go('flow', () => setFlowView('month')) },
-                { label: 'Month ledger', meta: `${monthPaid}/${monthCount} paid`, onClick: () => go('flow', () => { setFlowView('ledger'); setLedgerView('date'); }) },
-                { label: 'Forecaster', meta: 'Weeks & Pool', onClick: () => go('flow', () => { setFlowView('ledger'); setLedgerView('forecast'); }) },
-                { label: 'Payment planner', meta: 'Payoff plans', onClick: () => setTab('plan') },
-              ],
-            },
-            {
-              title: 'Balances & Assets',
-              items: [
-                { label: 'Checking & savings', meta: model.cashOnHand?.text || '—', tone: 'is-ok', onClick: () => go('accounts', () => setAcctView('checking')) },
-                { label: 'Credit cards', meta: `${model.cards?.total?.[1]?.text || '—'}${cardsUsed !== undefined ? ` · ${cardsUsed}%` : ''}`, onClick: () => go('accounts', () => setAcctView('cards')) },
-                { label: 'Assets', meta: `${ASSETS.length} tracked`, onClick: () => go('accounts', () => setAcctView('assets')) },
-                { label: 'Savings & move', meta: model.accounts?.total?.[2]?.text || '—', onClick: () => setTab('save') },
-              ],
-            },
-            {
-              title: 'Outgoing',
-              items: [
-                { label: 'All outgoing', meta: `${money(weekLeft(OUT_KINDS))} wk`, onClick: () => go('spend', () => setSpendView('out')) },
-                { label: 'Bills & card mins', meta: `${billsLeft} left`, tone: billsLeft ? 'is-due' : '', onClick: () => go('spend', () => setSpendView('bills')) },
-                { label: 'Pay Later', meta: money(payLaterOwedTotal(plOwed)), onClick: () => go('spend', () => setSpendView('paylater')) },
-                { label: 'Cash advances', meta: `${money(weekLeft(['cash']))} wk`, onClick: () => go('spend', () => setSpendView('cash')) },
-                { label: 'Subscriptions', meta: `${money(subsMonthly)}/mo`, onClick: () => go('spend', () => setSpendView('subs')) },
-                { label: 'Pay from', meta: 'By account', onClick: () => go('spend', () => setSpendView('from')) },
-                { label: 'Shopping & restock', meta: `${neededNow.length + (openNeeded?.rows.length || 0)} open`, onClick: () => go('spend', () => setSpendView('shop')) },
-              ],
-            },
-            {
-              title: 'Credit & Liabilities',
-              items: [
-                { label: 'Credit & scores', meta: scoreSummary, onClick: () => setTab('debts') },
-                { label: 'Collections & past due', meta: `${dashCredit.collections.n} · ${money(dashCredit.collections.sum)}`, tone: dashCredit.collections.n ? 'is-late' : '', onClick: () => setTab('debts') },
-                { label: 'Current liabilities', meta: money(dashOwed.reduce((t, o) => t + o.sum, 0)), onClick: () => setTab('owed') },
-                { label: 'MD & OOS tickets', meta: money(tix.mdFlag + tix.oosFee), tone: tix.mdFlag ? 'is-late' : '', onClick: () => setTab('owed') },
-                { label: 'Summary grid', meta: '6 tiles', onClick: () => setOverviewView('summary') },
-              ],
-            },
-          ];
-          return (
+        {tab === 'flow' && flowView === 'calendar' ? (
           <div className="mny-stack">
-            <div id="mny-ov-fees">{feeSection}</div>
-            <nav className="sk-group tone-plan skm-sec mny-toc" aria-label="Finance table of contents">
-              <header className="sk-ghead skm-head">
-                <div className="skm-titles">
-                  <h2 className="sk-hl">Directory</h2>
-                </div>
-                <div className="mny-toc-jumps" role="group" aria-label="Jump within Overview">
-                  <button type="button" className="mny-toc-pill" onClick={() => jumpTo('mny-ov-overdue')}>Overdue ({overdueOpen.length})</button>
-                  <button type="button" className="mny-toc-pill" onClick={() => jumpTo('mny-ov-month')}>Month view</button>
-                  {financeTasks ? <button type="button" className="mny-toc-pill" onClick={() => jumpTo('mny-ov-focus')}>Focus</button> : null}
-                  <button type="button" className="mny-toc-pill" onClick={() => jumpTo('mny-ov-accts')}>Accounts</button>
-                </div>
-              </header>
-              <div className="sk-gbody skm-body mny-toc-grid">
-                {tocGroups.map(g => (
-                  <div key={g.title} className="mny-toc-col">
-                    <h3 className="mny-toc-h">{g.title}</h3>
-                    <ul>
-                      {g.items.map(it => (
-                        <li key={it.label}>
-                          <button type="button" className="mny-toc-link" onClick={it.onClick}>
-                            <span className="mny-toc-l">{it.label}</span>
-                            <b className={`mny-toc-v${it.tone ? ` ${it.tone}` : ''}`}>{it.meta}</b>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </nav>
-            <div id="mny-ov-overdue">
-              <Section tone="due" title="Overdue" figure={overdueOpen.length ? money(sum(overdueOpen)) : undefined} figureLabel={overdueOpen.length ? `${overdueOpen.length} to pay` : undefined} hint="Only what is past its day and not paid — what is coming up is in Ledger › Week.">
-                {overdueOpen.length ? (
-                  <div className="mny-due-group is-overdue-group">
-                    <ul>
-                      {overdueOpen.map(d => (
-                        <DueRow key={d.key} d={d} onPaid={onPaid} showDay />
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  <p className="mny-empty">Nothing overdue.</p>
-                )}
-              </Section>
-            </div>
-            <div id="mny-ov-month">
-              <Section tone="due" title="Month view" hint="Bills, card payments, pay later, cash advances and subscriptions for the month. Paid ones stay, struck through in green." href={link('Randy')}>
-                <MonthBoard duesFor={duesForMonth} thisMonth={monthDues} paidAt={paidAt} model={model} onPaid={onPaid} />
-              </Section>
-            </div>
-            {financeTasks ? (
-              <div id="mny-ov-focus">
-                <Section tone="plan" title="Financial focus" hint="The Radall tasks and what needs attention first — tickets, renewals, the big items.">
-                  {financeTasks}
-                </Section>
-              </div>
-            ) : null}
-            <div id="mny-ov-accts">
-              <Section tone="cash" title="Account balances" figure={model.cashOnHand?.text} figureLabel="on hand">
-                <table className="mb-table">
-                  <thead>
-                    <tr>
-                      <th>Account</th>
-                      <th className="num">Avail</th>
-                      <th className="num">Pend</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {bankRows(model).map(r => (
-                      <tr key={r.name}>
-                        <td>{r.label}</td>
-                        <td className="num">{money(r.now ?? 0)}</td>
-                        <td className="num">{r.pend ? money(r.pend) : '·'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </Section>
-            </div>
+            <Section tone="due" title="Month view" hint="Bills, card payments, pay later, cash advances and subscriptions for the month. Paid ones stay, struck through in green." href={link('Randy')}>
+              <MonthBoard duesFor={duesForMonth} thisMonth={monthDues} paidAt={paidAt} model={model} onPaid={onPaid} />
+            </Section>
           </div>
-          );
-        })() : null}
+        ) : null}
 
         {tab === 'accounts' && acctView === 'assets' ? (
           <div className="mny-stack">
@@ -5807,11 +5676,6 @@ export function MoneyPage({
         ) : null}
 
         {tab === 'owed' ? <DebtFile scope="owed" model={model} monthDues={monthDues} paidAt={paidAt} cell={cell} /> : null}
-        {tab === 'owed' && model.creditAccounts ? (
-          <Section tone="plan" title="Loans · paying down" hint="Fixed payments that only go down (Fortiva, Nelnet, the Toyota). Tap one for % paid, payoff date and its balance log. Not in the total above: it's the same list as Credit › Loans.">
-            <LoansTable model={model} monthDues={monthDues} paidAt={paidAt} cell={cell} onOpen={panelApi.openLoan} />
-          </Section>
-        ) : null}
 
         {tab === 'debts' ? (
           <div className="mny-stack">
@@ -5823,10 +5687,6 @@ export function MoneyPage({
                   <Section tone="card" title="Loans · active & closed" figure={money(activeLoans.reduce((t, l) => t + (l.bal || 0), 0))} figureLabel="balance left" hint="Balance is the sheet's Bal cell; principal and payments left are typed on Life Hub." href={link('Credit Matrix')}>
                     <LoansTable model={model} monthDues={monthDues} paidAt={paidAt} cell={cell} onOpen={panelApi.openLoan} />
                     <AddBar kind="loan" />
-                  </Section>
-                  <Section tone="card" title="Credit cards" figure={model.cards?.total?.[1]?.text} figureLabel={cardsUsed !== undefined ? `${cardsUsed}% used` : ''} href={link('Randy')}>
-                    <CardsTable model={model} monthDues={monthDues} paidAt={paidAt} onOpen={panelApi.openCard} />
-                    <AddBar kind="card" />
                   </Section>
                 </div>
               }

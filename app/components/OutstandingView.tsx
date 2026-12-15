@@ -961,7 +961,7 @@ function OwedBox({
       <header className="sk-ghead skm-head">
         <div className="skm-titles">
           <h2 className="sk-hl">Debts, personal and taxes</h2>
-          <p className="sk-sec">Pay laters and cash advances are in Outgoing.</p>
+          <p className="sk-sec">Pay later and cash advances each have their own view under Owed.</p>
         </div>
         <div className="skm-fig">
           <b>{usd(total)}</b>

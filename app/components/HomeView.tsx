@@ -153,6 +153,7 @@ export function HomeView({
   ledger,
   focusConfig,
   renderBalance,
+  renderCenter,
   renderSorting,
   capturesPanel,
   schedule,
@@ -179,6 +180,8 @@ export function HomeView({
   ledger: CompletionLedger;
   focusConfig: FocusAreaConfig | null;
   renderBalance?: (period: EnergyWindow) => ReactNode;
+  /** Center view (Home › Today), given the overdue bills Home already worked out */
+  renderCenter?: (overdue: BillDue[]) => ReactNode;
   renderSorting?: (entries: CompletionEntry[]) => ReactNode;
   capturesPanel: ReactNode;
   schedule: ScheduleSnapshot | null;
@@ -277,6 +280,13 @@ export function HomeView({
   const setBoard = (v: boolean) => {
     setBoardState(v);
     writeSaved("sk-today-board", v);
+    setCenter(false);
+  };
+  // Center: you drawn in light, each area in a chakra (this device only).
+  const [center, setCenterState] = useState<boolean>(() => readSaved<boolean>("sk-today-center", false));
+  const setCenter = (v: boolean) => {
+    setCenterState(v);
+    writeSaved("sk-today-center", v);
   };
   // Dashboard size (this device): the big monitor still cuts the bottom off at 100%.
   const [boardZoom, setBoardZoomState] = useState<number>(() => Number(readSaved<number>("sk-today-board-zoom", 100)) || 100);
@@ -655,11 +665,11 @@ export function HomeView({
         summary={todaySummary}
         actions={
           <>
-          {board ? <PaneZoomButtons zoom={boardZoom} set={setBoardZoom} min={50} max={ZOOM_MAX} step={ZOOM_STEP} /> : null}
+          {board && !center ? <PaneZoomButtons zoom={boardZoom} set={setBoardZoom} min={50} max={ZOOM_MAX} step={ZOOM_STEP} /> : null}
           <div className="sk-seg sk-viewseg" role="group" aria-label="Today view">
             <button
               type="button"
-              aria-pressed={!split && !board}
+              aria-pressed={!split && !board && !center}
               onClick={() => setSplit(false)}
               title="One tab at a time"
             >
@@ -668,7 +678,7 @@ export function HomeView({
             </button>
             <button
               type="button"
-              aria-pressed={split && !board}
+              aria-pressed={split && !board && !center}
               onClick={() => setSplit(true)}
               title="Two tabs side by side"
             >
@@ -677,18 +687,31 @@ export function HomeView({
             </button>
             <button
               type="button"
-              aria-pressed={board}
+              aria-pressed={board && !center}
               onClick={() => setBoard(true)}
               title="Dashboard for an always-on screen: clock, weather, calendar, bills, focus"
             >
               <svg viewBox="0 0 16 12" aria-hidden="true"><rect x="1" y="1" width="5" height="10" rx="1.5" /><rect x="7.5" y="1" width="7.5" height="4.5" rx="1.5" /><rect x="7.5" y="6.5" width="7.5" height="4.5" rx="1.5" /></svg>
               Dashboard
             </button>
+            {renderCenter ? (
+              <button
+                type="button"
+                aria-pressed={center}
+                onClick={() => setCenter(true)}
+                title="Center: you drawn in light, with every area of your life in one place"
+              >
+                <svg viewBox="0 0 16 12" aria-hidden="true"><circle cx="8" cy="6" r="4.5" /><circle cx="8" cy="6" r="1.4" /></svg>
+                Center
+              </button>
+            ) : null}
           </div>
           </>
         }
       >
-        {board ? (
+        {center && renderCenter ? (
+          renderCenter(overdueBills)
+        ) : board ? (
           <div className="sk-boardzoom" style={boardZoom === 100 ? undefined : { zoom: boardZoom / 100 }}>
             <HubBoard
               snapshots={snapshots}

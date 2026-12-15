@@ -94,6 +94,7 @@ import {
   type HabitSchedule,
 } from '../lib/energy';
 import { BalanceStrip } from './components/BalanceStrip';
+import { CenterView } from './components/CenterView';
 import { completeRoleTask, pullRoleSnapshot, starRoleItem } from '../lib/roleFeed';
 import { MUSIC_CHANGED_EVENT, pullMusicSnapshot, setMusicTaskDone } from '../lib/musicHub';
 import { pullGmailSnapshot, unstarGmail } from '../lib/gmailFeed';
@@ -1447,6 +1448,19 @@ goalsData ? (
                 links={goalLinks}
                 captures={captures}
                 openSorting={() => enter('settings')}
+              />
+            ) : null
+          }
+          renderCenter={overdue =>
+            focusConfig ? (
+              <CenterView
+                ledger={visibleLedger}
+                config={focusConfig}
+                goals={goalsData?.goals || []}
+                overdue={overdue}
+                today={todayAvail}
+                settings={balanceSettings}
+                suggestions={chargeSuggestions}
               />
             ) : null
           }

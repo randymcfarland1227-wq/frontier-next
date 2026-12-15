@@ -32,6 +32,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-rhythm-lists', backup: 'device', note: 'Daily Rhythm list layout on this device' },
   { key: 'sk-today-board', backup: 'device', note: 'Home board view on/off' },
   { key: 'sk-today-board-zoom', backup: 'device', note: 'Home board zoom %' },
+  { key: 'sk-today-center', backup: 'device', note: 'Home Center view on/off (this device)' },
   { key: 'sk-board-boxes', backup: 'device', note: 'Dashboard: each box’s width (of 12 columns), text size and collapsed state (this device)' },
   { key: 'sk-board-order', backup: 'device', note: 'Dashboard: box order (drag to reorder, this device)' },
   { key: 'lifehub-balance-offer-view', backup: 'device' },

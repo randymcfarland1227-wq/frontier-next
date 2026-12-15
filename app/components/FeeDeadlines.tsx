@@ -3,10 +3,11 @@
 import { BrandMark } from './BrandLogo';
 import { useRowMenu } from './RowMenu';
 import { FEE_HOT_DAYS, type FeeDeadline } from '../../lib/feeDeadlines';
+import { payTag } from '../../lib/payTag';
 import { fromDayKey, money, type BillDue } from '../../lib/schedule';
 
 /**
- * Avoid a fee (Money, 2026-12-15): one row per last day to pay before a late fee, a shut-off or a higher
+ * Pay by these dates to skip a fee (Money, 2026-12-15): one row per last day to pay before a late fee, a shut-off or a higher
  * amount. The date is the biggest thing on the row; the line under the name says what happens after it.
  */
 const short = (key: string) => fromDayKey(key).toLocaleDateString([], { month: 'short', day: 'numeric' });
@@ -28,6 +29,7 @@ function FeeRow({ f, onPaid, onOpen }: { f: FeeDeadline; onPaid: (d: BillDue) =>
     { label: 'Mark paid', onSelect: () => onPaid(d) },
   ], d.bill.name);
   const date = fromDayKey(f.by);
+  const tag = payTag(d);
   return (
     <li className={`mny-fee-row${hot ? ' is-hot' : ''}`} {...bind}>
       <span className="mny-fee-date" aria-hidden="true">
@@ -36,6 +38,7 @@ function FeeRow({ f, onPaid, onOpen }: { f: FeeDeadline; onPaid: (d: BillDue) =>
       </span>
       <span className="mny-fee-main">
         <span className="mny-fee-name">
+          <i className={`mny-kind is-${tag.tone}`}>{tag.label}</i>
           <BrandMark name={`${d.bill.name} ${d.bill.notes || ''}`} size={18} />
           <button type="button" className="mny-item-link" onClick={() => onOpen(d.key)} title="Details">{d.bill.name}</button>
         </span>

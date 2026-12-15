@@ -37,7 +37,7 @@ function useHabitClock() {
 const longDay = (d: Date) => d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
 
 /**
- * Heads-up (top of the Daily Brief): habits that have a set time, shown before the time passes.
+ * Night-before heads-up (top of the Daily Brief; Randy chose the name, Dec 15): habits that have a set time, shown before the time passes.
  * From 5 PM it shows tomorrow morning; the rest of the day it shows today's, with a late mark once
  * a time has gone by. In the evening it also asks how eating went (the looser macros check).
  */
@@ -72,9 +72,9 @@ export function HeadsUp({ ledger, schedule: cal, completeHabit }: {
   const left = hu.items.filter(i => !i.done).length;
 
   return (
-    <section className={`sk-hu${evening ? ' is-evening' : ''}`} aria-label="Heads-up">
+    <section className={`sk-hu${evening ? ' is-evening' : ''}`} aria-label="Night-before heads-up">
       <header className="sk-hu-head">
-        <span className="sk-hu-badge"><Icon name="sun" size={12} />Heads-up</span>
+        <span className="sk-hu-badge"><Icon name="sun" size={12} />Night-before heads-up</span>
         <span className="sk-hu-title">{title}</span>
         <span className="sk-hu-day">{longDay(hu.day)}</span>
         <button type="button" className="sk-link sk-hu-edit" aria-pressed={editing} onClick={() => setEditing(v => !v)} title="Choose which habits show here and by when">

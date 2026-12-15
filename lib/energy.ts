@@ -72,7 +72,7 @@ export function dayKey(d: Date): string {
 // TickTick habit schedule → which habits are due on a day
 // ---------------------------------------------------------------------------
 
-export type HabitSchedule = { id: string; title?: string; repeatRule?: string; targetStartDate?: number; exDates?: string[] };
+export type HabitSchedule = { id: string; title?: string; repeatRule?: string; targetStartDate?: number; exDates?: string[]; reminders?: string[] };
 
 const WEEKDAY: Record<string, number> = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 

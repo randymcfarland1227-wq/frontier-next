@@ -15,7 +15,7 @@ import { useFocusProgress, type LinkItem } from "./FocusCards";
 import { isProject } from "../../lib/selfProjects";
 import { DashRhythm, type Entry, type useShortTermFocus } from "./FocusSection";
 import { DashMotion, MOTION_LABEL, useDashMotion } from "./DashMotion";
-import { OlympusScene, type Act } from "./OlympusScene";
+import { ThemeScene, useThemePack, worldFor, type SceneAct } from "./ThemeScene";
 
 /**
  * Today › Dashboard: the always-on second screen. A living wall, not a list: a sky that follows the
@@ -413,7 +413,7 @@ function BoxTools({ title, pref, update, noSize, noText }: { title: string; pref
   );
 }
 
-function Panel({ title, icon, accent, meta, onOpen, className = "", children }: { title: string; icon: string; accent: string; meta?: ReactNode; onOpen?: () => void; className?: string; children: ReactNode }) {
+function Panel({ title, label, icon, accent, meta, onOpen, className = "", children }: { title: string; label?: string; icon: string; accent: string; meta?: ReactNode; onOpen?: () => void; className?: string; children: ReactNode }) {
   const [pref, update] = useBoxPref(title);
   const { style, dropClass, dropProps } = useBoxFrame(title, pref);
   const { hold, body } = useFitText(textOf(pref), autoOf(title, pref), !pref.closed);
@@ -422,9 +422,9 @@ function Panel({ title, icon, accent, meta, onOpen, className = "", children }: 
       <i className="hb-fx-light" aria-hidden="true" />
       <header className="hb-head">
         <Grip id={title} />
-        <button type="button" className="hb-title" onClick={onOpen} title={`Open ${title}`}>
+        <button type="button" className="hb-title" onClick={onOpen} title={`Open ${label ?? title}`}>
           <span className="hb-chip" aria-hidden="true">{icon}</span>
-          <span className="hb-title-t">{title}</span>
+          <span className="hb-title-t">{label ?? title}</span>
         </button>
         {meta != null && !pref.closed ? <span className="hb-meta">{meta}</span> : null}
         <BoxTools title={title} pref={pref} update={update} />
@@ -732,20 +732,32 @@ export function HubBoard({
   const goalAvg = goalItems.length ? Math.round(goalItems.reduce((s, x) => s + (x.p.pct ?? 0), 0) / goalItems.length) : 0;
   const focusAvg = focusItems.length ? Math.round(focusItems.reduce((s, x) => s + (x.p.pct ?? 0), 0) / focusItems.length) : 0;
 
-  // Olympus: each god takes a turn and points at one live number on the board.
+  // The centrepiece scene: each character takes a turn and points at one live number on the board.
+  // The box keeps the id "Olympus" so its saved size and place stay put when the theme changes its name.
   const liveBills = bills.filter((b) => !b.skipped && b.bill.kind !== "plan");
   const lateBills = liveBills.filter(isOverdue);
   const soonBills = liveBills.filter((b) => !isOverdue(b) && b.days >= 0 && b.days <= 7);
   const billSum = (l: BillDue[]) => usd(l.reduce((s, b) => s + (b.bill.amount || 0), 0));
   const weekCount = week.reduce((s, d) => s + d.items.length, 0);
   const nextEv = today.find((e) => !e.allDay && +eventStart(e) > +now);
-  const acts: Act[] = [
-    { god: "zeus", line: focusItems.length ? `${focusItems.length} in focus · ${focusAvg}% done` : "Nothing in focus: pick your next strike", open: () => openTab("focus") },
-    { god: "poseidon", line: weekCount ? `${weekCount} events roll in over the next 7 days` : "Calm seas: a free week ahead", open: () => openTab("calendar") },
-    { god: "hades", line: lateBills.length ? `${lateBills.length} late · ${billSum(lateBills)} to settle` : soonBills.length ? `${soonBills.length} due this week · ${billSum(soonBills)}` : "The vault is quiet: nothing due", open: () => openTab("money") },
-    { god: "twins", line: goalItems.length ? `${goalItems.length} goals · ${goalAvg}% on target` : "No goals in sight yet", open: () => openTab("goals") },
-    { god: "hermes", line: nextEv ? `Next: ${nextEv.title} in ${until(+eventStart(nextEv) - +now)}` : "No more events today", open: () => openTab("calendar") },
-  ];
+  const world = worldFor(useThemePack());
+  const pole = world.id === "northPole";
+  const dueBills = lateBills.length ? lateBills : soonBills;
+  const acts: SceneAct[] = pole
+    ? [
+        { slot: "focus", count: focusItems.length, line: focusItems.length ? `${focusItems.length} on the list · ${focusAvg}% checked off` : "The list is empty: pick what's next", open: () => openTab("focus") },
+        { slot: "week", count: weekCount, line: weekCount ? `${weekCount} stops on this week's route` : "A quiet week: no stops planned", open: () => openTab("calendar") },
+        { slot: "money", count: dueBills.length, line: lateBills.length ? `${lateBills.length} late · ${billSum(lateBills)} to wrap up` : soonBills.length ? `${soonBills.length} due this week · ${billSum(soonBills)}` : "Nothing to wrap: no bills due", open: () => openTab("money") },
+        { slot: "goals", count: goalItems.length, line: goalItems.length ? `${goalItems.length} goals · ${goalAvg}% on target` : "No targets set yet", open: () => openTab("goals") },
+        { slot: "next", count: nextEv ? 1 : 0, line: nextEv ? `Next: ${nextEv.title} in ${until(+eventStart(nextEv) - +now)}` : "No more events today", open: () => openTab("calendar") },
+      ]
+    : [
+        { slot: "focus", count: focusItems.length, line: focusItems.length ? `${focusItems.length} in focus · ${focusAvg}% done` : "Nothing in focus: pick your next strike", open: () => openTab("focus") },
+        { slot: "week", count: weekCount, line: weekCount ? `${weekCount} events roll in over the next 7 days` : "Calm seas: a free week ahead", open: () => openTab("calendar") },
+        { slot: "money", count: dueBills.length, line: lateBills.length ? `${lateBills.length} late · ${billSum(lateBills)} to settle` : soonBills.length ? `${soonBills.length} due this week · ${billSum(soonBills)}` : "The vault is quiet: nothing due", open: () => openTab("money") },
+        { slot: "goals", count: goalItems.length, line: goalItems.length ? `${goalItems.length} goals · ${goalAvg}% on target` : "No goals in sight yet", open: () => openTab("goals") },
+        { slot: "next", count: nextEv ? 1 : 0, line: nextEv ? `Next: ${nextEv.title} in ${until(+eventStart(nextEv) - +now)}` : "No more events today", open: () => openTab("calendar") },
+      ];
 
   const fullscreen = () => {
     const el = document.getElementById("sk-board");
@@ -770,8 +782,8 @@ export function HubBoard({
             <>
               {part.sum}
               <SkyClock now={now} events={today} />
-              <Panel title="Olympus" icon="🏛️" accent="#c9a227" meta="Tap a god to go" onOpen={() => openTab("focus")} className="hb-olympus">
-                <OlympusScene acts={acts} level={motion} />
+              <Panel title="Olympus" label={world.title} icon={world.icon} accent={world.accent} meta={world.meta} onOpen={() => openTab("focus")} className="hb-olympus">
+                <ThemeScene world={world} acts={acts} level={motion} />
               </Panel>
               <Panel title="Short-term focus" icon="🎯" accent="#6a4fd6" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
                 <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#6a4fd6" onOpen={() => openTab("focus")} />

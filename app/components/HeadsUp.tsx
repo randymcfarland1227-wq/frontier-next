@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '../sticker/Icon';
 import type { CompletionLedger } from '../../lib/completions';
 import type { TaskItem } from '../../lib/types';
@@ -9,7 +10,7 @@ import { eventStart, type ScheduleSnapshot } from '../../lib/schedule';
 import { getHabitSchedule, TICKTICK_DAYLOG_EVENT } from '../../lib/ticktickDone';
 import { useTickTickOff } from '../../lib/ticktickLog';
 import {
-  baseHabitId, clockLabel, HABIT_TIMING_EVENT, headsUp, isNearlyDaily, loadTimingEdits, saveTimingEdit, timingFor,
+  clockLabel, HABIT_TIMING_EVENT, habitsAllHandled, headsUp, isHidden, loadPopped, savePopped, isNearlyDaily, loadTimingEdits, saveTimingEdit, timingFor,
 } from '../../lib/habitTiming';
 import { sourceById } from '../../lib/sources';
 import type { SourceId, SourceSnapshot } from '../../lib/types';
@@ -64,7 +65,20 @@ export function HeadsUp({ ledger, schedule: cal, snapshots, complete }: {
     () => Object.entries(snapshots || {}).flatMap(([source, snap]) => (snap?.tasks || []).map(task => ({ source, task }))),
     [snapshots],
   );
-  const hu = headsUp(schedule, ledger, now, { edits, events, off, tasks });
+  const allHandled = habitsAllHandled(schedule, ledger, now, off);
+  const hu = headsUp(schedule, ledger, now, { edits, events, off, tasks, allHandled });
+  // Pops up on its own once a day, when the last habit of the day is checked in or marked.
+  const [popped, setPopped] = useState(loadPopped);
+  const popOpen = allHandled && hu.when === 'tomorrow' && hu.items.length > 0 && popped !== dayKey(now);
+  const closePop = () => { const d = dayKey(now); savePopped(d); setPopped(d); };
+  const okRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!popOpen) return;
+    okRef.current?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') closePop(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  });
   const evening = hu.when === 'tomorrow';
   const todayKey = dayKey(now);
   const asTask = (id: string, title: string): TaskItem => ({ id, title, status: 'open', kind: 'habit', due: todayKey });
@@ -84,8 +98,9 @@ export function HeadsUp({ ledger, schedule: cal, snapshots, complete }: {
     : left.some(i => i.late) ? `${clockLabel(left.find(i => i.late)!.by!)} has passed. You can still log it.`
     : `${things(left.length)} left${firstBy ? `, by ${clockLabel(firstBy)}` : ''}`;
 
-  return (
-    <section className={`sk-hu${evening ? '' : ' is-morning'}`} aria-label="Night-before heads-up">
+  const card = (popup: boolean) => (
+    <section className={`sk-hu${popup ? ' is-popup' : ''}${evening ? '' : ' is-morning'}`} aria-label="Night-before heads-up">
+      {popup ? <p className="sk-hu-done"><Icon name="check" size={13} />Every habit for today is handled</p> : null}
       <div className="sk-hu-top">
         <div className="sk-hu-tile" aria-hidden="true">
           <span>{hu.day.toLocaleDateString([], { weekday: 'short' }).toUpperCase()}</span>
@@ -127,18 +142,31 @@ export function HeadsUp({ ledger, schedule: cal, snapshots, complete }: {
         </button> : null}
         {rows.some(i => i.kind === 'task') ? <p className="sk-hu-key" aria-hidden="true"><span><i />Habit</span><span><i className="is-task" />Task</span></p> : null}
       </>}
+      {popup ? <button ref={okRef} type="button" className="sk-hu-gotit" onClick={closePop}>Got it</button> : null}
     </section>
   );
+
+  const host = popOpen && typeof document !== 'undefined' ? document.querySelector('.sk-app') || document.body : null;
+  return <>
+    {card(false)}
+    {host ? createPortal(
+      <div className="sk-hu-pop" role="dialog" aria-modal="true" aria-label="Night-before heads-up">
+        <button type="button" className="sk-hu-scrim" aria-label="Close" onClick={closePop} />
+        {card(true)}
+      </div>,
+      host,
+    ) : null}
+  </>;
 }
 
 function TimingEditor({ schedule, edits }: { schedule: NonNullable<ReturnType<typeof getHabitSchedule>>; edits: ReturnType<typeof loadTimingEdits> }) {
   const habits = schedule
     .filter(h => h.title && !isNearlyDaily(h))
-    .map(h => ({ h, t: timingFor(h, edits), hidden: Boolean(edits[baseHabitId(h.id)]?.off) }))
+    .map(h => ({ h, t: timingFor(h, edits), hidden: isHidden(h.id, edits) }))
     .sort((a, b) => Number(a.hidden) - Number(b.hidden) || (a.t?.by || '99').localeCompare(b.t?.by || '99') || a.h.title!.localeCompare(b.h.title!));
   const set = (id: string, patch: { by?: string; cue?: string; off?: boolean }) => {
     const cur = timingFor(schedule.find(h => h.id === id)!, edits) || {};
-    saveTimingEdit(id, { by: cur.by, cue: cur.cue, ...patch });
+    saveTimingEdit(id, { by: cur.by, cue: cur.cue, off: false, ...patch });
   };
   return (
     <div className="sk-hu-editor">
@@ -151,7 +179,7 @@ function TimingEditor({ schedule, edits }: { schedule: NonNullable<ReturnType<ty
               <span className="sk-hu-name">{h.title}</span>
               <input type="text" className="sk-hu-cue" value={t?.cue || ''} disabled={hidden} placeholder="How, e.g. before food" aria-label={`How to do ${h.title}`} onChange={e => set(h.id, { cue: e.target.value || undefined })} />
             </span>
-            <button type="button" className="sk-link" onClick={() => hidden ? saveTimingEdit(h.id, null) : saveTimingEdit(h.id, { ...(t || {}), off: true })}>
+            <button type="button" className="sk-link" onClick={() => saveTimingEdit(h.id, { by: t?.by, cue: t?.cue, off: !hidden })}>
               {hidden ? 'Show' : 'Hide'}
             </button>
           </li>

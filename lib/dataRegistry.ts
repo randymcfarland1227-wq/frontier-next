@@ -68,6 +68,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-focus-ongoing', backup: 'cloud' },
   { key: 'lifehub-focus-tombs', backup: 'cloud' },
   { key: 'lifehub-focus-water', backup: 'device' },
+  { key: 'lifehub-heads-up-popped', backup: 'device', note: 'Daily Brief › Night-before heads-up: the day it last popped up on its own (once a day)' },
   { key: 'lifehub-habit-timing', backup: 'device', note: 'Daily Brief › Heads-up: when each timed habit should happen (by time + how), edits on this device' },
   { key: 'lifehub-eating-check', backup: 'device', note: 'How eating went each day (close enough / over / under / not sure); Close enough also checks in the macros habit on TickTick' },
   { key: 'lifehub-meal-log', backup: 'cloud', note: 'Dashboard › Nutrition: today’s meals (name + P / C / F / kcal) that add up into macros so far — cloud-synced' },

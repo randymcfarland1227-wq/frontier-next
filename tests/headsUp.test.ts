@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { headsUp, isNearlyDaily, timingFor } from '../lib/habitTiming';
+import { habitsAllHandled, headsUp, isNearlyDaily, timingFor } from '../lib/habitTiming';
 
 const WEIGH = { id: 'habit-6afc0f8e8f087a59c826d494', title: 'Weigh-in — Morning, Before Food', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR', targetStartDate: 20261118, exDates: [] };
 const WAIST = { id: 'habit-6afc0f928f08cf67d963cb7a', title: 'Measure Belly (Waist at Navel)', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO', targetStartDate: 20261123, exDates: [] };
@@ -83,4 +83,24 @@ test('four or more days a week counts as routine', () => {
   assert.equal(isNearlyDaily(GYM), true);
   assert.equal(isNearlyDaily(EVERY3), false);
   assert.equal(isNearlyDaily(PHOTOS), false);
+});
+
+test('Healthy Minds, vocal warm-ups and Marvel play stay out unless shown again', () => {
+  const VOCAL = { id: 'habit-6a7e8b2d9a80983d7dae9e59', title: 'Vocal Training / Warm-Ups', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR', targetStartDate: 20260813, exDates: [] };
+  const ABS = { id: 'habit-6a9fb6da8f08ea0eca04480d', title: 'Abdominal Training — Gym', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', targetStartDate: 20260908, exDates: [] };
+  const hu = headsUp([VOCAL, ABS, WEIGH], empty, new Date(2026, 11, 15, 21, 0));
+  assert.deepEqual(hu.items.map(i => i.title), [WEIGH.title, ABS.title]);
+  const shown = headsUp([VOCAL, ABS, WEIGH], empty, new Date(2026, 11, 15, 21, 0), { edits: { '6a7e8b2d9a80983d7dae9e59': { off: false } } });
+  assert.ok(shown.items.some(i => i.title === VOCAL.title));
+});
+
+test('tomorrow comes up once every habit today is checked in or marked', () => {
+  const tue = new Date(2026, 11, 15, 15, 0); // 3 PM Tuesday: only the daily habits are due
+  const daily = [TEETH, WATER];
+  assert.equal(habitsAllHandled(daily, empty, tue), false);
+  const ledger = { entries: { a: { source: 'ticktick', taskId: TEETH.id, completedAt: new Date(2026, 11, 15, 9).toISOString(), via: 'origin-done' } } } as never;
+  assert.equal(habitsAllHandled(daily, ledger, tue, { [WATER.id]: 'skipped' }), true);
+  const hu = headsUp(schedule, ledger, tue, { allHandled: true });
+  assert.equal(hu.when, 'tomorrow');
+  assert.ok(hu.items.some(i => i.title === WEIGH.title));
 });

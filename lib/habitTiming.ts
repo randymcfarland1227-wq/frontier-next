@@ -32,7 +32,29 @@ export const DEFAULT_TIMING: Record<string, HabitTiming> = {
   '6afc0f938f08eed2a016c3d9': { by: '16:00', cue: 'In daylight, same spot and poses' }, // Progress Photos — Every 2 Weeks
 };
 
+/**
+ * Habits Randy keeps out of the heads-up though they're under 4 days a week (Dec 15): they're steady
+ * enough already. Healthy Minds sessions, vocal warm-ups, train/play with Marvel. Set times can show
+ * one again.
+ */
+export const DEFAULT_HIDDEN = new Set([
+  '69ceeea92fe4d102bc895b75', // Healthy Minds Session-Awareness
+  '69cfffa0cac5d1026a8d8ebe', // Healthy Minds Session- Connection
+  '69d0000b178891026a8d8efa', // Healthy Minds Session- Insight
+  '69d00098154891026a8d8f64', // Healthy Minds Session — Purpose
+  '69d0010c05f211026a8d9016', // Healthy Mind Sessions- Foundations
+  '6a7e8b2d9a80983d7dae9e59', // Vocal Training / Warm-Ups
+  '69d0150bb3b091026a8d97ce', // Train/Play with Marvel
+]);
+
 export const baseHabitId = (id: string) => id.replace(/^habit-/, '').split('::')[0];
+
+/** Kept out of the heads-up: Randy's Hide in Set times, or one of the defaults above unless he showed it. */
+export function isHidden(habitId: string, edits: Record<string, HabitTiming> = {}): boolean {
+  const id = baseHabitId(habitId);
+  const mine = edits[id];
+  return mine && typeof mine.off === 'boolean' ? mine.off : DEFAULT_HIDDEN.has(id);
+}
 
 export function loadTimingEdits(): Record<string, HabitTiming> {
   return readSaved<Record<string, HabitTiming>>(HABIT_TIMING_KEY, {});
@@ -125,21 +147,42 @@ function doneOn(ledger: CompletionLedger | undefined, habitId: string, day: stri
   );
 }
 
+/**
+ * Every habit due today is checked in or marked (skipped / not done) in TickTick. Randy's sign the
+ * day is wrapped up (Dec 15): the heads-up for tomorrow pops up then, even before 5 PM.
+ */
+export function habitsAllHandled(
+  schedule: HabitSchedule[] | null,
+  ledger: CompletionLedger | undefined,
+  now: Date,
+  off: Record<string, unknown> = {},
+): boolean {
+  const due = (schedule || []).filter(h => h.title && habitDueOn(h, now));
+  if (!due.length) return false;
+  const key = dayKey(now);
+  return due.every(h => Boolean(off[h.id]) || doneOn(ledger, h.id, key));
+}
+
+/** The day the heads-up last popped up on its own (once a day). */
+export const HEADS_UP_POPPED_KEY = 'lifehub-heads-up-popped';
+export const loadPopped = () => readSaved<string>(HEADS_UP_POPPED_KEY, '');
+export const savePopped = (day: string) => writeSaved(HEADS_UP_POPPED_KEY, day);
+
 export function headsUp(
   schedule: ScheduleWithReminders[] | null,
   ledger: CompletionLedger | undefined,
   now: Date,
-  opts: { edits?: Record<string, HabitTiming>; events?: HeadsUpEvent[]; off?: Record<string, unknown>; tasks?: HeadsUpTask[] } = {},
+  opts: { edits?: Record<string, HabitTiming>; events?: HeadsUpEvent[]; off?: Record<string, unknown>; tasks?: HeadsUpTask[]; allHandled?: boolean } = {},
 ): HeadsUp {
-  const evening = now.getHours() >= EVENING_HOUR;
+  // Tomorrow from 5 PM, or as soon as today's habits are all handled (not in the small hours).
+  const evening = now.getHours() >= EVENING_HOUR || (Boolean(opts.allHandled) && now.getHours() >= 4);
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (evening ? 1 : 0), 12);
   const key = dayKey(day);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const items: HeadsUpItem[] = [];
   for (const h of schedule || []) {
     if (!h.title || isNearlyDaily(h) || !habitDueOn(h, day)) continue;
-    const id = baseHabitId(h.id);
-    if (opts.edits?.[id]?.off) continue;
+    if (isHidden(h.id, opts.edits)) continue;
     const t = timingFor(h, opts.edits || {}) || {};
     // Skipped / marked not done today (here or in TickTick): it's handled, leave it out.
     if (!evening && opts.off?.[h.id]) continue;

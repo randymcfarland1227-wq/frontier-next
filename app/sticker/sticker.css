@@ -8457,3 +8457,6 @@ button.ob-line-name { text-align: left; }
   .sk-app .sk-section:not(.is-open) > .sk-shead { padding-block: 6px; }
   .sk-app[data-page="home"] .home-footer { margin-top: var(--sk-s4); }
 }
+
+/* 2026-12-15 Daily Brief with every bucket card empty: the Action List takes the full width. */
+.sk-app .sk-brief .sk-brief-sections.is-solo { grid-template-columns: minmax(0, 1fr); }

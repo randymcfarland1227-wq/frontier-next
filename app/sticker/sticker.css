@@ -1084,6 +1084,33 @@
 .sk-app .mny-due-amt.is-in { color: var(--sk-done-ink); }
 .sk-app .mny-flag { border: 1.5px solid var(--sk-edge); background: var(--sk-due); color: var(--sk-on-fill, #16141f); }
 .sk-app .mny-flag.is-payby.is-urgent { background: var(--sk-alert); color: var(--sk-on-fill, #16141f); }
+/* Avoid a fee (2026-12-15): the last day to pay before a fee, one loud row each; the date is the biggest thing */
+.sk-app .mny-fee-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sk-app .mny-fee-row {
+  display: grid; grid-template-columns: 58px minmax(0, 1fr) auto auto auto; align-items: center; gap: 12px;
+  padding: 8px 10px; border: 2px solid var(--sk-edge); border-left: 6px solid var(--sk-due); border-radius: 10px;
+  background: var(--sk-paper); color: var(--sk-ink);
+}
+.sk-app .mny-fee-row.is-hot { border-left-color: var(--sk-alert); background: color-mix(in srgb, var(--sk-alert) 10%, var(--sk-paper)); }
+.sk-app .mny-fee-date { display: grid; justify-items: center; line-height: 1; padding: 4px 0; border-radius: 8px; background: color-mix(in srgb, var(--sk-due) 45%, var(--sk-paper)); border: 1.5px solid var(--sk-edge); }
+.sk-app .mny-fee-row.is-hot .mny-fee-date { background: var(--sk-alert); color: var(--sk-on-fill, #16141f); }
+.sk-app .mny-fee-date b { font: var(--sk-title); line-height: 1; }
+.sk-app .mny-fee-date small { font: var(--sk-caption); text-transform: uppercase; letter-spacing: .03em; margin-top: 3px; }
+.sk-app .mny-fee-main { display: grid; gap: 2px; min-width: 0; }
+.sk-app .mny-fee-name { display: flex; align-items: center; gap: 6px; font: var(--sk-label); min-width: 0; }
+.sk-app .mny-fee-sub { font: var(--sk-secondary); color: var(--sk-ink); }
+.sk-app .mny-fee-after { font: var(--sk-secondary); color: var(--sk-ink-2); }
+.sk-app .mny-fee-row.is-hot .mny-fee-after { color: var(--sk-alert-ink); }
+.sk-app .mny-fee-left { font: var(--sk-caption); white-space: nowrap; color: var(--sk-ink-2); }
+.sk-app .mny-fee-row.is-hot .mny-fee-left { color: var(--sk-alert-ink); font-weight: 700; }
+.sk-app .mny-fee-amt { font: var(--sk-headline); white-space: nowrap; }
+.sk-app .mny-fee-tools { display: flex; align-items: center; gap: 4px; }
+@media (max-width: 640px) {
+  .sk-app .mny-fee-row { grid-template-columns: 52px minmax(0, 1fr) auto; }
+  .sk-app .mny-fee-left { grid-column: 2; }
+  .sk-app .mny-fee-amt { grid-column: 3; grid-row: 1; }
+  .sk-app .mny-fee-tools { grid-column: 3; }
+}
 /* Month ledger: progress + week folds */
 .sk-app .mm-bar { background: var(--sk-paper); border: 2px solid var(--sk-edge); height: 14px; }
 .sk-app .mm-bar em { background: var(--sk-cash); }

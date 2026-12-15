@@ -1,5 +1,6 @@
 "use client";
 
+import { payTag } from "../../lib/payTag";
 import { FinanceLabel } from "./FinanceDrawer";
 
 /**
@@ -1082,6 +1083,7 @@ function WeekLine({
   cols: "late" | "soon";
 }) {
   const kind = d.bill.kind || "bill";
+  const tag = payTag(d);
   return (
     <MenuRow
       as="li"
@@ -1108,6 +1110,7 @@ function WeekLine({
         onClick={() => onOpen?.(d.key)}
         title={MONEY_KINDS[kind]?.label}
       >
+        <i className={`mny-kind is-${tag.tone}`}>{tag.label}</i>
         {d.bill.name.trim()}
       </button>
       <b className="num">

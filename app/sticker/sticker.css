@@ -1108,6 +1108,16 @@
 .sk-app .mny-kind.is-sub { --k: #7b4a68; }
 .sk-app .mny-kind.is-owed { --k: #9a3b3b; }
 .sk-app .mny-kind.is-plan { --k: #3f6e8a; }
+.sk-app .skw-name .mny-kind { margin-right: 6px; vertical-align: 1px; }
+/* Owed › your credit picture, and Accounts › Credit cards (2026-12-15 round 2) */
+.sk-app .mny-credit-pic { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+@media (max-width: 640px) { .sk-app .mny-credit-pic { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sk-app .mny-credit-tile { border: 1px solid var(--sk-line); border-radius: 12px; padding: 10px 12px; background: var(--sk-paper, transparent); display: grid; gap: 2px; min-width: 0; }
+.sk-app .mny-credit-tile small { font: var(--sk-label); color: var(--sk-ink-2); }
+.sk-app .mny-credit-tile b { font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sk-app .mny-credit-tile span { font-size: 12px; color: var(--sk-ink-2); }
+.sk-app .mny-credit-tile.is-hot b { color: var(--sk-alert-ink, #c0392b); }
+.sk-app .mny-cardspend td.num b { font-weight: 700; }
 .sk-app .mny-fee-sub { font: var(--sk-secondary); color: var(--sk-ink); }
 .sk-app .mny-fee-after { font: var(--sk-secondary); color: var(--sk-ink-2); }
 .sk-app .mny-fee-row.is-hot .mny-fee-after { color: var(--sk-alert-ink); }

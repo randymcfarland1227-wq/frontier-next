@@ -613,6 +613,8 @@ export function HomeView({
         ) : (
           <DailyBrief
             complete={payFromPriority}
+            ledger={ledger}
+            completeHabit={(x) => onCompleteTask("ticktick", x)}
             snapshots={snapshots}
             bills={bills}
             schedule={schedule}

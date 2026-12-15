@@ -31,6 +31,8 @@ import { assignedFocusLists, focusListView, type FocusSectionId } from "../../li
 import flowMap from "../../public/data/flow-map.json";
 import { DECK, PLAN, linkedChildren, pinKey, placePin, unpin, usePriorityPins, type LaneMap } from "../../lib/priorityPins";
 import { focusCardId, focusListId, focusTaskId } from "../../lib/focusPins";
+import { EatingCheck } from "./EatingCheck";
+import { MACROS_HABIT_ID } from "../../lib/habitTiming";
 
 type Snaps = Record<SourceId, SourceSnapshot>;
 
@@ -387,6 +389,7 @@ const NUTRITION_HABIT_IDS = new Set([
   "6a939b9e8f08defd95911710", // Creatine and Fiber Supplements
 ]);
 const baseHabitId = (id: string) => id.replace(/^habit-/, "").split("::")[0];
+const MACROS_BASE_ID = baseHabitId(MACROS_HABIT_ID);
 /** The cut's daily target (Body site, 2026-11-17): cutting toward 209–214 lb. */
 const CUT_MACROS = { kcal: "2,450", p: 205, c: 250, f: 70 };
 const BODY_FOOD_URL = "https://randymcfarland1227-wq.github.io/#/food/plan";
@@ -987,6 +990,10 @@ export function FocusSection({
               </a>
             </div>
           </div>
+          {(() => {
+            const m = nutToday.find((t) => t.id && baseHabitId(t.id) === MACROS_BASE_ID);
+            return <EatingCheck compact checkIn={m?.id && !m.done ? () => completeId(m.id!) : undefined} checkedIn={Boolean(m?.done)} />;
+          })()}
           <button
             type="button"
             className="sk-link sk-fc-log"

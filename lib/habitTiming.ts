@@ -1,0 +1,169 @@
+/**
+ * Heads-up for timed habits (Randy, 2026-12-15): some habits only work at a certain time, like the
+ * weigh-in first thing before food. TickTick holds the schedule (which days) but mostly not the time,
+ * so Life Hub keeps a small "when" for those habits here and shows them the night before and that
+ * morning, before the moment has passed.
+ *
+ * Times come from, in order: Randy's own edit on this device, a TickTick reminder on the habit (once
+ * the Worker passes reminders through), then the starting times below. Pure functions apart from the
+ * saved edits, so tests can call headsUp() with a fixed clock.
+ */
+
+import { dayKey, habitDueOn, type HabitSchedule } from './energy';
+import type { CompletionLedger } from './completions';
+import { readSaved, writeSaved } from './storage';
+
+export type HabitTiming = {
+  /** Do it by this time, "HH:MM" 24-hour. */
+  by?: string;
+  /** A short "how", e.g. "before food" or "in daylight". */
+  cue?: string;
+  /** Off: don't show this habit in the heads-up. */
+  off?: boolean;
+};
+
+export const HABIT_TIMING_KEY = 'lifehub-habit-timing';
+export const HABIT_TIMING_EVENT = 'lifehub:habit-timing';
+
+/** Starting times. Weigh-in and waist are first thing before food, by 9 AM (Randy, Dec 15). */
+export const DEFAULT_TIMING: Record<string, HabitTiming> = {
+  '6afc0f8e8f087a59c826d494': { by: '09:00', cue: 'after the bathroom, before food' }, // Weigh-in — Morning, Before Food
+  '6afc0f928f08cf67d963cb7a': { by: '09:00', cue: 'before food, same time as the weigh-in' }, // Measure Belly (Waist at Navel)
+  '6afc0f938f08eed2a016c3d9': { by: '16:00', cue: 'in daylight, same spot and poses' }, // Progress Photos — Every 2 Weeks
+};
+
+export const baseHabitId = (id: string) => id.replace(/^habit-/, '').split('::')[0];
+
+export function loadTimingEdits(): Record<string, HabitTiming> {
+  return readSaved<Record<string, HabitTiming>>(HABIT_TIMING_KEY, {});
+}
+
+export function saveTimingEdit(habitId: string, timing: HabitTiming | null) {
+  const all = { ...loadTimingEdits() };
+  const id = baseHabitId(habitId);
+  if (timing) all[id] = timing;
+  else delete all[id];
+  writeSaved(HABIT_TIMING_KEY, all);
+  window.dispatchEvent(new Event(HABIT_TIMING_EVENT));
+}
+
+type ScheduleWithReminders = HabitSchedule & { reminders?: unknown };
+
+/** The "when" for one habit, or null if it has no set time. */
+export function timingFor(h: ScheduleWithReminders, edits: Record<string, HabitTiming> = {}): HabitTiming | null {
+  const id = baseHabitId(h.id);
+  const mine = edits[id];
+  if (mine) return mine.off ? null : mine;
+  const reminder = Array.isArray(h.reminders) ? h.reminders.map(String).find(r => /^\d{1,2}:\d{2}$/.test(r)) : undefined;
+  const base = DEFAULT_TIMING[id];
+  if (base) return reminder && !base.by ? { ...base, by: reminder } : base;
+  return reminder ? { by: reminder } : null;
+}
+
+/** "9:00 AM" from "09:00". */
+export function clockLabel(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date(2000, 0, 1, h, m || 0);
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+export type HeadsUpItem = {
+  id: string;
+  title: string;
+  by?: string;
+  cue?: string;
+  /** Checked in already on the target day. */
+  done: boolean;
+  /** Its time has gone by today and it isn't done. */
+  late: boolean;
+};
+
+export type HeadsUpEvent = { id: string; title: string; start: Date; allDay?: boolean };
+
+export type HeadsUp = {
+  /** 'tomorrow' in the evening, 'today' the rest of the time. */
+  when: 'tomorrow' | 'today';
+  day: Date;
+  items: HeadsUpItem[];
+  /** Early calendar events on that day (before noon), so the morning plan fits around them. */
+  early: HeadsUpEvent[];
+};
+
+/** From 5 PM the heads-up looks at tomorrow; before that, at today. */
+export const EVENING_HOUR = 17;
+
+const minutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + (m || 0);
+};
+
+function doneOn(ledger: CompletionLedger | undefined, habitId: string, day: string): boolean {
+  if (!ledger) return false;
+  const id = `habit-${baseHabitId(habitId)}`;
+  return Object.values(ledger.entries).some(e =>
+    e.source === 'ticktick' && e.taskId === id && dayKey(new Date(e.completedAt)) === day && (!e.reopenedAt || e.reopenedAt < e.completedAt),
+  );
+}
+
+export function headsUp(
+  schedule: ScheduleWithReminders[] | null,
+  ledger: CompletionLedger | undefined,
+  now: Date,
+  opts: { edits?: Record<string, HabitTiming>; events?: HeadsUpEvent[]; off?: Record<string, unknown> } = {},
+): HeadsUp {
+  const evening = now.getHours() >= EVENING_HOUR;
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (evening ? 1 : 0), 12);
+  const key = dayKey(day);
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const items: HeadsUpItem[] = [];
+  for (const h of schedule || []) {
+    if (!h.title || !habitDueOn(h, day)) continue;
+    const t = timingFor(h, opts.edits || {});
+    if (!t) continue;
+    // Skipped / marked not done today (here or in TickTick): it's handled, leave it out.
+    if (!evening && opts.off?.[h.id]) continue;
+    const done = doneOn(ledger, h.id, key);
+    const late = !evening && !done && Boolean(t.by) && nowMin > minutes(t.by!);
+    items.push({ id: h.id, title: h.title, by: t.by, cue: t.cue, done, late });
+  }
+  items.sort((a, b) => Number(a.done) - Number(b.done) || (a.by ? minutes(a.by) : 9999) - (b.by ? minutes(b.by) : 9999) || a.title.localeCompare(b.title));
+  const early = (opts.events || [])
+    .filter(e => !e.allDay && dayKey(e.start) === key && e.start.getHours() < 12 && (evening || e.start.getTime() > now.getTime()))
+    .sort((a, b) => a.start.getTime() - b.start.getTime());
+  return { when: evening ? 'tomorrow' : 'today', day, items, early };
+}
+
+// ---------------------------------------------------------------------------
+// Eating check: a looser way to answer the macros habit (Randy doesn't count calories strictly).
+
+/** Hit Macros — 2,450 kcal · 205g Protein. */
+export const MACROS_HABIT_ID = 'habit-6afc0f948f088035a8cda5f6';
+export const EATING_KEY = 'lifehub-eating-check';
+export const EATING_EVENT = 'lifehub:eating-check';
+
+export type EatingAnswer = 'close' | 'over' | 'under' | 'unsure';
+export const EATING_LABEL: Record<EatingAnswer, string> = {
+  close: 'Close enough',
+  over: 'A bit over',
+  under: 'Under',
+  unsure: 'Not sure',
+};
+/** Only "Close enough" checks the habit in on TickTick; the others are a note for Life Hub. */
+export const EATING_COUNTS: Record<EatingAnswer, boolean> = { close: true, over: false, under: false, unsure: false };
+
+type EatingLog = Record<string, EatingAnswer>;
+
+export function loadEating(): EatingLog {
+  return readSaved<EatingLog>(EATING_KEY, {});
+}
+
+export function saveEating(day: string, answer: EatingAnswer | null) {
+  const all = { ...loadEating() };
+  if (answer) all[day] = answer;
+  else delete all[day];
+  // Keep about two months.
+  const keys = Object.keys(all).sort();
+  for (const k of keys.slice(0, Math.max(0, keys.length - 60))) delete all[k];
+  writeSaved(EATING_KEY, all);
+  window.dispatchEvent(new Event(EATING_EVENT));
+}

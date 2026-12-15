@@ -25,6 +25,9 @@ import { focusCollections } from '../../lib/focusRouting';
 import { LOG_LABEL, useTickTickOff } from '../../lib/ticktickLog';
 import { needsYou, setInboxStatus, useInbox } from '../../lib/routineInbox';
 import { inboxSummary, RoutineInboxPop } from './RoutineInbox';
+import { HeadsUp } from './HeadsUp';
+import type { CompletionLedger } from '../../lib/completions';
+import type { TaskItem } from '../../lib/types';
 
 const SEEN_KEY = 'lifehub-brief-seen';
 const DISMISS_KEY = 'lifehub-brief-dismissed';
@@ -104,7 +107,7 @@ const WEEKS_AHEAD = 1;
 type BRow = { id: string; title: string; note: string; tone?: string; pin?: string; go?: SpaceId; mix?: string; focusId?: string; priority?: FocusPriority; marker?: string; when?: string; finish?: () => void; off?: string; pct?: number | null };
 type BCol = { id: string; title: string; rows: BRow[]; compact?: boolean; keepAll?: boolean; empty: string };
 
-export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, openFinance, complete }: {
+export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, openFinance, complete, ledger, completeHabit }: {
   snapshots: Record<SourceId, SourceSnapshot>;
   bills: BillDue[];
   schedule: ScheduleSnapshot | null;
@@ -114,6 +117,9 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
   openFinance: OpenFinance;
   /** Mark an Action List item done (same as its circle in Doing Now). */
   complete?: (source: SourceId, item: PriorityItem) => void;
+  /** Heads-up: today's check-ins, and checking a timed habit in on TickTick. */
+  ledger?: CompletionLedger;
+  completeHabit?: (t: TaskItem) => void;
 }) {
   const sections = useBrief(snapshots, bills);
   const briefOff = useTickTickOff();
@@ -249,6 +255,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
       {fresh ? <button type="button" className="sk-link" onClick={markSeen} title="Clears the new marks; items stay until they’re dealt with"><Icon name="eye" size={14} />Mark Seen</button> : null}
       <button type="button" className="sk-link sk-brief-refresh" onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))} title="Pull the latest available source feeds"><Icon name="refresh" size={14} />Refresh Sources</button>
     </>}>
+      <HeadsUp ledger={ledger} schedule={schedule} completeHabit={completeHabit} />
       <div className={`sk-brief-sections${shown.length ? '' : ' is-solo'}`}>
         {/* Action List is its own column; Mail → Coming Up always stack in the right column. */}
         {(() => { const sec = (s: BCol) => <section key={s.id} className={`sk-brief-section${s.compact ? ' is-compact' : ''}${s.id === 'doing' ? ' is-numbered' : ''}`} aria-label={s.title}>

@@ -577,6 +577,8 @@ async function handleTickTickDone(request: Request, env: Env): Promise<Response>
         repeatRule: h.repeatRule,
         targetStartDate: h.targetStartDate,
         exDates: Array.isArray(h.exDates) ? h.exDates : [],
+        // Reminder times ("23:00"), so Life Hub's heads-up can show when a habit is meant to happen.
+        reminders: Array.isArray(h.reminders) ? h.reminders : [],
       }));
     for (const h of schedule) for (const d of h.exDates as unknown[]) {
       const s = String(d);

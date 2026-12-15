@@ -8460,3 +8460,43 @@ button.ob-line-name { text-align: left; }
 
 /* 2026-12-15 Daily Brief with every bucket card empty: the Action List takes the full width. */
 .sk-app .sk-brief .sk-brief-sections.is-solo { grid-template-columns: minmax(0, 1fr); }
+
+/* Heads-up (2026-12-15): timed habits the night before and that morning, top of the Daily Brief.
+   Eating check: the looser macros answer (also under the macro target in Nutrition). */
+.sk-app .sk-hu { --hu: #3b82f6; margin: 0 0 10px; padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--hu) 9%, #ffffff8c); border: 1px solid color-mix(in srgb, var(--hu) 26%, transparent); display: grid; gap: 6px; }
+.sk-app .sk-hu.is-evening { --hu: #7c5cd6; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-hu, .frontier-shell[data-color-mode="dark"] .sk-hu { background: color-mix(in srgb, var(--hu) 16%, #ffffff08); }
+.sk-app .sk-hu-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.sk-app .sk-hu-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; background: var(--hu); }
+.sk-app .sk-hu-title { font-size: 14px; font-weight: 800; color: var(--sk-ink); }
+.sk-app .sk-hu-day { font-size: 12px; color: var(--sk-ink-2); }
+.sk-app .sk-hu-edit { margin-left: auto; font-size: 12px; }
+.sk-app .sk-hu-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sk-app .sk-hu-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px; border-radius: 11px; background: #ffffff80; }
+.frontier-shell[data-color-mode="dark"] .sk-hu-row { background: #ffffff10; }
+.sk-app .sk-hu-time { flex: none; min-width: 74px; text-align: center; padding: 3px 6px; border-radius: 8px; font-size: 11px; font-weight: 800; color: var(--hu); background: color-mix(in srgb, var(--hu) 14%, transparent); }
+.sk-app .sk-hu-main { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; }
+.sk-app .sk-hu-name { font-size: 13px; font-weight: 700; color: var(--sk-ink); }
+.sk-app .sk-hu-main small, .sk-app .sk-hu-note { font-size: 11.5px; color: var(--sk-ink-2); }
+.sk-app .sk-hu-note { margin: 0 2px; }
+.sk-app .sk-hu-row.is-late .sk-hu-time { color: #fff; background: #e5484d; }
+.sk-app .sk-hu-row.is-done { opacity: .6; }
+.sk-app .sk-hu-row.is-done .sk-hu-name { text-decoration: line-through; }
+.sk-app .sk-hu-check { flex: none; }
+.sk-app .sk-hu-input { flex: none; width: 104px; font: inherit; font-size: 12px; padding: 3px 5px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--sk-ink) 18%, transparent); background: transparent; color: var(--sk-ink); }
+.sk-app .sk-hu-cue { font: inherit; font-size: 11.5px; padding: 2px 5px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--sk-ink) 12%, transparent); background: transparent; color: var(--sk-ink-2); }
+.sk-app .sk-hu-add { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sk-ink-2); }
+.sk-app .sk-hu-add select { font: inherit; font-size: 12px; max-width: 100%; }
+.sk-app .sk-hu-editor { display: grid; gap: 6px; }
+.sk-app .sk-eat { display: grid; gap: 6px; padding: 7px 9px; border-radius: 12px; background: color-mix(in srgb, var(--sk-ink) 6%, transparent); border: 1px solid color-mix(in srgb, var(--sk-ink) 10%, transparent); }
+.sk-app .sk-eat.is-compact { padding: 5px 7px; gap: 4px; }
+.sk-app .sk-eat-q { display: grid; gap: 1px; }
+.sk-app .sk-eat-q b { font-size: 13px; color: var(--sk-ink); }
+.sk-app .sk-eat-q small { font-size: 11.5px; color: var(--sk-ink-2); }
+.sk-app .sk-eat-picks { display: flex; flex-wrap: wrap; gap: 5px; }
+.sk-app .sk-eat-pick { font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; cursor: pointer; border: 1px solid color-mix(in srgb, var(--sk-ink) 16%, transparent); background: #ffffff80; color: var(--sk-ink); }
+.frontier-shell[data-color-mode="dark"] .sk-eat-pick { background: #ffffff10; }
+.sk-app .sk-eat-pick.is-on { color: #fff; border-color: transparent; background: #6b7280; }
+.sk-app .sk-eat-pick.is-close.is-on { background: #2f9e5a; }
+.sk-app .sk-eat-pick.is-over.is-on { background: #d9822b; }
+.sk-app .sk-eat-pick.is-under.is-on { background: #3b82f6; }

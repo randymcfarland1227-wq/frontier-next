@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { headsUp, timingFor } from '../lib/habitTiming';
+import { headsUp, shortHabitName, timingFor } from '../lib/habitTiming';
 
 const WEIGH = { id: 'habit-6afc0f8e8f087a59c826d494', title: 'Weigh-in — Morning, Before Food', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR', targetStartDate: 20261118, exDates: [] };
 const WAIST = { id: 'habit-6afc0f928f08cf67d963cb7a', title: 'Measure Belly (Waist at Navel)', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO', targetStartDate: 20261123, exDates: [] };
@@ -45,4 +45,10 @@ test('a TickTick reminder gives a habit its time; an edit can switch one off', (
 test('a habit skipped today drops out of today’s heads-up', () => {
   const hu = headsUp(schedule, empty, new Date(2026, 11, 16, 7, 0), { off: { [WEIGH.id]: 'skipped' } });
   assert.ok(!hu.items.some(i => i.title === WEIGH.title));
+});
+
+test('card names are short and plain', () => {
+  assert.equal(shortHabitName('Weigh-in — Morning, Before Food'), 'Weigh-in');
+  assert.equal(shortHabitName('Measure Belly (Waist at Navel)'), 'Measure belly');
+  assert.equal(shortHabitName('Progress Photos — Every 2 Weeks'), 'Progress photos');
 });

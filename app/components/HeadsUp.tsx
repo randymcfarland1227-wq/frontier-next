@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Circle } from '../sticker/kit';
 import { Icon } from '../sticker/Icon';
 import type { CompletionLedger } from '../../lib/completions';
 import type { TaskItem } from '../../lib/types';
@@ -10,7 +9,7 @@ import { eventStart, type ScheduleSnapshot } from '../../lib/schedule';
 import { getHabitSchedule, TICKTICK_DAYLOG_EVENT } from '../../lib/ticktickDone';
 import { useTickTickOff } from '../../lib/ticktickLog';
 import {
-  baseHabitId, clockLabel, HABIT_TIMING_EVENT, headsUp, loadTimingEdits, MACROS_HABIT_ID, saveTimingEdit, timingFor,
+  baseHabitId, clockLabel, HABIT_TIMING_EVENT, headsUp, loadTimingEdits, MACROS_HABIT_ID, saveTimingEdit, shortHabitName, timingFor,
 } from '../../lib/habitTiming';
 import { EatingCheck } from './EatingCheck';
 
@@ -34,7 +33,8 @@ function useHabitClock() {
   return { now, schedule, edits };
 }
 
-const longDay = (d: Date) => d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+const minutesOf = (hhmm?: string) => { if (!hhmm) return 9999; const [h, m] = hhmm.split(':').map(Number); return h * 60 + (m || 0); };
+const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
 
 /**
  * Night-before heads-up (top of the Daily Brief; Randy chose the name, Dec 15): habits that have a set time, shown before the time passes.
@@ -68,38 +68,62 @@ export function HeadsUp({ ledger, schedule: cal, completeHabit }: {
   if (!schedule) return null;
   if (!hu.items.length && !askEating && !editing) return null;
 
-  const title = evening ? 'Tomorrow morning' : now.getHours() < 4 ? 'Later this morning' : 'Today';
-  const left = hu.items.filter(i => !i.done).length;
+  const rows = [...hu.items].sort((x, y) => minutesOf(x.by) - minutesOf(y.by));
+  const left = rows.filter(i => !i.done);
+  const firstBy = left.find(i => i.by)?.by;
+  const before = firstBy ? ` before ${clockLabel(firstBy)}` : '';
+  const head = evening ? 'Tomorrow morning' : now.getHours() < 12 ? 'This morning' : 'Today';
+  const sub = editing ? 'Pick which habits show here and by when.'
+    : evening ? (left.length ? `${things(left.length)} to do${before}` : 'Nothing timed tomorrow morning')
+    : !left.length ? 'All done'
+    : left.some(i => i.late) ? `${clockLabel(left.find(i => i.late)!.by!)} has passed. You can still log it.`
+    : `${things(left.length)} left${firstBy ? `, by ${clockLabel(firstBy)}` : ''}`;
 
   return (
-    <section className={`sk-hu${evening ? ' is-evening' : ''}`} aria-label="Night-before heads-up">
-      <header className="sk-hu-head">
-        <span className="sk-hu-badge"><Icon name="sun" size={12} />Night-before heads-up</span>
-        <span className="sk-hu-title">{title}</span>
-        <span className="sk-hu-day">{longDay(hu.day)}</span>
-        <button type="button" className="sk-link sk-hu-edit" aria-pressed={editing} onClick={() => setEditing(v => !v)} title="Choose which habits show here and by when">
-          {editing ? 'Done' : 'Set times'}
+    <section className={`sk-hu${evening ? '' : ' is-morning'}`} aria-label="Night-before heads-up">
+      <div className="sk-hu-top">
+        <div className="sk-hu-tile" aria-hidden="true">
+          <span>{hu.day.toLocaleDateString([], { weekday: 'short' }).toUpperCase()}</span>
+          <b>{hu.day.getDate()}</b>
+        </div>
+        <div className="sk-hu-hl">
+          <span className="sk-hu-eyebrow"><Icon name={evening ? 'moon' : 'sun'} size={12} />Night-before heads-up</span>
+          <h3 className="sk-hu-title">{head}</h3>
+          <p className="sk-hu-sub">{sub}</p>
+        </div>
+        <button type="button" className="sk-hu-gear" aria-pressed={editing} aria-label={editing ? 'Done setting times' : 'Set times'} title="Choose which habits show here and by when" onClick={() => setEditing(v => !v)}>
+          <Icon name={editing ? 'check' : 'settings'} size={17} />
         </button>
-      </header>
+      </div>
 
       {editing ? <TimingEditor schedule={schedule} edits={edits} /> : <>
-        {hu.items.length ? <ul className="sk-hu-rows">
-          {hu.items.map(i => (
-            <li key={i.id} className={`sk-hu-row${i.done ? ' is-done' : ''}${i.late ? ' is-late' : ''}`}>
-              <span className="sk-hu-time">{i.by ? `by ${clockLabel(i.by)}` : 'any time'}</span>
-              <span className="sk-hu-main">
-                <span className="sk-hu-name">{i.title}</span>
-                <small>{[i.late ? 'Time passed · you can still log it' : '', i.done ? 'Done' : '', i.cue].filter(Boolean).join(' · ')}</small>
-              </span>
-              {!evening && !i.done && completeHabit ? <span className="sk-hu-check"><Circle onDone={() => completeHabit(asTask(i.id, i.title))} label={`Done: ${i.title}`} /></span> : null}
-            </li>
-          ))}
-        </ul> : null}
-        {evening && left ? <p className="sk-hu-note">{left === 1 ? 'One thing to catch tomorrow before its time.' : `${left} things to catch tomorrow before their time.`} Leave what you need out tonight so it’s the first thing you see.</p> : null}
-        {hu.early.length ? <p className="sk-hu-note">
-          First on the calendar: {hu.early.slice(0, 2).map(e => `${e.title} at ${e.start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`).join(', ')}
+        {rows.length ? <ol className="sk-hu-tl">
+          {rows.map((i, n) => {
+            const same = n > 0 && rows[n - 1].by === i.by;
+            return (
+              <li key={i.id} className={`${i.done ? 'is-done' : ''}${i.late ? ' is-late' : ''}`}>
+                <time className={same ? 'is-same' : undefined}>{i.by ? clockLabel(i.by) : 'Any time'}</time>
+                <span className="sk-hu-rail"><span className="sk-hu-dot" /></span>
+                <span className="sk-hu-what">
+                  <b>{shortHabitName(i.title)}</b>
+                  {i.cue || i.late ? <small>{i.late ? 'Time passed · ' : ''}{i.cue}</small> : null}
+                </span>
+                {!evening && completeHabit ? (
+                  <button type="button" className="sk-hu-ok" disabled={i.done} aria-label={`${i.done ? 'Done' : 'Mark done'}: ${i.title}`} title="Checks it in on TickTick" onClick={() => completeHabit(asTask(i.id, i.title))}>
+                    <Icon name="check" size={17} />
+                  </button>
+                ) : <span />}
+              </li>
+            );
+          })}
+        </ol> : null}
+        {hu.early.length ? <p className="sk-hu-also">
+          Also on the calendar: {hu.early.slice(0, 2).map(e => `${e.title} at ${e.start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`).join(', ')}
         </p> : null}
-        {askEating ? <EatingCheck compact checkIn={checkMacros} checkedIn={macrosDone} /> : null}
+        {askEating ? <div className="sk-hu-tonight">
+          <span className="sk-hu-eyebrow"><Icon name="moon" size={12} />Before bed</span>
+          <EatingCheck checkIn={checkMacros} checkedIn={macrosDone} />
+        </div> : null}
       </>}
     </section>
   );
@@ -115,7 +139,7 @@ function TimingEditor({ schedule, edits }: { schedule: NonNullable<ReturnType<ty
   };
   return (
     <div className="sk-hu-editor">
-      <p className="sk-hu-note">These show the night before and that morning. Times are kept on this device.</p>
+      <p className="sk-hu-also">These show the night before and that morning. Times are kept on this device.</p>
       <ul className="sk-hu-rows">
         {timed.map(({ h, t }) => (
           <li key={h.id} className="sk-hu-row is-edit">

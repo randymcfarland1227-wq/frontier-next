@@ -27,9 +27,9 @@ export const HABIT_TIMING_EVENT = 'lifehub:habit-timing';
 
 /** Starting times. Weigh-in and waist are first thing before food, by 9 AM (Randy, Dec 15). */
 export const DEFAULT_TIMING: Record<string, HabitTiming> = {
-  '6afc0f8e8f087a59c826d494': { by: '09:00', cue: 'after the bathroom, before food' }, // Weigh-in — Morning, Before Food
-  '6afc0f928f08cf67d963cb7a': { by: '09:00', cue: 'before food, same time as the weigh-in' }, // Measure Belly (Waist at Navel)
-  '6afc0f938f08eed2a016c3d9': { by: '16:00', cue: 'in daylight, same spot and poses' }, // Progress Photos — Every 2 Weeks
+  '6afc0f8e8f087a59c826d494': { by: '09:00', cue: 'First thing, after the bathroom, before food' }, // Weigh-in — Morning, Before Food
+  '6afc0f928f08cf67d963cb7a': { by: '09:00', cue: 'Waist at the navel, before food' }, // Measure Belly (Waist at Navel)
+  '6afc0f938f08eed2a016c3d9': { by: '16:00', cue: 'In daylight, same spot and poses' }, // Progress Photos — Every 2 Weeks
 };
 
 export const baseHabitId = (id: string) => id.replace(/^habit-/, '').split('::')[0];
@@ -58,6 +58,12 @@ export function timingFor(h: ScheduleWithReminders, edits: Record<string, HabitT
   const base = DEFAULT_TIMING[id];
   if (base) return reminder && !base.by ? { ...base, by: reminder } : base;
   return reminder ? { by: reminder } : null;
+}
+
+/** A short name for the card: "Weigh-in — Morning, Before Food" → "Weigh-in", "Measure Belly (Waist at Navel)" → "Measure belly". */
+export function shortHabitName(title: string): string {
+  const head = title.split(/\s+[—–-]\s+|\s*\(/)[0].trim() || title;
+  return head.replace(/(\s)(\p{Lu})(\p{Ll}+)/gu, (_, sp, a, b) => sp + a.toLowerCase() + b);
 }
 
 /** "9:00 AM" from "09:00". */

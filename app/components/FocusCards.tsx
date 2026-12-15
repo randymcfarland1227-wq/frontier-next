@@ -1603,7 +1603,7 @@ function Detail({
                         className={`sk-circle${taskDone(t, ctx) ? " is-on" : ""}`}
                         aria-pressed={taskDone(t, ctx)}
                         aria-label={`Mark ${t.text} ${taskDone(t, ctx) ? "not paid" : "paid"}`}
-                        title={t.fin.key.startsWith("owed:") ? "Marks it paid in Money › Owed too" : "Marks it bought / paid in Money too"}
+                        title={t.fin.key.startsWith("owed:") ? "Marks it paid in Money › Owed › Pay off too" : "Marks it bought / paid in Money too"}
                         onClick={() => settleLink(t.fin!.key, !taskDone(t, ctx), ctx)}
                       >
                         <Icon name="check" size={12} />

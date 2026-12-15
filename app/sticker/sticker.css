@@ -1084,7 +1084,7 @@
 .sk-app .mny-due-amt.is-in { color: var(--sk-done-ink); }
 .sk-app .mny-flag { border: 1.5px solid var(--sk-edge); background: var(--sk-due); color: var(--sk-on-fill, #16141f); }
 .sk-app .mny-flag.is-payby.is-urgent { background: var(--sk-alert); color: var(--sk-on-fill, #16141f); }
-/* Avoid a fee (2026-12-15): the last day to pay before a fee, one loud row each; the date is the biggest thing */
+/* Pay by these dates to skip a fee (2026-12-15): the last day to pay before a fee, one loud row each; the date is the biggest thing */
 .sk-app .mny-fee-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .sk-app .mny-fee-row {
   display: grid; grid-template-columns: 58px minmax(0, 1fr) auto auto auto; align-items: center; gap: 12px;
@@ -1098,6 +1098,26 @@
 .sk-app .mny-fee-date small { font: var(--sk-caption); text-transform: uppercase; letter-spacing: .03em; margin-top: 3px; }
 .sk-app .mny-fee-main { display: grid; gap: 2px; min-width: 0; }
 .sk-app .mny-fee-name { display: flex; align-items: center; gap: 6px; font: var(--sk-label); min-width: 0; }
+/* What kind of payment each Due row is (2026-12-15 round 2): one small label before the name. */
+.sk-app .mny-kind { flex: none; font-style: normal; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 5px; background: color-mix(in srgb, var(--k, #a8632a) 16%, transparent); color: color-mix(in srgb, var(--k, #a8632a) 70%, var(--sk-ink, currentColor)); white-space: nowrap; }
+.sk-app .mny-kind.is-bill { --k: #a8632a; }
+.sk-app .mny-kind.is-card { --k: #b4881f; }
+.sk-app .mny-kind.is-loan { --k: #3f6e8a; }
+.sk-app .mny-kind.is-paylater { --k: #627332; }
+.sk-app .mny-kind.is-cash { --k: #b4532a; }
+.sk-app .mny-kind.is-sub { --k: #7b4a68; }
+.sk-app .mny-kind.is-owed { --k: #9a3b3b; }
+.sk-app .mny-kind.is-plan { --k: #3f6e8a; }
+.sk-app .skw-name .mny-kind { margin-right: 6px; vertical-align: 1px; }
+/* Owed › your credit picture, and Accounts › Credit cards (2026-12-15 round 2) */
+.sk-app .mny-credit-pic { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+@media (max-width: 640px) { .sk-app .mny-credit-pic { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sk-app .mny-credit-tile { border: 1px solid var(--sk-line); border-radius: 12px; padding: 10px 12px; background: var(--sk-paper, transparent); display: grid; gap: 2px; min-width: 0; }
+.sk-app .mny-credit-tile small { font: var(--sk-label); color: var(--sk-ink-2); }
+.sk-app .mny-credit-tile b { font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sk-app .mny-credit-tile span { font-size: 12px; color: var(--sk-ink-2); }
+.sk-app .mny-credit-tile.is-hot b { color: var(--sk-alert-ink, #c0392b); }
+.sk-app .mny-cardspend td.num b { font-weight: 700; }
 .sk-app .mny-fee-sub { font: var(--sk-secondary); color: var(--sk-ink); }
 .sk-app .mny-fee-after { font: var(--sk-secondary); color: var(--sk-ink-2); }
 .sk-app .mny-fee-row.is-hot .mny-fee-after { color: var(--sk-alert-ink); }

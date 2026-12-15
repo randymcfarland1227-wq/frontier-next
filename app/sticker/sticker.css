@@ -8438,3 +8438,22 @@ button.ob-line-name { text-align: left; }
   .sk-app .sk-cap-pop-done { animation: none; }
   .sk-app .sk-cap-pop-done::after { display: none; }
 }
+
+/* 2026-12-15 Phone fixes (Randy): (1) the Daily Brief stacks into one column whenever its pane is narrow, so
+   Do today / This week / Focus next steps get the full width and the pane's − % + isn't forced down to fit a
+   side-by-side layout that can't fit a phone (it was auto-shrinking to ~65% and + seemed to do nothing).
+   (2) Folded Home sections (Doing Now & Sites, Review…) sit close together: no space kept for a body that isn't shown. */
+@container today-pane (max-width: 600px) {
+  .sk-app .sk-brief .sk-brief-sections { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .sk-app .sk-brief .sk-brief-sections { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .sk-app .sk-section:not(.is-open) > .sk-shead { margin-bottom: 0; }
+  .sk-app .sk-section:not(.is-open) { margin-top: var(--sk-s2); }
+  .sk-app .sk-section.is-open + .sk-section:not(.is-open) { margin-top: var(--sk-s3); }
+  .sk-app .sk-section:not(.is-open):not(#sk-brief):not(#sk-focus) { padding-block: 0; }
+  .sk-app .sk-section:not(.is-open) > .sk-shead { padding-block: 6px; }
+  .sk-app[data-page="home"] .home-footer { margin-top: var(--sk-s4); }
+}

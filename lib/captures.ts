@@ -12,12 +12,19 @@ export type CaptureAudio = { fileId: string; type: string; seconds: number; size
 
 export type CaptureStatus = 'inbox' | 'parked' | 'promoted' | 'dropped';
 
+export type CaptureLink = { id: string; url: string; label?: string };
+export type CaptureStep = { id: string; text: string; done: boolean };
+
 export type Capture = {
   id: string;
   kind: CaptureKind;
   title: string;
   notes?: string;
   url?: string;
+  links?: CaptureLink[];
+  steps?: CaptureStep[];
+  done?: boolean;
+  completedAt?: string;
   focusAreaId?: FocusAreaId;
   goalId?: string;
   status: CaptureStatus;
@@ -32,6 +39,22 @@ export type Capture = {
   /** Set when promoted into a real task */
   promotedTo?: { source: SourceId; taskId: string };
 };
+
+/** All links on a capture (keeps legacy `url` and `links[]` unified without duplicates). */
+export function captureLinksOf(c: Pick<Capture, 'url' | 'links'>): CaptureLink[] {
+  const out: CaptureLink[] = [];
+  const seen = new Set<string>();
+  if (c.url) {
+    seen.add(c.url);
+    out.push({ id: 'legacy-url', url: c.url });
+  }
+  for (const l of c.links || []) {
+    if (!l.url || seen.has(l.url)) continue;
+    seen.add(l.url);
+    out.push(l);
+  }
+  return out;
+}
 
 export const CAPTURE_KINDS: Array<{ id: CaptureKind; label: string }> = [
   { id: 'inspiration', label: 'Inspiration catch' },

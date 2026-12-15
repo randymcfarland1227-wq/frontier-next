@@ -73,7 +73,7 @@ import {
   reopenCompletion,
   type CompletionStats,
 } from '../lib/completions';
-import { addCapture, loadCaptures, markPromoted, setCaptureStatus, updateCapture, catchListOf, type Capture } from '../lib/captures';
+import { addCapture, captureLinksOf, loadCaptures, markPromoted, setCaptureStatus, updateCapture, catchListOf, type Capture } from '../lib/captures';
 import { CatchLists, catchPatch } from './components/CatchLists';
 import { CapturesPanel } from './components/CapturesPanel';
 import { REFRESH_EVENT, syncGoogleNow } from '../lib/syncNow';
@@ -81,7 +81,7 @@ import { applyFinanceSeed } from '../lib/financeSeed';
 import { localDayKey, useDayKey } from '../lib/dayKey';
 import { WhyPanel } from './components/WhyPanel';
 import { AreaPicker } from './components/AreaPicker';
-import { DECK, loadLanes, unpin } from '../lib/priorityPins';
+import { DECK, loadLanes, openTaskPanel, pinKey, unpin, updatePinDetails } from '../lib/priorityPins';
 import { checkInTickTickHabit, getHabitSchedule, pullTickTickDone, unmarkTickTickHabit } from '../lib/ticktickDone';
 import {
   bucketSuggestions,
@@ -1275,14 +1275,27 @@ export function LifeHub() {
     if (source !== 'role') broadcastStar(source, task.id, nextStarred);
   };
 
-  const promoteCapture = (capture: Capture) => {
-    const detail = [capture.notes, capture.url].filter(Boolean).join('\n');
+  const promoteCapture = (
+    capture: Capture,
+    opts?: { home?: string; blist?: boolean; openPanel?: boolean },
+  ) => {
+    const linkLines = captureLinksOf(capture).map(l => (l.label ? `${l.label}: ${l.url}` : l.url));
+    const detail = [capture.notes, ...linkLines].filter(Boolean).join('\n');
     const items = addSelfItem(capture.title, detail, {
       focusAreaId: capture.focusAreaId,
       fromCaptureId: capture.id,
+      ...(opts?.home ? { home: opts.home } : {}),
+      ...(opts?.blist ? { blist: true } : {}),
     });
+    const created = items[0];
+    if (capture.steps?.length) {
+      updatePinDetails(pinKey('self', created.id), {
+        subs: capture.steps.map(s => ({ id: s.id, text: s.text, done: s.done })),
+      });
+    }
     syncSelf(items);
-    setCaptures(markPromoted(capture.id, { source: 'self', taskId: items[0].id }));
+    setCaptures(markPromoted(capture.id, { source: (opts?.home as SourceId) || 'self', taskId: created.id }));
+    if (opts?.openPanel) openTaskPanel(pinKey('self', created.id));
   };
 
   const registerFrame = (id: SourceId, el: HTMLIFrameElement | null) => {
@@ -1495,7 +1508,7 @@ goalsData ? (
                 onSort={(m, to) => setCaptures(updateCapture(m.id, catchPatch(m, to)))}
                 onPromote={promoteCapture}
               />
-              <CatchLists captures={captures.filter(c => c.status !== 'dropped')} onStatus={(id, status) => setCaptures(setCaptureStatus(id, status))} onPatch={(id, patch) => setCaptures(updateCapture(id, patch))} />
+              <CatchLists captures={captures.filter(c => c.status !== 'dropped')} areas={focusConfig?.areas || []} onStatus={(id, status) => setCaptures(setCaptureStatus(id, status))} onPatch={(id, patch) => setCaptures(updateCapture(id, patch))} onPromote={promoteCapture} />
             </>
           }
         />

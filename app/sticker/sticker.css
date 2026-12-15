@@ -278,6 +278,8 @@
 .sk-app .sk-rv.is-amt { color: var(--sk-ink); font-weight: 600; }
 .sk-app .sk-rv.is-late { color: var(--sk-alert-ink); font-weight: 600; }
 .sk-app .sk-rchev { opacity: .35; }
+.sk-app .sk-rchev-btn { display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.sk-app div.sk-row:has(> button.sk-rmain) > button.sk-rmain { cursor: pointer; }
 .sk-app .sk-num { font: var(--sk-caption); color: var(--sk-ink-2); text-align: right; }
 .sk-app .sk-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
 .sk-app .sk-facts .sk-dot { width: 9px; height: 9px; border-width: 1.5px; }

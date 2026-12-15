@@ -222,7 +222,7 @@ export function Row({
   bind?: HTMLAttributes<HTMLElement>;
   children?: ReactNode;
 }) {
-  const split = Boolean(onOpen && children);
+  const split = Boolean(onOpen && (children || lead));
   const main = (
     <>
       <span className="sk-rt">{title}</span>
@@ -240,7 +240,17 @@ export function Row({
         <span className="sk-rmain">{main}</span>
       )}
       <span className={`sk-rv${valueTone ? ` is-${valueTone}` : ''}`}>{value}</span>
-      {onOpen ? <Icon name="chevron" className="sk-rchev" size={14} /> : <span />}
+      {onOpen ? (
+        split ? (
+          <button type="button" className="sk-rchev sk-rchev-btn" onClick={onOpen} aria-label="Open details" tabIndex={-1}>
+            <Icon name="chevron" size={14} />
+          </button>
+        ) : (
+          <Icon name="chevron" className="sk-rchev" size={14} />
+        )
+      ) : (
+        <span />
+      )}
       {children}
     </>
   );
@@ -271,7 +281,16 @@ export function Dot({ tone, hint }: { tone: Tone | 'red' | 'yellow' | 'green'; h
 /** Reminders-style circle check. */
 export function Circle({ onDone, label }: { onDone: () => void; label: string }) {
   return (
-    <button type="button" className="sk-circle" onClick={onDone} aria-label={label} title="Mark done">
+    <button
+      type="button"
+      className="sk-circle"
+      onClick={(e) => {
+        e.stopPropagation();
+        onDone();
+      }}
+      aria-label={label}
+      title="Mark done"
+    >
       <Icon name="check" size={12} />
     </button>
   );

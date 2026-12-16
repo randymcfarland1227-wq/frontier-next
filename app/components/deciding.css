@@ -1,0 +1,116 @@
+/* Money › Subscriptions › Deciding (Randy, Dec 16): the mark, the keep-or-cancel card, the Home pop-up and Archived. */
+
+/* The chip on a marked row */
+.sk-app .dc-chip {
+  display: inline-flex; align-items: center; gap: 5px; flex: none; justify-self: start; margin: 2px 0 1px;
+  padding: 2px 9px 2px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 750; line-height: 1.5; white-space: nowrap;
+  color: #8a4b00; background: #fff1d6; box-shadow: inset 0 0 0 1px #f5a52466;
+}
+.sk-app .dc-chip i { width: 7px; height: 7px; border-radius: 50%; background: #f5a524; }
+.sk-app .dc-chip small { font-size: inherit; font-weight: 600; opacity: .8; }
+.sk-app .dc-chip.is-now { color: #fff; background: #e8590c; box-shadow: none; }
+.sk-app .dc-chip.is-now i { background: #fff; }
+.frontier-shell[data-color-mode="dark"] .sk-app .dc-chip:not(.is-now) { color: #ffd38a; background: #f5a5242b; }
+@media (prefers-reduced-motion: no-preference) {
+  .sk-app .dc-chip.is-now i { animation: dc-pulse 1.6s ease-in-out infinite; }
+  @keyframes dc-pulse { 50% { transform: scale(.55); opacity: .55; } }
+}
+
+/* The keep-or-cancel card: dark, warm, hard to miss */
+.sk-app .dc-panel {
+  --dc-acc: #f5a524;
+  display: grid; gap: 12px; padding: 16px 18px 14px; border-radius: 18px;
+  color: #fbf7ef; background: #1f1b2c;
+  background-image: radial-gradient(120% 140% at 0% 0%, #f5a52429 0, transparent 55%);
+  box-shadow: 0 14px 34px -18px #0009;
+}
+.sk-app .dc-panel.is-inline { margin: 0 0 12px; }
+.sk-app .dc-head { display: grid; gap: 2px; }
+.sk-app .dc-head h3 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; color: #fff; }
+.sk-app .dc-head p { margin: 0; font-size: 13.5px; color: #ffffffbf; }
+.sk-app .dc-eyebrow {
+  display: inline-flex; align-items: center; gap: 5px; justify-self: start; margin-bottom: 2px;
+  font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--dc-acc);
+}
+
+.sk-app .dc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sk-app .dc-row {
+  display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 14px; background: #ffffff10; box-shadow: inset 0 0 0 1px #ffffff14;
+}
+.sk-app .dc-what { display: grid; gap: 3px; min-width: 0; }
+.sk-app .dc-name { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 16px; font-weight: 800; color: #fff; }
+.sk-app .dc-what small { font-size: 12.5px; color: #ffffffb3; }
+.sk-app .dc-what small b { color: #fff; font-weight: 750; }
+.sk-app .dc-btns { display: flex; gap: 6px; }
+.sk-app :is(.dc-keep, .dc-cancel) {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 0 14px; border-radius: 12px;
+  font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; transition: transform .12s, background .12s;
+}
+.sk-app .dc-keep { border: 0; background: #2f9e5a; color: #fff; }
+.sk-app .dc-keep:hover { background: #278a4d; transform: translateY(-1px); }
+.sk-app .dc-cancel { border: 1.5px solid #ff8a70; background: transparent; color: #ffb4a3; }
+.sk-app .dc-cancel:hover { background: #ff8a7024; transform: translateY(-1px); }
+
+/* Days-left ring */
+.sk-app .dc-ring { position: relative; display: grid; place-items: center; width: 50px; height: 50px; }
+.sk-app .dc-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.sk-app .dc-ring circle { fill: none; stroke-width: 4.5; }
+.sk-app .dc-ring-track { stroke: #ffffff1f; }
+.sk-app .dc-ring-fill { stroke: var(--dc-acc); stroke-linecap: round; transition: stroke-dashoffset .8s ease-out; }
+.sk-app .dc-ring.is-close .dc-ring-fill { stroke: #ff6b4a; }
+.sk-app .dc-ring b { position: relative; margin-top: -4px; font-size: 18px; font-weight: 800; line-height: 1; color: #fff; }
+.sk-app .dc-ring small { position: absolute; bottom: 9px; font-size: 8.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #ffffffa6; }
+
+/* After an answer */
+.sk-app .dc-done {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px; border-radius: 12px;
+  font-size: 13px; background: #ffffff12; color: #fff;
+}
+.sk-app .dc-done.is-kept svg { color: #6ee7a0; }
+.sk-app .dc-done.is-cancelled svg { color: #ffb4a3; }
+.sk-app .dc-done span { flex: 1; min-width: 0; }
+.sk-app .dc-undo {
+  flex: none; padding: 4px 11px; border: 1px solid currentColor; border-radius: 999px; background: transparent;
+  color: inherit; font: inherit; font-size: 12.5px; font-weight: 750; cursor: pointer;
+}
+
+/* Home pop-up */
+.dc-pop { position: fixed; inset: 0; z-index: 91; display: grid; place-items: center; padding: 16px; }
+.dc-pop .dc-scrim { position: absolute; inset: 0; border: 0; padding: 0; background: #0b0820a6; backdrop-filter: blur(3px); cursor: pointer; }
+.sk-app .dc-panel.is-popup { position: relative; width: min(600px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px 20px 14px; box-shadow: 0 30px 80px -20px #000c; }
+.sk-app .dc-later {
+  min-height: 44px; border: 0; border-radius: 14px; background: #fff; color: #1f1b2c;
+  font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.sk-app .dc-later:hover { background: #fff1d6; }
+.sk-app .dc-note { margin: -4px 0 0; text-align: center; font-size: 11.5px; color: #ffffff8c; }
+@media (prefers-reduced-motion: no-preference) {
+  .sk-app .dc-panel.is-popup, .sk-app .dc-panel.is-inline { animation: dc-in .28s ease-out; }
+  .sk-app .dc-ring-fill { animation: dc-draw .9s ease-out; }
+  @keyframes dc-in { from { transform: translateY(10px); opacity: 0; } }
+  @keyframes dc-draw { from { stroke-dashoffset: 132; } }
+}
+
+@media (max-width: 560px) {
+  .sk-app .dc-row { grid-template-columns: 50px minmax(0, 1fr); }
+  .sk-app .dc-btns { grid-column: 1 / -1; }
+  .sk-app :is(.dc-keep, .dc-cancel) { flex: 1; justify-content: center; }
+}
+
+/* Archived (bottom of Subscriptions) */
+.sk-app .dc-archive { margin-top: 12px; }
+.sk-app .dc-archive-head {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--sk-line); border-radius: 999px;
+  background: transparent; color: var(--sk-ink-2); font: inherit; font-size: 13px; font-weight: 750; cursor: pointer;
+}
+.sk-app .dc-count { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--sk-line); color: var(--sk-ink); font-size: 11.5px; text-align: center; }
+.sk-app .dc-flip { transform: rotate(180deg); }
+.sk-app .dc-archive-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.sk-app .dc-archive-list li {
+  display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 12px;
+  background: color-mix(in srgb, var(--sk-ink) 4%, transparent); color: var(--sk-ink-2);
+}
+.sk-app .dc-archive-name { flex: 1; min-width: 0; display: grid; font-weight: 700; color: var(--sk-ink); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--sk-ink) 40%, transparent); }
+.sk-app .dc-archive-name small { font-weight: 500; font-size: 12px; color: var(--sk-ink-2); text-decoration: none; }
+.sk-app .dc-archive-list .dc-undo { color: var(--sk-ink); }

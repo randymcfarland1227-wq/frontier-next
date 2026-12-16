@@ -24,6 +24,7 @@ import { GroundingSummary } from "./DailyGrounding";
 import { ReviewPanel } from "./ReviewPanel";
 import { DailyBrief, BriefSummary } from "./DailyBrief";
 import { HeadsUp } from "./HeadsUp";
+import { DecidingReminder } from "./Deciding";
 import { useBriefPush } from "../../lib/dailyBrief";
 import { shownMetric } from "../../lib/actionable";
 import { PLAN, groupSteps, usePriorityPins } from "../../lib/priorityPins";
@@ -648,6 +649,7 @@ export function HomeView({
   return (
     <>
       <HeadsUp mode="popup" ledger={ledger} schedule={schedule} snapshots={snapshots} />
+      <DecidingReminder dues={moneyDues} />
       <HomeTop
         snapshots={snapshots}
         bills={bills}

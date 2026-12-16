@@ -95,6 +95,14 @@ test('goals read per chakra from their category, crown reads them all', () => {
   assert.equal(crown.signals[1].level, 3); // reviewed Dec 8, a week ago
 });
 
+test('a chakra reads Open only when nearly every signal is open', () => {
+  const sig = (...l: Array<0 | 1 | 2 | 3>) => l.map((level) => ({ label: 'x', text: '', level }));
+  assert.equal(chakraState(sig(3, 2)), 2);
+  assert.equal(chakraState(sig(3, 3, 3, 2)), 3);
+  assert.equal(chakraState(sig(2, 2, 1)), 1);
+  assert.equal(chakraState(sig(3, 3, 0)), 1);
+});
+
 test('nothing to read stays unread, not counted as bad', () => {
   assert.equal(chakraState([{ label: 'x', text: '', level: null }]), null);
   const r = buildCenter(base());

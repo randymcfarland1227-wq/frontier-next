@@ -169,7 +169,7 @@ function habitSignal(label: string, weeks: HabitWeek[]): Signal {
     label,
     text: `${done} of ${due} check-ins this week`,
     level: fromShare(done / due),
-    todo: miss ? `${miss.title}: done ${miss.done} of ${miss.due} days this week` : undefined,
+    todo: miss ? `Make room for ${quote(miss.title)} (done ${miss.done} of ${miss.due} days this week)` : undefined,
   };
 }
 
@@ -285,7 +285,8 @@ const DRAW_LEVEL: Record<Level, number> = { 0: 22, 1: 48, 2: 82, 3: 108 };
 export function chakraState(signals: Signal[]): Level | null {
   const scored = signals.map((s) => s.level).filter((l): l is Level => l !== null);
   if (!scored.length) return null;
-  const mean = Math.round(scored.reduce((s, l) => s + l, 0) / scored.length) as Level;
+  // Leans down: 2.5 reads Steady, not Open, so Open means nearly every signal is open.
+  const mean = Math.floor(scored.reduce((s, l) => s + l, 0) / scored.length + 0.25) as Level;
   return scored.includes(0) ? (Math.min(mean, 1) as Level) : mean;
 }
 

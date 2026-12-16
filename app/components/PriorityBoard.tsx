@@ -33,6 +33,8 @@ import {
   doneInMix,
   renameMix,
   endMix,
+  orderMix,
+  moveWithin,
   usePriorityPins,
   type Lane,
   PIN_DRAG_TYPE,
@@ -139,6 +141,8 @@ export function buildCatalog(
 }
 
 const DRAG_TYPE = PIN_DRAG_TYPE;
+/** A row dragged inside an Action List list: only that list takes it. */
+const MIX_MEMBER_DRAG = "text/lifehub-mix-member";
 const hasPin = (e: DragEvent) => Array.from(e.dataTransfer.types).includes(DRAG_TYPE);
 
 /** "Sat, Oct 10" / "Today" / "Tomorrow" for a Priority day. */
@@ -293,6 +297,45 @@ export function PriorityBoard({
     autoShipMix(plan, lanes);
   }, [plan, lanes, catalog]);
   const [openMix, setOpenMix] = useState<string | null>(null);
+  // Reordering inside an open list: drag a row onto another (Mac), or Move up / down in its menu (phone too).
+  const [mixDrag, setMixDrag] = useState<{ mix: string; key: string } | null>(null);
+  const [mixOver, setMixOver] = useState<string | null>(null);
+  const moveMember = (id: string, keys: string[], key: string, to: number) => orderMix(id, moveWithin(keys, key, to));
+  const memberDrag = (id: string, keys: string[], key: string) => {
+    const end = () => {
+      setMixDrag(null);
+      setMixOver(null);
+    };
+    const mine = () => mixDrag?.mix === id && mixDrag.key !== key;
+    return {
+      draggable: true,
+      onDragStart: (e: DragEvent) => {
+        // Stays inside this list: the Action List row around it must not pick the drag up.
+        e.stopPropagation();
+        e.dataTransfer.setData(MIX_MEMBER_DRAG, key);
+        e.dataTransfer.effectAllowed = "move" as const;
+        setMixDrag({ mix: id, key });
+      },
+      onDragEnd: (e: DragEvent) => {
+        e.stopPropagation();
+        end();
+      },
+      onDragOver: (e: DragEvent) => {
+        if (mixDrag?.mix !== id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setMixOver(key);
+      },
+      onDrop: (e: DragEvent) => {
+        if (mixDrag?.mix !== id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        // The dragged row takes the spot of the row it's dropped on.
+        if (mine()) moveMember(id, keys, mixDrag.key, keys.indexOf(key));
+        end();
+      },
+    };
+  };
   // The Daily Brief opens a mix in a pop-out: its items, tick them off, open each one's details.
   const [dlgMix, setDlgMix] = useState<string | null>(null);
   useEffect(() => {
@@ -735,17 +778,26 @@ export function PriorityBoard({
                       </button>
                       {openMix === step.id ? (
                         <ul className="sk-list sk-mix-items">
-                          {step.items.map((item) => (
+                          {step.items.map((item, at, all) => {
+                            const keys = all.map((x) => x.key);
+                            const from = mixDrag?.mix === step.id ? keys.indexOf(mixDrag.key) : -1;
+                            const overHere = mixOver === item.key && from >= 0 && from !== at;
+                            return (
                             <MenuRow
                               as="li"
                               key={item.key}
                               title={item.title}
                               items={[
                                 { label: "Open", onSelect: () => setOpenKey(item.key) },
+                                { label: "Move to top", hidden: at === 0, onSelect: () => moveMember(step.id, keys, item.key, 0) },
+                                { label: "Move up", hidden: at < 2, onSelect: () => moveMember(step.id, keys, item.key, at - 1) },
+                                { label: "Move down", hidden: at >= keys.length - 2, onSelect: () => moveMember(step.id, keys, item.key, at + 1) },
+                                { label: "Move to bottom", hidden: at === keys.length - 1, onSelect: () => moveMember(step.id, keys, item.key, keys.length - 1) },
                                 { label: "Remove from this list", onSelect: () => leaveMix(item.key) },
                                 { label: "Take off the plan", onSelect: () => { leaveMix(item.key); remove(item); }, danger: true },
                               ]}
-                              className="sk-row"
+                              className={`sk-row${mixDrag?.key === item.key ? " is-dragging" : ""}${overHere ? (from < at ? " is-over-below" : " is-over") : ""}`}
+                              dragProps={keys.length > 1 ? memberDrag(step.id, keys, item.key) : undefined}
                             >
                               <span className="sk-rlead">
                                 {onComplete && item.completable !== false ? (
@@ -759,7 +811,8 @@ export function PriorityBoard({
                               </span>
                               {rowBody(item, true)}
                             </MenuRow>
-                          ))}
+                            );
+                          })}
                           {step.done.map((d) => (
                             <li key={d.key} className="sk-row is-done">
                               <span className="sk-rlead">

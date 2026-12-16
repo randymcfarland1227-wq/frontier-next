@@ -392,6 +392,43 @@ export function addToMix(id: string, key: string) {
   saveLanes(map);
 }
 
+/**
+ * Reorder the items inside a mix (Randy, Dec 16: "Wednesday" list, Daily Work & Income Flow first).
+ * `keys` is the order you want; they swap among the Action List spots the mix already holds, so the
+ * list itself keeps its place and nothing else moves. Members left out of `keys` keep their spots.
+ */
+export function orderMix(id: string, keys: string[]) {
+  const map = loadLanes();
+  const all = Object.entries(map)
+    .filter(([, e]) => e?.lane === PLAN)
+    .sort(([, a], [, b]) => a.order - b.order)
+    .map(([k]) => k);
+  const wanted = [...new Set(keys)].filter((k) => map[k]?.mix === id && map[k]?.lane === PLAN);
+  const set = new Set(wanted);
+  const slots = all.flatMap((k, i) => (set.has(k) ? [i] : []));
+  if (slots.length < 2) return;
+  slots.forEach((s, j) => (all[s] = wanted[j]));
+  const at = new Date().toISOString();
+  let changed = false;
+  all.forEach((k, i) => {
+    const prev = map[k];
+    if (prev.order === i) return;
+    // Bump the stamp on everything that moved, so the new order wins when devices sync.
+    map[k] = { ...prev, order: i, at };
+    changed = true;
+  });
+  if (changed) saveLanes(map);
+}
+
+/** Move `key` within a mix's shown order to index `to` (clamped). Returns the new order. */
+export function moveWithin(keys: string[], key: string, to: number): string[] {
+  const from = keys.indexOf(key);
+  if (from < 0) return keys;
+  const out = keys.filter((k) => k !== key);
+  out.splice(Math.max(0, Math.min(to, out.length)), 0, key);
+  return out;
+}
+
 /** Take one item out of its mix; it stays where it is on the Action List. */
 export function leaveMix(key: string) {
   const map = loadLanes();

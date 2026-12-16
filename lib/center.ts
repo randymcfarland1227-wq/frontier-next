@@ -180,15 +180,26 @@ export function habitWeeks(habits: HabitSchedule[], ledger: CompletionLedger, no
 
 const KEEPING: Record<Level, string> = { 3: 'Keeping up', 2: 'Mostly keeping up', 1: 'Slipping', 0: 'Dropped off' };
 
-/** A group of habits, read as one: how it's going, never habit by habit. */
-function habitPart(label: string, weeks: HabitWeek[]): Part | null {
+/**
+ * A group of habits, read as one. Self-care stays a group (never habit by habit); `named` lists each
+ * habit by name instead, for music practice, where each one is its own piece of the work.
+ */
+function habitPart(label: string, weeks: HabitWeek[], named = false): Part | null {
   if (!weeks.length) return null;
   const due = weeks.reduce((s, w) => s + w.due, 0);
   const done = weeks.reduce((s, w) => s + w.done, 0);
   if (!due) return { label, text: 'Nothing due this week', level: null };
   const level = fromShare(done / due);
   const miss = weeks.filter((w) => w.due > w.done).sort((a, b) => b.due - b.done - (a.due - a.done))[0];
-  return { label, text: KEEPING[level], level, todo: miss && level < 3 ? `Make room for ${quote(miss.title)} this week` : undefined };
+  const items = named
+    ? weeks
+        .filter((w) => w.due)
+        .map((w) => ({ w, l: fromShare(w.done / w.due) }))
+        .sort((a, b) => a.l - b.l)
+        .slice(0, SHOW)
+        .map(({ w, l }) => ({ title: w.title, note: KEEPING[l], warn: l <= 1 }))
+    : undefined;
+  return { label, text: KEEPING[level], level, items, todo: miss && level < 3 ? `Make room for ${quote(miss.title)} this week` : undefined };
 }
 
 const MOMENTUM: Record<string, Level> = { 'on track': 3, slipping: 1, stalled: 0 };
@@ -355,13 +366,13 @@ export function chakraState(parts: Array<{ level: Level | null }>): Level | null
 export function buildCenter(input: CenterInput): Reading[] {
   const { ledger, habits, goals, overdue, bills, focus, pursuits, reflections, now = new Date() } = input;
   const weeks = habitWeeks(habits || [], ledger, now);
-  const group = (id: string) => habitPart(HABIT_GROUPS.find((g) => g.id === id)!.label, weeks.filter((w) => habitGroupOf(w.title) === id));
+  const group = (id: string, named = false) => habitPart(HABIT_GROUPS.find((g) => g.id === id)!.label, weeks.filter((w) => habitGroupOf(w.title) === id), named);
   const active = goals.filter((g) => g.status === 'active');
   const goalsOf = (c: ChakraId) => goalPart(active.filter((g) => goalChakra(g) === c));
   const parts: Record<ChakraId, Array<Part | null>> = {
     crown: [goalPart(active, 'Long-term goals', true), reviewPart(active, now)],
     eye: [reflectionPart(reflections), group('mind'), goalsOf('eye')],
-    throat: [group('practice'), goalsOf('throat')],
+    throat: [group('practice', true), goalsOf('throat')],
     heart: [group('marvel'), goalsOf('heart')],
     solar: [focusPart(focus, now), pursuitPart(pursuits, now), goalsOf('solar')],
     sacral: [group('care'), group('fuel'), group('move'), goalsOf('sacral')],

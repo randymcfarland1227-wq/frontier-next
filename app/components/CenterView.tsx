@@ -27,8 +27,11 @@ const rgba = (h: string, a: number) => {
 };
 
 /** Where the figure stands, in CSS pixels of the stage. */
-const geometry = (w: number, h: number, narrow: boolean) =>
-  narrow ? { cx: w / 2, top: 118, hf: Math.min(480, w * 1.0) } : { cx: w / 2, top: h * 0.12, hf: h * 0.8 };
+const geometry = (w: number, h: number, narrow: boolean) => {
+  // The body is about 0.42 of its height wide; keep it inside the middle third between the two columns of boxes.
+  const hf = narrow ? Math.min(h - 84, w * 0.95) : Math.min(h * 0.8, (w * 0.34) / 0.45);
+  return { cx: w / 2, top: narrow ? 70 : Math.max(64, (h - hf) / 2 + 10), hf };
+};
 
 /** Width of the cloud canvas; the browser stretches it to the stage. */
 const CLOUD_W = 200;
@@ -203,7 +206,6 @@ const cardsOf = (items: Entry[], now: boolean): FocusCard[] =>
 
 function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Props) {
   const [sel, setSel] = useState("");
-  const [help, setHelp] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const f = useShortTermFocus();
   const focus = useMemo(
@@ -337,16 +339,16 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
         spine = c.createLinearGradient(0, G.top + CHAKRAS.root.y * G.hf, 0, G.top + CHAKRAS.crown.y * G.hf);
         [...CHAKRA_ORDER].reverse().forEach((id, j) => spine!.addColorStop(j / 6, rgba(CHAKRAS[id].color, 0.45)));
       }
-      // Each label sits level with its chakra; its thread starts at the label's inner edge.
+      // Where each box's thread starts: the inner edge of its header (wide screens only).
       anchors.clear();
-      const sr = stage.getBoundingClientRect();
-      for (const a of live.current.areas) {
-        const el = els.current[a.id];
-        if (!el) continue;
-        el.style.top = `${Math.round(G.top + CHAKRAS[a.chakra].y * G.hf - 11)}px`;
-        el.style.visibility = "visible";
-        const r = el.getBoundingClientRect();
-        anchors.set(a.id, [(a.side === "l" ? r.right + 4 : r.left - 4) - sr.left, r.top + 11 - sr.top]);
+      if (!live.current.narrow) {
+        const sr = stage.getBoundingClientRect();
+        for (const a of live.current.areas) {
+          const el = els.current[a.id];
+          if (!el) continue;
+          const r = el.getBoundingClientRect();
+          anchors.set(a.id, [(a.side === "l" ? r.right + 4 : r.left - 4) - sr.left, r.top + 16 - sr.top]);
+        }
       }
     };
 
@@ -409,13 +411,11 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
         c.drawImage(glowOf(col, core), x - r, y - r, 2 * r, 2 * r);
       };
 
-      // Threads from each label to its place on the body, a pulse of light running inward.
+      // Threads from each box to its place on the body, a pulse of light running inward.
       {
-        // While a panel is open its side's labels are covered, so their threads rest.
-        const covered = on && !live.current.narrow ? (A.find((x) => x.id === on)?.side === "l" ? "r" : "l") : "";
         for (const { a, i, x: bx, y: by, p, q, col, foc } of L) {
           const an = anchors.get(a.id);
-          if (!an || a.side === covered) continue;
+          if (!an) continue;
           const [ax, ay] = an, qq = Math.min(1, q), dim = Math.min(1.5, foc);
           const k1x = ax + (bx - ax) * 0.45, k2x = bx + (ax - bx) * 0.25;
           c.globalAlpha = 1;
@@ -534,90 +534,66 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
     };
   }, []);
 
-  useEffect(() => {
-    if (!sel && !help) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setSel("");
-      setHelp(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sel, help]);
-
   const stateName = (a: Reading) => (a.state === null ? "No reading yet" : LEVEL_NAME[a.state]);
-  const open = areas.find((a) => a.id === sel);
 
-  // The label beside each chakra: its name and state, and on a wide screen what it reads and where it stands.
-  const tag = (a: Reading) => {
+  // One open box per chakra: what it holds, how it's doing, and the things behind it by name. Nothing to tap.
+  // Hovering a box (or focusing it) brightens its chakra on the figure.
+  const box = (a: Reading) => {
     const ch = CHAKRAS[a.chakra];
-    const me = sel === a.id;
+    const quiet = a.parts.filter((p) => !p.items?.length);
+    const listed = a.parts.filter((p) => p.items?.length);
     return (
-      <button
+      <div
         key={a.id}
-        type="button"
-        className={`ctr-tag is-${a.side}${me ? " is-on" : ""}${sel && !me ? " is-dim" : ""}`}
+        className={`ctr-box is-${a.side}${sel === a.id ? " is-on" : ""}`}
         ref={(el) => { els.current[a.id] = el; }}
-        aria-expanded={me}
-        aria-label={`${ch.name}, ${ch.theme}: ${ch.area}. ${stateName(a)}. ${a.headline}.`}
-        onClick={() => {
-          setHelp(false);
-          setSel(me ? "" : a.id);
-        }}
+        tabIndex={0}
+        aria-label={`${ch.name}, ${ch.theme}: ${ch.area}. ${stateName(a)}.`}
+        onMouseEnter={() => setSel(a.id)}
+        onMouseLeave={() => setSel("")}
+        onFocus={() => setSel(a.id)}
+        onBlur={() => setSel("")}
+        style={{ ["--ch" as string]: ch.color }}
       >
-        <span className="ctr-tag-top">
-          <span className="ctr-tag-name" style={{ color: ch.color }}>{ch.name}</span>
+        <p className="ctr-box-head">
+          <span className="ctr-box-dot" aria-hidden="true" />
+          <span className="ctr-box-name">{ch.name}</span>
+          <span className="ctr-box-area">{ch.area}</span>
           <span className={`ctr-st is-${a.state ?? "none"}`}>{stateName(a)}</span>
-        </span>
-        <span className="ctr-tag-area">{narrow ? ch.theme : ch.area}</span>
-        {narrow ? null : <span className="ctr-tag-line">{a.headline}</span>}
-      </button>
-    );
-  };
-
-  // What's behind one chakra: what it means, each part in plain words, the named things, one next step.
-  const panel = (a: Reading) => {
-    const ch = CHAKRAS[a.chakra];
-    return (
-      <div className={`ctr-panel is-${a.side === "l" ? "r" : "l"}`} role="region" aria-label={`${ch.name}: what's behind it`}>
-        <div className="ctr-panel-head">
-          <span className="ctr-panel-dot" style={{ background: ch.color, boxShadow: `0 0 12px ${ch.color}` }} aria-hidden="true" />
-          <span className="ctr-panel-name" style={{ color: ch.color }}>{ch.name}</span>
-          <span className="ctr-panel-theme">{ch.area}</span>
-          <span className={`ctr-st is-${a.state ?? "none"}`}>{stateName(a)}</span>
-          <button type="button" className="ctr-x" aria-label="Close" onClick={() => setSel("")}>×</button>
-        </div>
-        <p className="ctr-means">{ch.means}</p>
-        {a.parts.map((p) => (
-          <div key={p.label} className="ctr-part">
-            <p className="ctr-part-head">
-              <span className="ctr-part-l">{p.label}</span>
-              <span className={`ctr-part-t${p.level !== null && p.level <= 1 ? " is-low" : ""}`}>{p.text}</span>
+        </p>
+        {quiet.length ? (
+          <p className="ctr-chips">
+            {quiet.map((p) => (
+              <span key={p.label} className={p.level !== null && p.level <= 1 ? "is-low" : p.level === null ? "is-none" : undefined}>
+                {p.label} <b>{p.text}</b>
+              </span>
+            ))}
+          </p>
+        ) : null}
+        {listed.map((p) => (
+          <div key={p.label} className="ctr-sec">
+            <p className="ctr-sec-h">
+              <span>{p.label}</span>
+              <span className={p.level !== null && p.level <= 1 ? "is-low" : undefined}>{p.text}</span>
             </p>
-            {p.items?.length ? (
-              <ul className="ctr-items">
-                {p.items.map((it, i) => (
-                  <li key={`${it.title}${i}`}>
-                    <span className="ctr-it-t">{it.title}</span>
-                    {it.note ? <span className={`ctr-it-n${it.warn ? " is-warn" : ""}`}>{it.note}</span> : null}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            <ul className="ctr-items">
+              {p.items!.map((it, i) => (
+                <li key={`${it.title}${i}`}>
+                  <span className="ctr-it-t">{it.title}</span>
+                  {it.note ? <span className={`ctr-it-n${it.warn ? " is-warn" : ""}`}>{it.note}</span> : null}
+                </li>
+              ))}
+            </ul>
             {p.more ? <p className="ctr-more">{p.more}</p> : null}
           </div>
         ))}
-        {a.todo ? <p className="ctr-do">{a.todo}</p> : null}
+        {a.todo && a.state !== 3 ? <p className="ctr-do">{a.todo}</p> : null}
       </div>
     );
   };
 
   return (
-    <section
-      ref={boxRef}
-      className={`ctr${narrow ? " is-narrow" : ""}${open ? ` has-panel-${open.side === "l" ? "r" : "l"}` : ""}`}
-      aria-label="Center: where you stand in each part of life"
-    >
+    <section ref={boxRef} className={`ctr${narrow ? " is-narrow" : ""}`} aria-label="Center: where you stand in each part of life">
       <div ref={stageRef} className="ctr-stage">
         <canvas ref={glowRef} className="ctr-glow" aria-hidden="true" />
         <canvas
@@ -630,29 +606,16 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
         <div ref={grainRef} className="ctr-grain" aria-hidden="true" />
         <div className="ctr-top">
           <p className="ctr-sum">{centerSummary(areas)}</p>
-          <button
-            type="button"
-            className="ctr-help-btn"
-            aria-expanded={help}
-            onClick={() => {
-              setSel("");
-              setHelp(!help);
-            }}
-          >
-            What is this?
-          </button>
+          <p className="ctr-key">Each chakra holds one part of your life. The brighter it glows, the better that part is going: Open, Steady, Low or Blocked.</p>
         </div>
-        {areas.map(tag)}
-        {help ? (
-          <div className="ctr-help" role="note">
-            <button type="button" className="ctr-x" aria-label="Close" onClick={() => setHelp(false)}>×</button>
-            <p>Each chakra holds one part of your life, read from where it lives in Life Hub: your goals, Short-term focus, Active pursuits, bills, habits and reflections.</p>
-            <p>The brighter and faster a chakra glows, the better that part is going. Each one reads Open, Steady, Low or Blocked.</p>
-            <p>Tap a chakra's name to see what's behind it by name, and the one thing to do next.</p>
+        {!narrow ? (
+          <div className="ctr-cols">
+            <div className="ctr-col">{areas.filter((a) => a.side === "l").map(box)}</div>
+            <div className="ctr-col">{areas.filter((a) => a.side === "r").map(box)}</div>
           </div>
         ) : null}
-        {open ? panel(open) : null}
       </div>
+      {narrow ? <div className="ctr-grid">{areas.map(box)}</div> : null}
     </section>
   );
 }

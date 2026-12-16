@@ -8539,9 +8539,9 @@ button.ob-line-name { text-align: left; }
 
 /* Center (Home › Today view): where Randy stands in each part of life, one reading per chakra, on a figure drawn in light.
    Its own night look on purpose. Layers (see CenterView.tsx): small cloud canvas stretched by the browser, figure drawn
-   once, moving lights, still grain. Each chakra has a label beside it; tapping one opens what is behind it. */
+   once, moving lights, still grain. Each chakra has an open box beside it listing what is behind it, by name. */
 .sk-app .ctr { position: relative; border-radius: 28px; overflow: hidden; background: #1d1030; color: #fff; box-shadow: 0 30px 60px -30px rgba(40, 20, 50, .55); }
-.sk-app .ctr-stage { position: relative; height: 800px; overflow: hidden; isolation: isolate; }
+.sk-app .ctr-stage { position: relative; overflow: hidden; isolation: isolate; }
 .sk-app .ctr-glow, .sk-app .ctr-fig, .sk-app .ctr-fx, .sk-app .ctr-grain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .sk-app .ctr-fig { mix-blend-mode: screen; animation: ctr-breathe 4.5s ease-in-out infinite alternate; }
 .sk-app .ctr-fx { mix-blend-mode: screen; }
@@ -8549,72 +8549,56 @@ button.ob-line-name { text-align: left; }
 .sk-app .ctr-stage::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 150px; z-index: 1; pointer-events: none; background: linear-gradient(rgba(14, 6, 24, .5), rgba(14, 6, 24, 0)); }
 @keyframes ctr-breathe { from { opacity: .88; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sk-app .ctr-fig { animation: none; } }
-.sk-app .ctr-top { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: 18px 22px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; text-shadow: 0 1px 12px rgba(12, 4, 22, .8); }
-.sk-app .ctr-sum { margin: 0; max-width: 60ch; font-size: 17px; font-weight: 600; line-height: 1.4; }
-.sk-app .ctr-help-btn { flex: none; min-height: 38px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; background: rgba(255, 255, 255, .1); color: #fff; font: 600 13px/1 "DM Sans", system-ui, sans-serif; cursor: pointer; text-shadow: none; }
-.sk-app .ctr-help-btn[aria-expanded="true"] { background: rgba(255, 255, 255, .22); }
-/* A chakra's label, placed level with it by CenterView (hidden until placed) */
-.sk-app .ctr-tag { position: absolute; z-index: 3; visibility: hidden; width: 27%; max-width: 320px; display: flex; flex-direction: column; gap: 2px; padding: 5px 8px; border: 0; border-radius: 12px; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; text-shadow: 0 1px 10px rgba(12, 4, 22, .9); transition: opacity .3s ease, background .3s ease; -webkit-tap-highlight-color: transparent; }
-.sk-app .ctr-tag.is-l { left: 16px; }
-.sk-app .ctr-tag.is-r { right: 16px; align-items: flex-end; text-align: right; }
-.sk-app .ctr-tag:hover, .sk-app .ctr-tag.is-on { background: rgba(255, 255, 255, .09); }
-.sk-app .ctr-tag.is-dim { opacity: .45; }
-.sk-app .ctr-tag:focus-visible, .sk-app .ctr-x:focus-visible, .sk-app .ctr-help-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.sk-app .ctr-tag-top { display: flex; align-items: center; gap: 8px; }
-.sk-app .ctr-tag.is-r .ctr-tag-top { flex-direction: row-reverse; }
-.sk-app .ctr-tag-name { font: 700 15px/1.2 Unbounded, system-ui, sans-serif; }
-.sk-app .ctr-tag-area { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .8); }
-.sk-app .ctr-tag-line { font-size: 13px; line-height: 1.35; color: rgba(255, 255, 255, .95); }
-.sk-app .ctr:not(.is-narrow).has-panel-l .ctr-tag.is-l, .sk-app .ctr:not(.is-narrow).has-panel-r .ctr-tag.is-r { opacity: 0; pointer-events: none; }
-/* The state word, one look everywhere */
-.sk-app .ctr-st { flex: none; padding: 2px 9px; border-radius: 999px; background: rgba(255, 255, 255, .13); font-size: 12px; font-weight: 700; line-height: 1.4; text-shadow: none; }
+.sk-app .ctr-top { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: 16px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; text-shadow: 0 1px 12px rgba(12, 4, 22, .8); }
+.sk-app .ctr-sum { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.sk-app .ctr-key { margin: 0; max-width: 56ch; font-size: 12px; line-height: 1.35; color: rgba(255, 255, 255, .72); }
+/* Two columns of open boxes beside the figure; the middle third is the figure's */
+.sk-app .ctr-cols { position: relative; z-index: 2; min-height: 760px; padding: 76px 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr) 34% minmax(0, 1fr); gap: 0 12px; }
+.sk-app .ctr-col { display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
+.sk-app .ctr-col + .ctr-col { grid-column: 3; }
+.sk-app .ctr-box { display: flex; flex-direction: column; gap: 6px; padding: 9px 11px 10px; border-radius: 14px; background: rgba(18, 8, 32, .6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); color: #fff; outline: none; transition: box-shadow .3s ease; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.sk-app .ctr-box.is-on, .sk-app .ctr-box:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ch); }
+.sk-app .ctr-box-head { margin: 0; display: flex; align-items: center; gap: 7px; min-width: 0; }
+.sk-app .ctr-box-dot { flex: none; width: 8px; height: 8px; border-radius: 99px; background: var(--ch); box-shadow: 0 0 8px var(--ch); }
+.sk-app .ctr-box-name { flex: none; font: 700 13px/1.2 Unbounded, system-ui, sans-serif; color: var(--ch); }
+.sk-app .ctr-box-area { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .75); }
+.sk-app .ctr-st { margin-left: auto; flex: none; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, .13); font-size: 11px; font-weight: 700; line-height: 1.5; }
 .sk-app .ctr-st.is-3 { color: #b9f5cf; }
 .sk-app .ctr-st.is-1 { color: #ffd28a; }
 .sk-app .ctr-st.is-0 { color: #ffb38a; background: rgba(255, 110, 70, .22); }
 .sk-app .ctr-st.is-none { color: rgba(255, 255, 255, .6); font-weight: 600; }
-/* What's behind one chakra: beside the figure on a wide screen, rising from the bottom on a phone */
-.sk-app .ctr-panel, .sk-app .ctr-help { position: absolute; z-index: 4; overflow: auto; overscroll-behavior: contain; padding: 16px 18px 18px; border-radius: 20px; background: rgba(20, 10, 36, .88); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 20px 40px -20px rgba(0, 0, 0, .6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: ctr-in .28s ease-out; }
-.sk-app .ctr-panel { top: 74px; bottom: 18px; width: min(36%, 460px); }
-.sk-app .ctr-panel.is-l { left: 18px; }
-.sk-app .ctr-panel.is-r { right: 18px; }
-.sk-app .ctr-help { top: 70px; right: 18px; width: min(380px, calc(100% - 36px)); padding-right: 52px; }
-.sk-app .ctr-help p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
-.sk-app .ctr-help p:last-child { margin: 0; }
-.sk-app .ctr-help .ctr-x { position: absolute; top: 10px; right: 10px; }
-@keyframes ctr-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .sk-app .ctr-panel, .sk-app .ctr-help { animation: none; } }
-.sk-app .ctr-panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.sk-app .ctr-panel-dot { flex: none; width: 10px; height: 10px; border-radius: 99px; }
-.sk-app .ctr-panel-name { font: 700 17px/1.2 Unbounded, system-ui, sans-serif; }
-.sk-app .ctr-panel-theme { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .8); }
-.sk-app .ctr-x { flex: none; margin-left: auto; width: 36px; height: 36px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .1); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
-.sk-app .ctr-means { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: rgba(255, 255, 255, .78); }
-.sk-app .ctr-part { margin-top: 14px; }
-.sk-app .ctr-part-head { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.sk-app .ctr-part-l { font-size: 14px; font-weight: 700; }
-.sk-app .ctr-part-t { font-size: 14px; color: rgba(255, 255, 255, .82); text-align: right; }
-.sk-app .ctr-part-t.is-low { color: #ffd28a; }
-.sk-app .ctr-items { list-style: none; margin: 6px 0 0; padding: 0; }
-.sk-app .ctr-items li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .08); font-size: 14px; line-height: 1.35; }
+.sk-app .ctr-chips { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.sk-app .ctr-chips span { padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .08); font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, .78); }
+.sk-app .ctr-chips b { font-weight: 700; color: #fff; }
+.sk-app .ctr-chips .is-low b { color: #ffd28a; }
+.sk-app .ctr-chips .is-none { opacity: .6; }
+.sk-app .ctr-sec-h { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; line-height: 1.3; }
+.sk-app .ctr-sec-h span:first-child { font-weight: 700; color: rgba(255, 255, 255, .8); }
+.sk-app .ctr-sec-h span:last-child { color: rgba(255, 255, 255, .7); text-align: right; }
+.sk-app .ctr-sec-h .is-low { color: #ffd28a !important; }
+.sk-app .ctr-items { list-style: none; margin: 2px 0 0; padding: 0; }
+.sk-app .ctr-items li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 3px 0; border-top: 1px solid rgba(255, 255, 255, .07); font-size: 13px; line-height: 1.3; }
 .sk-app .ctr-it-t { min-width: 0; overflow-wrap: anywhere; }
-.sk-app .ctr-it-n { flex: none; max-width: 48%; font-size: 13px; color: rgba(255, 255, 255, .62); text-align: right; }
+.sk-app .ctr-it-n { flex: none; max-width: 50%; font-size: 12px; color: rgba(255, 255, 255, .6); text-align: right; }
 .sk-app .ctr-it-n.is-warn { color: #ffb07a; }
-.sk-app .ctr-more { margin: 4px 0 0; font-size: 13px; color: rgba(255, 255, 255, .6); }
-.sk-app .ctr-do { margin: 16px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .09); font-size: 14px; font-weight: 600; line-height: 1.4; color: #ffe3c4; }
-.sk-app .ctr-do::before { content: "Next: "; color: rgba(255, 255, 255, .7); font-weight: 600; }
-/* Phone: the figure fills the card; labels are name and state only */
+.sk-app .ctr-more { margin: 1px 0 0; font-size: 11.5px; color: rgba(255, 255, 255, .55); }
+.sk-app .ctr-do { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: #ffe3c4; }
+.sk-app .ctr-do::before { content: "Next: "; color: rgba(255, 255, 255, .6); }
+/* Phone: the figure on top, then every box in two tight columns */
 .sk-app .ctr.is-narrow { border-radius: 22px; }
-.sk-app .ctr.is-narrow .ctr-stage { height: 640px; }
-.sk-app .ctr.is-narrow .ctr-top { padding: 14px 14px 0; gap: 10px; }
+.sk-app .ctr.is-narrow .ctr-stage { height: 470px; }
+.sk-app .ctr.is-narrow .ctr-top { padding: 12px 14px 0; }
 .sk-app .ctr.is-narrow .ctr-sum { font-size: 15px; }
-.sk-app .ctr.is-narrow .ctr-help-btn { min-height: 34px; padding: 0 12px; }
-.sk-app .ctr.is-narrow .ctr-tag { width: calc(50% - 84px); padding: 4px 6px; }
-.sk-app .ctr.is-narrow .ctr-tag.is-l { left: 6px; }
-.sk-app .ctr.is-narrow .ctr-tag.is-r { right: 6px; }
-.sk-app .ctr.is-narrow .ctr-tag-top { flex-wrap: wrap; gap: 3px 6px; }
-.sk-app .ctr.is-narrow .ctr-tag.is-r .ctr-tag-top { justify-content: flex-start; }
-.sk-app .ctr.is-narrow .ctr-tag-name { font-size: 12px; }
-.sk-app .ctr.is-narrow .ctr-st { padding: 1px 7px; font-size: 11px; }
-.sk-app .ctr.is-narrow .ctr-tag-area { font-size: 12px; }
-.sk-app .ctr.is-narrow .ctr-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 66%; }
-.sk-app .ctr.is-narrow .ctr-help { top: 64px; right: 8px; width: calc(100% - 16px); }
+.sk-app .ctr.is-narrow .ctr-key { font-size: 11.5px; }
+.sk-app .ctr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 6px 8px; }
+.sk-app .ctr.is-narrow .ctr-box { padding: 8px 8px 9px; gap: 5px; border-radius: 12px; }
+.sk-app .ctr.is-narrow .ctr-box-head { flex-wrap: wrap; gap: 3px 6px; }
+.sk-app .ctr.is-narrow .ctr-box-name { font-size: 11.5px; }
+.sk-app .ctr.is-narrow .ctr-box-area { flex: 1 0 100%; order: 3; font-size: 11px; white-space: normal; }
+.sk-app .ctr.is-narrow .ctr-st { font-size: 10.5px; padding: 0 6px; }
+.sk-app .ctr.is-narrow .ctr-chips span { font-size: 11px; padding: 1px 6px; }
+.sk-app .ctr.is-narrow .ctr-sec-h { flex-direction: column; gap: 0; font-size: 11px; }
+.sk-app .ctr.is-narrow .ctr-sec-h span:last-child { text-align: left; }
+.sk-app .ctr.is-narrow .ctr-items li { flex-direction: column; gap: 0; font-size: 12px; }
+.sk-app .ctr.is-narrow .ctr-it-n { max-width: none; font-size: 11px; text-align: left; }
+.sk-app .ctr.is-narrow .ctr-do { font-size: 11.5px; }

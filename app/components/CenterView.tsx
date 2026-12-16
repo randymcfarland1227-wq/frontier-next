@@ -7,7 +7,8 @@ import type { Goal } from "../../lib/goals";
 import type { BillDue } from "../../lib/schedule";
 import { dueState, useBeing } from "../../lib/being";
 import { isProject } from "../../lib/selfProjects";
-import { buildCenter, centerSummary, CHAKRA_ORDER, CHAKRAS, LEVEL_NAME, type FocusCard, type Level, type Reading } from "../../lib/center";
+import { buildCenter, centerSummary, CHAKRA_ORDER, CHAKRAS, LEVEL_NAME, type FocusCard, type PursuitCard, type Reading } from "../../lib/center";
+import type { Pursuit } from "../../lib/goalLinks";
 import { useShortTermFocus, type Entry } from "./FocusSection";
 
 /*
@@ -27,7 +28,7 @@ const rgba = (h: string, a: number) => {
 
 /** Where the figure stands, in CSS pixels of the stage. */
 const geometry = (w: number, h: number, narrow: boolean) =>
-  narrow ? { cx: w / 2, top: 128, hf: Math.min(490, w * 1.05) } : { cx: w / 2, top: h * 0.12, hf: h * 0.8 };
+  narrow ? { cx: w / 2, top: 118, hf: Math.min(480, w * 1.0) } : { cx: w / 2, top: h * 0.12, hf: h * 0.8 };
 
 /** Width of the cloud canvas; the browser stretches it to the stage. */
 const CLOUD_W = 200;
@@ -191,6 +192,8 @@ type Props = {
   /** Overdue bills, the most important first */
   overdue: BillDue[];
   bills: BillDue[];
+  /** Venture Lab ideas marked active or building (Today › Active Pursuits) */
+  pursuits: Pursuit[];
 };
 
 type Light = { a: Reading; i: number; x: number; y: number; p: number; q: number; col: string; foc: number };
@@ -198,25 +201,23 @@ type Light = { a: Reading; i: number; x: number; y: number; p: number; q: number
 const cardsOf = (items: Entry[], now: boolean): FocusCard[] =>
   items.filter((e) => !e.done && !isProject(e)).map((e) => ({ title: e.title, date: e.date, at: e.at, added: e.added, since: e.since, now }));
 
-/** The four steps of the one scale every chakra uses, as small bars: Blocked 1, Low 2, Steady 3, Open 4. */
-function Bars({ level, color }: { level: Level | null; color: string }) {
-  return (
-    <span className="ctr-bars" aria-hidden="true">
-      {[0, 1, 2, 3].map((i) => (
-        <span key={i} style={level !== null && i <= level ? { background: color } : undefined} />
-      ))}
-    </span>
-  );
-}
-
-function CenterViewInner({ ledger, habits, goals, overdue, bills }: Props) {
+function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Props) {
   const [sel, setSel] = useState("");
+  const [help, setHelp] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const f = useShortTermFocus();
   const focus = useMemo(
     () => [...cardsOf(f.now[0], true), ...cardsOf(f.weeks[0], false), ...cardsOf(f.ongoing[0].filter((e) => e.inFocus), false)],
     [f.now[0], f.weeks[0], f.ongoing[0]], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  // Each pursuit's card is a project card on the Right now list, linked by its Venture Lab idea.
+  const pursuitCards = useMemo<PursuitCard[]>(() => {
+    const cards = f.now[0].filter((e) => e.venture && !e.done);
+    return pursuits.map((p) => {
+      const c = cards.find((e) => `pursuit:${e.venture}` === p.id);
+      return { title: p.title, status: p.status, touched: c ? c.at || c.added || c.since : undefined };
+    });
+  }, [pursuits, f.now[0]]); // eslint-disable-line react-hooks/exhaustive-deps
   const being = useBeing();
   const reflKey = being.items
     .filter((it) => dueState(it) !== "free")
@@ -227,8 +228,8 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills }: Props) {
     return { total: rows.length, due: rows.filter(([, st]) => st === "due").map(([t]) => t) };
   }, [reflKey]);
   const areas = useMemo(
-    () => buildCenter({ ledger, habits, goals, overdue, bills, focus, reflections }),
-    [ledger, habits, goals, overdue, bills, focus, reflections],
+    () => buildCenter({ ledger, habits, goals, overdue, bills, focus, pursuits: pursuitCards, reflections }),
+    [ledger, habits, goals, overdue, bills, focus, pursuitCards, reflections],
   );
 
   const boxRef = useRef<HTMLElement | null>(null);
@@ -248,7 +249,7 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills }: Props) {
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
-    const ro = new ResizeObserver(() => setNarrow(box.clientWidth < 980));
+    const ro = new ResizeObserver(() => setNarrow(box.clientWidth < 760));
     ro.observe(box);
     return () => ro.disconnect();
   }, []);
@@ -336,22 +337,22 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills }: Props) {
         spine = c.createLinearGradient(0, G.top + CHAKRAS.root.y * G.hf, 0, G.top + CHAKRAS.crown.y * G.hf);
         [...CHAKRA_ORDER].reverse().forEach((id, j) => spine!.addColorStop(j / 6, rgba(CHAKRAS[id].color, 0.45)));
       }
-      // Where each reading's thread starts: the outer edge of its ring.
+      // Each label sits level with its chakra; its thread starts at the label's inner edge.
       anchors.clear();
-      if (!live.current.narrow) {
-        const sr = stage.getBoundingClientRect();
-        for (const a of live.current.areas) {
-          const el = els.current[a.id];
-          if (!el) continue;
-          const r = el.getBoundingClientRect();
-          anchors.set(a.id, [(a.side === "l" ? r.right + 6 : r.left - 6) - sr.left, r.top + 22 - sr.top]);
-        }
+      const sr = stage.getBoundingClientRect();
+      for (const a of live.current.areas) {
+        const el = els.current[a.id];
+        if (!el) continue;
+        el.style.top = `${Math.round(G.top + CHAKRAS[a.chakra].y * G.hf - 11)}px`;
+        el.style.visibility = "visible";
+        const r = el.getBoundingClientRect();
+        anchors.set(a.id, [(a.side === "l" ? r.right + 4 : r.left - 4) - sr.left, r.top + 11 - sr.top]);
       }
     };
 
     const draw = (t: number, dt: number) => {
       if (dirty) layout();
-      const { areas: A, sel: on, narrow: nar } = live.current;
+      const { areas: A, sel: on } = live.current;
       if (!w || !h || !A.length) return;
       // Values glide to new numbers and to a new selection instead of jumping.
       const kAmp = 1 - Math.exp(-dt * 1.6), kFoc = 1 - Math.exp(-dt * 7);
@@ -408,11 +409,13 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills }: Props) {
         c.drawImage(glowOf(col, core), x - r, y - r, 2 * r, 2 * r);
       };
 
-      // Threads from each reading to its place on the body, a pulse of light running inward.
-      if (!nar) {
+      // Threads from each label to its place on the body, a pulse of light running inward.
+      {
+        // While a panel is open its side's labels are covered, so their threads rest.
+        const covered = on && !live.current.narrow ? (A.find((x) => x.id === on)?.side === "l" ? "r" : "l") : "";
         for (const { a, i, x: bx, y: by, p, q, col, foc } of L) {
           const an = anchors.get(a.id);
-          if (!an) continue;
+          if (!an || a.side === covered) continue;
           const [ax, ay] = an, qq = Math.min(1, q), dim = Math.min(1.5, foc);
           const k1x = ax + (bx - ax) * 0.45, k2x = bx + (ax - bx) * 0.25;
           c.globalAlpha = 1;
@@ -531,45 +534,90 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills }: Props) {
     };
   }, []);
 
-  const card = (a: Reading) => {
+  useEffect(() => {
+    if (!sel && !help) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setSel("");
+      setHelp(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sel, help]);
+
+  const stateName = (a: Reading) => (a.state === null ? "No reading yet" : LEVEL_NAME[a.state]);
+  const open = areas.find((a) => a.id === sel);
+
+  // The label beside each chakra: its name and state, and on a wide screen what it reads and where it stands.
+  const tag = (a: Reading) => {
     const ch = CHAKRAS[a.chakra];
     const me = sel === a.id;
-    const state = a.state === null ? "No reading yet" : LEVEL_NAME[a.state];
     return (
       <button
         key={a.id}
         type="button"
-        className={`ctr-co${me ? " is-on" : ""}${sel && !me ? " is-dim" : ""}`}
+        className={`ctr-tag is-${a.side}${me ? " is-on" : ""}${sel && !me ? " is-dim" : ""}`}
         ref={(el) => { els.current[a.id] = el; }}
-        aria-pressed={me}
-        aria-label={`${ch.name}, ${ch.theme}: ${ch.area}. ${state}.`}
-        onClick={() => setSel(me ? "" : a.id)}
+        aria-expanded={me}
+        aria-label={`${ch.name}, ${ch.theme}: ${ch.area}. ${stateName(a)}. ${a.headline}.`}
+        onClick={() => {
+          setHelp(false);
+          setSel(me ? "" : a.id);
+        }}
       >
-        <span className="ctr-co-head">
-          <span className="ctr-co-dot" style={{ background: ch.color, boxShadow: `0 0 10px ${ch.color}` }} aria-hidden="true" />
-          <span className="ctr-co-name" style={{ color: ch.color }}>{ch.name}</span>
-          <span className="ctr-co-theme">{ch.theme}</span>
-          <span className={`ctr-lv is-${a.state ?? "none"}`}>
-            <Bars level={a.state} color={ch.color} />
-            {state}
-          </span>
+        <span className="ctr-tag-top">
+          <span className="ctr-tag-name" style={{ color: ch.color }}>{ch.name}</span>
+          <span className={`ctr-st is-${a.state ?? "none"}`}>{stateName(a)}</span>
         </span>
-        <span className="ctr-co-area">{ch.area}</span>
-        <span className="ctr-sigs">
-          {a.signals.map((s) => (
-            <span key={s.label} className={`ctr-sig${s.level === null ? " is-none" : ""}`}>
-              <span className="ctr-sig-l">{s.label}</span>
-              <span className="ctr-sig-t">{s.text}</span>
-              <Bars level={s.level} color={ch.color} />
-            </span>
-          ))}
-        </span>
-        {a.todo ? <span className="ctr-do">{a.todo}</span> : null}
+        <span className="ctr-tag-area">{narrow ? ch.theme : ch.area}</span>
+        {narrow ? null : <span className="ctr-tag-line">{a.headline}</span>}
       </button>
     );
   };
+
+  // What's behind one chakra: what it means, each part in plain words, the named things, one next step.
+  const panel = (a: Reading) => {
+    const ch = CHAKRAS[a.chakra];
+    return (
+      <div className={`ctr-panel is-${a.side === "l" ? "r" : "l"}`} role="region" aria-label={`${ch.name}: what's behind it`}>
+        <div className="ctr-panel-head">
+          <span className="ctr-panel-dot" style={{ background: ch.color, boxShadow: `0 0 12px ${ch.color}` }} aria-hidden="true" />
+          <span className="ctr-panel-name" style={{ color: ch.color }}>{ch.name}</span>
+          <span className="ctr-panel-theme">{ch.area}</span>
+          <span className={`ctr-st is-${a.state ?? "none"}`}>{stateName(a)}</span>
+          <button type="button" className="ctr-x" aria-label="Close" onClick={() => setSel("")}>×</button>
+        </div>
+        <p className="ctr-means">{ch.means}</p>
+        {a.parts.map((p) => (
+          <div key={p.label} className="ctr-part">
+            <p className="ctr-part-head">
+              <span className="ctr-part-l">{p.label}</span>
+              <span className={`ctr-part-t${p.level !== null && p.level <= 1 ? " is-low" : ""}`}>{p.text}</span>
+            </p>
+            {p.items?.length ? (
+              <ul className="ctr-items">
+                {p.items.map((it, i) => (
+                  <li key={`${it.title}${i}`}>
+                    <span className="ctr-it-t">{it.title}</span>
+                    {it.note ? <span className={`ctr-it-n${it.warn ? " is-warn" : ""}`}>{it.note}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {p.more ? <p className="ctr-more">{p.more}</p> : null}
+          </div>
+        ))}
+        {a.todo ? <p className="ctr-do">{a.todo}</p> : null}
+      </div>
+    );
+  };
+
   return (
-    <section ref={boxRef} className={`ctr${narrow ? " is-narrow" : ""}`} aria-label="Center: where you stand in each part of life">
+    <section
+      ref={boxRef}
+      className={`ctr${narrow ? " is-narrow" : ""}${open ? ` has-panel-${open.side === "l" ? "r" : "l"}` : ""}`}
+      aria-label="Center: where you stand in each part of life"
+    >
       <div ref={stageRef} className="ctr-stage">
         <canvas ref={glowRef} className="ctr-glow" aria-hidden="true" />
         <canvas
@@ -582,30 +630,34 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills }: Props) {
         <div ref={grainRef} className="ctr-grain" aria-hidden="true" />
         <div className="ctr-top">
           <p className="ctr-sum">{centerSummary(areas)}</p>
-          <div className="ctr-key">
-            <span className="ctr-key-steps">
-              {([3, 2, 1, 0] as Level[]).map((l) => (
-                <span key={l}>
-                  <Bars level={l} color="#fff" />
-                  {LEVEL_NAME[l]}
-                </span>
-              ))}
-            </span>
-            <span className="ctr-key-how">Every chakra uses this scale. Its signals are averaged, and any Blocked one holds it at Low.</span>
-          </div>
+          <button
+            type="button"
+            className="ctr-help-btn"
+            aria-expanded={help}
+            onClick={() => {
+              setSel("");
+              setHelp(!help);
+            }}
+          >
+            What is this?
+          </button>
         </div>
-        {!narrow ? (
-          <>
-            <div className="ctr-col ctr-col-l">{areas.filter((a) => a.side === "l").map(card)}</div>
-            <div className="ctr-col ctr-col-r">{areas.filter((a) => a.side === "r").map(card)}</div>
-          </>
+        {areas.map(tag)}
+        {help ? (
+          <div className="ctr-help" role="note">
+            <button type="button" className="ctr-x" aria-label="Close" onClick={() => setHelp(false)}>×</button>
+            <p>Each chakra holds one part of your life, read from where it lives in Life Hub: your goals, Short-term focus, Active pursuits, bills, habits and reflections.</p>
+            <p>The brighter and faster a chakra glows, the better that part is going. Each one reads Open, Steady, Low or Blocked.</p>
+            <p>Tap a chakra's name to see what's behind it by name, and the one thing to do next.</p>
+          </div>
         ) : null}
+        {open ? panel(open) : null}
       </div>
-      {narrow ? <div className="ctr-list">{areas.map(card)}</div> : null}
     </section>
   );
 }
 
+const pursuitsKey = (o: Pursuit[]) => o.map((p) => `${p.id}:${p.status || ""}`).join("|");
 const billsKey = (o: BillDue[]) => o.map((d) => `${d.key}:${d.due}:${d.bill.amount || 0}:${d.skipped ? 1 : 0}`).join("|");
 /**
  * Home re-renders often (clock, syncs) and hands Center fresh bill lists and, before goals load, a
@@ -619,5 +671,6 @@ export const CenterView = memo(
     a.habits === b.habits &&
     (a.goals === b.goals || (!a.goals.length && !b.goals.length)) &&
     (a.overdue === b.overdue || billsKey(a.overdue) === billsKey(b.overdue)) &&
-    (a.bills === b.bills || billsKey(a.bills) === billsKey(b.bills)),
+    (a.bills === b.bills || billsKey(a.bills) === billsKey(b.bills)) &&
+    (a.pursuits === b.pursuits || pursuitsKey(a.pursuits) === pursuitsKey(b.pursuits)),
 );

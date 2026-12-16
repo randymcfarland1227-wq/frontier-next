@@ -1,5 +1,6 @@
 'use client';
 import { useVentureProjects } from '../lib/ventureLists';
+import { activePursuits } from '../lib/goalLinks';
 import { PayLaterGroupHost } from './components/PayLaterGroup';
 import { SelfProjectHost, useFocusListPins } from "./components/FocusSection";
 
@@ -1458,6 +1459,7 @@ goalsData ? (
               goals={goalsData?.goals || []}
               overdue={overdue}
               bills={bills}
+              pursuits={activePursuits(snapshots.income)}
             />
           )}
           renderBalance={period =>

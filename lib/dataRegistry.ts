@@ -94,6 +94,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-money-spend', backup: 'device' },
   { key: 'lifehub-money-still-to-pay', backup: 'device' },
   { key: 'lifehub-money-tab', backup: 'device' },
+  { key: 'lifehub-music-jots', backup: 'cache', note: 'Home › Jots: last copy of Music Hub questions, notes, references, ideas and hum clips (read-only, refetched)' },
   { key: 'lifehub-open-debt', backup: 'cache' },
   { key: 'lifehub-outstanding-open', backup: 'device' },
   { key: 'lifehub-overdue-folded', backup: 'device' },

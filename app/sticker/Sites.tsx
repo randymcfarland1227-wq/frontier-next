@@ -55,6 +55,8 @@ import {
   useSiteListStore,
 } from "../../lib/siteLists";
 import { Icon, type IconName } from "./Icon";
+import { Jots, useJotsCount, type JotsSelf } from "./Jots";
+import { isJotTask } from "../../lib/jots";
 
 /** The three site rows. Their fold keys (`section:row-…`) are the ones the classic rows saved. */
 export const SITE_ROWS: {
@@ -1360,6 +1362,7 @@ function AllTasks({
                 (t) =>
                   t.status !== "done" &&
                   !isHabit(t) &&
+                  !isJotTask(sid, t) &&
                   !lanes[pinKey(sid, t.id)]?.lane &&
                   !(shipMixLive && t.id.startsWith("list:shipping:")) &&
                   !(t.kind === "list" && heldLists.has(t.id.slice(5))) &&
@@ -1511,6 +1514,7 @@ export function SitesTabs({
   onCompleteTask,
   onStarTask,
   extra,
+  jots,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
   enter: (id: SpaceId) => void;
@@ -1519,6 +1523,8 @@ export function SitesTabs({
   onCompleteTask: (source: SourceId, task: TaskItem) => void;
   onStarTask: (source: SourceId, task: TaskItem) => void;
   extra?: Partial<Record<SourceId, ReactNode>>;
+  /** Self captures for the Jots tab (thoughts, ideas, voice memos). */
+  jots?: JotsSelf;
 }) {
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
@@ -1526,9 +1532,11 @@ export function SitesTabs({
   const [saved, setSaved] = useState(() =>
     readSaved<string>("sk-sites-tab", "all"),
   );
-  const id: SourceId | "all" = (all as string[]).includes(saved)
-    ? (saved as SourceId)
-    : "all";
+  const id: SourceId | "all" | "jots" = saved === "jots"
+    ? "jots"
+    : (all as string[]).includes(saved)
+      ? (saved as SourceId)
+      : "all";
   // Same rule as each site's count: what's in Doing Now or organized into a focus isn't counted again.
   const allCount = all
     .flatMap((sid) => (snapshots[sid]?.tasks || []).map((t) => ({ sid, t })))
@@ -1536,16 +1544,18 @@ export function SitesTabs({
       ({ sid, t }) =>
         t.status !== "done" &&
         !isHabit(t) &&
+        !isJotTask(sid, t) &&
         !lanes[pinKey(sid, t.id)]?.lane &&
         !inFocusPlan(focusLinks, pinKey(sid, t.id), t.title),
     ).length;
+  const jotsCount = useJotsCount(snapshots, jots?.captures);
   // Fold just the open site away (Doing Now above stays); picking a tab opens it again.
   const [shut, setShut] = useState(() => readSaved<boolean>("sk-sites-shut", false));
   const setShutSaved = (v: boolean) => {
     setShut(v);
     writeSaved("sk-sites-shut", v);
   };
-  const pick = (next: SourceId | "all") => {
+  const pick = (next: SourceId | "all" | "jots") => {
     setSaved(next);
     writeSaved("sk-sites-tab", next);
     if (shut) setShutSaved(false);
@@ -1553,14 +1563,15 @@ export function SitesTabs({
   return (
     <div className="sk-sitetabs">
       <div className="sk-sitetabs-bar">
-      <SegTabs<SourceId | "all">
+      <SegTabs<SourceId | "all" | "jots">
         label="Sites"
         value={id}
         onPick={pick}
         items={[
           { id: "all", label: "All", count: allCount },
+          { id: "jots", label: "Jots", count: jotsCount },
           ...all.map((sid) => ({
-            id: sid as SourceId | "all",
+            id: sid as SourceId | "all" | "jots",
             label: sourceById[sid].shortName,
             count: shownMetric(sid, snapshots[sid], lanes, (k, t) => inFocusPlan(focusLinks, k, t)).value || 0,
           })),
@@ -1580,6 +1591,8 @@ export function SitesTabs({
       {shut ? null : <div className="sk-pane" key={id}>
         {id === "all" ? (
           <AllTasks snapshots={snapshots} onCompleteTask={onCompleteTask} onOpenSite={openSource} />
+        ) : id === "jots" ? (
+          <Jots snapshots={snapshots} onCompleteTask={onCompleteTask} self={jots} />
         ) : (
           <SiteBlock
             tabbed
@@ -1601,6 +1614,7 @@ export function SitesTabs({
 /** Today › Sites: a list of every site grouped like the sidebar; picking one opens that site right here. */
 const DOING_NOW = "doing-now";
 const ALL_SITES = "all";
+const JOTS = "jots";
 
 export function SitePicker({
   snapshots,
@@ -1612,6 +1626,7 @@ export function SitePicker({
   extra,
   storeKey = "sk-today-site",
   doingNow,
+  jots,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
   enter: (id: SpaceId) => void;
@@ -1625,6 +1640,8 @@ export function SitePicker({
   storeKey?: string;
   /** The Doing Now board (Action List + On Deck): first choice in the dropdown. */
   doingNow?: ReactNode;
+  /** Self captures for the Jots choice. */
+  jots?: JotsSelf;
 }) {
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
@@ -1633,6 +1650,7 @@ export function SitePicker({
   const id = all.includes(saved) ? (saved as SourceId) : null;
   const showDoing = Boolean(doingNow) && saved === DOING_NOW;
   const showAll = saved === ALL_SITES;
+  const showJots = saved === JOTS;
   const pick = (next: string) => {
     setSaved(next);
     writeSaved(storeKey, next);
@@ -1643,17 +1661,18 @@ export function SitePicker({
   const paneHead = useContext(PaneToolSlotContext);
   const bar = (
       <div className={`sk-sitepick-bar${paneHead ? " is-inbar" : ""}`}>
-        {id || showDoing || showAll ? (
+        {id || showDoing || showAll || showJots ? (
           <button type="button" className="sk-sitepick-back" onClick={() => pick("")} aria-label="Back to all sites" title="Back to all sites">
             <Icon name="chevron" size={12} />
             <span>All sites</span>
           </button>
         ) : null}
         <span>Site</span>
-        <select value={showDoing ? DOING_NOW : showAll ? ALL_SITES : id || ""} onChange={(e) => pick(e.target.value)} aria-label="Pick a site">
+        <select value={showDoing ? DOING_NOW : showAll ? ALL_SITES : showJots ? JOTS : id || ""} onChange={(e) => pick(e.target.value)} aria-label="Pick a site">
           <option value="">Choose a site…</option>
           {doingNow ? <option value={DOING_NOW}>Doing Now</option> : null}
           <option value={ALL_SITES}>All (every open item)</option>
+          <option value={JOTS}>Jots (thoughts, ideas, memos, Making)</option>
           {SITE_ROWS.map((r) => (
             <optgroup key={r.title} label={r.title}>
               {r.ids.map((sid) => (
@@ -1672,6 +1691,10 @@ export function SitePicker({
       ) : showAll ? (
         <div className="sk-pane" key={ALL_SITES}>
           <AllTasks snapshots={snapshots} onCompleteTask={onCompleteTask} onOpenSite={openSource} />
+        </div>
+      ) : showJots ? (
+        <div className="sk-pane" key={JOTS}>
+          <Jots snapshots={snapshots} onCompleteTask={onCompleteTask} self={jots} />
         </div>
       ) : id ? (
         <div className="sk-pane" key={id}>

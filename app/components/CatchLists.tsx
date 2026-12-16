@@ -50,9 +50,10 @@ export function catchPatch(c: Capture, to: CatchList): Partial<Capture> {
   return c.kind === 'voice' ? { memoType: CATCH_LISTS.find(l => l.id === to)!.memo } : { kind: to };
 }
 
-type PromoteFn = (capture: Capture, opts?: { home?: string; blist?: boolean; openPanel?: boolean }) => void;
+export type PromoteFn = (capture: Capture, opts?: { home?: string; blist?: boolean; openPanel?: boolean }) => void;
 
-function CapturePop({
+/** A capture's pop-out: details, links, steps, category, promote. Also used by Home's Jots tab. */
+export function CapturePop({
   capture,
   listId,
   areas,
@@ -62,7 +63,8 @@ function CapturePop({
   onClose,
 }: {
   capture: Capture;
-  listId: CatchList;
+  /** Unset = a voice memo not sorted into a list yet */
+  listId?: CatchList;
   areas: FocusArea[];
   onPatch: (id: string, patch: Partial<Capture>) => void;
   onStatus: (id: string, status: Exclude<CaptureStatus, 'promoted'>) => void;
@@ -158,7 +160,7 @@ function CapturePop({
     <Dialog label={capture.title} onClose={onClose} className="sk-cap-pop">
       <header className="sk-cap-pop-head">
         <div className="sk-cap-pop-meta">
-          <Tag tone="needs">{CATCH_LISTS.find(l => l.id === listId)?.label || listId}</Tag>
+          <Tag tone="needs">{CATCH_LISTS.find(l => l.id === listId)?.label || listId || 'To sort'}</Tag>
           <span>{whenOf(capture)}</span>
           {capture.kind === 'voice' ? <span>Voice memo</span> : null}
           {capture.status === 'promoted' ? <Tag tone="done">Task created</Tag> : null}
@@ -266,7 +268,8 @@ function CapturePop({
       <div className="sk-cap-pop-props">
         <label>
           <span>Category</span>
-          <select value={listId} onChange={e => onPatch(capture.id, catchPatch(capture, e.target.value as CatchList))}>
+          <select value={listId || ''} onChange={e => e.target.value && onPatch(capture.id, catchPatch(capture, e.target.value as CatchList))}>
+            {listId ? null : <option value="">To sort</option>}
             {CATCH_LISTS.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
           </select>
         </label>

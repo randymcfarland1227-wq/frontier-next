@@ -1478,6 +1478,13 @@ goalsData ? (
             ) : null
           }
           capturesPanel={capturesPanelEl}
+          jots={{
+            captures,
+            areas: focusConfig?.areas || [],
+            onStatus: (id, status) => setCaptures(setCaptureStatus(id, status)),
+            onPatch: (id, patch) => setCaptures(updateCapture(id, patch)),
+            onPromote: promoteCapture,
+          }}
         />
       ) : active === 'money' ? (
         moneyPage

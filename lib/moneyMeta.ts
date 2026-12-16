@@ -11,6 +11,7 @@
  *   from:<src>   → { acct }                           which account or card pays a bill / sub / pay later
  *   note:<src>   → { note }                           Randy's note on a bill / sub / pay later (other saved cards, balance left)
  *   last4:<name> → { last4 }                          last 4 digits of a card or bank account (lib/moneyMethods.ts)
+ *   decide:<sub> → { decide, name, hubId, markedOn, decidedOn, stopFrom, was }  Subscriptions › Deciding mark (lib/subDeciding.ts)
  *   asset:<id>   → { value, valueAt, note, links, total, payment, bal, asOf, paymentsLeft, start, billKey }  Balances → Assets (lib/assets.ts)
  * A removed entry keeps `gone: true` so the removal syncs too.
  */
@@ -77,6 +78,14 @@ export type MetaEntry = {
   billKey?: string;
   /** loanlog:<loan> (lib/loanLog.ts): payments and credits that moved a loan's balance, newest last */
   log?: LoanLogEntry[];
+  /** decide:<sub> (lib/subDeciding.ts): the Deciding mark and its answer, the Life Hub sub it's on (if any),
+   *  the day it was marked / answered, the month a cancel stops it from, and its status before a cancel */
+  decide?: 'open' | 'kept' | 'cancelled';
+  hubId?: string;
+  markedOn?: string;
+  decidedOn?: string;
+  stopFrom?: string;
+  was?: 'active' | 'trial' | 'paused' | 'cancelled';
 };
 
 /** One change to a loan's balance logged on Life Hub: a payment marked Paid, or a credit / adjustment typed in the loan pop-out. */

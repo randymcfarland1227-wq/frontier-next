@@ -69,6 +69,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-focus-ongoing', backup: 'cloud' },
   { key: 'lifehub-focus-tombs', backup: 'cloud' },
   { key: 'lifehub-focus-water', backup: 'device' },
+  { key: 'lifehub-deciding-popped', backup: 'device', note: 'Money › Subscriptions › Deciding: the day the keep-or-cancel reminder last popped up on Home (once a day)' },
   { key: 'lifehub-heads-up-popped', backup: 'device', note: 'Daily Brief › Night-before heads-up: the day it last popped up on its own (once a day)' },
   { key: 'lifehub-habit-timing', backup: 'device', note: 'Daily Brief › Heads-up: when each timed habit should happen (by time + how), edits on this device' },
   { key: 'lifehub-eating-check', backup: 'device', note: 'How eating went each day (close enough / over / under / not sure); Close enough also checks in the macros habit on TickTick' },

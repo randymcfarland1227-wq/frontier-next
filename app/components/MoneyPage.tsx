@@ -62,6 +62,8 @@ import { billDisplayName, setBillDisplayName, billRuleKey, holdForPayBy, isEnded
 import { deleteForGood, BillChangeForm, BillFlagsFields, BillPinButton, FlagBadges, billChangeText } from './BillControls';
 import { addExtraCard, updateExtraCard, useExtraCards, type ExtraCard } from '../../lib/extraCards';
 import { addLifeSub, loadLifeSubs, updateLifeSub, type LifeSub } from '../../lib/lifeSubs';
+import { cancelSub, decideIcs, decisionOf, keepSub, markDeciding, nextRenewal } from '../../lib/subDeciding';
+import { ArchivedSubs, DecideBanner, DecidingChip, saveDecideReminder } from './Deciding';
 import { applyMoneyMethods, last4Of, withLast4 } from '../../lib/moneyMethods';
 import { addCustomItem, METHOD_LABEL, mondayOf, setBalancePicks, setPickLanded, srcKey, paySrc, NO_ACCT, updatePick, useBalancePicks, type BalancePlan, type CustomItem, type PayMethod } from '../../lib/balancePicks';
 import { addIncoming, incomingDues, updateIncoming, useIncoming, type Incoming, type IncomingDue } from '../../lib/incoming';
@@ -2394,6 +2396,8 @@ function SubRowItem({
   onSave,
   onOpen,
   onDeleteSheet,
+  deciding,
+  renewal,
 }: {
   r: SubRow;
   displayName: string;
@@ -2404,6 +2408,10 @@ function SubRowItem({
   onSave: Save;
   onOpen: () => void;
   onDeleteSheet: () => void;
+  /** Marked Deciding: remind him five days before it renews (lib/subDeciding.ts) */
+  deciding?: boolean;
+  /** Its next charge still to come */
+  renewal?: BillDue;
 }) {
   const from = usePayFrom();
   const payAcct = due ? from(due) : '';
@@ -2427,6 +2435,10 @@ function SubRowItem({
   const { bind, menu, open } = useRowMenu(() => [
     { label: 'Details, paid-from & history', onSelect: onOpen },
     { label: charged ? 'Mark not paid this month' : 'Mark paid this month', onSelect: togglePaid, hidden: !(due || (r.from === 'sheet' && r.row)) },
+    { label: 'Mark as Deciding (remind me 5 days before it renews)', onSelect: () => markDeciding(r.name, r.sub?.id), hidden: deciding || r.status === 'paused' || r.status === 'cancelled' },
+    { label: 'Keep it (take the Deciding mark off)', onSelect: () => keepSub(r.name), hidden: !deciding },
+    { label: 'Cancel it (moves to Archived)', onSelect: () => cancelSub(r.name, renewal), hidden: !deciding },
+    { label: 'Add the reminder to my phone calendar', onSelect: () => renewal && saveDecideReminder(displayName, renewal), hidden: !deciding || !renewal || !decideIcs(displayName, renewal) },
     ...(r.sub
       ? (['active', 'trial', 'paused', 'cancelled'] as const)
           .filter(s => s !== r.sub!.status)
@@ -2455,6 +2467,7 @@ function SubRowItem({
         <button type="button" className="mny-item-link subs-title" onClick={onOpen} title="Subscription details">
           {displayName}
         </button>
+        {deciding ? <DecidingChip renewal={renewal} /> : null}
         {subParts.length ? <small className="subs-meta">{subParts.join(' · ')}</small> : null}
       </span>
       <span className={`subs-state ${st.tone}`}>{st.text}</span>
@@ -2483,14 +2496,17 @@ function SubRowItem({
   );
 }
 
-function SubsView({ model, lifeSubs: allLifeSubs, paidAt, dues, onPaid, onSave, sheetHref }: { model: MoneyModel; lifeSubs: LifeSub[]; paidAt: Record<string, string>; dues: BillDue[]; onPaid: (d: BillDue) => void; onSave: Save; sheetHref?: string }) {
+function SubsView({ model, lifeSubs: allLifeSubs, paidAt, dues, ahead, onPaid, onSave, sheetHref }: { model: MoneyModel; lifeSubs: LifeSub[]; paidAt: Record<string, string>; dues: BillDue[]; ahead: BillDue[]; onPaid: (d: BillDue) => void; onSave: Save; sheetHref?: string }) {
   const [adding, setAdding] = useState(false);
+  // Deciding marks; ones cancelled from a reminder leave the list for Archived (bottom).
+  const { meta: decideMeta } = useMoneyMeta();
+  const archived = (name: string) => decisionOf(decideMeta, name)?.decide === 'cancelled';
   const panels = useMoneyPanels();
   const lifeSubs = allLifeSubs.filter(x => !x.kind || x.kind === 'sub');
   const today = startOfDay(new Date());
   const [, bump] = useState(0);
   const endRules = loadBillDays();
-  const deleted = Object.entries(endRules).filter(([k, v]) => k.startsWith('sub:') && v.endFrom);
+  const deleted = Object.entries(endRules).filter(([k, v]) => k.startsWith('sub:') && v.endFrom && !archived(v.endName || k.slice(4)));
   const findSheetDue = (rawName: string) =>
     dues.find(d => d.bill.kind === 'sub' && !d.key.startsWith('money:lhsub:') && [d.bill.origName, d.bill.nameBeforeLabel ?? d.bill.name].some(n => n?.trim().toLowerCase() === rawName.toLowerCase()) && fromDayKey(d.due).getMonth() === today.getMonth() && fromDayKey(d.due).getFullYear() === today.getFullYear());
   const sheetRows: SubRow[] = (model.subs?.rows || [])
@@ -2540,7 +2556,9 @@ function SubsView({ model, lifeSubs: allLifeSubs, paidAt, dues, onPaid, onSave, 
         sub: s,
       };
     });
-  const all = [...sheetRows, ...hubRows, ...otherRows];
+  const all = [...sheetRows, ...hubRows, ...otherRows].filter(r => !archived(r.name));
+  const isDeciding = (r: SubRow) => decisionOf(decideMeta, r.name)?.decide === 'open' && r.status !== 'paused' && r.status !== 'cancelled';
+  const decidingCount = all.filter(isDeciding).length;
   const live = (r: SubRow) => r.status === 'active' || r.status === 'skipped';
   const charging = all.filter(r => live(r) || r.status === 'trial');
   const monthly = all
@@ -2576,6 +2594,7 @@ function SubsView({ model, lifeSubs: allLifeSubs, paidAt, dues, onPaid, onSave, 
   };
   return (
     <div className="subs">
+      <DecideBanner dues={ahead} />
       <div className="subs-bar">
         <div className="subs-stats">
           <span><b>{money(monthly)}</b>/mo</span>
@@ -2583,6 +2602,12 @@ function SubsView({ model, lifeSubs: allLifeSubs, paidAt, dues, onPaid, onSave, 
           <span><b>{money(monthly * 12 + yearlyOnly)}</b>/yr</span>
           <span className="subs-sep">·</span>
           <span><b>{charging.length}</b> active</span>
+          {decidingCount ? (
+            <>
+              <span className="subs-sep">·</span>
+              <span><b>{decidingCount}</b> deciding</span>
+            </>
+          ) : null}
           <span className="subs-sep">·</span>
           <span className="is-paid"><b>{money(chargedSoFar)}</b> paid</span>
           {leftThisMonth > 0.009 ? (
@@ -2621,6 +2646,8 @@ function SubsView({ model, lifeSubs: allLifeSubs, paidAt, dues, onPaid, onSave, 
               onPaid={onPaid}
               onSave={onSave}
               onOpen={() => panels.openSub(r.name)}
+              deciding={isDeciding(r)}
+              renewal={isDeciding(r) ? nextRenewal(r.name, ahead) : undefined}
               onDeleteSheet={() => {
                 if (window.confirm(`Delete ${r.name} for good? It comes off Life Hub (the sheet isn't changed).`)) {
                   deleteForGood({ name: r.name, kind: 'sub' }, dayKey(today).slice(0, 7));
@@ -2641,6 +2668,7 @@ function SubsView({ model, lifeSubs: allLifeSubs, paidAt, dues, onPaid, onSave, 
           ))}
         </p>
       ) : null}
+      <ArchivedSubs />
     </div>
   );
 }
@@ -5603,7 +5631,7 @@ export function MoneyPage({
         {tab === 'spend' && spendView === 'subs' ? (
           <section className="sk-group tone-sub skm-sec skm-subs-shell" aria-label="Subscriptions">
             <div className="sk-gbody skm-body">
-              <SubsView model={model} lifeSubs={lifeSubs} paidAt={paidAt} dues={monthDues} onPaid={onPaid} onSave={save} sheetHref={link('Randy')} />
+              <SubsView model={model} lifeSubs={lifeSubs} paidAt={paidAt} dues={monthDues} ahead={dues} onPaid={onPaid} onSave={save} sheetHref={link('Randy')} />
             </div>
           </section>
         ) : null}

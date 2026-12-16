@@ -2,20 +2,13 @@
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CompletionLedger } from "../../lib/completions";
-import type { FocusAreaConfig } from "../../lib/focusAreas";
-import {
-  computeEnergy,
-  dayKey,
-  loadAvailabilityHistory,
-  type Availability,
-  type BalanceSettings,
-  type EnergyWindow,
-  type Suggestion,
-} from "../../lib/energy";
+import type { HabitSchedule } from "../../lib/energy";
 import type { Goal } from "../../lib/goals";
 import type { BillDue } from "../../lib/schedule";
-import { isRealCompletion } from "../../lib/syncState";
-import { buildCenter, centerSummary, CHAKRA_ORDER, CHAKRAS, type CenterArea } from "../../lib/center";
+import { dueState, useBeing } from "../../lib/being";
+import { isProject } from "../../lib/selfProjects";
+import { buildCenter, centerSummary, CHAKRA_ORDER, CHAKRAS, LEVEL_NAME, type FocusCard, type Level, type Reading } from "../../lib/center";
+import { useShortTermFocus, type Entry } from "./FocusSection";
 
 /*
  * How it's drawn, kept cheap so it stays smooth on a phone:
@@ -26,12 +19,6 @@ import { buildCenter, centerSummary, CHAKRA_ORDER, CHAKRAS, type CenterArea } fr
  * Thread anchors are measured only when the layout changes, never per frame, and nothing runs
  * while Center is off screen.
  */
-
-const WINDOWS: [EnergyWindow, string][] = [
-  ["today", "Today"],
-  ["last7", "7 days"],
-  ["month", "This month"],
-];
 
 const rgba = (h: string, a: number) => {
   const n = parseInt(h.slice(1), 16);
@@ -199,32 +186,50 @@ function drawFigure(fig: HTMLCanvasElement, W: number, H: number, cx: number, to
 }
 type Props = {
   ledger: CompletionLedger;
-  config: FocusAreaConfig;
+  habits: HabitSchedule[] | null;
   goals: Goal[];
+  /** Overdue bills, the most important first */
   overdue: BillDue[];
-  today: Availability;
-  settings: BalanceSettings;
-  suggestions?: Record<string, Suggestion[]>;
+  bills: BillDue[];
 };
 
-type Light = { a: CenterArea; i: number; x: number; y: number; p: number; q: number; col: string; foc: number };
+type Light = { a: Reading; i: number; x: number; y: number; p: number; q: number; col: string; foc: number };
 
-function CenterViewInner({ ledger, config, goals, overdue, today, settings, suggestions }: Props) {
-  const [win, setWin] = useState<EnergyWindow>("last7");
+const cardsOf = (items: Entry[], now: boolean): FocusCard[] =>
+  items.filter((e) => !e.done && !isProject(e)).map((e) => ({ title: e.title, date: e.date, at: e.at, added: e.added, since: e.since, now }));
+
+/** The four steps of the one scale every chakra uses, as small bars: Blocked 1, Low 2, Steady 3, Open 4. */
+function Bars({ level, color }: { level: Level | null; color: string }) {
+  return (
+    <span className="ctr-bars" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i} style={level !== null && i <= level ? { background: color } : undefined} />
+      ))}
+    </span>
+  );
+}
+
+function CenterViewInner({ ledger, habits, goals, overdue, bills }: Props) {
   const [sel, setSel] = useState("");
   const [narrow, setNarrow] = useState(false);
-  const report = useMemo(
-    () => computeEnergy(ledger, config, win, settings, loadAvailabilityHistory(), today),
-    [ledger, config, win, settings, today],
+  const f = useShortTermFocus();
+  const focus = useMemo(
+    () => [...cardsOf(f.now[0], true), ...cardsOf(f.weeks[0], false), ...cardsOf(f.ongoing[0].filter((e) => e.inFocus), false)],
+    [f.now[0], f.weeks[0], f.ongoing[0]], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const being = useBeing();
+  const reflKey = being.items
+    .filter((it) => dueState(it) !== "free")
+    .map((it) => `${it.title}\u0001${dueState(it, being.entries.find((e) => e.item === it.id))}`)
+    .join("\u0002");
+  const reflections = useMemo(() => {
+    const rows = reflKey ? reflKey.split("\u0002").map((r) => r.split("\u0001")) : [];
+    return { total: rows.length, due: rows.filter(([, st]) => st === "due").map(([t]) => t) };
+  }, [reflKey]);
   const areas = useMemo(
-    () => buildCenter({ report, ledger, config, goals, overdue, suggestions }),
-    [report, ledger, config, goals, overdue, suggestions],
+    () => buildCenter({ ledger, habits, goals, overdue, bills, focus, reflections }),
+    [ledger, habits, goals, overdue, bills, focus, reflections],
   );
-  const doneToday = useMemo(() => {
-    const k = dayKey(new Date());
-    return Object.values(ledger.entries).filter((e) => isRealCompletion(e) && dayKey(new Date(e.completedAt)) === k).length;
-  }, [ledger]);
 
   const boxRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -243,7 +248,7 @@ function CenterViewInner({ ledger, config, goals, overdue, today, settings, sugg
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
-    const ro = new ResizeObserver(() => setNarrow(box.clientWidth < 760));
+    const ro = new ResizeObserver(() => setNarrow(box.clientWidth < 980));
     ro.observe(box);
     return () => ro.disconnect();
   }, []);
@@ -339,7 +344,7 @@ function CenterViewInner({ ledger, config, goals, overdue, today, settings, sugg
           const el = els.current[a.id];
           if (!el) continue;
           const r = el.getBoundingClientRect();
-          anchors.set(a.id, [(a.side === "l" ? r.right + 6 : r.left - 6) - sr.left, r.top + 30 - sr.top]);
+          anchors.set(a.id, [(a.side === "l" ? r.right + 6 : r.left - 6) - sr.left, r.top + 22 - sr.top]);
         }
       }
     };
@@ -526,122 +531,93 @@ function CenterViewInner({ ledger, config, goals, overdue, today, settings, sugg
     };
   }, []);
 
-  const card = (a: CenterArea, wide: boolean) => {
+  const card = (a: Reading) => {
     const ch = CHAKRAS[a.chakra];
     const me = sel === a.id;
+    const state = a.state === null ? "No reading yet" : LEVEL_NAME[a.state];
     return (
       <button
         key={a.id}
         type="button"
         className={`ctr-co${me ? " is-on" : ""}${sel && !me ? " is-dim" : ""}`}
-        ref={wide ? (el) => { els.current[a.id] = el; } : undefined}
+        ref={(el) => { els.current[a.id] = el; }}
         aria-pressed={me}
+        aria-label={`${ch.name}, ${ch.theme}: ${ch.area}. ${state}.`}
         onClick={() => setSel(me ? "" : a.id)}
       >
-        <span className="ctr-co-row">
-          <span
-            className="ctr-ring"
-            aria-hidden="true"
-            style={{ background: `conic-gradient(${ch.color} ${a.pct}%, rgba(255,255,255,.14) 0)` }}
-          />
-          <span className="ctr-co-txt">
-            <span className="ctr-co-name">
-              {a.name} <span className={`ctr-st is-${a.progress}`}>{a.status}</span>
-            </span>
-            {wide ? (
-              <span className="ctr-co-meta">
-                <span style={{ color: ch.color }}>{ch.name}</span> · {ch.theme}
-              </span>
-            ) : null}
+        <span className="ctr-co-head">
+          <span className="ctr-co-dot" style={{ background: ch.color, boxShadow: `0 0 10px ${ch.color}` }} aria-hidden="true" />
+          <span className="ctr-co-name" style={{ color: ch.color }}>{ch.name}</span>
+          <span className="ctr-co-theme">{ch.theme}</span>
+          <span className={`ctr-lv is-${a.state ?? "none"}`}>
+            <Bars level={a.state} color={ch.color} />
+            {state}
           </span>
         </span>
-        {a.days.length ? (
-          <span className="ctr-dots" aria-label={`Something done here on ${a.days.filter(Boolean).length} of the last 7 days`}>
-            {a.days.map((hit, i) => (
-              <span key={i} style={hit ? { background: ch.color, boxShadow: `0 0 6px ${ch.color}` } : undefined} />
-            ))}
-          </span>
-        ) : null}
-        <span className={`ctr-fact${a.warn ? " is-warn" : ""}`}>{a.fact}</span>
-        {a.note ? <span className="ctr-note">{a.note}</span> : null}
+        <span className="ctr-co-area">{ch.area}</span>
+        <span className="ctr-sigs">
+          {a.signals.map((s) => (
+            <span key={s.label} className={`ctr-sig${s.level === null ? " is-none" : ""}`}>
+              <span className="ctr-sig-l">{s.label}</span>
+              <span className="ctr-sig-t">{s.text}</span>
+              <Bars level={s.level} color={ch.color} />
+            </span>
+          ))}
+        </span>
+        {a.todo ? <span className="ctr-do">{a.todo}</span> : null}
       </button>
     );
   };
-
-  const late = overdue.length;
   return (
-    <section ref={boxRef} className={`ctr${narrow ? " is-narrow" : ""}`} aria-label="Center: how each part of your life is doing">
+    <section ref={boxRef} className={`ctr${narrow ? " is-narrow" : ""}`} aria-label="Center: where you stand in each part of life">
       <div ref={stageRef} className="ctr-stage">
         <canvas ref={glowRef} className="ctr-glow" aria-hidden="true" />
         <canvas
           ref={figRef}
           className="ctr-fig"
           role="img"
-          aria-label="You, drawn in light, with seven chakras along your spine. Each life area sits in the chakra that matches it, bright where it's going well and faint where it needs you."
+          aria-label="You, drawn in light, with seven chakras along your spine. Each one glows by how that part of your life is doing: bright when open, faint when it needs you."
         />
         <canvas ref={fxRef} className="ctr-fx" aria-hidden="true" />
         <div ref={grainRef} className="ctr-grain" aria-hidden="true" />
         <div className="ctr-top">
-          <div className="ctr-head">
-            <p className="ctr-sum">{centerSummary(areas, win)}</p>
-            <div className="ctr-pills">
-              <span>{doneToday} done today</span>
-              {late ? <span className="is-warn">{late} overdue {late === 1 ? "bill" : "bills"}</span> : null}
-            </div>
-          </div>
-          <div className="ctr-win" role="group" aria-label="Time window">
-            {WINDOWS.map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={win === id} onClick={() => setWin(id)}>
-                {label}
-              </button>
-            ))}
+          <p className="ctr-sum">{centerSummary(areas)}</p>
+          <div className="ctr-key">
+            <span className="ctr-key-steps">
+              {([3, 2, 1, 0] as Level[]).map((l) => (
+                <span key={l}>
+                  <Bars level={l} color="#fff" />
+                  {LEVEL_NAME[l]}
+                </span>
+              ))}
+            </span>
+            <span className="ctr-key-how">Every chakra uses this scale. Its signals are averaged, and any Blocked one holds it at Low.</span>
           </div>
         </div>
         {!narrow ? (
           <>
-            <div className="ctr-col ctr-col-l">{areas.filter((a) => a.side === "l").map((a) => card(a, true))}</div>
-            <div className="ctr-col ctr-col-r">{areas.filter((a) => a.side === "r").map((a) => card(a, true))}</div>
+            <div className="ctr-col ctr-col-l">{areas.filter((a) => a.side === "l").map(card)}</div>
+            <div className="ctr-col ctr-col-r">{areas.filter((a) => a.side === "r").map(card)}</div>
           </>
         ) : null}
       </div>
-      {narrow ? (
-        <div className="ctr-list">
-          {CHAKRA_ORDER.map((id) => {
-            const mine = areas.filter((a) => a.chakra === id);
-            if (!mine.length) return null;
-            const ch = CHAKRAS[id];
-            return (
-              <div key={id} className="ctr-grp">
-                <p className="ctr-gh">
-                  <span className="ctr-gh-dot" style={{ background: ch.color, boxShadow: `0 0 8px ${ch.color}` }} aria-hidden="true" />
-                  <span style={{ color: ch.color }}>{ch.name}</span>
-                  <span className="ctr-gh-theme">{ch.theme}</span>
-                </p>
-                <div className="ctr-grid">{mine.map((a) => card(a, false))}</div>
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
+      {narrow ? <div className="ctr-list">{areas.map(card)}</div> : null}
     </section>
   );
 }
 
-const overdueKey = (o: BillDue[]) => o.map((d) => `${d.key}:${d.bill.amount || 0}`).join("|");
-
+const billsKey = (o: BillDue[]) => o.map((d) => `${d.key}:${d.due}:${d.bill.amount || 0}:${d.skipped ? 1 : 0}`).join("|");
 /**
- * Home re-renders often (clock, syncs) and hands Center a fresh overdue list and, before goals
- * load, a fresh empty goals list each time. Compare those by content so Center only re-renders,
- * and only recomputes Balance, when something it shows has changed.
+ * Home re-renders often (clock, syncs) and hands Center fresh bill lists and, before goals load, a
+ * fresh empty goals list each time. Compare those by content so Center only re-renders when
+ * something it shows has changed.
  */
 export const CenterView = memo(
   CenterViewInner,
   (a, b) =>
     a.ledger === b.ledger &&
-    a.config === b.config &&
-    a.today === b.today &&
-    a.settings === b.settings &&
-    a.suggestions === b.suggestions &&
+    a.habits === b.habits &&
     (a.goals === b.goals || (!a.goals.length && !b.goals.length)) &&
-    (a.overdue === b.overdue || overdueKey(a.overdue) === overdueKey(b.overdue)),
+    (a.overdue === b.overdue || billsKey(a.overdue) === billsKey(b.overdue)) &&
+    (a.bills === b.bills || billsKey(a.bills) === billsKey(b.bills)),
 );

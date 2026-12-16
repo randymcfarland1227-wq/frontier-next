@@ -1451,19 +1451,15 @@ goalsData ? (
               />
             ) : null
           }
-          renderCenter={overdue =>
-            focusConfig ? (
-              <CenterView
-                ledger={visibleLedger}
-                config={focusConfig}
-                goals={goalsData?.goals || []}
-                overdue={overdue}
-                today={todayAvail}
-                settings={balanceSettings}
-                suggestions={chargeSuggestions}
-              />
-            ) : null
-          }
+          renderCenter={(overdue, bills) => (
+            <CenterView
+              ledger={visibleLedger}
+              habits={habitSchedule}
+              goals={goalsData?.goals || []}
+              overdue={overdue}
+              bills={bills}
+            />
+          )}
           renderBalance={period =>
             focusConfig ? (
               <BalanceStrip

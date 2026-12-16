@@ -1,16 +1,20 @@
 /**
- * Center (Home › Today view): each life area placed in the chakra whose traditional meaning it
- * matches, on a figure drawn in light. Pure data only; app/components/CenterView.tsx draws it.
- * Reads Balance, goals, the completion ledger and overdue bills. Never writes anything.
+ * Center (Home › Today view): where Randy stands in each part of life, one reading per chakra, on a
+ * figure drawn in light. Pure data only; app/components/CenterView.tsx draws it. Never writes.
  *
- * The seven chakras and what each one stands for (the common reading, as in Anodea Judith's
- * "Wheels of Life"): root = safety, the body's needs, money and home; sacral = feeling, pleasure
- * and play; solar plexus = will, confidence and ambition; heart = love and care; throat = voice and
- * expression; third eye = insight and clear thinking; crown = purpose and spirit.
+ * Each part of life is read from the place it lives in Life Hub, not from Balance or the Review
+ * backlog (completions still waiting to be sorted would make those readings wrong):
+ *   - TickTick habits: check-ins in the completion log, matched by habit, grouped by what they're for
+ *   - Goals hub goals and their latest bi-weekly review (Why page)
+ *   - Short-term focus cards (Right now / Next few weeks)
+ *   - Bills (overdue and due soon)
+ *   - Why › Being reflections (which are due)
+ *
+ * One scale for everything: each signal is Blocked, Low, Steady or Open (0–3). A chakra's reading is
+ * the average of its signals, held at Low or below while any one of them is Blocked.
  */
 import type { CompletionLedger } from './completions';
-import type { FocusAreaConfig } from './focusAreas';
-import { dayKey, entryArea, PROGRESS_LABEL, type EnergyReport, type EnergyWindow, type Progress, type Suggestion } from './energy';
+import { dayKey, habitDueOn, type HabitSchedule } from './energy';
 import type { Goal } from './goals';
 import type { BillDue } from './schedule';
 import { isRealCompletion } from './syncState';
@@ -19,202 +23,308 @@ export type ChakraId = 'crown' | 'eye' | 'throat' | 'heart' | 'solar' | 'sacral'
 
 export type Chakra = {
   name: string;
-  /** Sanskrit name */
-  sanskrit: string;
   /** What it stands for, in a few words */
   theme: string;
+  /** The part of life it reads */
+  area: string;
   color: string;
   /** Height on the figure, as a share of its height from the top of the head */
   y: number;
   petals: number;
+  /** Which column its reading sits in (they alternate, so the light threads never cross) */
+  side: 'l' | 'r';
 };
 
 export const CHAKRAS: Record<ChakraId, Chakra> = {
-  crown: { name: 'Crown', sanskrit: 'Sahasrara', theme: 'purpose & spirit', color: '#b47aff', y: 0.006, petals: 12 },
-  eye: { name: 'Third eye', sanskrit: 'Ajna', theme: 'insight & clarity', color: '#6f6bff', y: 0.05, petals: 2 },
-  throat: { name: 'Throat', sanskrit: 'Vishuddha', theme: 'voice & expression', color: '#35a9ff', y: 0.135, petals: 16 },
-  heart: { name: 'Heart', sanskrit: 'Anahata', theme: 'love & care', color: '#33d17f', y: 0.235, petals: 12 },
-  solar: { name: 'Solar plexus', sanskrit: 'Manipura', theme: 'will & drive', color: '#ffd23a', y: 0.32, petals: 10 },
-  sacral: { name: 'Sacral', sanskrit: 'Svadhisthana', theme: 'feeling & pleasure', color: '#ff8a2a', y: 0.41, petals: 6 },
-  root: { name: 'Root', sanskrit: 'Muladhara', theme: 'safety & foundation', color: '#ff4a3d', y: 0.485, petals: 4 },
+  crown: { name: 'Crown', theme: 'Purpose & spirit', area: 'Goals & direction', color: '#b47aff', y: 0.006, petals: 12, side: 'l' },
+  eye: { name: 'Third eye', theme: 'Insight & clarity', area: 'Mind', color: '#6f6bff', y: 0.05, petals: 2, side: 'r' },
+  throat: { name: 'Throat', theme: 'Voice & expression', area: 'Music & creative work', color: '#35a9ff', y: 0.135, petals: 16, side: 'l' },
+  heart: { name: 'Heart', theme: 'Love & connection', area: 'People & Marvel', color: '#33d17f', y: 0.235, petals: 12, side: 'r' },
+  solar: { name: 'Solar plexus', theme: 'Will & drive', area: 'Focus & ambition', color: '#ffd23a', y: 0.32, petals: 10, side: 'l' },
+  sacral: { name: 'Sacral', theme: 'Feeling & nourishment', area: 'Body & self-care', color: '#ff8a2a', y: 0.41, petals: 6, side: 'r' },
+  root: { name: 'Root', theme: 'Safety & foundation', area: 'Money & home', color: '#ff4a3d', y: 0.485, petals: 4, side: 'l' },
 };
 /** Top of the head to the base of the spine */
 export const CHAKRA_ORDER: ChakraId[] = ['crown', 'eye', 'throat', 'heart', 'solar', 'sacral', 'root'];
 
-/** The Crown reading isn't an area: it's how the goals on the Why page are moving. */
-export const PURPOSE_ID = 'purpose';
+export type Level = 0 | 1 | 2 | 3;
+export const LEVEL_NAME: Record<Level, string> = { 0: 'Blocked', 1: 'Low', 2: 'Steady', 3: 'Open' };
 
-type Place = { chakra: ChakraId; short: string; side: 'l' | 'r'; dx: number; dy: number };
-
-/**
- * Where each reading sits. Each column runs top to bottom in chakra order so the light threads
- * never cross. dx / dy nudge lights that share a chakra apart (share of figure height).
- */
-export const CENTER_PLACES: Record<string, Place> = {
-  [PURPOSE_ID]: { chakra: 'crown', short: 'Purpose', side: 'l', dx: 0, dy: 0 },
-  // Reading, journaling, Healthy Minds sessions, grounding: a clear, quiet mind.
-  self: { chakra: 'eye', short: 'Mind', side: 'r', dx: 0, dy: 0 },
-  // Guitar, vocals, production: his voice and what he puts out into the world.
-  creative: { chakra: 'throat', short: 'Music', side: 'l', dx: 0, dy: 0 },
-  // Caring for Marvel, and the people he's close to.
-  marvel: { chakra: 'heart', short: 'Marvel', side: 'l', dx: -0.028, dy: 0 },
-  connection: { chakra: 'heart', short: 'People', side: 'r', dx: 0.028, dy: 0 },
-  // Ambition and the will to act: his career and what he builds on his own.
-  venture: { chakra: 'solar', short: 'Ventures', side: 'l', dx: -0.028, dy: 0 },
-  work: { chakra: 'solar', short: 'Career', side: 'r', dx: 0.028, dy: 0 },
-  // The foundation: money, a steady home, and the body's needs (food, sleep, strength).
-  money: { chakra: 'root', short: 'Money', side: 'l', dx: -0.03, dy: 0.004 },
-  body: { chakra: 'root', short: 'Body', side: 'r', dx: 0, dy: -0.014 },
-  home: { chakra: 'root', short: 'Home', side: 'r', dx: 0.03, dy: 0.004 },
+export type Signal = {
+  /** What's read, e.g. "Bills", "Home upkeep" */
+  label: string;
+  /** Where it stands, e.g. "3 overdue · $412" */
+  text: string;
+  /** null = nothing to read yet: shown, not counted */
+  level: Level | null;
+  /** The one step that would lift this signal */
+  todo?: string;
 };
 
-export type CenterArea = {
-  /** An area id, or PURPOSE_ID */
-  id: string;
-  name: string;
+export type Reading = {
+  id: ChakraId;
   chakra: ChakraId;
   side: 'l' | 'r';
   dx: number;
   dy: number;
-  /** done ÷ goal as a percent, for the glow (an area with nothing on its plate reads as steady) */
+  /** null = none of its signals has anything to read yet */
+  state: Level | null;
+  signals: Signal[];
+  /** One next step, from its weakest signal */
+  todo: string;
+  /** Brightness for the drawing (about 20–110) */
   level: number;
-  /** Ring fill, 0–100 */
-  pct: number;
-  progress: Progress;
-  status: string;
-  /** Last 7 days, oldest first: something in this area was done that day (empty for Purpose) */
-  days: boolean[];
-  fact: string;
-  /** Purpose only: which goals are slipping, shown where an area shows its 7 days */
-  note?: string;
-  warn: boolean;
 };
 
-const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
-const WHEN: Record<EnergyWindow, string> = { today: 'today', last7: 'in 7 days', month: 'this month', all: 'so far' };
-const listOf = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+/** Habit groups: which chakra each kind of habit feeds. First match wins, so Marvel's walk is Marvel care. */
+export const HABIT_GROUPS: Array<{ id: string; chakra: ChakraId; label: string; words: string[] }> = [
+  { id: 'marvel', chakra: 'heart', label: 'Marvel care', words: ['marvel'] },
+  { id: 'practice', chakra: 'throat', label: 'Practice', words: ['vocal', 'creative', 'tinker', 'guitar', 'production', 'song', 'music'] },
+  { id: 'mind', chakra: 'eye', label: 'Mind practice', words: ['healthy mind', 'journal', 'read', 'meditat', 'self discovery', 'smile'] },
+  { id: 'home', chakra: 'root', label: 'Home upkeep', words: ['vacuum', 'wipe', 'clean', 'kitchen', 'laundry', 'dishes', 'trash'] },
+  { id: 'care', chakra: 'sacral', label: 'Grooming', words: ['face', 'moistur', 'shower', 'bath', 'teeth', 'shav', 'skin'] },
+  { id: 'fuel', chakra: 'sacral', label: 'Fuel & rest', words: ['water', 'fruit', 'vegetable', 'medicine', 'vitamin', 'creatine', 'supplement', 'protein', 'meal', 'macro', 'recovery', 'rest', 'sleep'] },
+  { id: 'move', chakra: 'sacral', label: 'Movement', words: ['gym', 'cardio', 'abdominal', 'active pt', 'movement', 'stretch', 'walk', 'run', 'workout'] },
+];
 
-export function lastDaysDone(ledger: CompletionLedger, config: FocusAreaConfig, now = new Date(), n = 7): Record<string, boolean[]> {
-  const keys = Array.from({ length: n }, (_, i) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (n - 1 - i))));
-  const index = new Map(keys.map((k, i) => [k, i]));
-  const out: Record<string, boolean[]> = {};
-  for (const a of config.areas) out[a.id] = keys.map(() => false);
-  for (const e of Object.values(ledger.entries)) {
-    if (!isRealCompletion(e) || config.excludeSources?.includes(e.source)) continue;
-    const i = index.get(dayKey(new Date(e.completedAt)));
-    if (i === undefined) continue;
-    const area = entryArea(config, e);
-    if (area && out[area]) out[area][i] = true;
-  }
-  return out;
+export function habitGroupOf(title: string): string | undefined {
+  const t = title.toLowerCase();
+  return HABIT_GROUPS.find((g) => g.words.some((w) => t.includes(w)))?.id;
 }
 
-/** Crown: how the goals on the Why page are moving, from their latest Goals hub review. */
-export function purposeReading(goals: Goal[]): CenterArea {
-  const place = CENTER_PLACES[PURPOSE_ID];
-  const active = goals.filter((g) => g.status === 'active');
-  const rated = active.filter((g) => g.review);
-  const is = (g: Goal, m: string) => String(g.review?.momentum || '').toLowerCase() === m;
-  const on = rated.filter((g) => is(g, 'on track'));
-  const behind = rated.filter((g) => is(g, 'slipping') || is(g, 'stalled'));
-  const share = rated.length ? on.length / rated.length : 0;
-  const progress: Progress = !rated.length ? 'inline' : share >= 0.8 ? 'onfire' : share >= 0.5 ? 'inline' : 'charge';
-  let fact: string;
-  let note: string;
-  if (!active.length) {
-    fact = 'No goals set on the Why page';
-    note = '';
-  } else if (!rated.length) {
-    fact = `${active.length} ${active.length === 1 ? 'goal' : 'goals'}, none reviewed yet`;
-    note = '';
-  } else {
-    fact = `${on.length} of ${rated.length} goals on track`;
-    note = behind.length
-      ? `Slipping: ${listOf(behind.slice(0, 2).map((g) => g.title))}${behind.length > 2 ? ` +${behind.length - 2} more` : ''}`
-      : 'Every reviewed goal is on track';
+/** Goals hub category (or area) → chakra. Work and ventures have no Goals hub category yet. */
+const GOAL_CHAKRA: Record<string, ChakraId> = {
+  financial: 'root', upkeep: 'root', physical: 'sacral', connection: 'heart', spiritual: 'throat', mental: 'eye',
+  money: 'root', home: 'root', body: 'sacral', marvel: 'heart', creative: 'throat', self: 'eye', work: 'solar', venture: 'solar',
+};
+export const goalChakra = (g: Goal): ChakraId | undefined => GOAL_CHAKRA[g.categoryId] || (g.focusAreaId ? GOAL_CHAKRA[g.focusAreaId] : undefined);
+
+/** A short-term focus card, as Center needs it. `now` = on the Right now list. */
+export type FocusCard = { title: string; date?: string; at?: string; added?: string; since?: string; now: boolean };
+
+export type CenterInput = {
+  ledger: CompletionLedger;
+  habits: HabitSchedule[] | null;
+  goals: Goal[];
+  /** Overdue bills, the most important first */
+  overdue: BillDue[];
+  bills: BillDue[];
+  /** Open short-term focus cards (projects left out) */
+  focus: FocusCard[];
+  /** Why › Being reflections that keep a rhythm: how many, and the titles of the ones due now */
+  reflections: { total: number; due: string[] };
+  now?: Date;
+};
+
+const DAY = 86400000;
+const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const fromShare = (s: number): Level => (s >= 0.75 ? 3 : s >= 0.5 ? 2 : s >= 0.25 ? 1 : 0);
+const parseDay = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`);
+const shortDate = (iso: string) => parseDay(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const weekday = (iso: string) => parseDay(iso).toLocaleDateString('en-US', { weekday: 'long' });
+const quote = (s: string) => `“${s.trim()}”`;
+const bareHabitId = (id: string) => id.replace(/^habit-/, '').split('::')[0];
+
+export type HabitWeek = { id: string; title: string; due: number; done: number };
+
+/**
+ * Each habit's last 7 days: the 6 days before today plus today (today only counts once it's done,
+ * so an evening habit isn't a miss at noon). A check-in on a day it wasn't due still counts.
+ */
+export function habitWeeks(habits: HabitSchedule[], ledger: CompletionLedger, now = new Date()): HabitWeek[] {
+  const today = dayKey(now);
+  const days = Array.from({ length: 7 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - i), 12));
+  const doneOn = new Map<string, Set<string>>();
+  for (const e of Object.values(ledger.entries)) {
+    if (e.source !== 'ticktick' || !isRealCompletion(e) || !e.taskId?.startsWith('habit-')) continue;
+    if (e.reopenedAt && e.reopenedAt >= e.completedAt) continue;
+    const id = bareHabitId(e.taskId);
+    if (!doneOn.has(id)) doneOn.set(id, new Set());
+    doneOn.get(id)!.add(dayKey(new Date(e.completedAt)));
   }
+  return habits
+    .filter((h) => h.title)
+    .map((h) => {
+      const id = bareHabitId(h.id);
+      const hits = doneOn.get(id) || new Set<string>();
+      let due = 0;
+      let done = 0;
+      for (const d of days) {
+        const k = dayKey(d);
+        const hit = hits.has(k);
+        if (hit) done++;
+        if (hit || (k !== today && habitDueOn(h, d))) due++;
+      }
+      return { id, title: h.title!, due, done };
+    });
+}
+
+function habitSignal(label: string, weeks: HabitWeek[]): Signal {
+  const due = weeks.reduce((s, w) => s + w.due, 0);
+  const done = weeks.reduce((s, w) => s + w.done, 0);
+  if (!due) return { label, text: weeks.length ? 'None due this week' : 'No habits here yet', level: null };
+  const miss = weeks.filter((w) => w.due > w.done).sort((a, b) => b.due - b.done - (a.due - a.done))[0];
   return {
-    id: PURPOSE_ID,
-    name: place.short,
-    chakra: place.chakra,
-    side: place.side,
-    dx: place.dx,
-    dy: place.dy,
-    level: rated.length ? Math.round(share * 110) : 80,
-    pct: Math.round(share * 100),
-    progress,
-    status: rated.length ? PROGRESS_LABEL[progress] : 'Not reviewed',
-    days: [],
-    fact,
-    note,
-    warn: false,
+    label,
+    text: `${done} of ${due} check-ins this week`,
+    level: fromShare(done / due),
+    todo: miss ? `${miss.title}: done ${miss.done} of ${miss.due} days this week` : undefined,
   };
 }
 
-export function buildCenter(opts: {
-  report: EnergyReport;
-  ledger: CompletionLedger;
-  config: FocusAreaConfig;
-  goals: Goal[];
-  overdue: BillDue[];
-  suggestions?: Record<string, Suggestion[]>;
-  now?: Date;
-}): CenterArea[] {
-  const { report, ledger, config, goals, overdue, suggestions = {}, now = new Date() } = opts;
-  const days = lastDaysDone(ledger, config, now);
-  const out: CenterArea[] = [purposeReading(goals)];
-  for (const a of report.areas) {
-    const place = CENTER_PLACES[a.id];
-    if (!place || a.id === PURPOSE_ID) continue;
-    let fact: string;
-    let warn = false;
-    const late = a.id === 'money' ? overdue : [];
-    if (late.length) {
-      const sum = late.reduce((s, d) => s + (d.bill.amount || 0), 0);
-      fact = `${late.length} ${late.length === 1 ? 'bill' : 'bills'} overdue${sum ? ` · ${money(sum)}` : ''}`;
-      warn = true;
-    } else if (a.progress === 'charge') {
-      const next = suggestions[a.id]?.[0];
-      fact = next ? `Next: ${next.title}` : `${a.toInLine} more to In-Line`;
-    } else if (a.idle) {
-      fact = 'Nothing on its plate';
-    } else {
-      fact = `${a.done} done ${WHEN[report.window]}`;
-    }
-    out.push({
-      id: a.id,
-      name: place.short,
-      chakra: place.chakra,
-      side: place.side,
-      dx: place.dx,
-      dy: place.dy,
-      level: a.idle ? 80 : Math.min(112, a.ratio * 100),
-      pct: a.idle ? 0 : Math.min(100, Math.round(a.ratio * 100)),
-      progress: a.progress,
-      status: PROGRESS_LABEL[a.progress],
-      days: days[a.id] || [],
-      fact,
-      warn,
-    });
-  }
-  // Head to spine base, so each column reads in chakra order.
-  const rank = (x: CenterArea) => CHAKRA_ORDER.indexOf(x.chakra) * 10 + x.dy * 100;
-  return out.sort((x, y) => rank(x) - rank(y));
+const MOMENTUM: Record<string, Level> = { 'on track': 3, slipping: 1, stalled: 0 };
+const momentumOf = (g: Goal): Level | undefined => MOMENTUM[String(g.review?.momentum || '').toLowerCase()];
+
+function goalSignal(goals: Goal[], label = 'Goals'): Signal | null {
+  if (!goals.length) return null;
+  const rated = goals.filter((g) => momentumOf(g) !== undefined);
+  if (!rated.length) return { label, text: `${plural(goals.length, 'goal')}, not reviewed yet`, level: null, todo: 'Rate these goals in your next Goals hub review' };
+  const on = rated.filter((g) => momentumOf(g) === 3);
+  const worst = [...rated].sort((a, b) => momentumOf(a)! - momentumOf(b)!)[0];
+  const mean = rated.reduce((s, g) => s + momentumOf(g)!, 0) / rated.length;
+  return {
+    label,
+    text: `${on.length} of ${rated.length} on track`,
+    level: Math.round(mean) as Level,
+    todo: momentumOf(worst)! < 3 ? `Give ${quote(worst.title)} one step this week (it's ${String(worst.review!.momentum).toLowerCase()})` : undefined,
+  };
 }
 
-/** "7 of your 9 areas are bright over 7 days. Your root needs you most: Money and Home." */
-export function centerSummary(areas: CenterArea[], window: EnergyWindow): string {
-  const mine = areas.filter((a) => a.id !== PURPOSE_ID);
-  const low = mine.filter((a) => a.progress === 'charge');
-  const when = { today: 'today', last7: 'over 7 days', month: 'this month', all: 'so far' }[window];
-  let tail = '';
-  if (low.length) {
-    const chakras = [...new Set(low.map((a) => a.chakra))];
-    const names = listOf(low.map((a) => a.name));
-    tail =
-      chakras.length === 1
-        ? ` Your ${CHAKRAS[chakras[0]].name.toLowerCase()} needs you most: ${names}.`
-        : ` ${names} ${low.length > 1 ? 'need' : 'needs'} you most.`;
+function billSignal(overdue: BillDue[], bills: BillDue[]): Signal {
+  if (overdue.length) {
+    const sum = overdue.reduce((s, d) => s + (d.bill.amount || 0), 0);
+    const first = overdue[0];
+    return {
+      label: 'Bills',
+      text: `${overdue.length} overdue${sum ? ` · ${money(sum)}` : ''}`,
+      level: overdue.length >= 2 ? 0 : 1,
+      todo: `Pay or plan ${quote(first.bill.name)} (it was due ${shortDate(first.orig || first.due)})`,
+    };
   }
-  return `${mine.length - low.length} of your ${mine.length} areas are bright ${when}.${tail}`;
+  const soon = bills.filter((d) => d.days >= 0 && d.days <= 7 && !d.skipped && !d.bill.autopay).sort((a, b) => a.days - b.days);
+  if (!soon.length) return { label: 'Bills', text: 'None overdue or due this week', level: 3 };
+  const sum = soon.reduce((s, d) => s + (d.bill.amount || 0), 0);
+  const when = soon[0].days === 0 ? 'today' : soon[0].days === 1 ? 'tomorrow' : weekday(soon[0].due);
+  return {
+    label: 'Bills',
+    text: `None overdue · ${soon.length} due this week${sum ? ` (${money(sum)})` : ''}`,
+    level: soon[0].days <= 3 ? 2 : 3,
+    todo: `${quote(soon[0].bill.name)} is due ${when}`,
+  };
+}
+
+function focusSignals(cards: FocusCard[], now: Date): Signal[] {
+  if (!cards.length) return [{ label: 'Focus cards', text: 'Nothing in focus right now', level: null, todo: 'Pick one thing to focus on in Short-term focus' }];
+  const today = dayKey(now);
+  const dated = cards.filter((c) => c.date).sort((a, b) => a.date!.localeCompare(b.date!));
+  const past = dated.filter((c) => c.date! < today);
+  const soonDay = dayKey(new Date(now.getTime() + 3 * DAY));
+  const soon = dated.filter((c) => c.date! >= today && c.date! <= soonDay);
+  const its = (n: number) => (n === 1 ? 'its' : 'their');
+  const onTime: Signal = past.length
+    ? {
+        label: 'On time',
+        text: `${past.length} of ${plural(cards.length, 'card')} past ${its(past.length)} date`,
+        level: past.length >= 2 ? 0 : 1,
+        todo: `Finish or re-date ${quote(past[0].title)} (it was set for ${shortDate(past[0].date!)})`,
+      }
+    : {
+        label: 'On time',
+        text: `${plural(cards.length, 'card')}, none past ${its(cards.length)} date`,
+        level: soon.length ? 2 : 3,
+        todo: soon.length ? `${quote(soon[0].title)} is set for ${shortDate(soon[0].date!)}` : undefined,
+      };
+  // Moving: Right now cards changed in the last 7 days.
+  const touched = (c: FocusCard) => c.at || c.added || c.since;
+  const known = cards.filter((c) => c.now && touched(c) && !Number.isNaN(Date.parse(touched(c)!)));
+  if (!known.length) return [onTime];
+  const since = now.getTime() - 7 * DAY;
+  const moved = known.filter((c) => Date.parse(touched(c)!) >= since);
+  const stale = known.filter((c) => Date.parse(touched(c)!) < since).sort((a, b) => Date.parse(touched(a)!) - Date.parse(touched(b)!))[0];
+  const idle = stale ? Math.floor((now.getTime() - Date.parse(touched(stale)!)) / DAY) : 0;
+  return [
+    onTime,
+    {
+      label: 'Moving',
+      text: `${moved.length} of ${known.length} Right now ${known.length === 1 ? 'card' : 'cards'} touched this week`,
+      level: fromShare(moved.length / known.length),
+      todo: stale ? `Pick ${quote(stale.title)} back up (untouched for ${idle} days)` : undefined,
+    },
+  ];
+}
+
+function reflectionSignal(r: CenterInput['reflections']): Signal | null {
+  if (!r.total) return null;
+  const n = r.due.length;
+  return {
+    label: 'Reflections',
+    text: n ? `${n} of ${r.total} due` : 'All caught up',
+    level: n === 0 ? 3 : n === 1 ? 2 : n <= 3 ? 1 : 0,
+    todo: n ? `Sit with ${quote(r.due[0])} on the Why page (it's due)` : undefined,
+  };
+}
+
+function reviewSignal(goals: Goal[], now: Date): Signal | null {
+  if (!goals.length) return null;
+  const dates = goals.map((g) => g.review?.date).filter((d): d is string => !!d && !Number.isNaN(Date.parse(d))).sort();
+  if (!dates.length) return { label: 'Reviews', text: 'No goals review yet', level: null, todo: 'Do a Goals hub review to rate how each goal is moving' };
+  const last = dates[dates.length - 1];
+  const ago = Math.max(0, Math.floor((now.getTime() - parseDay(last).getTime()) / DAY));
+  return {
+    label: 'Reviews',
+    text: `Last review ${shortDate(last)} (${ago === 0 ? 'today' : `${plural(ago, 'day')} ago`})`,
+    level: ago <= 16 ? 3 : ago <= 24 ? 2 : ago <= 40 ? 1 : 0,
+    todo: ago > 14 ? `Do your bi-weekly goals review (last one ${shortDate(last)})` : undefined,
+  };
+}
+
+const DRAW_LEVEL: Record<Level, number> = { 0: 22, 1: 48, 2: 82, 3: 108 };
+
+/** The chakra's state: the average of its signals, held at Low or below while any one is Blocked. */
+export function chakraState(signals: Signal[]): Level | null {
+  const scored = signals.map((s) => s.level).filter((l): l is Level => l !== null);
+  if (!scored.length) return null;
+  const mean = Math.round(scored.reduce((s, l) => s + l, 0) / scored.length) as Level;
+  return scored.includes(0) ? (Math.min(mean, 1) as Level) : mean;
+}
+
+export function buildCenter(input: CenterInput): Reading[] {
+  const { ledger, habits, goals, overdue, bills, focus, reflections, now = new Date() } = input;
+  const weeks = habitWeeks(habits || [], ledger, now);
+  const group = (id: string) => habitSignal(HABIT_GROUPS.find((g) => g.id === id)!.label, weeks.filter((w) => habitGroupOf(w.title) === id));
+  const active = goals.filter((g) => g.status === 'active');
+  const goalsOf = (c: ChakraId) => goalSignal(active.filter((g) => goalChakra(g) === c));
+  const signals: Record<ChakraId, Array<Signal | null>> = {
+    crown: [goalSignal(active, 'All goals'), reviewSignal(active, now)],
+    eye: [group('mind'), reflectionSignal(reflections), goalsOf('eye')],
+    throat: [group('practice'), goalsOf('throat')],
+    heart: [group('marvel'), goalsOf('heart')],
+    solar: [...focusSignals(focus, now), goalsOf('solar')],
+    sacral: [group('care'), group('fuel'), group('move'), goalsOf('sacral')],
+    root: [billSignal(overdue, bills), group('home'), goalsOf('root')],
+  };
+  return CHAKRA_ORDER.map((id) => {
+    const list = signals[id].filter((s): s is Signal => !!s);
+    const state = chakraState(list);
+    // The step that lifts the weakest scored signal (the first one listed on a tie).
+    const weakest = list.filter((s) => s.level !== null && s.level < 3 && s.todo).sort((a, b) => a.level! - b.level!)[0];
+    const todo = weakest?.todo || list.find((s) => s.level === null && s.todo)?.todo || (state === 3 ? 'Nothing needs you here. Keep it going.' : '');
+    return { id, chakra: id, side: CHAKRAS[id].side, dx: 0, dy: 0, state, signals: list, todo, level: state === null ? 34 : DRAW_LEVEL[state] };
+  });
+}
+
+/** "4 of 7 are open or steady. Root needs you most. Bills: 3 overdue · $412." */
+export function centerSummary(readings: Reading[]): string {
+  const read = readings.filter((r) => r.state !== null);
+  if (!read.length) return 'Nothing to read yet. Center fills in as your habits, goals and focus cards load.';
+  const good = read.filter((r) => r.state! >= 2).length;
+  // Lowest first; on a tie, the one nearer the root (the foundation comes first).
+  const worst = [...read].sort((a, b) => a.state! - b.state! || CHAKRA_ORDER.indexOf(b.id) - CHAKRA_ORDER.indexOf(a.id))[0];
+  let tail = '';
+  if (worst.state! <= 1) {
+    const s = worst.signals.filter((x) => x.level !== null).sort((a, b) => a.level! - b.level!)[0];
+    tail = ` ${CHAKRAS[worst.id].name} needs you most. ${s.label}: ${s.text}.`;
+  }
+  return `${good} of ${read.length} are open or steady.${tail}`;
 }

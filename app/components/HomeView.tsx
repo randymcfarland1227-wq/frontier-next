@@ -182,7 +182,7 @@ export function HomeView({
   focusConfig: FocusAreaConfig | null;
   renderBalance?: (period: EnergyWindow) => ReactNode;
   /** Center view (Home › Today), given the overdue bills Home already worked out */
-  renderCenter?: (overdue: BillDue[]) => ReactNode;
+  renderCenter?: (overdue: BillDue[], bills: BillDue[]) => ReactNode;
   renderSorting?: (entries: CompletionEntry[]) => ReactNode;
   capturesPanel: ReactNode;
   schedule: ScheduleSnapshot | null;
@@ -702,7 +702,7 @@ export function HomeView({
                 type="button"
                 aria-pressed={center}
                 onClick={() => setCenter(true)}
-                title="Center: you drawn in light, with every area of your life in one place"
+                title="Center: where you stand in each part of life, one chakra each"
               >
                 <svg viewBox="0 0 16 12" aria-hidden="true"><circle cx="8" cy="6" r="4.5" /><circle cx="8" cy="6" r="1.4" /></svg>
                 Center
@@ -713,7 +713,7 @@ export function HomeView({
         }
       >
         {center && renderCenter ? (
-          renderCenter(overdueBills)
+          renderCenter(overdueBills, bills)
         ) : board ? (
           <div className="sk-boardzoom" style={boardZoom === 100 ? undefined : { zoom: boardZoom / 100 }}>
             <HubBoard

@@ -275,7 +275,7 @@ export function CenterBoard({ input }: { input: CenterInput }) {
       const wide = box.clientWidth >= 820;
       setNarrow(!wide);
       const top = box.getBoundingClientRect().top + window.scrollY;
-      setFitH(wide ? Math.max(600, Math.round(window.innerHeight - Math.min(top, 240) - 12)) : 0);
+      setFitH(wide ? Math.max(520, Math.round(window.innerHeight - Math.min(top, 240) - 12)) : 0);
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -637,7 +637,7 @@ export function CenterBoard({ input }: { input: CenterInput }) {
     <section
       ref={boxRef}
       className={`ctr${narrow ? " is-narrow" : ""}`}
-      style={fitH ? { height: fitH } : undefined}
+      style={fitH ? { maxHeight: fitH } : undefined}
       aria-label="Center: the state of everything, one chakra each"
     >
       <div ref={stageRef} className="ctr-stage">

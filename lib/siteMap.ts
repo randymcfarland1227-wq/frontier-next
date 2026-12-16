@@ -64,6 +64,7 @@ export const SITES: MapSite[] = [
   { id: 'fulfillment', name: 'Fulfillment', what: 'Meaning + identity', cluster: 'life', url: `${GH}/fulfillment-hub/`, repo: 'fulfillment-hub' },
   { id: 'voice', name: 'Voice Memos', what: 'Phone recorder → Self inbox', cluster: 'life', url: `${GH}/voice-memos/`, repo: 'voice-memos' },
   { id: 'chart', name: 'Birth Chart', what: 'Natal chart reading', cluster: 'life', url: `${GH}/natal-chart/`, repo: 'natal-chart' },
+  { id: 'reseamed', name: 'Reseamed', what: 'Sewing: tote, hoodie, quilt', cluster: 'life', url: `${GH}/reseamed/`, repo: 'reseamed' },
   { id: 'repair', name: 'Site Repair Log', what: 'Fixes + ideas for every site', cluster: 'life', url: `${GH}/site-repair-log/#/board`, repo: 'site-repair-log', source: 'repair' },
 ];
 
@@ -79,6 +80,7 @@ export const FLOWS: MapFlow[] = [
   { from: 'venture', to: 'hub', label: 'tasks' },
   { from: 'move', to: 'hub', label: 'tasks' },
   { from: 'repair', to: 'hub', label: 'fixes' },
+  { from: 'reseamed', to: 'hub', label: 'Making in Jots' },
   { from: 'flow', to: 'hub', label: 'Why page' },
 ];
 

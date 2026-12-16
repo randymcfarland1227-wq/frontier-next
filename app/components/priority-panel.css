@@ -151,3 +151,297 @@
 /* Won't do / Skip today (TickTick rows) sits just left of Done. */
 .sk-app .plan-panel-actions .plan-panel-skip { margin-left: auto; }
 .sk-app .plan-panel-actions .plan-panel-skip + .plan-panel-done { margin-left: 8px; }
+
+/* ── Finish pass (2026-12-16): look only. Same fields, buttons and behaviour; the sheet reads as one
+   designed card: a tinted header in the site's colour, the properties grouped in one panel, field-like
+   inputs, segmented pickers, a Subtasks card and a footer that stays in reach. ── */
+.sk-app .plan-panel-wrap .drawer-scrim { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.sk-app .plan-panel-compact {
+  --pp-accent: var(--card-accent, var(--sk-tint)); --pp-ui: var(--sk-tint);
+  --pp-field: color-mix(in srgb, var(--sk-ink) 5%, var(--sk-paper));
+  --pp-field-line: color-mix(in srgb, var(--sk-ink) 11%, transparent);
+  --pp-group: color-mix(in srgb, var(--sk-ink) 3.5%, var(--sk-paper));
+  --pp-hair: color-mix(in srgb, var(--sk-ink) 9%, transparent);
+  --pp-label: 118px;
+  border: 1px solid color-mix(in srgb, var(--sk-ink) 14%, transparent); border-radius: 18px;
+  box-shadow: 0 28px 70px -18px #0009, 0 2px 0 0 color-mix(in srgb, var(--sk-ink) 6%, transparent) inset;
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--sk-ink) 22%, transparent) transparent;
+}
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact { box-shadow: 0 24px 60px -20px #1a16304d, 0 0 0 1px #16141f14; }
+
+/* Header: a soft wash of the site's colour, a thin colour line on top */
+.sk-app .plan-panel-compact .plan-panel-header {
+  position: relative; padding: 16px 22px 16px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--pp-accent) 18%, transparent), transparent 62%),
+    color-mix(in srgb, var(--pp-accent) 6%, var(--sk-paper));
+  border-bottom: 1px solid var(--pp-hair);
+}
+.sk-app .plan-panel-compact .plan-panel-header::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 3px;
+  background: linear-gradient(90deg, var(--pp-accent), color-mix(in srgb, var(--pp-accent) 25%, transparent));
+}
+.sk-app .plan-panel-compact .plan-panel-site {
+  gap: 6px; min-height: 26px; padding: 2px 10px 2px 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--pp-accent) 16%, transparent); color: var(--sk-ink);
+  transition: background .15s;
+}
+.sk-app .plan-panel-compact .plan-panel-site:hover { background: color-mix(in srgb, var(--pp-accent) 26%, transparent); }
+.sk-app .plan-panel-compact .plan-panel-icon { width: 20px; height: 20px; border-radius: 999px; }
+.sk-app .plan-panel-compact :is(.plan-panel-tools, .plan-panel-close) { border-radius: 999px; transition: background .15s, color .15s; }
+.sk-app .plan-panel-compact :is(.plan-panel-tools, .plan-panel-close):hover { color: var(--sk-ink); }
+.sk-app .plan-panel-compact h2 { margin: 10px 0 10px; font-size: 25px; font-weight: 650; line-height: 1.2; letter-spacing: -.025em; }
+.sk-app .plan-panel-compact .plan-panel-name { border-radius: 6px; }
+.sk-app .plan-panel-compact .plan-panel-marks { gap: 8px 12px; }
+.sk-app .plan-panel-compact .plan-panel-where {
+  display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--sk-ink) 7%, transparent); color: var(--sk-ink-2); font: var(--sk-caption); font-weight: 500;
+}
+.sk-app .plan-panel-compact .plan-panel-where::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--pp-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pp-accent) 25%, transparent);
+}
+.sk-app .plan-panel-compact .plan-panel-priority { gap: 8px; }
+.sk-app .plan-panel-compact .plan-panel-priority strong {
+  color: var(--sk-ink-2); font: var(--sk-caption); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+}
+.sk-app .plan-panel-compact .plan-levels {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px;
+  background: color-mix(in srgb, var(--sk-ink) 7%, transparent);
+}
+.sk-app .plan-panel-compact .plan-level {
+  min-height: 26px; padding: 3px 12px; border-radius: 999px; background: none; cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.sk-app .plan-panel-compact .plan-level:hover:not(.is-on) { background: color-mix(in srgb, var(--sk-ink) 8%, transparent); color: var(--sk-ink); }
+.sk-app .plan-panel-compact .plan-level.is-on {
+  background: color-mix(in srgb, var(--lv) 30%, var(--sk-paper)); color: var(--sk-ink); font-weight: 700;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--lv) 55%, transparent), 0 2px 8px -2px color-mix(in srgb, var(--lv) 50%, transparent);
+}
+.sk-app .plan-panel-compact .plan-level.is-on::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--lv); vertical-align: 1px;
+}
+.sk-app .plan-panel-compact .plan-panel-detail { margin-top: 12px; padding: 8px 12px; border-left-width: 3px; border-left-color: var(--pp-accent); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--sk-ink) 4%, transparent); }
+
+/* Body: the four properties sit together in one rounded panel, each row with an icon */
+.sk-app .plan-panel-compact .plan-panel-body { padding: 16px 22px 18px; display: grid; gap: 0; }
+.sk-app .plan-panel-compact .plan-panel-property {
+  gap: 10px; padding: 9px 14px; min-height: 48px; align-items: center;
+  border: 1px solid var(--pp-hair); border-top-width: 0; background: var(--pp-group);
+}
+.sk-app .plan-panel-compact .plan-panel-property:first-child { padding-top: 9px; border-top: 1px solid var(--pp-hair); border-radius: 14px 14px 0 0; }
+.sk-app .plan-panel-compact .plan-panel-property.plan-panel-note { border-radius: 0 0 14px 14px; align-items: start; padding-block: 10px 12px; }
+.sk-app .plan-panel-compact .plan-panel-property:has(.plan-before-list) { align-items: start; }
+.sk-app .plan-panel-compact .plan-panel-property > h3 { gap: 8px; color: var(--sk-ink-2); font-weight: 600; }
+.sk-app .plan-panel-compact .plan-panel-property.plan-panel-note > h3 { min-height: 34px; }
+.sk-app .plan-panel-compact .plan-panel-property > h3 label { cursor: pointer; }
+.sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) > h3::before {
+  content: ""; flex: none; width: 15px; height: 15px; background: currentColor; opacity: .85;
+  -webkit-mask: var(--pp-ic) center / contain no-repeat; mask: var(--pp-ic) center / contain no-repeat;
+}
+.sk-app .plan-panel-compact .plan-panel-property:first-child {
+  --pp-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='17' rx='3'/%3E%3Cpath d='M3 10h18M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E");
+}
+.sk-app .plan-panel-compact [aria-labelledby="plan-lock"] {
+  --pp-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='10.5' width='16' height='11' rx='2.5'/%3E%3Cpath d='M8 10.5V7a4 4 0 0 1 8 0v3.5'/%3E%3C/svg%3E");
+}
+.sk-app .plan-panel-compact [aria-labelledby="plan-before"] {
+  --pp-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4M5 4h11l-2 4 2 4H5'/%3E%3C/svg%3E");
+}
+.sk-app .plan-panel-compact .plan-panel-note {
+  --pp-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4'/%3E%3C/svg%3E");
+}
+.sk-app .plan-panel-compact .plan-panel-subtasks {
+  --pp-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11'/%3E%3Cpath d='M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17'/%3E%3C/svg%3E");
+}
+.sk-app .plan-panel-compact .plan-panel-worksheet {
+  --pp-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='3'/%3E%3Cpath d='M3 9h18M3 15h18M9 3v18'/%3E%3C/svg%3E");
+}
+
+/* Inputs read as fields: a soft fill, a fine edge, a ring in the site's colour when you're in one */
+.sk-app .plan-panel-compact :is(input:not([type=checkbox]), textarea:not(.plan-panel-name), select) {
+  min-height: 34px; padding: 6px 10px; border: 1px solid var(--pp-field-line); border-radius: 9px;
+  background: var(--pp-field); transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.sk-app .plan-panel-compact :is(input:not([type=checkbox]), textarea:not(.plan-panel-name), select):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sk-ink) 8%, var(--sk-paper)); border-color: color-mix(in srgb, var(--sk-ink) 18%, transparent);
+}
+.sk-app .plan-panel-compact :is(input:not([type=checkbox]), textarea:not(.plan-panel-name), select):focus-visible,
+.sk-app .plan-panel-compact :is(input:not([type=checkbox]), textarea:not(.plan-panel-name), select):focus {
+  outline: none; border-color: var(--pp-ui); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pp-ui) 24%, transparent);
+}
+.sk-app .plan-panel-compact input:disabled { opacity: .55; cursor: not-allowed; }
+.sk-app .plan-panel-compact input[type=date] { width: 170px; }
+.sk-app .plan-panel-compact .plan-due-row { display: flex; align-items: center; gap: 8px; }
+.sk-app .plan-panel-compact #plan-note { min-height: 64px; padding-block: 8px; field-sizing: content; }
+
+/* "+ Add" rows: the box and its button are one field */
+.sk-app .plan-panel-compact .plan-before-add {
+  display: flex; gap: 4px; padding: 3px 3px 3px 0; border: 1px solid var(--pp-field-line); border-radius: 9px;
+  background: var(--pp-field); transition: border-color .15s, box-shadow .15s;
+}
+.sk-app .plan-panel-compact .plan-before-add:focus-within { border-color: var(--pp-ui); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pp-ui) 24%, transparent); }
+.sk-app .plan-panel-compact .plan-before-add input,
+.sk-app .plan-panel-compact .plan-before-add input:is(:hover, :focus, :focus-visible) {
+  min-height: 30px; border: 0; background: none; box-shadow: none;
+}
+.sk-app .plan-panel-compact .plan-before-add .plan-panel-action {
+  min-height: 28px !important; padding: 2px 12px; border-radius: 7px;
+  background: color-mix(in srgb, var(--pp-ui) 18%, transparent); color: var(--sk-ink);
+}
+.sk-app .plan-panel-compact .plan-before-add .plan-panel-action:hover:not(:disabled) { background: color-mix(in srgb, var(--pp-ui) 30%, transparent); }
+
+/* Small text buttons (Clear, Change, Remove lock, Cancel, Lock) */
+.sk-app .plan-panel-compact .plan-panel-action { padding: 3px 10px; border-radius: 999px; transition: background .15s; }
+
+/* Lock kind: a segmented switch */
+.sk-app .plan-panel-compact .plan-lock-editor { gap: 8px; align-items: center; }
+.sk-app .plan-panel-compact .plan-lock-kinds { gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--sk-ink) 7%, transparent); }
+.sk-app .plan-panel-compact .plan-lock-kinds button { min-height: 28px; padding: 3px 11px; border-radius: 7px; transition: background .15s, color .15s; }
+.sk-app .plan-panel-compact .plan-lock-kinds button:hover:not(.is-on) { color: var(--sk-ink); }
+.sk-app .plan-panel-compact .plan-lock-kinds button.is-on {
+  background: var(--sk-paper); color: var(--sk-ink); font-weight: 600;
+  box-shadow: 0 1px 3px #0003, 0 0 0 1px color-mix(in srgb, var(--sk-ink) 10%, transparent);
+}
+.sk-app .plan-panel-compact .plan-lock-state { font-weight: 600; }
+.sk-app .plan-panel-compact .plan-lock-bar { height: 6px; border-radius: 99px; }
+.sk-app .plan-panel-compact .plan-lock-bar > span { border-radius: 99px; background: var(--pp-ui); }
+
+/* Checklists: roomy rows, round-cornered ticks, done rows fade */
+.sk-app .plan-panel-compact .plan-before-list { display: grid; gap: 2px; margin: 0 0 6px; }
+.sk-app .plan-panel-compact .plan-before-list > * { padding: 4px 6px; margin-inline: -6px; border-radius: 8px; transition: background .15s; }
+.sk-app .plan-panel-compact .plan-before-list > *:hover { background: color-mix(in srgb, var(--sk-ink) 5%, transparent); }
+.sk-app .plan-panel-compact .plan-before-list label { gap: 10px; }
+.sk-app .plan-panel-compact .plan-before-list input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; flex: none; display: grid; place-items: center;
+  width: 18px; height: 18px; border: 1.5px solid color-mix(in srgb, var(--sk-ink) 35%, transparent); border-radius: 6px;
+  background: transparent; cursor: pointer; transition: background .15s, border-color .15s;
+}
+.sk-app .plan-panel-compact .plan-before-list input[type=checkbox]:hover:not(:disabled) { border-color: var(--pp-ui); }
+.sk-app .plan-panel-compact .plan-before-list input[type=checkbox]:checked { border-color: var(--pp-ui); background: var(--pp-ui); }
+.sk-app .plan-panel-compact .plan-before-list input[type=checkbox]:checked::after {
+  content: ""; width: 10px; height: 10px; background: var(--sk-paper);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.sk-app .plan-panel-compact .plan-before-list input[type=checkbox]:disabled { cursor: default; opacity: .7; }
+.sk-app .plan-panel-compact .plan-before-list input[type=checkbox]:focus-visible { outline: 2px solid var(--pp-ui); outline-offset: 2px; }
+.sk-app .plan-panel-compact .plan-before-list .is-done span { color: var(--sk-ink-2); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--sk-ink-2) 60%, transparent); }
+
+/* Subtasks and Worksheets: their own cards under the properties */
+.sk-app .plan-panel-compact :is(.plan-panel-subtasks, .plan-panel-worksheet) {
+  margin-top: 14px; padding: 12px 14px 14px; border: 1px solid var(--pp-hair); border-radius: 14px; background: var(--pp-group);
+}
+.sk-app .plan-panel-compact :is(.plan-panel-subtasks, .plan-panel-worksheet) > h3 {
+  gap: 8px; margin: 0 0 8px; min-height: 26px; color: var(--sk-ink); font: var(--sk-caption); font-size: 13px;
+}
+.sk-app .plan-panel-compact .plan-subs-count { gap: 8px; font-variant-numeric: tabular-nums; }
+.sk-app .plan-panel-compact .plan-subs-meter { width: 72px; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--sk-ink) 10%, transparent); }
+.sk-app .plan-panel-compact .plan-subs-meter > span { border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--pp-ui) 70%, var(--sk-paper)), var(--pp-ui)); transition: width .3s ease; }
+.sk-app .plan-panel-compact .plan-panel-subtasks .plan-before-add { margin: 4px 0 0; }
+.sk-app .plan-panel-compact .plan-linked-parent { padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--pp-ui) 10%, transparent); font: var(--sk-caption); }
+
+/* Subtask rows keep their tools on the same line, quiet until you point at the row */
+.sk-app .plan-panel-compact .plan-subs-list > div { flex-wrap: nowrap; gap: 6px; min-height: 34px; }
+.sk-app .plan-panel-compact .plan-subs-list > div > label { flex: 1 1 auto; }
+.sk-app .plan-panel-compact .plan-subs-list > div > .plan-fin-tag[title] {
+  flex: none; margin-left: 0; padding: 2px 8px; border-radius: 999px; opacity: 1;
+  background: color-mix(in srgb, var(--sk-needs) 18%, transparent); color: var(--sk-ink-2); font: var(--sk-caption); font-size: 11px;
+}
+.sk-app .plan-panel-compact .plan-subs-list > div > .plan-fin-tag:not([title]) { flex-basis: auto; margin-left: auto; white-space: normal; text-align: right; opacity: .75; }
+.sk-app .plan-panel-compact .plan-act {
+  flex: none; padding: 3px 10px; border: 0; border-radius: 999px; opacity: .5;
+  background: color-mix(in srgb, var(--sk-ink) 7%, transparent); color: var(--sk-ink); font: var(--sk-caption); font-size: 11.5px;
+  transition: opacity .15s, background .15s;
+}
+.sk-app .plan-panel-compact .plan-act:hover { background: color-mix(in srgb, var(--pp-ui) 22%, transparent); }
+.sk-app .plan-panel-compact .plan-buy { flex: none; display: inline-grid; place-items: center; width: 28px; height: 26px; padding: 0; border-radius: 999px; transition: opacity .15s, background .15s; }
+.sk-app .plan-panel-compact .plan-buy:hover { background: color-mix(in srgb, var(--sk-ink) 8%, transparent); }
+.sk-app .plan-panel-compact .plan-subs-list > div:is(:hover, :focus-within) .plan-act { opacity: 1; }
+.sk-app .plan-panel-compact .plan-subs-list > div > .plan-fin-tag[title] + .plan-act,
+.sk-app .plan-panel-compact .plan-subs-list > div > label + .plan-act { margin-left: auto; }
+
+/* Link a bill / link a task: two dashed pickers side by side, their tips under them */
+.sk-app .plan-panel-compact .plan-panel-subtasks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; }
+.sk-app .plan-panel-compact .plan-panel-subtasks > * { grid-column: 1 / -1; min-width: 0; }
+.sk-app .plan-panel-compact .plan-panel-subtasks > .plan-fin-add { grid-column: auto; align-content: start; gap: 5px; margin-top: 10px; }
+.sk-app .plan-panel-compact .plan-panel-subtasks > .plan-fin-add:only-of-type { grid-column: 1 / -1; }
+.sk-app .plan-panel-compact :is(.plan-fin-add, .lw-pick) .sk-fd-search > input {
+  border-style: dashed; border-color: color-mix(in srgb, var(--sk-ink) 22%, transparent); background: transparent;
+}
+.sk-app .plan-panel-compact :is(.plan-fin-add, .lw-pick) .sk-fd-search > input:hover:not(:disabled) { border-style: solid; }
+.sk-app .plan-panel-compact :is(.plan-fin-add, .lw-pick) .sk-fd-search > input::placeholder { color: var(--sk-ink); opacity: .8; }
+.sk-app .plan-panel-compact .plan-fin-add small { padding-inline: 4px; color: var(--sk-ink-2); font-size: 11.5px; line-height: 1.4; opacity: .8; }
+
+/* Worksheets */
+.sk-app .plan-panel-compact .lw-pick { gap: 8px; }
+.sk-app .plan-panel-compact .lw-new {
+  padding: 6px 12px; border-radius: 9px; opacity: 1; color: var(--sk-ink);
+  background: color-mix(in srgb, var(--pp-ui) 16%, transparent); transition: background .15s;
+}
+.sk-app .plan-panel-compact .lw-new:hover { text-decoration: none; background: color-mix(in srgb, var(--pp-ui) 28%, transparent); }
+.sk-app .plan-panel-compact .lw-sheet, .sk-app .plan-panel-compact .lw-notes { border-radius: 10px; }
+
+/* Footer: stays at the bottom while you scroll, Done in the site's colour */
+.sk-app .plan-panel-compact .plan-panel-actions {
+  position: sticky; bottom: 0; z-index: 5; gap: 8px; padding: 12px 22px;
+  border-top: 1px solid var(--pp-hair);
+  background: color-mix(in srgb, var(--sk-paper) 88%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.sk-app .plan-panel-compact .plan-panel-actions > .plan-panel-action {
+  min-height: 34px !important; padding-inline: 14px; border-radius: 999px; font-weight: 600;
+}
+.sk-app .plan-panel-compact .plan-panel-actions > .plan-panel-action.ghost {
+  background: color-mix(in srgb, var(--sk-ink) 6%, transparent); color: var(--sk-ink);
+}
+.sk-app .plan-panel-compact .plan-panel-actions > .plan-panel-action.ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--sk-ink) 11%, transparent); }
+.sk-app .plan-panel-compact .plan-panel-done {
+  display: inline-flex; align-items: center; gap: 7px; padding-inline: 20px !important;
+  background: var(--sk-tint); color: var(--sk-paper);
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--sk-tint) 70%, transparent);
+  transition: transform .12s, box-shadow .15s, opacity .15s;
+}
+.sk-app .plan-panel-compact .plan-panel-done::before {
+  content: ""; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.sk-app .plan-panel-compact .plan-panel-done:hover:not(:disabled) { background: var(--sk-tint); opacity: 1; transform: translateY(-1px); box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--sk-tint) 80%, transparent); }
+.sk-app .plan-panel-compact .plan-panel-done:disabled { box-shadow: none; transform: none; }
+.sk-app .plan-panel-compact .plan-panel-done:disabled::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='10.5' width='16' height='11' rx='2.5'/%3E%3Cpath d='M8 10.5V7a4 4 0 0 1 8 0v3.5'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='10.5' width='16' height='11' rx='2.5'/%3E%3Cpath d='M8 10.5V7a4 4 0 0 1 8 0v3.5'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .plan-panel-compact * { transition: none !important; }
+}
+@container (max-width: 520px) {
+  .sk-app .plan-panel-compact .plan-panel-body { --pp-label: 104px; }
+  .sk-app .plan-panel-compact .plan-panel-subtasks > .plan-fin-add { grid-column: 1 / -1; }
+}
+@container (max-width: 440px) {
+  .sk-app .plan-panel-compact .plan-panel-header { padding: 14px 14px; }
+  .sk-app .plan-panel-compact .plan-panel-body { padding: 12px 12px 14px; }
+  .sk-app .plan-panel-compact .plan-panel-actions { padding: 10px 12px; }
+  .sk-app .plan-panel-compact h2 { font-size: 22px; }
+  .sk-app .plan-panel-compact .plan-panel-body { --pp-label: 92px; }
+  .sk-app .plan-panel-compact .plan-panel-property { gap: 8px; padding: 8px 10px; }
+  .sk-app .plan-panel-compact .plan-panel-property > h3 { gap: 6px; }
+  .sk-app .plan-panel-compact .plan-panel-property > h3::before { display: none; }
+  .sk-app .plan-panel-compact :is(.plan-panel-subtasks, .plan-panel-worksheet) { padding-inline: 12px; }
+  .sk-app .plan-panel-compact .plan-level { padding-inline: 10px; }
+  .sk-app .plan-panel-compact .plan-lock-editor .sk-fd-search { flex-basis: 100%; }
+  /* Narrow: "→ Action List" shrinks to its icon (its name stays for screen readers and on hover) */
+  .sk-app .plan-panel-compact .plan-act { display: inline-grid; place-items: center; width: 30px; height: 26px; padding: 0; font-size: 0; }
+  .sk-app .plan-panel-compact .plan-act::before {
+    content: ""; width: 15px; height: 15px; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h10M4 12h7M4 18h7M15 15l4 3-4 3M19 18h-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h10M4 12h7M4 18h7M15 15l4 3-4 3M19 18h-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+@media (pointer: coarse) {
+  .sk-app .plan-panel-compact .plan-act, .sk-app .plan-panel-compact .plan-buy { opacity: .9; }
+  .sk-app .plan-panel-compact .plan-before-list input[type=checkbox] { width: 22px; height: 22px; }
+}

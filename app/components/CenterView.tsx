@@ -6,7 +6,7 @@ import type { HabitSchedule } from "../../lib/energy";
 import type { BillDue } from "../../lib/schedule";
 import { isProject } from "../../lib/selfProjects";
 import { goalGroupOf } from "../../lib/goalTypes";
-import { buildCenter, centerSummary, CHAKRA_ORDER, CHAKRAS, LEVEL_NAME, type Card, type CenterInput, type Panel, type Tile } from "../../lib/center";
+import { buildCenter, centerSummary, CHAKRA_ORDER, CHAKRAS, LEVEL_NAME, type Card, type CenterInput, type Gauge, type Panel, type Tile } from "../../lib/center";
 import type { Pursuit } from "../../lib/goalLinks";
 import { isTaskList, useShortTermFocus, type Entry } from "./FocusSection";
 
@@ -191,7 +191,7 @@ function drawFigure(fig: HTMLCanvasElement, W: number, H: number, cx: number, to
   f.globalAlpha = 1;
   return mask;
 }
-type MoneyIn = Pick<CenterInput, "cards" | "debts" | "savings" | "incoming">;
+type MoneyIn = Pick<CenterInput, "cards" | "debts" | "savings" | "incoming" | "month">;
 type Props = {
   ledger: CompletionLedger;
   habits: HabitSchedule[] | null;
@@ -240,7 +240,7 @@ function CenterViewInner({ ledger, habits, overdue, bills, pursuits, money, job 
     });
     return {
       ledger, habits, goals, focus, projects, pursuits: pursuitCards, bills: [...overdue, ...bills.filter((d) => d.days >= 0)],
-      cards: money?.cards || [], debts: money?.debts || null, savings: money?.savings || [], incoming: money?.incoming || [], job: job || null,
+      cards: money?.cards || [], debts: money?.debts || null, savings: money?.savings || [], incoming: money?.incoming || [], month: money?.month || null, job: job || null,
     };
   }, [f.now[0], f.weeks[0], f.ongoing[0], ledger, habits, overdue, bills, pursuits, money, job]); // eslint-disable-line react-hooks/exhaustive-deps
   return <CenterBoard input={input} />;
@@ -250,6 +250,7 @@ function CenterViewInner({ ledger, habits, overdue, bills, pursuits, money, job 
 export function CenterBoard({ input }: { input: CenterInput }) {
   const [sel, setSel] = useState("");
   const [narrow, setNarrow] = useState(false);
+  const [fitH, setFitH] = useState(0);
   const areas = useMemo(() => buildCenter(input), [input]);
   const boxRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -269,9 +270,21 @@ export function CenterBoard({ input }: { input: CenterInput }) {
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
-    const ro = new ResizeObserver(() => setNarrow(box.clientWidth < 820));
+    // Wide: the whole view fits the screen below where Center starts (no scrolling inside or past it).
+    const fit = () => {
+      const wide = box.clientWidth >= 820;
+      setNarrow(!wide);
+      const top = box.getBoundingClientRect().top + window.scrollY;
+      setFitH(wide ? Math.max(600, Math.round(window.innerHeight - Math.min(top, 240) - 12)) : 0);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
     ro.observe(box);
-    return () => ro.disconnect();
+    window.addEventListener("resize", fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+    };
   }, []);
 
   useEffect(() => {
@@ -553,21 +566,27 @@ export function CenterBoard({ input }: { input: CenterInput }) {
     };
   }, []);
 
+  const ring = (pct: number, cls = "ctr-ring") => (
+    <span className={cls} style={{ ["--p" as string]: pct }} aria-label={`${pct}%`}>
+      <b>{pct}</b>
+    </span>
+  );
   const tile = (t: Tile, i: number) => (
     <li key={`${t.title}${i}`} className={`ctr-tile${t.warn ? " is-warn" : ""}${t.done ? " is-done" : ""}`}>
-      {t.pct === null ? (
-        <span className="ctr-dot" aria-hidden="true" />
-      ) : (
-        <span className="ctr-ring" style={{ ["--p" as string]: t.pct }} aria-label={`${t.pct}%`}>
-          <b>{t.pct}</b>
-        </span>
-      )}
+      {t.pct === null ? <span className="ctr-dot" aria-hidden="true" /> : ring(t.pct)}
       <span className="ctr-tile-t">{t.title}</span>
       {t.note ? <span className="ctr-tile-n">{t.note}</span> : null}
     </li>
   );
+  const gauge = (g: Gauge) => (
+    <div key={g.label} className={`ctr-gauge${g.warn ? " is-warn" : ""}${g.bad ? " is-bad" : ""}`}>
+      {g.pct === null ? <span className="ctr-gauge-fig">{g.value}</span> : ring(g.pct, "ctr-ring is-big")}
+      <span className="ctr-gauge-l">{g.label}</span>
+      <span className="ctr-gauge-v">{g.pct === null ? g.sub || "" : g.value}</span>
+    </div>
+  );
 
-  // One open panel per chakra: its figures, then every goal, card, bill or habit group behind it. Nothing to tap.
+  // One open panel per chakra: a header line with its numbers, then everything behind it as rings. Nothing to tap.
   // Hovering a panel (or focusing it) brightens its chakra on the figure.
   const panel = (a: Panel) => {
     const ch = CHAKRAS[a.id];
@@ -587,28 +606,27 @@ export function CenterBoard({ input }: { input: CenterInput }) {
         <p className="ctr-pan-head">
           <span className="ctr-pan-dot" aria-hidden="true" />
           <span className="ctr-pan-name">{ch.name}</span>
-          <span className="ctr-pan-theme">{ch.theme}</span>
           <span className="ctr-pan-area">{ch.area}</span>
           {a.state !== null ? <span className={`ctr-st is-${a.state}`}>{LEVEL_NAME[a.state]}</span> : null}
         </p>
         {a.stats.length ? (
-          <div className="ctr-stats">
+          <p className="ctr-stats">
             {a.stats.map((st) => (
-              <div key={st.label} className={`ctr-stat${st.warn ? " is-warn" : ""}`}>
-                <b>{st.value}</b>
-                <span>{st.label}</span>
-                {st.sub ? <small>{st.sub}</small> : null}
-                {st.meter !== undefined ? <i className="ctr-meter"><em style={{ ["--w" as string]: `${Math.min(100, st.meter)}%` }} /></i> : null}
-              </div>
+              <span key={st.label} className={st.warn ? "is-warn" : undefined}>
+                <b>{st.value}</b> {st.label}
+              </span>
             ))}
-          </div>
+          </p>
         ) : null}
-        {a.groups.map((g) => (
-          <div key={g.label} className="ctr-grp">
-            <p className="ctr-grp-h">{g.label}{g.more ? <span>{g.more}</span> : null}</p>
-            {g.tiles.length ? <ul className="ctr-tiles">{g.tiles.map(tile)}</ul> : g.empty ? <p className="ctr-empty">{g.empty}</p> : null}
-          </div>
-        ))}
+        <div className="ctr-pan-body">
+          {a.gauges?.length ? <div className="ctr-gauges">{a.gauges.map(gauge)}</div> : null}
+          {a.tiles.length ? (
+            <ul className="ctr-tiles">
+              {a.tiles.map(tile)}
+              {a.more ? <li className="ctr-more">{a.more}</li> : null}
+            </ul>
+          ) : a.empty ? <p className="ctr-empty">{a.empty}</p> : null}
+        </div>
       </div>
     );
   };
@@ -616,7 +634,12 @@ export function CenterBoard({ input }: { input: CenterInput }) {
   const root = areas.find((a) => a.id === "root");
 
   return (
-    <section ref={boxRef} className={`ctr${narrow ? " is-narrow" : ""}`} aria-label="Center: the state of everything, one chakra each">
+    <section
+      ref={boxRef}
+      className={`ctr${narrow ? " is-narrow" : ""}`}
+      style={fitH ? { height: fitH } : undefined}
+      aria-label="Center: the state of everything, one chakra each"
+    >
       <div ref={stageRef} className="ctr-stage">
         <canvas ref={glowRef} className="ctr-glow" aria-hidden="true" />
         <canvas
@@ -629,7 +652,7 @@ export function CenterBoard({ input }: { input: CenterInput }) {
         <div ref={grainRef} className="ctr-grain" aria-hidden="true" />
         <div className="ctr-top">
           <p className="ctr-sum">{centerSummary(areas)}</p>
-          <p className="ctr-key">The brighter a chakra glows, the better that part of life is going. Rings show how far along each thing is.</p>
+          <p className="ctr-key">Brighter chakra, better that part of life is going. Rings show how far along each thing is.</p>
         </div>
         {!narrow ? (
           <div className="ctr-cols">

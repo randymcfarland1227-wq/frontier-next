@@ -25,27 +25,31 @@ const base = (over: Partial<CenterInput> = {}): CenterInput => ({
   savings: [],
   incoming: [],
   job: null,
+  month: null,
   now: NOW,
   ...over,
 });
 const panel = (ps: Panel[], id: string) => ps.find((p) => p.id === id)!;
-const titles = (p: Panel, label: string) => p.groups.find((g) => g.label === label)?.tiles.map((t) => t.title) || [];
+const titles = (p: Panel) => p.tiles.map((t) => t.title);
 
 test('one panel per chakra, all seven, sacral included', () => {
   assert.deepEqual(buildCenter(base()).map((x) => x.id), CHAKRA_ORDER);
 });
 
-test('the crown shows every goal, and each goal also shows with its part of life', () => {
+test('each goal shows once, in the panel for its part of life', () => {
   const goals = [
     { title: 'Finish an EP', group: 'Music', pct: 40 },
     { title: 'Read 12 books', group: 'Personal', pct: 30 },
     { title: 'Build a rent fund', group: 'Finance', pct: 20 },
+    { title: 'Land a role', group: 'Career', pct: 50 },
   ];
   const ps = buildCenter(base({ goals }));
-  assert.deepEqual(titles(panel(ps, 'crown'), 'Every goal').sort(), ['Build a rent fund', 'Finish an EP', 'Read 12 books']);
-  assert.deepEqual(titles(panel(ps, 'throat'), 'Music goals & projects'), ['Finish an EP']);
-  assert.deepEqual(titles(panel(ps, 'root'), 'Money goals'), ['Build a rent fund']);
-  assert.equal(panel(ps, 'crown').stats[0].sub, '30% average');
+  assert.deepEqual(titles(panel(ps, 'crown')), ['Read 12 books']);
+  assert.deepEqual(titles(panel(ps, 'throat')), ['Finish an EP']);
+  assert.deepEqual(titles(panel(ps, 'root')), ['Build a rent fund']);
+  assert.deepEqual(titles(panel(ps, 'eye')), ['Land a role']);
+  const seen = ps.flatMap((p) => titles(p));
+  assert.equal(seen.length, new Set(seen).size);
 });
 
 test('goal types and habits land where they belong', () => {
@@ -63,37 +67,46 @@ test('goal types and habits land where they belong', () => {
 test('short-term focus: past-date cards are flagged and counted', () => {
   const ps = buildCenter(base({ focus: [{ title: 'Resume', pct: 70, date: '2026-12-13', now: true }, { title: 'Trip', pct: 50, date: '2026-12-20', now: true }] }));
   const solar = panel(ps, 'solar');
-  const late = solar.groups[0].tiles.find((t) => t.title === 'Resume')!;
+  const late = solar.tiles.find((t) => t.title === 'Resume')!;
   assert.equal(late.warn, true);
   assert.match(late.note!, /Was set for Dec 13/);
-  assert.equal(solar.groups[0].tiles.find((t) => t.title === 'Trip')!.note, '5 days left');
-  assert.ok(solar.stats.some((s) => s.label === 'Past its date' && s.value === '1'));
+  assert.equal(solar.tiles.find((t) => t.title === 'Trip')!.note, '5 days left');
+  assert.ok(solar.stats.some((s) => s.label === 'past its date' && s.value === '1'));
 });
 
-test('root: overdue bills by name and total, card utilization, debts and savings', () => {
+test('root: the month as gauges, overdue bills by name and total', () => {
   const ps = buildCenter(base({
     bills: [bill('Phone', -3, 60), bill('Electric', -1, 85), bill('Streaming', 2, 15)],
     cards: [{ name: 'Card A', owed: 400, limit: 500 }, { name: 'Card B', owed: 100, limit: 500 }],
     debts: { behind: 300, liability: 700, items: [{ name: 'Old account', owed: 300 }] },
     savings: [{ name: 'Rent fund', amount: 300, target: 1200 }],
+    month: { bills: { paid: 6, total: 8 }, subs: { paid: 3, total: 4 } },
   }));
   const root = panel(ps, 'root');
-  const stat = (l: string) => root.stats.find((s) => s.label === l)!;
-  assert.equal(stat('Overdue').value, '$145');
-  assert.equal(stat('Overdue').sub, '2 bills');
-  assert.equal(stat('Card utilization').value, '50%');
-  assert.equal(stat('Debts & liabilities').value, '$1,000');
-  assert.deepEqual(titles(root, 'Bills'), ['Phone', 'Electric', 'Streaming']);
-  assert.equal(root.groups.find((g) => g.label === 'Savings')!.tiles[0].pct, 25);
+  const g = (l: string) => root.gauges!.find((x) => x.label === l)!;
+  assert.equal(g('Bills paid this month').pct, 75);
+  assert.equal(g('Subscriptions paid').value, '3 of 4');
+  assert.equal(g('Card utilization').pct, 50);
+  assert.equal(g('Debts & liabilities').value, '$1,000');
+  assert.equal(g('Rent fund').pct, 25);
+  assert.equal(root.stats[0].value, '2 · $145');
+  assert.deepEqual(titles(root), ['Phone', 'Electric']);
   assert.ok(root.state !== null && root.state <= 1);
+});
+
+test('root keeps a short list: three overdue bills, the rest counted', () => {
+  const ps = buildCenter(base({ bills: [1, 2, 3, 4, 5].map((n) => bill(`Bill ${n}`, -n)) }));
+  const root = panel(ps, 'root');
+  assert.equal(root.tiles.length, 3);
+  assert.equal(root.more, '+2 more');
 });
 
 test('self-care reads as groups, music practice by name', () => {
   const habits = [daily('a', 'Wash face'), daily('b', 'Shower'), daily('c', 'Guitar practice')];
   const ledger = { entries: { ...checkins('a', [9, 10, 11, 12, 13, 14]), ...checkins('b', [9, 10, 11, 12, 13, 14]), ...checkins('c', [14]) } } as unknown as CompletionLedger;
   const ps = buildCenter(base({ habits, ledger }));
-  assert.deepEqual(titles(panel(ps, 'sacral'), 'Self-care this week'), ['Grooming']);
-  assert.deepEqual(titles(panel(ps, 'throat'), 'Practice this week'), ['Guitar practice']);
+  assert.deepEqual(titles(panel(ps, 'sacral')), ['Grooming']);
+  assert.deepEqual(titles(panel(ps, 'throat')), ['Guitar practice']);
   assert.equal(habitWeeks(habits, ledger, NOW).find((w) => w.title === 'Shower')!.done, 6);
 });
 

@@ -3,7 +3,7 @@
  * chakra around a figure drawn in light. Pure data only; app/components/CenterView.tsx draws it.
  * Never writes.
  *
- * Every goal shows in the crown (the whole Goals page) and again in the panel of the part of life it's for.
+ * Every goal shows once: in the panel of the part of life its type is for, else in the crown.
  * Each chakra reads the place its part of life already lives in Life Hub, never Balance or the
  * Review backlog:
  *   Crown   · Goals page (ongoing goals, by goal type, % from their steps)
@@ -12,7 +12,8 @@
  *   Heart   · Marvel and people goals, Marvel care habits
  *   Solar   · Short-term focus cards (%, days left) and Active pursuits
  *   Sacral  · Self-care habits as groups (grooming, fuel & rest, movement) and body goals
- *   Root    · Overdue and coming bills, card utilization, debts and liabilities, savings, money in
+ *   Root    · The month as gauges (bills and subscriptions paid, card utilization, savings, debts,
+ *             money in) and overdue bills by name
  *
  * Each chakra also gets one state on one scale (Blocked, Low, Steady, Open), which only sets how
  * brightly its light burns on the figure.
@@ -74,9 +75,10 @@ export type Card = {
 
 /** One thing shown in a panel: a ring with its % (or a dot when there's no %), a name, a short note. */
 export type Tile = { title: string; pct: number | null; note?: string; warn?: boolean; done?: boolean };
-/** A big figure at the top of a panel. `meter` (0–100) draws a bar under it. */
-export type Stat = { label: string; value: string; sub?: string; meter?: number; warn?: boolean };
-export type Group = { label: string; tiles: Tile[]; more?: string; empty?: string };
+/** A number in a panel's header line, e.g. "4 focus · 38%". */
+export type Stat = { label: string; value: string; warn?: boolean };
+/** Root's money gauges: a ring (or a big figure when there's no %). `bad` = a high % is bad (card use). */
+export type Gauge = { label: string; pct: number | null; value: string; sub?: string; warn?: boolean; bad?: boolean };
 
 export type Panel = {
   id: ChakraId;
@@ -89,7 +91,13 @@ export type Panel = {
   dx: number;
   dy: number;
   stats: Stat[];
-  groups: Group[];
+  /** Everything behind it, the ones that need you first; capped so the whole view fits one screen */
+  tiles: Tile[];
+  /** "+3 more" when some didn't fit */
+  more?: string;
+  empty?: string;
+  /** Root only */
+  gauges?: Gauge[];
 };
 
 export type CenterInput = {
@@ -114,6 +122,8 @@ export type CenterInput = {
   savings: Array<{ name: string; amount: number; target?: number }>;
   /** Money logged in, newest first (unemployment, paychecks…) */
   incoming: Array<{ source: string; amount: number; date: string }>;
+  /** This month so far: bills and subscriptions paid of those due this month */
+  month: { bills: { paid: number; total: number }; subs: { paid: number; total: number } } | null;
   /** Job search from Role Hub: open steps and the next few by name */
   job: { open: number; next: string[] } | null;
 };
@@ -127,6 +137,7 @@ const daysSince = (iso: string, now: Date) => Math.floor((now.getTime() - Date.p
 const bareHabitId = (id: string) => id.replace(/^habit-/, '').split('::')[0];
 /** Rings shown per group before the rest is counted */
 const SHOW = 6;
+/** Root lists this many overdue bills by name */
 const STALE = 14;
 
 export type HabitWeek = { id: string; title: string; due: number; done: number };
@@ -214,13 +225,13 @@ function cardTile(c: Card, now: Date): Tile {
   return { title: c.title, pct, note, warn, done: (pct ?? 0) >= 100 };
 }
 
-function group(label: string, cards: Card[], now: Date, empty?: string): Group | null {
-  if (!cards.length) return empty ? { label, tiles: [], empty } : null;
-  // Things that need you first, then the furthest along.
-  const tiles = cards.map((c) => cardTile(c, now)).sort((a, b) => Number(b.warn) - Number(a.warn) || (b.pct ?? -1) - (a.pct ?? -1));
-  const more = tiles.length > SHOW ? `+${tiles.length - SHOW} more` : undefined;
-  return { label, tiles: tiles.slice(0, SHOW), more };
-}
+/** Cards as tiles: the ones that need you first, then the furthest along. `tag` goes in front of the note. */
+const tilesOf = (cards: Card[], now: Date, tag?: string): Tile[] =>
+  cards.map((c) => {
+    const t = cardTile(c, now);
+    return tag ? { ...t, note: t.note ? `${tag} · ${t.note}` : tag } : t;
+  });
+const rank = (t: Tile[]) => [...t].sort((a, b) => Number(b.warn) - Number(a.warn) || (b.pct ?? -1) - (a.pct ?? -1));
 
 const avg = (cards: Card[]) => {
   const v = cards.filter((c) => c.pct !== null && !c.running).map((c) => c.pct!);
@@ -243,127 +254,104 @@ export function buildCenter(input: CenterInput): Panel[] {
   const now = input.now || new Date();
   const weeks = input.habits ? habitWeeks(input.habits, input.ledger, now) : [];
   const habitsIn = (id: string) => weeks.filter((w) => habitGroupOf(w.title) === id);
+  // Every goal and project lives in exactly one panel: the part of life its type is for, else the crown.
   const goalsAt = (id: ChakraId) => input.goals.filter((g) => groupChakra(g.group, g.title) === id);
-  const projAt = (id: ChakraId) => input.projects.filter((p) => groupChakra(p.group, p.title) === id && id !== 'crown');
-  const ownProjects = input.projects.filter((p) => !['throat', 'heart', 'sacral', 'root'].includes(groupChakra(p.group, p.title)));
-  const out: Partial<Record<ChakraId, { stats: Stat[]; groups: (Group | null)[]; extra?: Level[] }>> = {};
-
-  // Crown: the whole Goals page, every goal with its type. Goals also show again in the panel of the part of life they're for.
-  const goalAvg = avg(input.goals);
-  const typed = [...input.goals].sort((x, y) => (x.group || 'Other').localeCompare(y.group || 'Other'));
-  const crownTiles = typed.map((c) => {
-    const t = cardTile(c, now);
-    return { ...t, note: t.warn ? `${c.group || 'Other'} · ${t.note}` : c.group || 'Other' };
+  const projAt = (id: ChakraId) => input.projects.filter((p) => {
+    const c = groupChakra(p.group, p.title);
+    return id === 'eye' ? c === 'crown' || c === 'eye' : c === id;
   });
-  out.crown = {
-    stats: [{ label: 'Goals', value: String(input.goals.length), sub: goalAvg === null ? 'no steps yet' : `${goalAvg}% average`, meter: goalAvg ?? undefined }],
-    groups: [
-      crownTiles.length
-        ? { label: 'Every goal', tiles: crownTiles.slice(0, 16), more: crownTiles.length > 16 ? `+${crownTiles.length - 16} more` : undefined }
-        : { label: 'Every goal', tiles: [], empty: 'No goals on the Goals page yet.' },
-    ],
+  const habitTiles = (id: string, named: boolean, label: string): Tile[] => {
+    if (!named) {
+      const t = habitTile(label, habitsIn(id));
+      return t ? [t] : [];
+    }
+    return habitsIn(id)
+      .filter((w) => w.due)
+      .map((w) => ({ title: w.title, pct: Math.round(Math.min(1, w.done / w.due) * 100), note: `Practice · ${w.done} of ${w.due} this week`, warn: w.done / w.due < 0.5 }));
   };
+  const pctStat = (label: string, cards: Card[]): Stat => {
+    const a = avg(cards);
+    return { label, value: `${cards.length}${a === null ? '' : ` · ${a}%`}` };
+  };
+  const out: Partial<Record<ChakraId, { stats: Stat[]; tiles: Tile[]; empty?: string; extra?: Level[]; gauges?: Gauge[]; keepAll?: boolean; hidden?: number }>> = {};
 
-  // Third eye: projects and the job search.
+  const crown = goalsAt('crown');
+  out.crown = { stats: [pctStat('goals', crown)], tiles: tilesOf(crown, now).map((t, i) => ({ ...t, note: t.warn ? t.note : crown[i].group || t.note })), empty: 'No goals here yet.' };
+
+  const eyeProjects = projAt('eye');
   const job = input.job;
   out.eye = {
-    stats: [
-      { label: 'Projects', value: String(ownProjects.length), sub: avg(ownProjects) === null ? undefined : `${avg(ownProjects)}% average`, meter: avg(ownProjects) ?? undefined },
-      ...(job ? [{ label: 'Job search', value: String(job.open), sub: job.open === 1 ? 'step open' : 'steps open', warn: false }] : []),
-    ],
-    groups: [
-      group('Projects', ownProjects, now, 'No projects yet.'),
-      group('Career goals', goalsAt('eye'), now),
-      job && job.next.length ? { label: 'Job search · next', tiles: job.next.map((t) => ({ title: t, pct: null })) } : null,
-    ],
+    stats: [pctStat('projects', eyeProjects), ...(job ? [{ label: 'job steps open', value: String(job.open) }] : [])],
+    tiles: [...tilesOf(eyeProjects, now, 'Project'), ...tilesOf(goalsAt('eye'), now, 'Goal'), ...(job ? job.next.map((t) => ({ title: t, pct: null, note: 'Job search' })) : [])],
+    empty: 'No projects yet.',
   };
 
-  // Throat: music goals and projects, and practice.
-  const practice = habitsIn('practice');
-  const musicCards = [...goalsAt('throat'), ...projAt('throat')];
   out.throat = {
     stats: [],
-    groups: [
-      group('Music goals & projects', musicCards, now, 'No music goals yet. Add one on the Goals page with the type “Music”.'),
-      practice.length ? { label: 'Practice this week', tiles: practice.filter((w) => w.due).map((w) => ({ title: w.title, pct: Math.round(Math.min(1, w.done / w.due) * 100), note: `${w.done} of ${w.due}`, warn: w.done / w.due < 0.5 })) } : null,
-    ],
+    tiles: [...tilesOf([...goalsAt('throat'), ...projAt('throat')], now, 'Goal'), ...habitTiles('practice', true, 'Practice')],
+    empty: 'No music goals yet. Give one the type “Music” on the Goals page.',
   };
 
-  // Heart: Marvel and people.
-  const marvel = habitTile('Marvel care', habitsIn('marvel'));
-  out.heart = {
-    stats: [],
-    groups: [group('Goals', [...goalsAt('heart'), ...projAt('heart')], now, 'No Marvel or people goals yet.'), marvel ? { label: 'This week', tiles: [marvel] } : null],
-  };
+  out.heart = { stats: [], tiles: [...tilesOf([...goalsAt('heart'), ...projAt('heart')], now, 'Goal'), ...habitTiles('marvel', false, 'Marvel care')], empty: 'No Marvel or people goals yet.' };
 
-  // Solar plexus: short-term focus and active pursuits.
   const late = input.focus.filter((c) => c.date && daysTo(c.date, now) < 0).length;
-  const fAvg = avg(input.focus);
   out.solar = {
-    stats: [
-      { label: 'Short-term focus', value: String(input.focus.length), sub: fAvg === null ? undefined : `${fAvg}% average`, meter: fAvg ?? undefined },
-      ...(late ? [{ label: 'Past its date', value: String(late), warn: true }] : []),
-    ],
-    groups: [group('Right now', input.focus.filter((c) => c.now), now), group('Next few weeks', input.focus.filter((c) => !c.now), now), group('Active pursuits', input.pursuits, now)],
+    stats: [pctStat('focus', input.focus), ...(late ? [{ label: 'past its date', value: String(late), warn: true }] : []), ...(input.pursuits.length ? [{ label: 'pursuits', value: String(input.pursuits.length) }] : [])],
+    tiles: [...tilesOf(input.focus, now), ...tilesOf(input.pursuits, now, 'Pursuit')],
+    empty: 'No Short-term focus cards yet.',
   };
 
-  // Sacral: self-care as groups, body goals.
-  const care = ['care', 'fuel', 'move'].map((id) => habitTile(HABIT_GROUPS.find((g) => g.id === id)!.label, habitsIn(id))).filter(Boolean) as Tile[];
   out.sacral = {
     stats: [],
-    groups: [care.length ? { label: 'Self-care this week', tiles: care } : { label: 'Self-care this week', tiles: [], empty: 'No self-care habits this week.' }, group('Body goals', [...goalsAt('sacral'), ...projAt('sacral')], now)],
+    tiles: [...['care', 'fuel', 'move'].flatMap((id) => habitTiles(id, false, HABIT_GROUPS.find((g) => g.id === id)!.label)), ...tilesOf([...goalsAt('sacral'), ...projAt('sacral')], now, 'Goal')],
+    empty: 'No self-care habits this week.',
+    keepAll: true,
   };
 
-  // Root: money.
-  const overdue = input.bills.filter((d) => d.days < 0 && !d.skipped);
-  const soon = input.bills.filter((d) => d.days >= 0 && d.days <= 7 && !d.skipped && !d.bill.autopay).sort((a, b) => a.days - b.days);
+  // Root: the month at a glance as gauges, then overdue bills by name.
+  const overdue = input.bills.filter((d) => d.days < 0 && !d.skipped).sort((a, b) => a.days - b.days);
   const lateSum = overdue.reduce((s, d) => s + (d.bill.amount || 0), 0);
   const limited = input.cards.filter((c) => c.limit);
   const owed = limited.reduce((s, c) => s + Math.max(0, c.owed), 0), limit = limited.reduce((s, c) => s + (c.limit || 0), 0);
   const util = limit ? Math.round((owed / limit) * 100) : null;
+  const share = (x: { paid: number; total: number }) => (x.total ? Math.round((x.paid / x.total) * 100) : null);
+  const gauges: Gauge[] = [];
+  const m = input.month;
+  if (m && m.bills.total) gauges.push({ label: 'Bills paid this month', pct: share(m.bills), value: `${m.bills.paid} of ${m.bills.total}` });
+  if (m && m.subs.total) gauges.push({ label: 'Subscriptions paid', pct: share(m.subs), value: `${m.subs.paid} of ${m.subs.total}` });
+  if (util !== null) gauges.push({ label: 'Card utilization', pct: util, value: `${money(owed)} of ${money(limit)}`, bad: true, warn: util >= 30 });
+  for (const sv of input.savings.slice(0, 2))
+    gauges.push({ label: sv.name, pct: sv.target ? Math.min(100, Math.round((sv.amount / sv.target) * 100)) : null, value: sv.target ? `${money(sv.amount)} of ${money(sv.target)}` : money(sv.amount) });
   const debts = input.debts;
-  const saved = input.savings.reduce((s, x) => s + x.amount, 0);
+  if (debts) gauges.push({ label: 'Debts & liabilities', pct: null, value: money(debts.behind + debts.liability), sub: debts.behind ? `${money(debts.behind)} past due` : undefined, warn: debts.behind > 0 });
   const monthIn = input.incoming.filter((x) => daysSince(x.date, now) <= 30).reduce((s, x) => s + x.amount, 0);
+  if (input.incoming.length) gauges.push({ label: 'Money in, 30 days', pct: null, value: money(monthIn) });
   const rootExtra: Level[] = [overdue.length >= 2 ? 0 : overdue.length ? 1 : 3];
   if (util !== null) rootExtra.push(util >= 90 ? 0 : util >= 50 ? 1 : util >= 30 ? 2 : 3);
   if (debts && debts.behind > 0) rootExtra.push(1);
+  if (m && m.bills.total) rootExtra.push(fromShare(m.bills.paid / m.bills.total));
   out.root = {
-    stats: [
-      { label: 'Overdue', value: overdue.length ? money(lateSum) : '0', sub: overdue.length ? `${overdue.length} bill${overdue.length === 1 ? '' : 's'}` : 'nothing late', warn: overdue.length > 0 },
-      ...(util !== null ? [{ label: 'Card utilization', value: `${util}%`, sub: `${money(owed)} of ${money(limit)}`, meter: util, warn: util >= 30 }] : []),
-      ...(debts ? [{ label: 'Debts & liabilities', value: money(debts.behind + debts.liability), sub: debts.behind ? `${money(debts.behind)} past due` : undefined, warn: debts.behind > 0 }] : []),
-      ...(input.savings.length ? [{ label: 'Saved', value: money(saved) }] : []),
-      ...(input.incoming.length ? [{ label: 'Money in, 30 days', value: money(monthIn) }] : []),
+    stats: [{ label: overdue.length === 1 ? 'bill overdue' : 'bills overdue', value: overdue.length ? `${overdue.length} · ${money(lateSum)}` : '0', warn: overdue.length > 0 }],
+    tiles: [
+      ...overdue.slice(0, 3).map((d) => ({ title: d.bill.name, pct: null, note: `${d.bill.amount ? money(d.bill.amount) + ' · ' : ''}was due ${shortDate(d.orig || d.due)}`, warn: true })),
+      ...rank(tilesOf([...goalsAt('root'), ...projAt('root')], now, 'Goal')).slice(0, 3),
     ],
-    groups: [
-      overdue.length || soon.length
-        ? {
-            label: 'Bills',
-            tiles: [
-              ...overdue.map((d) => ({ title: d.bill.name, pct: null, note: `${d.bill.amount ? money(d.bill.amount) + ' · ' : ''}was due ${shortDate(d.orig || d.due)}`, warn: true })),
-              ...soon.map((d) => ({ title: d.bill.name, pct: null, note: `${d.bill.amount ? money(d.bill.amount) + ' · ' : ''}${d.days === 0 ? 'due today' : d.days === 1 ? 'due tomorrow' : `due ${shortDate(d.due)}`}` })),
-            ].slice(0, 8),
-            more: overdue.length + soon.length > 8 ? `+${overdue.length + soon.length - 8} more` : undefined,
-          }
-        : null,
-      input.cards.length
-        ? { label: 'Cards', tiles: [...input.cards].sort((a, b) => (b.limit ? b.owed / b.limit : 0) - (a.limit ? a.owed / a.limit : 0)).slice(0, 6).map((c) => {
-            const u = c.limit ? Math.round((Math.max(0, c.owed) / c.limit) * 100) : null;
-            return { title: c.name, pct: u, note: c.limit ? `${money(c.owed)} of ${money(c.limit)}` : `${money(c.owed)} owed`, warn: (u ?? 0) >= 50 };
-          }) }
-        : null,
-      input.savings.length ? { label: 'Savings', tiles: input.savings.map((s) => ({ title: s.name, pct: s.target ? Math.min(100, Math.round((s.amount / s.target) * 100)) : null, note: s.target ? `${money(s.amount)} of ${money(s.target)}` : money(s.amount) })) } : null,
-      debts && debts.items.length ? { label: 'Debts', tiles: debts.items.slice(0, 4).map((d) => ({ title: d.name, pct: null, note: money(d.owed), warn: true })), more: debts.items.length > 4 ? `+${debts.items.length - 4} more` : undefined } : null,
-      group('Money goals', [...goalsAt('root'), ...projAt('root')], now),
-    ],
+    hidden: Math.max(0, overdue.length - 3) + Math.max(0, goalsAt('root').length + projAt('root').length - 3),
+    keepAll: true,
+    empty: 'Nothing overdue.',
     extra: rootExtra,
+    gauges,
   };
 
   return CHAKRA_ORDER.map((id) => {
     const o = out[id]!;
-    const groups = o.groups.filter(Boolean) as Group[];
-    const state = stateOf(groups.flatMap((g) => g.tiles), o.extra);
-    return { id, side: CHAKRAS[id].side, state, level: state === null ? 34 : DRAW[state], dx: 0, dy: 0, stats: o.stats, groups };
+    const all = o.keepAll ? o.tiles : rank(o.tiles);
+    const hidden = o.hidden ?? Math.max(0, all.length - SHOW);
+    const state = stateOf(o.tiles, o.extra);
+    return {
+      id, side: CHAKRAS[id].side, state, level: state === null ? 34 : DRAW[state], dx: 0, dy: 0,
+      stats: o.stats, tiles: all.slice(0, SHOW), more: hidden ? `+${hidden} more` : undefined, empty: o.tiles.length ? undefined : o.empty, gauges: o.gauges,
+    };
   });
 }
 

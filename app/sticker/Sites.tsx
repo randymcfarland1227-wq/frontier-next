@@ -35,6 +35,7 @@ import { lockNow, taskDone } from "../../lib/locks";
 import { byLevel, useFeaturedLevels } from "../../lib/featuredLevels";
 import { readSaved, writeSaved, STORAGE_KEYS } from "../../lib/storage";
 import { isProject, openProject } from "../../lib/selfProjects";
+import { cardInDoingNow } from "../../lib/focusPins";
 import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { tagTone } from "../../lib/tagTone";
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from "../../lib/taskTags";
@@ -1365,9 +1366,16 @@ function AllTasks({
                   !lockedOut(pinKey(sid, t.id), lanes, snapshots, ledger, selfDone),
               )
               .sort(byDue),
-      projects: show === "tasks" ? [] : projects[sid] || [],
+      // A project in Doing Now (on its own or inside an Action List list) shows there, not here too.
+      projects: show === "tasks" ? [] : (projects[sid] || []).filter((p) => !cardInDoingNow(lanes, p.id)),
     }))
-    .map((b) => ({ ...b, blist: b.sid === "self" && show !== "projects" ? bList : [] }))
+    .map((b) => ({
+      ...b,
+      blist:
+        b.sid === "self" && show !== "projects"
+          ? bList.filter((x) => !lanes[pinKey("self", x.list ? `list:${x.id}` : x.id)]?.lane)
+          : [],
+    }))
     .filter((b) => b.tasks.length || b.projects.length || b.blist.length);
   const total = boxes.reduce(
     (n, b) => n + b.tasks.length + b.projects.length,

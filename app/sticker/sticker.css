@@ -6306,6 +6306,47 @@ button.ob-line-name { text-align: left; }
 .sk-app button.sk-all-subh { display: flex; align-items: center; gap: 5px; width: 100%; background: none; border: 0; padding: 2px 0; color: inherit; cursor: pointer; text-align: left; }
 .sk-app button.sk-all-subh .sk-icon { transition: transform .15s; }
 .sk-app button.sk-all-subh .sk-icon.is-open { transform: rotate(90deg); }
+
+/* ── Home › Sites › Jots: the All tab for what isn't a task. Making cards on top, then one box per place. ── */
+.sk-app .sk-jots [data-site="music"] { --site: #6b8cff; }
+.sk-app .sk-jots [data-site="making"] { --site: #a8740f; }
+.sk-app .sk-jots-kind + .sk-jots-kind { margin-top: 2px; }
+.sk-app .sk-jots-more { margin: 1px 0 2px 18px; padding: 1px 4px; border: 0; background: none; color: var(--site, var(--sk-ink-2)); font: 600 10.5px/1.2 "DM Sans", system-ui, sans-serif; cursor: pointer; border-radius: 4px; }
+.sk-app .sk-jots-more:hover { background: color-mix(in srgb, var(--sk-ink) 7%, transparent); }
+.sk-app .sk-all-boxh a { display: inline-flex; align-items: center; gap: 4px; color: inherit; text-decoration: none; }
+.sk-app .sk-all-boxh a:hover { text-decoration: underline; }
+.sk-app a.sk-all-main { text-decoration: none; }
+.sk-app .sk-jots-making { margin: 0 0 10px; }
+.sk-app .sk-make-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 6px; }
+.sk-app .sk-make {
+  display: flex; gap: 10px; align-items: center; padding: 9px 11px; border-radius: 14px; text-decoration: none; color: var(--sk-ink);
+  border: 1.5px solid color-mix(in srgb, #a8740f 40%, var(--sk-line));
+  background: linear-gradient(135deg, color-mix(in srgb, #f6e7c4 70%, var(--sk-paper)), color-mix(in srgb, #dfe6f0 55%, var(--sk-paper)));
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.sk-app .sk-make:hover { transform: translateY(-2px); box-shadow: 0 6px 16px color-mix(in srgb, #23395d 18%, transparent); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-make { background: linear-gradient(135deg, color-mix(in srgb, #a8740f 18%, #1c1925), color-mix(in srgb, #23395d 30%, #1c1925)); }
+.sk-app .sk-make-art { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, #fbf8f2 85%, transparent); }
+.sk-app .sk-make-art svg { width: 44px; height: 44px; }
+.sk-app .sk-make:hover .sk-make-art svg { animation: sk-make-sway .6s ease; }
+@keyframes sk-make-sway { 30% { transform: rotate(-6deg); } 65% { transform: rotate(4deg); } }
+.sk-app .sk-make-body { flex: 1 1 auto; min-width: 0; display: grid; gap: 3px; }
+.sk-app .sk-make-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font: 700 13px/1.2 "DM Sans", system-ui, sans-serif; }
+.sk-app .sk-make-pct { font: 700 11px/1 "DM Sans", system-ui, sans-serif; color: #a8740f; }
+.sk-app .sk-make-what { font: 500 11px/1.25 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The stitch line: one dash per step, sewn ones solid, the next one pulsing. */
+.sk-app .sk-make-stitch { display: flex; gap: 3px; height: 6px; margin: 2px 0; }
+.sk-app .sk-make-stitch i { flex: 1 1 0; border-radius: 3px; border: 1px dashed color-mix(in srgb, #a8740f 55%, transparent); }
+.sk-app .sk-make-stitch i.d { border: 0; background: #a8740f; }
+.sk-app .sk-make-stitch i.at { border: 1.5px solid #23395d; animation: sk-make-pulse 1.6s ease-in-out infinite; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-make-stitch i.at { border-color: #dfe6f0; }
+@keyframes sk-make-pulse { 50% { opacity: .35; } }
+.sk-app .sk-make-next { display: flex; gap: 6px; align-items: baseline; min-width: 0; font: 500 11px/1.25 "DM Sans", system-ui, sans-serif; }
+.sk-app .sk-make-state { flex: none; font-weight: 700; color: #23395d; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-make-state { color: #dfe6f0; }
+.sk-app .sk-make-step { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sk-ink-2); }
+.sk-app .sk-make.is-done .sk-make-state { color: #2f7d4f; }
+@media (prefers-reduced-motion: reduce) { .sk-app .sk-make, .sk-app .sk-make-stitch i.at, .sk-app .sk-make:hover .sk-make-art svg { animation: none; transition: none; } }
 /* Outstanding › MD tickets: one renew list (2 columns), how-to-pay paragraph, divider before what isn't needed */
 .sk-app .ob-renew .ob-r { grid-template-columns: minmax(0, 1fr) 64px 96px; }
 .sk-app .ob-renew .ob-line { padding-left: 32px; }

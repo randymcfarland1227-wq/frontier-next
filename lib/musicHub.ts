@@ -12,7 +12,9 @@ import type { SourceSnapshot, TaskItem } from './types';
 export const MUSIC_HUB_URL = 'https://my-music-hub.randymcfarland1227.workers.dev/';
 // VITE_MUSIC_HUB_API points a local preview at a local hub (wrangler dev) instead of the live one.
 const API_BASE = (import.meta as ImportMeta & { env?: { VITE_MUSIC_HUB_API?: string } }).env?.VITE_MUSIC_HUB_API || MUSIC_HUB_URL;
-const API = `${API_BASE.replace(/\/?$/, '/')}api/entries`;
+/** A Music Hub API address (`api/ideas`, …), honoring the local-preview override. */
+export const musicApi = (path: string) => `${API_BASE.replace(/\/?$/, '/')}api/${path}`;
+const API = musicApi('entries');
 
 type Entry = {
   id: string;

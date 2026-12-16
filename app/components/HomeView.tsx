@@ -61,6 +61,7 @@ import { Icon } from "../sticker/Icon";
 import { AssignedFocus } from "./AssignedFocus";
 import { GoalsView } from "./GoalsView";
 import { SITE_ROWS, SitesTabs, SitePicker } from "../sticker/Sites";
+import type { JotsSelf } from "../sticker/Jots";
 import { WorksheetTab, type MentionOpt } from "./Worksheet";
 import { VintedList } from "./VintedList";
 import { useFinLinker } from "./FocusCards";
@@ -157,6 +158,7 @@ export function HomeView({
   renderCenter,
   renderSorting,
   capturesPanel,
+  jots,
   schedule,
   moneyDues,
   onBillPaid,
@@ -185,6 +187,8 @@ export function HomeView({
   renderCenter?: (overdue: BillDue[]) => ReactNode;
   renderSorting?: (entries: CompletionEntry[]) => ReactNode;
   capturesPanel: ReactNode;
+  /** Self captures for the Jots tab under Doing Now (thoughts, ideas, voice memos). */
+  jots?: JotsSelf;
   schedule: ScheduleSnapshot | null;
   /** Money from the Radall sheet + planned payments (already minus what's marked paid) */
   moneyDues: BillDue[];
@@ -575,6 +579,7 @@ export function HomeView({
             extra={siteExtra}
             storeKey={pane === 2 ? "sk-today-site-2" : "sk-today-site"}
             doingNow={<PriorityBoard snapshots={noHabits} enter={(id) => enter(id)} onComplete={payFromPriority} bills={bills.filter((b) => !b.skipped)} />}
+            jots={jots}
           />
         ) : t === "money" ? (
           <div className="sk-money-tab">{money}</div>
@@ -836,6 +841,7 @@ export function HomeView({
           onCompleteTask={onCompleteTask}
           onStarTask={onStarTask}
           extra={siteExtra}
+          jots={jots}
         />
         </PriorityBoard>
       </Section>

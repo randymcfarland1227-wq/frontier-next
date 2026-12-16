@@ -131,6 +131,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-display', backup: 'device', note: 'Heading, tab and spacing preferences on this device' },
   { key: 'lifehub-zoom', backup: 'device', note: "Page zoom % on this device" },
   { key: 'sk-side-folded', backup: 'device' },
+  { key: 'sk-doing-plan-shut', backup: 'device', note: "Home › Doing Now: Action List and On Deck folded together (site tabs stay open)" },
   { key: 'sk-side-slim', backup: 'device' },
   { key: 'sk-side-tint', backup: 'device' },
   { key: 'lifehub-theme-pack', backup: 'device', note: 'Theme pack (Classic, Aurora Holiday, Tide, Synthwave)' },

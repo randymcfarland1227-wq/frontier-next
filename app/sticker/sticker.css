@@ -8631,3 +8631,8 @@ button.ob-line-name { text-align: left; }
 .sk-app .ctr-gh-theme { font-weight: 500; color: rgba(255, 255, 255, .72); }
 .sk-app .ctr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .sk-app .ctr-grid .ctr-co { background: rgba(255, 255, 255, .05); }
+
+/* Doing Now: one fold for Action List + On Deck (Randy 12-16). Slim bar; site tabs below stay open. */
+.sk-app .sk-plan-fold .sk-listh { padding: var(--sk-s1, 4px) 0 var(--sk-s2); border-bottom: 0; align-items: center; }
+.sk-app .sk-plan-fold .sk-listh .sk-hl { font: var(--sk-label); }
+.sk-app .sk-plan-fold.is-shut .sk-listh { border-bottom: 1.5px solid var(--sk-line); padding-bottom: var(--sk-s3); }

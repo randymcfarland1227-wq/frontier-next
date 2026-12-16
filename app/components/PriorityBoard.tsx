@@ -4,6 +4,7 @@ import { addSelfProject, openProject } from "../../lib/selfProjects";
 
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { Dialog } from "../sticker/Dialog";
+import { readSaved, writeSaved } from "../../lib/storage";
 import { tagTone } from "../../lib/tagTone";
 import type { FeaturedItem, SourceId, SourceSnapshot } from "../../lib/types";
 import { SOURCE_IDS, sourceById } from "../../lib/sources";
@@ -189,6 +190,12 @@ export function PriorityBoard({
   const { levels, levelOf, cycle, setLevel, isCritical, toggleCritical } =
     useFeaturedLevels();
   const [query, setQuery] = useState("");
+  // Action List + On Deck (the planning part) fold away together; the site tabs below stay open (Randy 12-16).
+  const [planShut, setPlanShut] = useState(() => readSaved<boolean>("sk-doing-plan-shut", false));
+  const togglePlan = () => {
+    writeSaved("sk-doing-plan-shut", !planShut);
+    setPlanShut(!planShut);
+  };
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   // A row dragged in from a site tab hovers the whole box until it drops or is let go.
@@ -651,6 +658,15 @@ export function PriorityBoard({
       }}
     >
       <div className="sk-gbody">
+        <div className={`sk-plan-fold${planShut ? " is-shut" : ""}`}>
+          <ListHead
+            title="Action List & On Deck"
+            meta={`${steps.length} in the Action List · ${deckCount} waiting on deck`}
+            shut={planShut}
+            onToggle={togglePlan}
+          />
+        </div>
+        {planShut ? null : (<>
         <div className="sk-search">
           <Icon name="search" />
           <input
@@ -1023,6 +1039,7 @@ export function PriorityBoard({
             )}
           </div>
         </div>
+        </>)}
         {children}
       </div>
 

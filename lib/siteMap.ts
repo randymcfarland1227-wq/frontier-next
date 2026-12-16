@@ -43,6 +43,7 @@ export const SITES: MapSite[] = [
   { id: 'vocal-glow', name: 'Vocal Glow', what: 'Daily vocal warm-ups', cluster: 'music', url: CF('vocal-glow'), repo: 'vocal-glow', inside: 'My Music Hub' },
   { id: 'trackform', name: 'Trackform', what: 'Ableton session tool', cluster: 'music', url: CF('trackform'), repo: 'trackform' },
   { id: 'vocanote', name: 'Vocanote', what: 'Lyric workspace', cluster: 'music', url: `${GH}/vocanote/`, repo: 'vocanote' },
+  { id: 'hummingbird', name: 'Hummingbird', what: 'Hum it: note, key, chords, tempo', cluster: 'music', url: `${GH}/hummingbird/`, repo: 'hummingbird', inside: 'My Music Hub' },
 
   { id: 'storefront', name: 'peculiarcandle.com', what: 'The shop customers see', cluster: 'candle', url: 'https://peculiarcandle.com', repo: 'peculiar-candle' },
   { id: 'floor', name: 'Peculiar Floor', what: 'Owner backend: stock, pours, ledger', cluster: 'candle', url: CF('peculiar-floor'), repo: 'peculiar-storefront-backend' },
@@ -69,6 +70,7 @@ export const SITES: MapSite[] = [
 /** Data that really moves between sites (and into Life Hub, id 'hub'). */
 export const FLOWS: MapFlow[] = [
   { from: 'vocal-glow', to: 'music-hub', label: 'embedded' },
+  { from: 'hummingbird', to: 'music-hub', label: 'embedded + clips' },
   { from: 'floor', to: 'storefront', label: 'orders + stock' },
   { from: 'voice', to: 'hub', label: 'Self inbox' },
   { from: 'role', to: 'hub', label: 'tasks' },

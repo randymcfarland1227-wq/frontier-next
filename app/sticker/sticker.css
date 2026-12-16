@@ -8537,9 +8537,9 @@ button.ob-line-name { text-align: left; }
 /* 2026-12-15 Daily Brief with every bucket card empty: the Action List takes the full width. */
 .sk-app .sk-brief .sk-brief-sections.is-solo { grid-template-columns: minmax(0, 1fr); }
 
-/* Center (Home › Today view): where Randy stands in each part of life, one reading per chakra, on a figure drawn in light.
+/* Center (Home › Today view): the state of everything, one panel per chakra, round a figure drawn in light.
    Its own night look on purpose. Layers (see CenterView.tsx): small cloud canvas stretched by the browser, figure drawn
-   once, moving lights, still grain. Each chakra has an open box beside it listing what is behind it, by name. */
+   once, moving lights, still grain. Each chakra has an open panel round the figure showing everything behind it at once. */
 .sk-app .ctr { position: relative; border-radius: 28px; overflow: hidden; background: #1d1030; color: #fff; box-shadow: 0 30px 60px -30px rgba(40, 20, 50, .55); }
 .sk-app .ctr-stage { position: relative; overflow: hidden; isolation: isolate; }
 .sk-app .ctr-glow, .sk-app .ctr-fig, .sk-app .ctr-fx, .sk-app .ctr-grain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
@@ -8552,53 +8552,69 @@ button.ob-line-name { text-align: left; }
 .sk-app .ctr-top { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: 16px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; text-shadow: 0 1px 12px rgba(12, 4, 22, .8); }
 .sk-app .ctr-sum { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; }
 .sk-app .ctr-key { margin: 0; max-width: 56ch; font-size: 12px; line-height: 1.35; color: rgba(255, 255, 255, .72); }
-/* Two columns of open boxes beside the figure; the middle third is the figure's */
-.sk-app .ctr-cols { position: relative; z-index: 2; min-height: 760px; padding: 76px 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr) 34% minmax(0, 1fr); gap: 0 12px; }
-.sk-app .ctr-col { display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
-.sk-app .ctr-col + .ctr-col { grid-column: 3; }
-.sk-app .ctr-box { display: flex; flex-direction: column; gap: 6px; padding: 9px 11px 10px; border-radius: 14px; background: rgba(18, 8, 32, .6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); color: #fff; outline: none; transition: box-shadow .3s ease; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.sk-app .ctr-box.is-on, .sk-app .ctr-box:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ch); }
-.sk-app .ctr-box-head { margin: 0; display: flex; align-items: center; gap: 7px; min-width: 0; }
-.sk-app .ctr-box-dot { flex: none; width: 8px; height: 8px; border-radius: 99px; background: var(--ch); box-shadow: 0 0 8px var(--ch); }
-.sk-app .ctr-box-name { flex: none; font: 700 13px/1.2 Unbounded, system-ui, sans-serif; color: var(--ch); }
-.sk-app .ctr-box-area { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .75); }
+/* Wide: panels left and right of the figure (middle cell), Root's money panel across the bottom like ground */
+.sk-app .ctr-cols { position: relative; z-index: 2; padding: 74px 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 26%) minmax(0, 1fr); grid-template-areas: "l m r" "b b b"; gap: 12px 14px; }
+.sk-app .ctr-col { display: flex; flex-direction: column; gap: 12px; }
+.sk-app .ctr-col.is-l { grid-area: l; }
+.sk-app .ctr-col.is-r { grid-area: r; }
+.sk-app .ctr-mid { grid-area: m; min-height: 560px; }
+.sk-app .ctr-base { grid-area: b; }
+/* One panel */
+.sk-app .ctr-pan { display: flex; flex-direction: column; gap: 9px; padding: 11px 13px 12px; border-radius: 16px; background: linear-gradient(160deg, rgba(30, 14, 52, .72), rgba(16, 7, 30, .66)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09), inset 3px 0 0 var(--ch); color: #fff; outline: none; transition: box-shadow .35s ease, transform .35s ease; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); animation: ctr-in .6s ease both; }
+.sk-app .ctr-pan.is-r { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09), inset -3px 0 0 var(--ch); }
+.sk-app .ctr-pan.is-b { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09), inset 0 3px 0 var(--ch); }
+.sk-app .ctr-pan.is-on, .sk-app .ctr-pan:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ch), 0 0 24px -6px var(--ch); }
+@keyframes ctr-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.sk-app .ctr-pan-head { margin: 0; display: flex; align-items: center; gap: 7px; min-width: 0; }
+.sk-app .ctr-pan-dot { flex: none; width: 9px; height: 9px; border-radius: 99px; background: var(--ch); box-shadow: 0 0 10px var(--ch); animation: ctr-pulse 2.6s ease-in-out infinite alternate; }
+@keyframes ctr-pulse { from { opacity: .55; } to { opacity: 1; } }
+.sk-app .ctr-pan-name { flex: none; font: 700 13px/1.2 Unbounded, system-ui, sans-serif; color: var(--ch); }
+.sk-app .ctr-pan-theme { flex: none; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: rgba(255, 255, 255, .5); }
+.sk-app .ctr-pan-area { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
 .sk-app .ctr-st { margin-left: auto; flex: none; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, .13); font-size: 11px; font-weight: 700; line-height: 1.5; }
 .sk-app .ctr-st.is-3 { color: #b9f5cf; }
 .sk-app .ctr-st.is-1 { color: #ffd28a; }
 .sk-app .ctr-st.is-0 { color: #ffb38a; background: rgba(255, 110, 70, .22); }
-.sk-app .ctr-st.is-none { color: rgba(255, 255, 255, .6); font-weight: 600; }
-.sk-app .ctr-chips { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
-.sk-app .ctr-chips span { padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .08); font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, .78); }
-.sk-app .ctr-chips b { font-weight: 700; color: #fff; }
-.sk-app .ctr-chips .is-low b { color: #ffd28a; }
-.sk-app .ctr-chips .is-none { opacity: .6; }
-.sk-app .ctr-sec-h { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; line-height: 1.3; }
-.sk-app .ctr-sec-h span:first-child { font-weight: 700; color: rgba(255, 255, 255, .8); }
-.sk-app .ctr-sec-h span:last-child { color: rgba(255, 255, 255, .7); text-align: right; }
-.sk-app .ctr-sec-h .is-low { color: #ffd28a !important; }
-.sk-app .ctr-items { list-style: none; margin: 2px 0 0; padding: 0; }
-.sk-app .ctr-items li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 3px 0; border-top: 1px solid rgba(255, 255, 255, .07); font-size: 13px; line-height: 1.3; }
-.sk-app .ctr-it-t { min-width: 0; overflow-wrap: anywhere; }
-.sk-app .ctr-it-n { flex: none; max-width: 50%; font-size: 12px; color: rgba(255, 255, 255, .6); text-align: right; }
-.sk-app .ctr-it-n.is-warn { color: #ffb07a; }
-.sk-app .ctr-more { margin: 1px 0 0; font-size: 11.5px; color: rgba(255, 255, 255, .55); }
-.sk-app .ctr-do { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: #ffe3c4; }
-.sk-app .ctr-do::before { content: "Next: "; color: rgba(255, 255, 255, .6); }
-/* Phone: the figure on top, then every box in two tight columns */
+/* Big figures */
+.sk-app .ctr-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-app .ctr-stat { flex: 1 1 110px; display: flex; flex-direction: column; gap: 1px; padding: 7px 9px 8px; border-radius: 11px; background: rgba(255, 255, 255, .06); }
+.sk-app .ctr-stat b { font: 700 19px/1.1 Unbounded, system-ui, sans-serif; }
+.sk-app .ctr-stat span { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .75); }
+.sk-app .ctr-stat small { font-size: 11px; color: rgba(255, 255, 255, .55); }
+.sk-app .ctr-stat.is-warn b { color: #ffb07a; }
+.sk-app .ctr-meter { display: block; height: 4px; margin-top: 4px; border-radius: 9px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.sk-app .ctr-meter em { display: block; height: 100%; width: var(--w); border-radius: inherit; background: var(--ch); animation: ctr-grow 1.2s cubic-bezier(.2, .8, .2, 1) both; }
+.sk-app .ctr-stat.is-warn .ctr-meter em { background: #ff9a5c; }
+@keyframes ctr-grow { from { width: 0; } }
+/* Groups of rings */
+.sk-app .ctr-grp-h { margin: 0 0 4px; display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: rgba(255, 255, 255, .55); }
+.sk-app .ctr-grp-h span { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.sk-app .ctr-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px 10px; }
+.sk-app .ctr-pan.is-b .ctr-tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.sk-app .ctr-tile { display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 3px 0; }
+.sk-app .ctr-tile-t { grid-column: 2; font-size: 12.5px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.sk-app .ctr-tile-n { grid-column: 2; font-size: 11px; line-height: 1.25; color: rgba(255, 255, 255, .58); }
+.sk-app .ctr-tile.is-warn .ctr-tile-n { color: #ffb07a; }
+.sk-app .ctr-tile > .ctr-ring, .sk-app .ctr-tile > .ctr-dot { grid-row: 1 / span 2; justify-self: center; }
+@property --pp { syntax: "<number>"; inherits: false; initial-value: 0; }
+.sk-app .ctr-ring { --pp: var(--p); position: relative; width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(var(--ch) calc(var(--pp) * 1%), rgba(255, 255, 255, .13) 0); display: grid; place-items: center; animation: ctr-ring 1.4s cubic-bezier(.2, .8, .2, 1) both; }
+.sk-app .ctr-tile.is-warn .ctr-ring { background: conic-gradient(#ff9a5c calc(var(--pp) * 1%), rgba(255, 255, 255, .13) 0); }
+.sk-app .ctr-tile.is-done .ctr-ring { box-shadow: 0 0 10px -2px var(--ch); }
+.sk-app .ctr-ring::before { content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: #1b0d2e; }
+.sk-app .ctr-ring b { position: relative; font-size: 10px; font-weight: 700; }
+@keyframes ctr-ring { from { --pp: 0; } }
+.sk-app .ctr-dot { width: 10px; height: 10px; border-radius: 99px; background: var(--ch); opacity: .7; }
+.sk-app .ctr-tile.is-warn .ctr-dot { background: #ff7a4a; opacity: 1; box-shadow: 0 0 8px #ff7a4a; animation: ctr-pulse 1.6s ease-in-out infinite alternate; }
+.sk-app .ctr-empty { margin: 0; font-size: 12px; color: rgba(255, 255, 255, .55); }
+/* Phone: the figure on top, then every panel full width */
 .sk-app .ctr.is-narrow { border-radius: 22px; }
-.sk-app .ctr.is-narrow .ctr-stage { height: 470px; }
+.sk-app .ctr.is-narrow .ctr-stage { height: 420px; }
 .sk-app .ctr.is-narrow .ctr-top { padding: 12px 14px 0; }
 .sk-app .ctr.is-narrow .ctr-sum { font-size: 15px; }
 .sk-app .ctr.is-narrow .ctr-key { font-size: 11.5px; }
-.sk-app .ctr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 6px 8px; }
-.sk-app .ctr.is-narrow .ctr-box { padding: 8px 8px 9px; gap: 5px; border-radius: 12px; }
-.sk-app .ctr.is-narrow .ctr-box-head { flex-wrap: wrap; gap: 3px 6px; }
-.sk-app .ctr.is-narrow .ctr-box-name { font-size: 11.5px; }
-.sk-app .ctr.is-narrow .ctr-box-area { flex: 1 0 100%; order: 3; font-size: 11px; white-space: normal; }
-.sk-app .ctr.is-narrow .ctr-st { font-size: 10.5px; padding: 0 6px; }
-.sk-app .ctr.is-narrow .ctr-chips span { font-size: 11px; padding: 1px 6px; }
-.sk-app .ctr.is-narrow .ctr-sec-h { flex-direction: column; gap: 0; font-size: 11px; }
-.sk-app .ctr.is-narrow .ctr-sec-h span:last-child { text-align: left; }
-.sk-app .ctr.is-narrow .ctr-items li { flex-direction: column; gap: 0; font-size: 12px; }
-.sk-app .ctr.is-narrow .ctr-it-n { max-width: none; font-size: 11px; text-align: left; }
-.sk-app .ctr.is-narrow .ctr-do { font-size: 11.5px; }
+.sk-app .ctr-list { display: flex; flex-direction: column; gap: 8px; padding: 0 8px 10px; }
+.sk-app .ctr.is-narrow .ctr-pan { padding: 10px 11px 11px; }
+.sk-app .ctr.is-narrow .ctr-pan-theme { display: none; }
+.sk-app .ctr.is-narrow .ctr-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sk-app .ctr.is-narrow .ctr-stat b { font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .sk-app .ctr-pan, .sk-app .ctr-ring, .sk-app .ctr-meter em, .sk-app .ctr-pan-dot, .sk-app .ctr-dot { animation: none !important; } }

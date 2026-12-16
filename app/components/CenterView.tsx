@@ -3,13 +3,12 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CompletionLedger } from "../../lib/completions";
 import type { HabitSchedule } from "../../lib/energy";
-import type { Goal } from "../../lib/goals";
 import type { BillDue } from "../../lib/schedule";
-import { dueState, useBeing } from "../../lib/being";
 import { isProject } from "../../lib/selfProjects";
-import { buildCenter, centerSummary, CHAKRA_ORDER, CHAKRAS, LEVEL_NAME, type FocusCard, type PursuitCard, type Reading } from "../../lib/center";
+import { goalGroupOf } from "../../lib/goalTypes";
+import { buildCenter, centerSummary, CHAKRA_ORDER, CHAKRAS, LEVEL_NAME, type Card, type CenterInput, type Panel, type Tile } from "../../lib/center";
 import type { Pursuit } from "../../lib/goalLinks";
-import { useShortTermFocus, type Entry } from "./FocusSection";
+import { isTaskList, useShortTermFocus, type Entry } from "./FocusSection";
 
 /*
  * How it's drawn, kept cheap so it stays smooth on a phone:
@@ -26,11 +25,15 @@ const rgba = (h: string, a: number) => {
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
 };
 
-/** Where the figure stands, in CSS pixels of the stage. */
-const geometry = (w: number, h: number, narrow: boolean) => {
-  // The body is about 0.42 of its height wide; keep it inside the middle third between the two columns of boxes.
-  const hf = narrow ? Math.min(h - 84, w * 0.95) : Math.min(h * 0.8, (w * 0.34) / 0.45);
-  return { cx: w / 2, top: narrow ? 70 : Math.max(64, (h - hf) / 2 + 10), hf };
+/** Where the figure stands, in CSS pixels of the stage. Wide: inside the middle cell `m` (measured). */
+const geometry = (w: number, h: number, narrow: boolean, m?: { x: number; y: number; w: number; h: number }) => {
+  if (narrow || !m) {
+    const hf = Math.min(h - 70, w * 0.95);
+    return { cx: w / 2, top: 58, hf };
+  }
+  // The body is about 0.42 of its height wide.
+  const hf = Math.min(m.h * 0.94, m.w / 0.46);
+  return { cx: m.x + m.w / 2, top: m.y + (m.h - hf) / 2, hf };
 };
 
 /** Width of the cloud canvas; the browser stretches it to the stage. */
@@ -188,54 +191,69 @@ function drawFigure(fig: HTMLCanvasElement, W: number, H: number, cx: number, to
   f.globalAlpha = 1;
   return mask;
 }
+type MoneyIn = Pick<CenterInput, "cards" | "debts" | "savings" | "incoming">;
 type Props = {
   ledger: CompletionLedger;
   habits: HabitSchedule[] | null;
-  goals: Goal[];
   /** Overdue bills, the most important first */
   overdue: BillDue[];
   bills: BillDue[];
   /** Venture Lab ideas marked active or building (Today › Active Pursuits) */
   pursuits: Pursuit[];
+  /** Cards, debts, savings and money in, when Money has loaded */
+  money?: MoneyIn;
+  /** Job search from Role Hub, when it has loaded */
+  job?: CenterInput["job"];
 };
 
-type Light = { a: Reading; i: number; x: number; y: number; p: number; q: number; col: string; foc: number };
+type Light = { a: Panel; i: number; x: number; y: number; p: number; q: number; col: string; foc: number };
 
-const cardsOf = (items: Entry[], now: boolean): FocusCard[] =>
-  items.filter((e) => !e.done && !isProject(e)).map((e) => ({ title: e.title, date: e.date, at: e.at, added: e.added, since: e.since, now }));
+/** Share of a card's steps done (task lists only, like the card's own ring). */
+function pctOf(e: Entry): number | null {
+  const tasks = (e.lists || []).filter(isTaskList).flatMap((l) => l.tasks);
+  if (!tasks.length) return e.done ? 100 : null;
+  return Math.round((tasks.filter((t) => t.done).length / tasks.length) * 100);
+}
+const nextOf = (e: Entry) => (e.lists || []).filter(isTaskList).flatMap((l) => l.tasks).find((t) => !t.done)?.text;
+const cardOf = (e: Entry, now?: boolean): Card => ({
+  title: e.title, pct: pctOf(e), group: e.goalType || goalGroupOf(e), date: e.date, touched: e.at || e.added || e.since, next: nextOf(e), running: Boolean(e.venture && e.noRing), now,
+});
 
-function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Props) {
+function CenterViewInner({ ledger, habits, overdue, bills, pursuits, money, job }: Props) {
+  const f = useShortTermFocus();
+  const input = useMemo<CenterInput>(() => {
+    const open = (l: Entry[]) => l.filter((e) => !e.done);
+    const all = [...open(f.now[0]), ...open(f.weeks[0]), ...open(f.ongoing[0])];
+    const seen = new Set<string>();
+    const projects = all.filter((e) => isProject(e) && !e.venture && !seen.has(e.id) && Boolean(seen.add(e.id))).map((e) => cardOf(e));
+    const focus = [
+      ...open(f.now[0]).filter((e) => !isProject(e) && !e.venture).map((e) => cardOf(e, true)),
+      ...open(f.weeks[0]).filter((e) => !isProject(e) && !e.venture).map((e) => cardOf(e, false)),
+      ...open(f.ongoing[0]).filter((e) => e.inFocus && !isProject(e)).map((e) => cardOf(e, false)),
+    ];
+    const goals = open(f.ongoing[0]).filter((e) => !isProject(e)).map((e) => cardOf(e));
+    // Each pursuit's card is a project card on the Right now list, linked by its Venture Lab idea.
+    const ventures = all.filter((e) => e.venture);
+    const pursuitCards = pursuits.map((p) => {
+      const c = ventures.find((e) => `pursuit:${e.venture}` === p.id);
+      return c ? { ...cardOf(c), title: p.title } : { title: p.title, pct: null };
+    });
+    return {
+      ledger, habits, goals, focus, projects, pursuits: pursuitCards, bills: [...overdue, ...bills.filter((d) => d.days >= 0)],
+      cards: money?.cards || [], debts: money?.debts || null, savings: money?.savings || [], incoming: money?.incoming || [], job: job || null,
+    };
+  }, [f.now[0], f.weeks[0], f.ongoing[0], ledger, habits, overdue, bills, pursuits, money, job]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <CenterBoard input={input} />;
+}
+
+/** The drawing and the seven panels, from what Center reads. Exported for the sample preview. */
+export function CenterBoard({ input }: { input: CenterInput }) {
   const [sel, setSel] = useState("");
   const [narrow, setNarrow] = useState(false);
-  const f = useShortTermFocus();
-  const focus = useMemo(
-    () => [...cardsOf(f.now[0], true), ...cardsOf(f.weeks[0], false), ...cardsOf(f.ongoing[0].filter((e) => e.inFocus), false)],
-    [f.now[0], f.weeks[0], f.ongoing[0]], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-  // Each pursuit's card is a project card on the Right now list, linked by its Venture Lab idea.
-  const pursuitCards = useMemo<PursuitCard[]>(() => {
-    const cards = f.now[0].filter((e) => e.venture && !e.done);
-    return pursuits.map((p) => {
-      const c = cards.find((e) => `pursuit:${e.venture}` === p.id);
-      return { title: p.title, status: p.status, touched: c ? c.at || c.added || c.since : undefined };
-    });
-  }, [pursuits, f.now[0]]); // eslint-disable-line react-hooks/exhaustive-deps
-  const being = useBeing();
-  const reflKey = being.items
-    .filter((it) => dueState(it) !== "free")
-    .map((it) => `${it.title}\u0001${dueState(it, being.entries.find((e) => e.item === it.id))}`)
-    .join("\u0002");
-  const reflections = useMemo(() => {
-    const rows = reflKey ? reflKey.split("\u0002").map((r) => r.split("\u0001")) : [];
-    return { total: rows.length, due: rows.filter(([, st]) => st === "due").map(([t]) => t) };
-  }, [reflKey]);
-  const areas = useMemo(
-    () => buildCenter({ ledger, habits, goals, overdue, bills, focus, pursuits: pursuitCards, reflections }),
-    [ledger, habits, goals, overdue, bills, focus, pursuitCards, reflections],
-  );
-
+  const areas = useMemo(() => buildCenter(input), [input]);
   const boxRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const midRef = useRef<HTMLDivElement | null>(null);
   const glowRef = useRef<HTMLCanvasElement | null>(null);
   const figRef = useRef<HTMLCanvasElement | null>(null);
   const fxRef = useRef<HTMLCanvasElement | null>(null);
@@ -251,7 +269,7 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
-    const ro = new ResizeObserver(() => setNarrow(box.clientWidth < 760));
+    const ro = new ResizeObserver(() => setNarrow(box.clientWidth < 820));
     ro.observe(box);
     return () => ro.disconnect();
   }, []);
@@ -301,7 +319,8 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
       h = stage.clientHeight;
       if (!w || !h) return;
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      G = geometry(w, h, live.current.narrow);
+      const sr0 = stage.getBoundingClientRect(), mr = midRef.current?.getBoundingClientRect();
+      G = geometry(w, h, live.current.narrow, mr && mr.width ? { x: mr.left - sr0.left, y: mr.top - sr0.top, w: mr.width, h: mr.height } : undefined);
       const W = Math.round(w * dpr), H = Math.round(h * dpr);
       const key = [W, H, G.cx, G.top, G.hf].map(Math.round).join(",");
       if (fx.width !== W || fx.height !== H) {
@@ -347,7 +366,7 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
           const el = els.current[a.id];
           if (!el) continue;
           const r = el.getBoundingClientRect();
-          anchors.set(a.id, [(a.side === "l" ? r.right + 4 : r.left - 4) - sr.left, r.top + 16 - sr.top]);
+          anchors.set(a.id, a.id === "root" ? [r.left + r.width / 2 - sr.left, r.top - 4 - sr.top] : [(a.side === "l" ? r.right + 4 : r.left - 4) - sr.left, r.top + 18 - sr.top]);
         }
       }
     };
@@ -366,8 +385,8 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
         e.foc += (target - e.foc) * (dt ? kFoc : 1);
         const p = e.amp / 100;
         return {
-          a, i, p, q: Math.min(1.1, p), foc: e.foc, col: CHAKRAS[a.chakra].color,
-          x: G.cx + a.dx * G.hf, y: G.top + (CHAKRAS[a.chakra].y + a.dy) * G.hf,
+          a, i, p, q: Math.min(1.1, p), foc: e.foc, col: CHAKRAS[a.id].color,
+          x: G.cx + a.dx * G.hf, y: G.top + (CHAKRAS[a.id].y + a.dy) * G.hf,
         };
       });
       // Areas that need you breathe slowly and dimly; bright ones hold steady.
@@ -391,7 +410,7 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
         blot(col, x, y, G.hf * (0.05 + 0.08 * q) * big * (1 + 0.04 * Math.sin(t * 0.8 + i)), (0.25 + 0.7 * q) * breath(p, i) * Math.min(1.3, foc));
       }
       for (const id of CHAKRA_ORDER)
-        if (!L.some((x) => x.a.chakra === id)) blot(CHAKRAS[id].color, G.cx, G.top + CHAKRAS[id].y * G.hf, G.hf * 0.05, 0.22);
+        if (!L.some((x) => x.a.id === id)) blot(CHAKRAS[id].color, G.cx, G.top + CHAKRAS[id].y * G.hf, G.hf * 0.05, 0.22);
       if (lowMask) {
         l.globalAlpha = 0.3 + 0.15 * lit;
         l.drawImage(lowMask, 0, 0);
@@ -447,7 +466,7 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
       // A turning wheel at each chakra, brighter and faster the better its areas are doing.
       CHAKRA_ORDER.forEach((id, j) => {
         const { color: col, y: fy, petals } = CHAKRAS[id];
-        const mine = L.filter((x) => x.a.chakra === id);
+        const mine = L.filter((x) => x.a.id === id);
         const empty = !mine.length;
         const p = empty ? 0.3 : mine.reduce((s, x) => s + x.p, 0) / mine.length, q = Math.min(1.1, p);
         const foc = empty ? (on ? 0.4 : 0.75) : Math.max(...mine.map((x) => x.foc));
@@ -534,66 +553,70 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
     };
   }, []);
 
-  const stateName = (a: Reading) => (a.state === null ? "No reading yet" : LEVEL_NAME[a.state]);
+  const tile = (t: Tile, i: number) => (
+    <li key={`${t.title}${i}`} className={`ctr-tile${t.warn ? " is-warn" : ""}${t.done ? " is-done" : ""}`}>
+      {t.pct === null ? (
+        <span className="ctr-dot" aria-hidden="true" />
+      ) : (
+        <span className="ctr-ring" style={{ ["--p" as string]: t.pct }} aria-label={`${t.pct}%`}>
+          <b>{t.pct}</b>
+        </span>
+      )}
+      <span className="ctr-tile-t">{t.title}</span>
+      {t.note ? <span className="ctr-tile-n">{t.note}</span> : null}
+    </li>
+  );
 
-  // One open box per chakra: what it holds, how it's doing, and the things behind it by name. Nothing to tap.
-  // Hovering a box (or focusing it) brightens its chakra on the figure.
-  const box = (a: Reading) => {
-    const ch = CHAKRAS[a.chakra];
-    const quiet = a.parts.filter((p) => !p.items?.length);
-    const listed = a.parts.filter((p) => p.items?.length);
+  // One open panel per chakra: its figures, then every goal, card, bill or habit group behind it. Nothing to tap.
+  // Hovering a panel (or focusing it) brightens its chakra on the figure.
+  const panel = (a: Panel) => {
+    const ch = CHAKRAS[a.id];
     return (
       <div
         key={a.id}
-        className={`ctr-box is-${a.side}${sel === a.id ? " is-on" : ""}`}
+        className={`ctr-pan is-${a.id === "root" ? "b" : a.side}${sel === a.id ? " is-on" : ""}`}
         ref={(el) => { els.current[a.id] = el; }}
         tabIndex={0}
-        aria-label={`${ch.name}, ${ch.theme}: ${ch.area}. ${stateName(a)}.`}
+        aria-label={`${ch.name}, ${ch.theme}: ${ch.area}.${a.state === null ? "" : ` ${LEVEL_NAME[a.state]}.`}`}
         onMouseEnter={() => setSel(a.id)}
         onMouseLeave={() => setSel("")}
         onFocus={() => setSel(a.id)}
         onBlur={() => setSel("")}
         style={{ ["--ch" as string]: ch.color }}
       >
-        <p className="ctr-box-head">
-          <span className="ctr-box-dot" aria-hidden="true" />
-          <span className="ctr-box-name">{ch.name}</span>
-          <span className="ctr-box-area">{ch.area}</span>
-          <span className={`ctr-st is-${a.state ?? "none"}`}>{stateName(a)}</span>
+        <p className="ctr-pan-head">
+          <span className="ctr-pan-dot" aria-hidden="true" />
+          <span className="ctr-pan-name">{ch.name}</span>
+          <span className="ctr-pan-theme">{ch.theme}</span>
+          <span className="ctr-pan-area">{ch.area}</span>
+          {a.state !== null ? <span className={`ctr-st is-${a.state}`}>{LEVEL_NAME[a.state]}</span> : null}
         </p>
-        {quiet.length ? (
-          <p className="ctr-chips">
-            {quiet.map((p) => (
-              <span key={p.label} className={p.level !== null && p.level <= 1 ? "is-low" : p.level === null ? "is-none" : undefined}>
-                {p.label} <b>{p.text}</b>
-              </span>
+        {a.stats.length ? (
+          <div className="ctr-stats">
+            {a.stats.map((st) => (
+              <div key={st.label} className={`ctr-stat${st.warn ? " is-warn" : ""}`}>
+                <b>{st.value}</b>
+                <span>{st.label}</span>
+                {st.sub ? <small>{st.sub}</small> : null}
+                {st.meter !== undefined ? <i className="ctr-meter"><em style={{ ["--w" as string]: `${Math.min(100, st.meter)}%` }} /></i> : null}
+              </div>
             ))}
-          </p>
+          </div>
         ) : null}
-        {listed.map((p) => (
-          <div key={p.label} className="ctr-sec">
-            <p className="ctr-sec-h">
-              <span>{p.label}</span>
-              <span className={p.level !== null && p.level <= 1 ? "is-low" : undefined}>{p.text}</span>
-            </p>
-            <ul className="ctr-items">
-              {p.items!.map((it, i) => (
-                <li key={`${it.title}${i}`}>
-                  <span className="ctr-it-t">{it.title}</span>
-                  {it.note ? <span className={`ctr-it-n${it.warn ? " is-warn" : ""}`}>{it.note}</span> : null}
-                </li>
-              ))}
-            </ul>
-            {p.more ? <p className="ctr-more">{p.more}</p> : null}
+        {a.groups.map((g) => (
+          <div key={g.label} className="ctr-grp">
+            <p className="ctr-grp-h">{g.label}{g.more ? <span>{g.more}</span> : null}</p>
+            {g.tiles.length ? <ul className="ctr-tiles">{g.tiles.map(tile)}</ul> : g.empty ? <p className="ctr-empty">{g.empty}</p> : null}
           </div>
         ))}
-        {a.todo && a.state !== 3 ? <p className="ctr-do">{a.todo}</p> : null}
       </div>
     );
   };
+  const side = (s: "l" | "r") => areas.filter((a) => a.side === s && a.id !== "root").map(panel);
+  const root = areas.find((a) => a.id === "root");
 
   return (
-    <section ref={boxRef} className={`ctr${narrow ? " is-narrow" : ""}`} aria-label="Center: where you stand in each part of life">
+    <section ref={boxRef} className={`ctr${narrow ? " is-narrow" : ""}`} aria-label="Center: the state of everything, one chakra each">
       <div ref={stageRef} className="ctr-stage">
         <canvas ref={glowRef} className="ctr-glow" aria-hidden="true" />
         <canvas
@@ -606,16 +629,18 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
         <div ref={grainRef} className="ctr-grain" aria-hidden="true" />
         <div className="ctr-top">
           <p className="ctr-sum">{centerSummary(areas)}</p>
-          <p className="ctr-key">Each chakra holds one part of your life. The brighter it glows, the better that part is going: Open, Steady, Low or Blocked.</p>
+          <p className="ctr-key">The brighter a chakra glows, the better that part of life is going. Rings show how far along each thing is.</p>
         </div>
         {!narrow ? (
           <div className="ctr-cols">
-            <div className="ctr-col">{areas.filter((a) => a.side === "l").map(box)}</div>
-            <div className="ctr-col">{areas.filter((a) => a.side === "r").map(box)}</div>
+            <div className="ctr-col is-l">{side("l")}</div>
+            <div ref={midRef} className="ctr-mid" aria-hidden="true" />
+            <div className="ctr-col is-r">{side("r")}</div>
+            {root ? <div className="ctr-base">{panel(root)}</div> : null}
           </div>
         ) : null}
       </div>
-      {narrow ? <div className="ctr-grid">{areas.map(box)}</div> : null}
+      {narrow ? <div className="ctr-list">{CHAKRA_ORDER.map((id) => areas.find((a) => a.id === id)!).map(panel)}</div> : null}
     </section>
   );
 }
@@ -623,16 +648,16 @@ function CenterViewInner({ ledger, habits, goals, overdue, bills, pursuits }: Pr
 const pursuitsKey = (o: Pursuit[]) => o.map((p) => `${p.id}:${p.status || ""}`).join("|");
 const billsKey = (o: BillDue[]) => o.map((d) => `${d.key}:${d.due}:${d.bill.amount || 0}:${d.skipped ? 1 : 0}`).join("|");
 /**
- * Home re-renders often (clock, syncs) and hands Center fresh bill lists and, before goals load, a
- * fresh empty goals list each time. Compare those by content so Center only re-renders when
- * something it shows has changed.
+ * Home re-renders often (clock, syncs) and hands Center fresh bill lists each time. Compare those by
+ * content so Center only re-renders when something it shows has changed.
  */
 export const CenterView = memo(
   CenterViewInner,
   (a, b) =>
     a.ledger === b.ledger &&
     a.habits === b.habits &&
-    (a.goals === b.goals || (!a.goals.length && !b.goals.length)) &&
+    a.money === b.money &&
+    a.job === b.job &&
     (a.overdue === b.overdue || billsKey(a.overdue) === billsKey(b.overdue)) &&
     (a.bills === b.bills || billsKey(a.bills) === billsKey(b.bills)) &&
     (a.pursuits === b.pursuits || pursuitsKey(a.pursuits) === pursuitsKey(b.pursuits)),

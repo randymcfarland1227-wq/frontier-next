@@ -1456,7 +1456,6 @@ goalsData ? (
             <CenterView
               ledger={visibleLedger}
               habits={habitSchedule}
-              goals={goalsData?.goals || []}
               overdue={overdue}
               bills={bills}
               pursuits={activePursuits(snapshots.income)}

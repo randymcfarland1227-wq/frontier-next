@@ -1,22 +1,24 @@
 /**
- * Center (Home › Today view): where Randy stands in each part of life, one reading per chakra, on a
- * figure drawn in light. Pure data only; app/components/CenterView.tsx draws it. Never writes.
+ * Center (Home › Today view): the state of everything in Randy's life at a glance, one panel per
+ * chakra around a figure drawn in light. Pure data only; app/components/CenterView.tsx draws it.
+ * Never writes.
  *
- * Each part of life is read from the place it lives in Life Hub, not from Balance or the Review
- * backlog (completions still waiting to be sorted would make those readings wrong):
- *   - Goals hub goals and their latest bi-weekly review
- *   - Short-term focus cards and Active pursuits (Venture Lab ideas marked active or building)
- *   - Bills (overdue and due soon)
- *   - TickTick habits, grouped by what they're for (self-care is read as groups, never habit by habit)
- *   - Why › Being reflections (which are due)
+ * Every goal shows in the crown (the whole Goals page) and again in the panel of the part of life it's for.
+ * Each chakra reads the place its part of life already lives in Life Hub, never Balance or the
+ * Review backlog:
+ *   Crown   · Goals page (ongoing goals, by goal type, % from their steps)
+ *   Third eye · Projects (plain project cards, like the unemployment one) and the job search (Role Hub)
+ *   Throat  · Music goals and projects, and music practice habits
+ *   Heart   · Marvel and people goals, Marvel care habits
+ *   Solar   · Short-term focus cards (%, days left) and Active pursuits
+ *   Sacral  · Self-care habits as groups (grooming, fuel & rest, movement) and body goals
+ *   Root    · Overdue and coming bills, card utilization, debts and liabilities, savings, money in
  *
- * One scale for everything: each part is Blocked, Low, Steady or Open (0–3). A chakra's reading is
- * the average of its parts, leaning down, and held at Low while any part is Blocked. What's shown is
- * plain words and names; the numbers only set how brightly each light burns.
+ * Each chakra also gets one state on one scale (Blocked, Low, Steady, Open), which only sets how
+ * brightly its light burns on the figure.
  */
 import type { CompletionLedger } from './completions';
 import { dayKey, habitDueOn, type HabitSchedule } from './energy';
-import type { Goal } from './goals';
 import type { BillDue } from './schedule';
 import { isRealCompletion } from './syncState';
 
@@ -24,28 +26,26 @@ export type ChakraId = 'crown' | 'eye' | 'throat' | 'heart' | 'solar' | 'sacral'
 
 export type Chakra = {
   name: string;
-  /** What it stands for, in a few words */
+  /** What it stands for, in a word */
   theme: string;
-  /** The part of life it reads */
+  /** The part of life it holds */
   area: string;
-  /** One plain sentence: what this chakra holds in Randy's life */
-  means: string;
   color: string;
   /** Height on the figure, as a share of its height from the top of the head */
   y: number;
   petals: number;
-  /** Which side its label sits on (they alternate, so the light threads never cross) */
+  /** Which side of the figure its panel sits on */
   side: 'l' | 'r';
 };
 
 export const CHAKRAS: Record<ChakraId, Chakra> = {
-  crown: { name: 'Crown', theme: 'Purpose', area: 'Long-term goals', means: 'Your sense of purpose: the long-term goals you are living toward.', color: '#b47aff', y: 0.006, petals: 12, side: 'l' },
-  eye: { name: 'Third eye', theme: 'Clarity', area: 'Mind & reflection', means: 'Seeing clearly: how you look after your mind and make time to reflect.', color: '#6f6bff', y: 0.05, petals: 2, side: 'r' },
-  throat: { name: 'Throat', theme: 'Expression', area: 'Music & creative work', means: 'Your voice: music, practice and the creative work you put out.', color: '#35a9ff', y: 0.135, petals: 16, side: 'l' },
-  heart: { name: 'Heart', theme: 'Connection', area: 'People & Marvel', means: 'Love and connection: Marvel, friends and family.', color: '#33d17f', y: 0.235, petals: 12, side: 'r' },
-  solar: { name: 'Solar plexus', theme: 'Drive', area: 'Short-term focus & pursuits', means: 'Your drive: what you are pushing on right now, and the ventures you are building.', color: '#ffd23a', y: 0.32, petals: 10, side: 'l' },
-  sacral: { name: 'Sacral', theme: 'Nourishment', area: 'Body & self-care', means: 'How you nourish and care for your body: grooming, food and rest, movement.', color: '#ff8a2a', y: 0.41, petals: 6, side: 'r' },
-  root: { name: 'Root', theme: 'Safety', area: 'Money & home', means: 'The ground under you: bills, money and home.', color: '#ff4a3d', y: 0.485, petals: 4, side: 'l' },
+  crown: { name: 'Crown', theme: 'Purpose', area: 'Goals', color: '#b47aff', y: 0.006, petals: 12, side: 'l' },
+  eye: { name: 'Third eye', theme: 'Vision', area: 'Projects & job search', color: '#6f6bff', y: 0.05, petals: 2, side: 'r' },
+  throat: { name: 'Throat', theme: 'Expression', area: 'Music', color: '#35a9ff', y: 0.135, petals: 16, side: 'l' },
+  heart: { name: 'Heart', theme: 'Connection', area: 'Marvel & people', color: '#33d17f', y: 0.235, petals: 12, side: 'r' },
+  solar: { name: 'Solar plexus', theme: 'Drive', area: 'Short-term focus & pursuits', color: '#ffd23a', y: 0.32, petals: 10, side: 'l' },
+  sacral: { name: 'Sacral', theme: 'Nourishment', area: 'Self-care & body', color: '#ff8a2a', y: 0.41, petals: 6, side: 'r' },
+  root: { name: 'Root', theme: 'Safety', area: 'Money & stability', color: '#ff4a3d', y: 0.485, petals: 4, side: 'l' },
 };
 /** Top of the head to the base of the spine */
 export const CHAKRA_ORDER: ChakraId[] = ['crown', 'eye', 'throat', 'heart', 'solar', 'sacral', 'root'];
@@ -53,96 +53,81 @@ export const CHAKRA_ORDER: ChakraId[] = ['crown', 'eye', 'throat', 'heart', 'sol
 export type Level = 0 | 1 | 2 | 3;
 export const LEVEL_NAME: Record<Level, string> = { 0: 'Blocked', 1: 'Low', 2: 'Steady', 3: 'Open' };
 
-/** One named thing behind a part: a goal, a bill, a focus card, a pursuit, a reflection. */
-export type Item = { title: string; note?: string; warn?: boolean };
-
-export type Part = {
-  /** What's read, e.g. "Bills", "Grooming", "Short-term focus" */
-  label: string;
-  /** Where it stands, in plain words */
-  text: string;
-  /** null = nothing to read yet: shown, not counted */
-  level: Level | null;
-  /** The named things behind it, most pressing first */
-  items?: Item[];
-  /** What's left out of items, e.g. "12 more on track" */
-  more?: string;
-  /** The one step that would lift this part */
-  todo?: string;
+/** A goal, focus card, project or pursuit as Center needs it. */
+export type Card = {
+  title: string;
+  /** Share of its steps done (0–100); null = no steps yet */
+  pct: number | null;
+  /** Goals page group ("Music", "Fitness"…) */
+  group?: string;
+  /** Day it counts down to (YYYY-MM-DD) */
+  date?: string;
+  /** When it last changed (ISO) */
+  touched?: string;
+  /** The next open step */
+  next?: string;
+  /** A running business: no % */
+  running?: boolean;
+  /** On the Right now list */
+  now?: boolean;
 };
 
-export type Reading = {
+/** One thing shown in a panel: a ring with its % (or a dot when there's no %), a name, a short note. */
+export type Tile = { title: string; pct: number | null; note?: string; warn?: boolean; done?: boolean };
+/** A big figure at the top of a panel. `meter` (0–100) draws a bar under it. */
+export type Stat = { label: string; value: string; sub?: string; meter?: number; warn?: boolean };
+export type Group = { label: string; tiles: Tile[]; more?: string; empty?: string };
+
+export type Panel = {
   id: ChakraId;
-  chakra: ChakraId;
   side: 'l' | 'r';
-  dx: number;
-  dy: number;
-  /** null = none of its parts has anything to read yet */
+  /** null = nothing to read yet */
   state: Level | null;
-  parts: Part[];
-  /** One short line for the label on the figure: its weakest part */
-  headline: string;
-  /** One next step, from its weakest part */
-  todo: string;
   /** Brightness for the drawing (about 20–110) */
   level: number;
+  /** Offsets of its light inside the chakra (one light per chakra, so always 0) */
+  dx: number;
+  dy: number;
+  stats: Stat[];
+  groups: Group[];
 };
-
-/** Habit groups: which chakra each kind of habit feeds. First match wins, so Marvel's walk is Marvel care. */
-export const HABIT_GROUPS: Array<{ id: string; chakra: ChakraId; label: string; words: string[] }> = [
-  { id: 'marvel', chakra: 'heart', label: 'Marvel care', words: ['marvel'] },
-  { id: 'practice', chakra: 'throat', label: 'Practice', words: ['vocal', 'creative', 'tinker', 'guitar', 'production', 'song', 'music'] },
-  { id: 'mind', chakra: 'eye', label: 'Mind practice', words: ['healthy mind', 'journal', 'read', 'meditat', 'self discovery', 'smile'] },
-  { id: 'home', chakra: 'root', label: 'Home upkeep', words: ['vacuum', 'wipe', 'clean', 'kitchen', 'laundry', 'dishes', 'trash'] },
-  { id: 'care', chakra: 'sacral', label: 'Grooming', words: ['face', 'moistur', 'shower', 'bath', 'teeth', 'shav', 'skin'] },
-  { id: 'fuel', chakra: 'sacral', label: 'Fuel & rest', words: ['water', 'fruit', 'vegetable', 'medicine', 'vitamin', 'creatine', 'supplement', 'protein', 'meal', 'macro', 'recovery', 'rest', 'sleep'] },
-  { id: 'move', chakra: 'sacral', label: 'Movement', words: ['gym', 'cardio', 'abdominal', 'active pt', 'movement', 'stretch', 'walk', 'run', 'workout'] },
-];
-
-export function habitGroupOf(title: string): string | undefined {
-  const t = title.toLowerCase();
-  return HABIT_GROUPS.find((g) => g.words.some((w) => t.includes(w)))?.id;
-}
-
-/** Goals hub category (or area) → chakra. Work and ventures have no Goals hub category yet. */
-const GOAL_CHAKRA: Record<string, ChakraId> = {
-  financial: 'root', upkeep: 'root', physical: 'sacral', connection: 'heart', spiritual: 'throat', mental: 'eye',
-  money: 'root', home: 'root', body: 'sacral', marvel: 'heart', creative: 'throat', self: 'eye', work: 'solar', venture: 'solar',
-};
-export const goalChakra = (g: Goal): ChakraId | undefined => GOAL_CHAKRA[g.categoryId] || (g.focusAreaId ? GOAL_CHAKRA[g.focusAreaId] : undefined);
-
-/** A short-term focus card, as Center needs it. `now` = on the Right now list. */
-export type FocusCard = { title: string; date?: string; at?: string; added?: string; since?: string; now: boolean };
-/** A Venture Lab idea marked active or building, and when its card was last touched (if known). */
-export type PursuitCard = { title: string; status?: string; touched?: string };
 
 export type CenterInput = {
+  now?: Date;
   ledger: CompletionLedger;
   habits: HabitSchedule[] | null;
-  goals: Goal[];
-  /** Overdue bills, the most important first */
-  overdue: BillDue[];
+  /** Goals page goals (not done, projects left out) */
+  goals: Card[];
+  /** Short-term focus cards (not done, projects left out) */
+  focus: Card[];
+  /** Plain projects */
+  projects: Card[];
+  /** Active pursuits (Venture Lab ideas marked active or building) */
+  pursuits: Card[];
+  /** Bills: overdue (days < 0) and coming */
   bills: BillDue[];
-  /** Open short-term focus cards (projects left out) */
-  focus: FocusCard[];
-  pursuits: PursuitCard[];
-  /** Why › Being reflections that keep a rhythm: how many, and the titles of the ones due now */
-  reflections: { total: number; due: string[] };
-  now?: Date;
+  /** Credit cards: what's owed and the limit */
+  cards: Array<{ name: string; owed: number; limit?: number }>;
+  /** Debts file: past-due accounts and liabilities, not yet settled */
+  debts: { behind: number; liability: number; items: Array<{ name: string; owed: number }> } | null;
+  /** Savings set aside, by what it's for (rent fund…) */
+  savings: Array<{ name: string; amount: number; target?: number }>;
+  /** Money logged in, newest first (unemployment, paychecks…) */
+  incoming: Array<{ source: string; amount: number; date: string }>;
+  /** Job search from Role Hub: open steps and the next few by name */
+  job: { open: number; next: string[] } | null;
 };
 
 const DAY = 86400000;
-const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const fromShare = (s: number): Level => (s >= 0.75 ? 3 : s >= 0.5 ? 2 : s >= 0.25 ? 1 : 0);
+export const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const parseDay = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`);
 const shortDate = (iso: string) => parseDay(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-const weekday = (iso: string) => parseDay(iso).toLocaleDateString('en-US', { weekday: 'long' });
-const quote = (s: string) => `“${s.trim()}”`;
-const bareHabitId = (id: string) => id.replace(/^habit-/, '').split('::')[0];
+const daysTo = (iso: string, now: Date) => Math.round((parseDay(iso).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime()) / DAY);
 const daysSince = (iso: string, now: Date) => Math.floor((now.getTime() - Date.parse(iso)) / DAY);
-/** Room for named things in one part before the rest is summed up */
-const SHOW = 4;
+const bareHabitId = (id: string) => id.replace(/^habit-/, '').split('::')[0];
+/** Rings shown per group before the rest is counted */
+const SHOW = 6;
+const STALE = 14;
 
 export type HabitWeek = { id: string; title: string; due: number; done: number };
 
@@ -178,224 +163,214 @@ export function habitWeeks(habits: HabitSchedule[], ledger: CompletionLedger, no
     });
 }
 
-const KEEPING: Record<Level, string> = { 3: 'Keeping up', 2: 'Mostly keeping up', 1: 'Slipping', 0: 'Dropped off' };
 
-/**
- * A group of habits, read as one. Self-care stays a group (never habit by habit); `named` lists each
- * habit by name instead, for music practice, where each one is its own piece of the work.
- */
-function habitPart(label: string, weeks: HabitWeek[], named = false): Part | null {
-  if (!weeks.length) return null;
-  const due = weeks.reduce((s, w) => s + w.due, 0);
-  const done = weeks.reduce((s, w) => s + w.done, 0);
-  if (!due) return { label, text: 'Nothing due this week', level: null };
-  const level = fromShare(done / due);
-  const miss = weeks.filter((w) => w.due > w.done).sort((a, b) => b.due - b.done - (a.due - a.done))[0];
-  const items = named
-    ? weeks
-        .filter((w) => w.due)
-        .map((w) => ({ w, l: fromShare(w.done / w.due) }))
-        .sort((a, b) => a.l - b.l)
-        .slice(0, SHOW)
-        .map(({ w, l }) => ({ title: w.title, note: KEEPING[l], warn: l <= 1 }))
-    : undefined;
-  return { label, text: KEEPING[level], level, items, todo: miss && level < 3 ? `Make room for ${quote(miss.title)} this week` : undefined };
+const fromShare = (s: number): Level => (s >= 0.75 ? 3 : s >= 0.5 ? 2 : s >= 0.25 ? 1 : 0);
+const KEEPING: Record<Level, string> = { 3: 'Keeping up', 2: 'Mostly', 1: 'Slipping', 0: 'Dropped off' };
+
+/** Habit groups. First match wins, so Marvel's walk is Marvel care. */
+export const HABIT_GROUPS: Array<{ id: string; label: string; words: string[] }> = [
+  { id: 'marvel', label: 'Marvel care', words: ['marvel'] },
+  { id: 'practice', label: 'Practice', words: ['vocal', 'creative', 'tinker', 'guitar', 'production', 'song', 'music', 'ableton', 'piano'] },
+  { id: 'care', label: 'Grooming', words: ['face', 'moistur', 'shower', 'bath', 'teeth', 'shav', 'skin'] },
+  { id: 'fuel', label: 'Fuel & rest', words: ['water', 'fruit', 'vegetable', 'medicine', 'vitamin', 'creatine', 'supplement', 'protein', 'meal', 'macro', 'recovery', 'rest', 'sleep'] },
+  { id: 'move', label: 'Movement', words: ['gym', 'cardio', 'abdominal', 'active pt', 'movement', 'stretch', 'walk', 'run', 'workout'] },
+];
+export function habitGroupOf(title: string): string | undefined {
+  const t = title.toLowerCase();
+  return HABIT_GROUPS.find((g) => g.words.some((w) => t.includes(w)))?.id;
 }
 
-const MOMENTUM: Record<string, Level> = { 'on track': 3, slipping: 1, stalled: 0 };
-const momentumOf = (g: Goal): Level | undefined => MOMENTUM[String(g.review?.momentum || '').toLowerCase()];
-const MOVING: Record<Level, string> = { 3: 'On track', 2: 'Mostly on track', 1: 'Slipping', 0: 'Stalled' };
-const goalNote = (g: Goal) => {
-  const m = momentumOf(g);
-  return m === undefined ? 'Not reviewed yet' : MOVING[m];
+/** A habit group as one ring: share of the week's check-ins made. */
+function habitTile(label: string, weeks: HabitWeek[]): Tile | null {
+  const due = weeks.reduce((s, w) => s + w.due, 0);
+  if (!weeks.length || !due) return null;
+  const done = weeks.reduce((s, w) => s + w.done, 0);
+  const share = Math.min(1, done / due);
+  return { title: label, pct: Math.round(share * 100), note: `${KEEPING[fromShare(share)]} this week`, warn: share < 0.5 };
+}
+
+/** Goals page group → the chakra that holds it (the rest stay with the crown). */
+const GROUP_CHAKRA: Array<[ChakraId, string[]]> = [
+  ['throat', ['music', 'song', 'vocal', 'guitar', 'produc', 'creative', 'art']],
+  ['heart', ['marvel', 'people', 'friend', 'family', 'social', 'connection', 'relationship', 'love']],
+  ['sacral', ['fitness', 'nutrition', 'body', 'health', 'self-care', 'self care', 'gym', 'food', 'sleep']],
+  ['root', ['money', 'finance', 'financial', 'debt', 'credit', 'saving', 'budget', 'home', 'rent']],
+  ['eye', ['career', 'job', 'work']],
+];
+export function groupChakra(group = '', title = ''): ChakraId {
+  const g = `${group} ${title}`.toLowerCase();
+  return GROUP_CHAKRA.find(([, words]) => words.some((w) => g.includes(w)))?.[0] || 'crown';
+}
+
+function cardTile(c: Card, now: Date): Tile {
+  const pct = c.running ? null : c.pct;
+  let note = c.running ? 'Running' : c.next ? `Next: ${c.next}` : c.pct === null ? 'No steps yet' : undefined;
+  let warn = false;
+  if (c.date) {
+    const d = daysTo(c.date, now);
+    if (d < 0) [note, warn] = [`Was set for ${shortDate(c.date)}`, true];
+    else note = d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : `${d} days left`;
+  } else if (c.touched && daysSince(c.touched, now) >= STALE) [note, warn] = [`Untouched ${daysSince(c.touched, now)} days`, true];
+  return { title: c.title, pct, note, warn, done: (pct ?? 0) >= 100 };
+}
+
+function group(label: string, cards: Card[], now: Date, empty?: string): Group | null {
+  if (!cards.length) return empty ? { label, tiles: [], empty } : null;
+  // Things that need you first, then the furthest along.
+  const tiles = cards.map((c) => cardTile(c, now)).sort((a, b) => Number(b.warn) - Number(a.warn) || (b.pct ?? -1) - (a.pct ?? -1));
+  const more = tiles.length > SHOW ? `+${tiles.length - SHOW} more` : undefined;
+  return { label, tiles: tiles.slice(0, SHOW), more };
+}
+
+const avg = (cards: Card[]) => {
+  const v = cards.filter((c) => c.pct !== null && !c.running).map((c) => c.pct!);
+  return v.length ? Math.round(v.reduce((s, n) => s + n, 0) / v.length) : null;
 };
 
-/** Goals in one chakra, by name, the ones that need you first. */
-function goalPart(goals: Goal[], label = 'Goals', onlyNeeds = false): Part | null {
-  if (!goals.length) return null;
-  const rank = (g: Goal) => momentumOf(g) ?? 2;
-  const sorted = [...goals].sort((a, b) => rank(a) - rank(b));
-  const rated = goals.filter((g) => momentumOf(g) !== undefined);
-  // Not on track: slipping and stalled first, then not reviewed yet.
-  const needs = sorted.filter((g) => momentumOf(g) !== 3);
-  const shown = (onlyNeeds && needs.length ? needs : sorted).slice(0, SHOW);
-  const items = shown.map((g) => ({ title: g.title, note: goalNote(g), warn: (momentumOf(g) ?? 3) < 3 }));
-  const left = goals.length - shown.length;
-  const leftOnTrack = goals.filter((g) => momentumOf(g) === 3 && !shown.includes(g)).length;
-  const more = left ? (leftOnTrack === left ? `${left} more on track` : `${left} more on the Goals page`) : undefined;
-  if (!rated.length) return { label, text: 'Not reviewed yet', level: null, items, more, todo: 'Rate these goals in your next Goals review' };
-  const level = Math.floor(rated.reduce((s, g) => s + momentumOf(g)!, 0) / rated.length + 0.25) as Level;
-  const behind = rated.filter((g) => momentumOf(g)! < 3);
-  const worst = behind.sort((a, b) => momentumOf(a)! - momentumOf(b)!)[0];
-  return {
-    label,
-    text: behind.length ? `${plural(behind.length, 'needs', 'need')} attention` : 'All on track',
-    level,
-    items,
-    more,
-    todo: worst ? `Give ${quote(worst.title)} one step this week` : undefined,
-  };
+/** A chakra's state from its cards and anything flagged: share moving, pulled down by warnings. */
+function stateOf(tiles: Tile[], extra: Level[] = []): Level | null {
+  const scored: Level[] = tiles.map((t) => (t.warn ? 1 : t.pct === null ? 2 : t.pct >= 66 ? 3 : t.pct >= 25 ? 2 : 2));
+  const all = [...scored, ...extra];
+  if (!all.length) return null;
+  const mean = all.reduce<number>((s, n) => s + n, 0) / all.length;
+  const st = Math.floor(mean + 0.25) as Level;
+  return extra.includes(0) ? (Math.min(st, 1) as Level) : st;
 }
 
-function billPart(overdue: BillDue[], bills: BillDue[]): Part {
-  const soon = bills.filter((d) => d.days >= 0 && d.days <= 7 && !d.skipped && !d.bill.autopay).sort((a, b) => a.days - b.days);
-  const when = (d: BillDue) => (d.days === 0 ? 'today' : d.days === 1 ? 'tomorrow' : weekday(d.due));
-  const amt = (d: BillDue) => (d.bill.amount ? `${money(d.bill.amount)} · ` : '');
-  const items: Item[] = [
-    ...overdue.map((d) => ({ title: d.bill.name, note: `${amt(d)}was due ${shortDate(d.orig || d.due)}`, warn: true })),
-    ...soon.map((d) => ({ title: d.bill.name, note: `${amt(d)}due ${when(d)}` })),
-  ];
-  const shown = items.slice(0, SHOW);
-  const more = items.length > SHOW ? `${items.length - SHOW} more on the Money page` : undefined;
-  if (overdue.length) {
-    const sum = overdue.reduce((s, d) => s + (d.bill.amount || 0), 0);
-    return {
-      label: 'Bills',
-      text: `${overdue.length} overdue${sum ? ` · ${money(sum)}` : ''}`,
-      level: overdue.length >= 2 ? 0 : 1,
-      items: shown,
-      more,
-      todo: `Pay or plan ${quote(overdue[0].bill.name)}`,
-    };
-  }
-  if (!soon.length) return { label: 'Bills', text: 'Nothing overdue or due this week', level: 3 };
-  return {
-    label: 'Bills',
-    text: 'Nothing overdue',
-    level: soon[0].days <= 3 ? 2 : 3,
-    items: shown,
-    more,
-    todo: soon[0].days <= 3 ? `${quote(soon[0].bill.name)} is due ${when(soon[0])}` : undefined,
-  };
-}
+const DRAW: Record<Level, number> = { 0: 22, 1: 48, 2: 82, 3: 108 };
 
-/** Short-term focus: each card by name, flagged when it's past its date or has sat still a week. */
-function focusPart(cards: FocusCard[], now: Date): Part {
-  if (!cards.length) return { label: 'Short-term focus', text: 'Nothing in focus', level: null, todo: 'Pick one thing to focus on in Short-term focus' };
-  const today = dayKey(now);
-  const soonDay = dayKey(new Date(now.getTime() + 3 * DAY));
-  const touched = (c: FocusCard) => [c.at, c.added, c.since].find((d) => d && !Number.isNaN(Date.parse(d)));
-  const late = (c: FocusCard) => !!c.date && c.date < today;
-  const still = (c: FocusCard) => c.now && !!touched(c) && daysSince(touched(c)!, now) >= 7;
-  const rows = cards.map((c) => {
-    if (late(c)) return { c, rank: 0, item: { title: c.title, note: `was set for ${shortDate(c.date!)}`, warn: true } };
-    if (still(c)) return { c, rank: 1, item: { title: c.title, note: `untouched ${daysSince(touched(c)!, now)} days`, warn: true } };
-    if (c.date && c.date <= soonDay) return { c, rank: 2, item: { title: c.title, note: `set for ${weekday(c.date)}` } };
-    return { c, rank: c.now ? 3 : 4, item: { title: c.title, note: c.date ? `set for ${shortDate(c.date)}` : c.now ? 'right now' : 'next few weeks' } };
+export function buildCenter(input: CenterInput): Panel[] {
+  const now = input.now || new Date();
+  const weeks = input.habits ? habitWeeks(input.habits, input.ledger, now) : [];
+  const habitsIn = (id: string) => weeks.filter((w) => habitGroupOf(w.title) === id);
+  const goalsAt = (id: ChakraId) => input.goals.filter((g) => groupChakra(g.group, g.title) === id);
+  const projAt = (id: ChakraId) => input.projects.filter((p) => groupChakra(p.group, p.title) === id && id !== 'crown');
+  const ownProjects = input.projects.filter((p) => !['throat', 'heart', 'sacral', 'root'].includes(groupChakra(p.group, p.title)));
+  const out: Partial<Record<ChakraId, { stats: Stat[]; groups: (Group | null)[]; extra?: Level[] }>> = {};
+
+  // Crown: the whole Goals page, every goal with its type. Goals also show again in the panel of the part of life they're for.
+  const goalAvg = avg(input.goals);
+  const typed = [...input.goals].sort((x, y) => (x.group || 'Other').localeCompare(y.group || 'Other'));
+  const crownTiles = typed.map((c) => {
+    const t = cardTile(c, now);
+    return { ...t, note: t.warn ? `${c.group || 'Other'} · ${t.note}` : c.group || 'Other' };
   });
-  rows.sort((a, b) => a.rank - b.rank);
-  const past = rows.filter((r) => r.rank === 0).length;
-  const idle = rows.filter((r) => r.rank === 1).length;
-  const known = cards.filter((c) => c.now && touched(c)).length;
-  const onTime: Level = past >= 2 ? 0 : past ? 1 : rows.some((r) => r.rank === 2) ? 2 : 3;
-  const moving: Level | null = known ? fromShare((known - cards.filter(still).length) / known) : null;
-  const level = moving === null ? onTime : (Math.floor((onTime + moving) / 2 + 0.25) as Level);
-  const first = rows[0];
-  return {
-    label: 'Short-term focus',
-    text: past ? `${past} past ${past === 1 ? 'its' : 'their'} date` : idle ? `${idle} sitting still` : 'On time and moving',
-    level: onTime === 0 || moving === 0 ? (Math.min(level, 1) as Level) : level,
-    items: rows.slice(0, SHOW).map((r) => r.item),
-    more: rows.length > SHOW ? `${rows.length - SHOW} more in Short-term focus` : undefined,
-    todo: first.rank === 0 ? `Finish or re-date ${quote(first.c.title)}` : first.rank === 1 ? `Pick ${quote(first.c.title)} back up` : undefined,
+  out.crown = {
+    stats: [{ label: 'Goals', value: String(input.goals.length), sub: goalAvg === null ? 'no steps yet' : `${goalAvg}% average`, meter: goalAvg ?? undefined }],
+    groups: [
+      crownTiles.length
+        ? { label: 'Every goal', tiles: crownTiles.slice(0, 16), more: crownTiles.length > 16 ? `+${crownTiles.length - 16} more` : undefined }
+        : { label: 'Every goal', tiles: [], empty: 'No goals on the Goals page yet.' },
+    ],
   };
-}
 
-/** Active pursuits: each Venture Lab idea by name, flagged when its card hasn't moved in two weeks. */
-function pursuitPart(list: PursuitCard[], now: Date): Part | null {
-  if (!list.length) return null;
-  const age = (p: PursuitCard) => (p.touched && !Number.isNaN(Date.parse(p.touched)) ? daysSince(p.touched, now) : null);
-  const rows = list.map((p) => ({ p, d: age(p) })).sort((a, b) => (b.d ?? -1) - (a.d ?? -1));
-  const known = rows.filter((r) => r.d !== null);
-  const stale = known.filter((r) => r.d! >= 14);
-  const items = rows.slice(0, SHOW).map(({ p, d }) => ({
-    title: p.title,
-    note: d !== null && d >= 14 ? `untouched ${d} days` : p.status || undefined,
-    warn: d !== null && d >= 14,
-  }));
-  const more = rows.length > SHOW ? `${rows.length - SHOW} more in Active pursuits` : undefined;
-  if (!known.length) return { label: 'Active pursuits', text: `${plural(list.length, 'pursuit')} active`, level: null, items, more };
-  const level = fromShare((known.length - stale.length) / known.length);
-  return {
-    label: 'Active pursuits',
-    text: stale.length ? `${stale.length} sitting still` : 'All moving',
-    level,
-    items,
-    more,
-    todo: stale.length ? `Take one step on ${quote(stale[0].p.title)}` : undefined,
+  // Third eye: projects and the job search.
+  const job = input.job;
+  out.eye = {
+    stats: [
+      { label: 'Projects', value: String(ownProjects.length), sub: avg(ownProjects) === null ? undefined : `${avg(ownProjects)}% average`, meter: avg(ownProjects) ?? undefined },
+      ...(job ? [{ label: 'Job search', value: String(job.open), sub: job.open === 1 ? 'step open' : 'steps open', warn: false }] : []),
+    ],
+    groups: [
+      group('Projects', ownProjects, now, 'No projects yet.'),
+      group('Career goals', goalsAt('eye'), now),
+      job && job.next.length ? { label: 'Job search · next', tiles: job.next.map((t) => ({ title: t, pct: null })) } : null,
+    ],
   };
-}
 
-function reflectionPart(r: CenterInput['reflections']): Part | null {
-  if (!r.total) return null;
-  const n = r.due.length;
-  return {
-    label: 'Reflections',
-    text: n ? `${n} due` : 'Caught up',
-    level: n === 0 ? 3 : n === 1 ? 2 : n <= 3 ? 1 : 0,
-    items: r.due.slice(0, 3).map((t) => ({ title: t, note: 'due', warn: true })),
-    more: n > 3 ? `${n - 3} more on the Why page` : undefined,
-    todo: n ? `Sit with ${quote(r.due[0])} on the Why page` : undefined,
+  // Throat: music goals and projects, and practice.
+  const practice = habitsIn('practice');
+  const musicCards = [...goalsAt('throat'), ...projAt('throat')];
+  out.throat = {
+    stats: [],
+    groups: [
+      group('Music goals & projects', musicCards, now, 'No music goals yet. Add one on the Goals page with the type “Music”.'),
+      practice.length ? { label: 'Practice this week', tiles: practice.filter((w) => w.due).map((w) => ({ title: w.title, pct: Math.round(Math.min(1, w.done / w.due) * 100), note: `${w.done} of ${w.due}`, warn: w.done / w.due < 0.5 })) } : null,
+    ],
   };
-}
 
-function reviewPart(goals: Goal[], now: Date): Part | null {
-  if (!goals.length) return null;
-  const dates = goals.map((g) => g.review?.date).filter((d): d is string => !!d && !Number.isNaN(Date.parse(d))).sort();
-  if (!dates.length) return { label: 'Goals review', text: 'Not done yet', level: null, todo: 'Do a Goals review to rate how each goal is moving' };
-  const last = dates[dates.length - 1];
-  const ago = Math.max(0, Math.floor((now.getTime() - parseDay(last).getTime()) / DAY));
-  return {
-    label: 'Goals review',
-    text: `Last one ${shortDate(last)}`,
-    level: ago <= 16 ? 3 : ago <= 24 ? 2 : ago <= 40 ? 1 : 0,
-    todo: ago > 14 ? 'Do your every-two-weeks goals review' : undefined,
+  // Heart: Marvel and people.
+  const marvel = habitTile('Marvel care', habitsIn('marvel'));
+  out.heart = {
+    stats: [],
+    groups: [group('Goals', [...goalsAt('heart'), ...projAt('heart')], now, 'No Marvel or people goals yet.'), marvel ? { label: 'This week', tiles: [marvel] } : null],
   };
-}
 
-const DRAW_LEVEL: Record<Level, number> = { 0: 22, 1: 48, 2: 82, 3: 108 };
-
-/** The chakra's state: the average of its parts, leaning down (2.5 reads Steady), held at Low while any one is Blocked. */
-export function chakraState(parts: Array<{ level: Level | null }>): Level | null {
-  const scored = parts.map((s) => s.level).filter((l): l is Level => l !== null);
-  if (!scored.length) return null;
-  const mean = Math.floor(scored.reduce<number>((s, l) => s + l, 0) / scored.length + 0.25) as Level;
-  return scored.includes(0) ? (Math.min(mean, 1) as Level) : mean;
-}
-
-export function buildCenter(input: CenterInput): Reading[] {
-  const { ledger, habits, goals, overdue, bills, focus, pursuits, reflections, now = new Date() } = input;
-  const weeks = habitWeeks(habits || [], ledger, now);
-  const group = (id: string, named = false) => habitPart(HABIT_GROUPS.find((g) => g.id === id)!.label, weeks.filter((w) => habitGroupOf(w.title) === id), named);
-  const active = goals.filter((g) => g.status === 'active');
-  const goalsOf = (c: ChakraId) => goalPart(active.filter((g) => goalChakra(g) === c));
-  const parts: Record<ChakraId, Array<Part | null>> = {
-    crown: [goalPart(active, 'Long-term goals', true), reviewPart(active, now)],
-    eye: [reflectionPart(reflections), group('mind'), goalsOf('eye')],
-    throat: [group('practice', true), goalsOf('throat')],
-    heart: [group('marvel'), goalsOf('heart')],
-    solar: [focusPart(focus, now), pursuitPart(pursuits, now), goalsOf('solar')],
-    sacral: [group('care'), group('fuel'), group('move'), goalsOf('sacral')],
-    root: [billPart(overdue, bills), group('home'), goalsOf('root')],
+  // Solar plexus: short-term focus and active pursuits.
+  const late = input.focus.filter((c) => c.date && daysTo(c.date, now) < 0).length;
+  const fAvg = avg(input.focus);
+  out.solar = {
+    stats: [
+      { label: 'Short-term focus', value: String(input.focus.length), sub: fAvg === null ? undefined : `${fAvg}% average`, meter: fAvg ?? undefined },
+      ...(late ? [{ label: 'Past its date', value: String(late), warn: true }] : []),
+    ],
+    groups: [group('Right now', input.focus.filter((c) => c.now), now), group('Next few weeks', input.focus.filter((c) => !c.now), now), group('Active pursuits', input.pursuits, now)],
   };
+
+  // Sacral: self-care as groups, body goals.
+  const care = ['care', 'fuel', 'move'].map((id) => habitTile(HABIT_GROUPS.find((g) => g.id === id)!.label, habitsIn(id))).filter(Boolean) as Tile[];
+  out.sacral = {
+    stats: [],
+    groups: [care.length ? { label: 'Self-care this week', tiles: care } : { label: 'Self-care this week', tiles: [], empty: 'No self-care habits this week.' }, group('Body goals', [...goalsAt('sacral'), ...projAt('sacral')], now)],
+  };
+
+  // Root: money.
+  const overdue = input.bills.filter((d) => d.days < 0 && !d.skipped);
+  const soon = input.bills.filter((d) => d.days >= 0 && d.days <= 7 && !d.skipped && !d.bill.autopay).sort((a, b) => a.days - b.days);
+  const lateSum = overdue.reduce((s, d) => s + (d.bill.amount || 0), 0);
+  const limited = input.cards.filter((c) => c.limit);
+  const owed = limited.reduce((s, c) => s + Math.max(0, c.owed), 0), limit = limited.reduce((s, c) => s + (c.limit || 0), 0);
+  const util = limit ? Math.round((owed / limit) * 100) : null;
+  const debts = input.debts;
+  const saved = input.savings.reduce((s, x) => s + x.amount, 0);
+  const monthIn = input.incoming.filter((x) => daysSince(x.date, now) <= 30).reduce((s, x) => s + x.amount, 0);
+  const rootExtra: Level[] = [overdue.length >= 2 ? 0 : overdue.length ? 1 : 3];
+  if (util !== null) rootExtra.push(util >= 90 ? 0 : util >= 50 ? 1 : util >= 30 ? 2 : 3);
+  if (debts && debts.behind > 0) rootExtra.push(1);
+  out.root = {
+    stats: [
+      { label: 'Overdue', value: overdue.length ? money(lateSum) : '0', sub: overdue.length ? `${overdue.length} bill${overdue.length === 1 ? '' : 's'}` : 'nothing late', warn: overdue.length > 0 },
+      ...(util !== null ? [{ label: 'Card utilization', value: `${util}%`, sub: `${money(owed)} of ${money(limit)}`, meter: util, warn: util >= 30 }] : []),
+      ...(debts ? [{ label: 'Debts & liabilities', value: money(debts.behind + debts.liability), sub: debts.behind ? `${money(debts.behind)} past due` : undefined, warn: debts.behind > 0 }] : []),
+      ...(input.savings.length ? [{ label: 'Saved', value: money(saved) }] : []),
+      ...(input.incoming.length ? [{ label: 'Money in, 30 days', value: money(monthIn) }] : []),
+    ],
+    groups: [
+      overdue.length || soon.length
+        ? {
+            label: 'Bills',
+            tiles: [
+              ...overdue.map((d) => ({ title: d.bill.name, pct: null, note: `${d.bill.amount ? money(d.bill.amount) + ' · ' : ''}was due ${shortDate(d.orig || d.due)}`, warn: true })),
+              ...soon.map((d) => ({ title: d.bill.name, pct: null, note: `${d.bill.amount ? money(d.bill.amount) + ' · ' : ''}${d.days === 0 ? 'due today' : d.days === 1 ? 'due tomorrow' : `due ${shortDate(d.due)}`}` })),
+            ].slice(0, 8),
+            more: overdue.length + soon.length > 8 ? `+${overdue.length + soon.length - 8} more` : undefined,
+          }
+        : null,
+      input.cards.length
+        ? { label: 'Cards', tiles: [...input.cards].sort((a, b) => (b.limit ? b.owed / b.limit : 0) - (a.limit ? a.owed / a.limit : 0)).slice(0, 6).map((c) => {
+            const u = c.limit ? Math.round((Math.max(0, c.owed) / c.limit) * 100) : null;
+            return { title: c.name, pct: u, note: c.limit ? `${money(c.owed)} of ${money(c.limit)}` : `${money(c.owed)} owed`, warn: (u ?? 0) >= 50 };
+          }) }
+        : null,
+      input.savings.length ? { label: 'Savings', tiles: input.savings.map((s) => ({ title: s.name, pct: s.target ? Math.min(100, Math.round((s.amount / s.target) * 100)) : null, note: s.target ? `${money(s.amount)} of ${money(s.target)}` : money(s.amount) })) } : null,
+      debts && debts.items.length ? { label: 'Debts', tiles: debts.items.slice(0, 4).map((d) => ({ title: d.name, pct: null, note: money(d.owed), warn: true })), more: debts.items.length > 4 ? `+${debts.items.length - 4} more` : undefined } : null,
+      group('Money goals', [...goalsAt('root'), ...projAt('root')], now),
+    ],
+    extra: rootExtra,
+  };
+
   return CHAKRA_ORDER.map((id) => {
-    const list = parts[id].filter((s): s is Part => !!s);
-    const state = chakraState(list);
-    // The weakest scored part (the first one listed on a tie) speaks for the chakra.
-    const weakest = list.filter((s) => s.level !== null).sort((a, b) => a.level! - b.level!)[0];
-    const headline = !weakest ? 'Nothing to read yet' : state === 3 ? 'All flowing' : `${weakest.label}: ${weakest.text}`;
-    const step = list.filter((s) => s.level !== null && s.level < 3 && s.todo).sort((a, b) => a.level! - b.level!)[0];
-    const todo = step?.todo || list.find((s) => s.level === null && s.todo)?.todo || (state === 3 ? 'Nothing needs you here. Keep it going.' : '');
-    return { id, chakra: id, side: CHAKRAS[id].side, dx: 0, dy: 0, state, parts: list, headline, todo, level: state === null ? 34 : DRAW_LEVEL[state] };
+    const o = out[id]!;
+    const groups = o.groups.filter(Boolean) as Group[];
+    const state = stateOf(groups.flatMap((g) => g.tiles), o.extra);
+    return { id, side: CHAKRAS[id].side, state, level: state === null ? 34 : DRAW[state], dx: 0, dy: 0, stats: o.stats, groups };
   });
 }
 
-/** One line over the figure: "Root needs you most. Bills: 1 overdue · $60." */
-export function centerSummary(readings: Reading[]): string {
-  const read = readings.filter((r) => r.state !== null);
-  if (!read.length) return 'Nothing to read yet. Center fills in as your goals, focus cards and habits load.';
-  // Lowest first; on a tie, the one nearer the root (the foundation comes first).
-  const worst = [...read].sort((a, b) => a.state! - b.state! || CHAKRA_ORDER.indexOf(b.id) - CHAKRA_ORDER.indexOf(a.id))[0];
-  if (worst.state! >= 2) return 'Nothing is blocked or low right now.';
-  return `${CHAKRAS[worst.id].name} needs you most. ${worst.headline}.`;
+/** One line over everything: what needs Randy most, or that nothing does. */
+export function centerSummary(panels: Panel[]): string {
+  const low = panels.filter((p) => p.state !== null && p.state <= 1).sort((a, b) => a.state! - b.state!);
+  if (!low.length) return 'Every part of your life is steady or open right now.';
+  const names = low.map((p) => CHAKRAS[p.id].area.toLowerCase());
+  return low.length === 1 ? `${CHAKRAS[low[0].id].area} needs you most right now.` : `Needs you most: ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}.`;
 }

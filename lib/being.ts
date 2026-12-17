@@ -26,7 +26,7 @@ const EVERY_DAYS: Record<BeingEvery, number> = { daily: 1, weekly: 7, biweekly: 
 export type BeingItem = { kind: 'item'; id: string; title: string; every: BeingEvery; questions: string[]; note?: string; created: string; at: string; gone?: boolean };
 export type BeingEntry = { kind: 'entry'; id: string; item: string; date: string; questions: string[]; answers: string[]; at: string; gone?: boolean };
 /** Why › Logs "Overview": a big step-back (a long talk with an agent, a deep think) — the write-up plus the findings it landed on. */
-export type BeingOverview = { kind: 'overview'; id: string; title: string; date: string; text: string; findings: string[]; source?: string; at: string; gone?: boolean };
+export type BeingOverview = { kind: 'overview'; id: string; title: string; date: string; text: string; findings: string[]; questions?: string[]; transcript?: string; source?: string; at: string; gone?: boolean };
 type Store = Record<string, (BeingItem | BeingEntry | BeingOverview) & { at: string }>;
 
 function load(): Store {

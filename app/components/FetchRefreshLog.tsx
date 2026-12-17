@@ -46,7 +46,7 @@ const taskId = (e: RefreshEntry, i: number) => `${e.id}:${i}`;
 const hasTask = (id: string) => loadSelfItems().some(t => t.from?.source === 'refresh' && t.from.id === id);
 
 /** One account row. Right-click / long-press: open it, or make a "Your move" step into a Finance task. */
-function Row({ e, r, i }: { e: RefreshEntry; r: RefreshRow; i: number }) {
+function Row({ e, r, i, limit }: { e: RefreshEntry; r: RefreshRow; i: number; limit: boolean }) {
   const links = useContext(RefreshLinksCtx);
   const open = links?.account(r.name);
   const pays = links?.payments(r.name) || [];
@@ -83,9 +83,10 @@ function Row({ e, r, i }: { e: RefreshEntry; r: RefreshRow; i: number }) {
       <td className="frl-next-cell">
         <Next r={r} pays={pays} />
       </td>
-      <td>{r.bal || '—'}</td>
-      <td>{r.avail || '—'}</td>
-      <td>{r.due || '—'}</td>
+      <td className="frl-num">{r.bal || '—'}</td>
+      <td className="frl-num">{r.avail || '—'}</td>
+      {limit ? <td className="frl-num">{r.limit || '—'}</td> : null}
+      <td className="frl-due">{r.due || '—'}</td>
       <td className="frl-pay">{r.payment ? <Linked text={r.payment} pays={pays} /> : '—'}</td>
       <td>
         <Chip s={r.status} />
@@ -163,6 +164,7 @@ function Entry({ e, open }: { e: RefreshEntry; open: boolean }) {
                   <th>Next step</th>
                   <th>Balance</th>
                   <th>Available</th>
+                  {e.rows.some(r => r.limit) ? <th>Limit</th> : null}
                   <th>Next due</th>
                   <th>Payment</th>
                   <th>Status</th>
@@ -170,7 +172,7 @@ function Entry({ e, open }: { e: RefreshEntry; open: boolean }) {
               </thead>
               <tbody>
                 {e.rows.map((r, i) => (
-                  <Row key={`${r.name}-${i}`} e={e} r={r} i={i} />
+                  <Row key={`${r.name}-${i}`} e={e} r={r} i={i} limit={!!e.rows?.some(x => x.limit)} />
                 ))}
               </tbody>
             </table>

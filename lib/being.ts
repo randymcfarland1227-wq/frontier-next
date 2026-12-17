@@ -25,14 +25,16 @@ const EVERY_DAYS: Record<BeingEvery, number> = { daily: 1, weekly: 7, biweekly: 
 
 export type BeingItem = { kind: 'item'; id: string; title: string; every: BeingEvery; questions: string[]; note?: string; created: string; at: string; gone?: boolean };
 export type BeingEntry = { kind: 'entry'; id: string; item: string; date: string; questions: string[]; answers: string[]; at: string; gone?: boolean };
-type Store = Record<string, (BeingItem | BeingEntry) & { at: string }>;
+/** Why › Logs "Overview": a big step-back (a long talk with an agent, a deep think) — the write-up plus the findings it landed on. */
+export type BeingOverview = { kind: 'overview'; id: string; title: string; date: string; text: string; findings: string[]; source?: string; at: string; gone?: boolean };
+type Store = Record<string, (BeingItem | BeingEntry | BeingOverview) & { at: string }>;
 
 function load(): Store {
   const s = readSaved<Store>(BEING_KEY, {});
   return s && typeof s === 'object' ? s : {};
 }
 
-function put(key: string, value: BeingItem | BeingEntry) {
+function put(key: string, value: BeingItem | BeingEntry | BeingOverview) {
   const s = load();
   s[key] = { ...value, at: new Date().toISOString() };
   writeSaved(BEING_KEY, s);
@@ -59,7 +61,20 @@ export function useBeing() {
   const all = Object.values(s).filter((v) => v && !v.gone);
   const items = all.filter((v): v is BeingItem => v.kind === 'item').sort((a, b) => a.created.localeCompare(b.created));
   const entries = all.filter((v): v is BeingEntry => v.kind === 'entry').sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  return { items, entries };
+  const overviews = all.filter((v): v is BeingOverview => v.kind === 'overview').sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  return { items, entries, overviews };
+}
+
+export function newOverview(date = todayIso()): BeingOverview {
+  return { kind: 'overview', id: newId(), title: '', date, text: '', findings: [], at: '' };
+}
+
+export function saveOverview(o: BeingOverview) {
+  put(`overview:${o.id}`, o);
+}
+
+export function removeOverview(o: BeingOverview) {
+  put(`overview:${o.id}`, { ...o, gone: true });
 }
 
 export function saveItem(item: Omit<BeingItem, 'kind' | 'at' | 'id' | 'created'> & { id?: string; created?: string }): string {

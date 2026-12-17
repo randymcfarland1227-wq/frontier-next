@@ -999,7 +999,7 @@ function Rail({
       <button type="button" className="mr-logs" onClick={onOpenLogs}>
         <span>
           Weekly prompted logs
-          <small>Now in Flow, every past entry kept</small>
+          <small>Their own Logs tab now, every past entry kept</small>
         </span>
         <Icon name="arrow" />
       </button>
@@ -1090,7 +1090,7 @@ const ICONS: Record<string, ReactNode> = {
   line: <path d="M3 12h18M7 7h10M7 17h10" opacity="0.5" />,
   at: <path d="M16 12a4 4 0 1 1-1.2-2.9M16 8v5.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1" />,
 };
-function Icon({ name }: { name: string }) {
+export function Icon({ name }: { name: string }) {
   return (
     <svg className="mr-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {ICONS[name]}

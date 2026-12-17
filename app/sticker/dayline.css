@@ -14,8 +14,8 @@
   position: relative;
   min-width: 0;
   align-self: center;
-  padding: 19px 14px 5px;
-  border-radius: 14px;
+  padding: 13px 10px 3px;
+  border-radius: 12px;
   background: linear-gradient(180deg, color-mix(in srgb, #ffffff 8%, transparent), var(--sk-dl-glass));
   border: 1px solid var(--sk-dl-rim);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
@@ -40,7 +40,7 @@
 
 /* The glass tube. */
 .sk-app .sk-dl-tube {
-  position: relative; height: 10px; border-radius: 999px;
+  position: relative; height: 6px; border-radius: 999px;
   border: 1px solid color-mix(in srgb, #ffffff 20%, transparent);
   box-shadow: inset 0 1px 2px color-mix(in srgb, #000 35%, transparent), 0 0 14px color-mix(in srgb, var(--sk-dl-day) 12%, transparent);
 }
@@ -55,23 +55,23 @@
 
 /* Now: a glowing bead, cool at night and warm in daylight, with the time above it. */
 .sk-app .sk-dl-now {
-  position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; z-index: 1;
+  position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; z-index: 1;
   background: radial-gradient(circle at 35% 35%, #fff 0 25%, var(--sk-dl-orb) 70%);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sk-dl-orb) 30%, transparent), 0 0 12px var(--sk-dl-orb);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sk-dl-orb) 30%, transparent), 0 0 9px var(--sk-dl-orb);
   transition: left 1.2s ease;
   animation: sk-dl-breathe 4s ease-in-out infinite;
 }
 .sk-app .sk-dl-now.is-day { --sk-dl-orb: #ffd27a; }
 .sk-app .sk-dl-say {
-  position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
-  font-size: 10.5px; white-space: nowrap; color: var(--sk-dl-soft);
+  position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%);
+  font-size: 9.5px; line-height: 1; white-space: nowrap; color: var(--sk-dl-soft);
 }
 .sk-app .sk-dl-say b { font-weight: 700; color: var(--sk-dl-ink); font-variant-numeric: tabular-nums; }
 .sk-app .sk-dl-now.is-start .sk-dl-say { left: -2px; transform: none; }
 .sk-app .sk-dl-now.is-end .sk-dl-say { left: auto; right: -2px; transform: none; }
 
 /* Under the tube: midnight, sunrise, noon, sunset, midnight. */
-.sk-app .sk-dl-marks { position: relative; height: 12px; margin-top: 4px; font-size: 9.5px; line-height: 12px; color: var(--sk-dl-soft); font-variant-numeric: tabular-nums; }
+.sk-app .sk-dl-marks { position: relative; height: 10px; margin-top: 3px; font-size: 9px; line-height: 10px; color: var(--sk-dl-soft); font-variant-numeric: tabular-nums; }
 .sk-app .sk-dl-marks span { position: absolute; top: 0; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .sk-app .sk-dl-marks span:first-child { transform: none; }
 .sk-app .sk-dl-marks span:last-child { transform: translateX(-100%); }

@@ -65,12 +65,12 @@ export function DayLine({ now }: { now: Date }) {
       <div className="sk-dl-marks" aria-hidden="true">
         <span style={{ left: "0%" }}>12 AM</span>
         <span className="sk-dl-sun" style={{ left: `${riseAt}%` }}>
-          <Icon name="sun" size={10} />
+          <Icon name="sun" size={9} />
           {towsonTime(sun.rise)}
         </span>
         <span style={{ left: "50%" }}>Noon</span>
         <span className="sk-dl-sun" style={{ left: `${setAt}%` }}>
-          <Icon name="moon" size={10} />
+          <Icon name="moon" size={9} />
           {towsonTime(sun.set)}
         </span>
         <span style={{ left: "100%" }}>12 AM</span>

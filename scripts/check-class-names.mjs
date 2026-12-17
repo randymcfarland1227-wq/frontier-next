@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 const OWNED = [
   { files: ['app/sticker/NightSky.tsx', 'app/sticker/DaySky.tsx'], prefix: 'sk-sky-', modifiers: /^(c\d|b\d|l\d|is-\d)$/ },
-  { files: ['app/sticker/DayLine.tsx'], prefix: 'sk-dl', modifiers: /^is-(day|start|end)$/ },
+  { files: ['app/sticker/DayLine.tsx'], prefix: 'sk-dl', modifiers: /^is-(done|sun|moon|left)$/ },
 ];
 const walk = (dir, out = []) => {
   for (const f of readdirSync(dir)) {

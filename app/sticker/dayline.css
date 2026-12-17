@@ -1,89 +1,85 @@
 /* Home header day line (app/sticker/DayLine.tsx). Owns every class that starts with sk-dl. */
 
 .sk-app .sk-dl {
-  --sk-dl-night: #4a4592;
-  --sk-dl-dawn: #f6a27a;
-  --sk-dl-day: #f7e2a0;
-  --sk-dl-dusk: #e58aa6;
+  --sk-dl-dawn: #f08a66;
+  --sk-dl-day: #ffe08a;
+  --sk-dl-dusk: #e07aa3;
   --sk-dl-ink: #fbf9ff;
-  --sk-dl-soft: color-mix(in srgb, var(--sk-dl-ink) 58%, transparent);
-  --sk-dl-veil: color-mix(in srgb, #0a0816 34%, transparent);
-  --sk-dl-orb: #cfd8ff;
+  --sk-dl-soft: color-mix(in srgb, var(--sk-dl-ink) 55%, transparent);
+  --sk-dl-line: rgba(170, 170, 255, 0.28);
+  --sk-dl-line-done: rgba(170, 170, 255, 0.6);
+  --sk-dl-ahead: rgba(255, 226, 160, 0.35);
   position: relative;
   min-width: 0;
   min-height: 54px;
   box-sizing: border-box;
   align-self: center;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 14px 12px 3px;
+  padding: 2px 14px 3px;
   border-radius: 12px;
-  /* Same solid panel and dark rim as the old ribbon, so it stands off the header; the glass is the line itself. */
-  background: color-mix(in srgb, var(--sk-sched) 12%, #1c1925);
+  /* Same solid panel and dark rim as the old ribbon, so it stands off the header, with a faint night sky at the top. */
+  background: linear-gradient(180deg, color-mix(in srgb, #2d2a6e 40%, #1c1925), color-mix(in srgb, var(--sk-sched) 12%, #1c1925));
   border: 2px solid var(--sk-edge);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 7%, transparent);
   color: var(--sk-dl-ink);
   line-height: 1.2;
+  overflow: hidden;
 }
 .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dl {
   background: var(--sk-sched);
-  --sk-dl-night: #6a68a8;
-  --sk-dl-day: #fff0bd;
+  --sk-dl-dawn: #e0703f;
+  --sk-dl-day: #e6a800;
+  --sk-dl-dusk: #c9467e;
   --sk-dl-ink: #1b1828;
-  --sk-dl-veil: color-mix(in srgb, #16141f 22%, transparent);
-  --sk-dl-orb: #5a6fe0;
+  --sk-dl-line: rgba(60, 56, 120, 0.25);
+  --sk-dl-line-done: rgba(60, 56, 120, 0.55);
+  --sk-dl-ahead: rgba(180, 120, 20, 0.45);
 }
 
 /* Where it sits: in the nook between the greeting and the buttons; its own row on narrower screens. */
 @media (max-width: 1180px) { .sk-app .sk-top .sk-dl { grid-column: 1 / -1; grid-row: 2; } }
 @media (max-width: 760px) { .sk-app .sk-top .sk-dl { grid-row: auto; } }
 
-/* The glass tube. */
-.sk-app .sk-dl-tube {
-  position: relative; height: 8px; border-radius: 999px;
-  border: 1px solid color-mix(in srgb, #ffffff 20%, transparent);
-  box-shadow: inset 0 1px 2px color-mix(in srgb, #000 35%, transparent), 0 0 14px color-mix(in srgb, var(--sk-dl-day) 12%, transparent);
-}
-.sk-app .sk-dl-sky, .sk-app .sk-dl-gone { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
-.sk-app .sk-dl-sky { right: 0; opacity: .95; }
-.sk-app .sk-dl-tube::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, color-mix(in srgb, #ffffff 45%, transparent) 0 35%, transparent 60%);
-  mix-blend-mode: soft-light;
-}
-.sk-app .sk-dl-gone { background: var(--sk-dl-veil); transition: width 1.2s ease; }
+.sk-app .sk-dl-area { position: relative; height: 45px; }
+.sk-app .sk-dl-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
-/* Now: a glowing bead, cool at night and warm in daylight, with the time above it. */
-.sk-app .sk-dl-now {
-  position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; z-index: 1;
-  background: radial-gradient(circle at 35% 35%, #fff 0 25%, var(--sk-dl-orb) 70%);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sk-dl-orb) 30%, transparent), 0 0 9px var(--sk-dl-orb);
-  transition: left 1.2s ease;
+/* The horizon (gone part solid) and the sun's path (gone part glowing, the rest dashed). */
+.sk-app .sk-dl-horizon { stroke: var(--sk-dl-line); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.sk-app .sk-dl-horizon.is-done { stroke: var(--sk-dl-line-done); }
+.sk-app .sk-dl-path { fill: none; stroke: var(--sk-dl-ahead); stroke-width: 1.5; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.sk-app .sk-dl-path.is-done {
+  stroke: url(#sk-dl-arc-fill); stroke-width: 2.5; stroke-dasharray: none;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sk-dl-day) 80%, transparent));
+}
+
+/* Now: a glowing sun on the arc in daylight, a moon on the horizon at night, with the time beside it. */
+.sk-app .sk-dl-orb {
+  position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; z-index: 2;
+  transition: left 1.2s ease, top 1.2s ease;
   animation: sk-dl-breathe 4s ease-in-out infinite;
 }
-.sk-app .sk-dl-now.is-day { --sk-dl-orb: #ffd27a; }
+.sk-app .sk-dl-orb.is-sun { --sk-dl-glow: #ffd27a; background: radial-gradient(circle at 35% 35%, #fff, #ffd27a 60%, #f0a24a); }
+.sk-app .sk-dl-orb.is-moon { --sk-dl-glow: #cfd8ff; background: radial-gradient(circle at 35% 35%, #fff, #cfd8ff 65%, #8f9be8); }
 .sk-app .sk-dl-say {
-  position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%);
-  font-size: 10px; line-height: 1; white-space: nowrap; color: var(--sk-dl-soft);
+  position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
+  font-size: 10.5px; line-height: 1; white-space: nowrap; color: var(--sk-dl-soft); font-variant-numeric: tabular-nums;
 }
-.sk-app .sk-dl-say b { font-weight: 700; color: var(--sk-dl-ink); font-variant-numeric: tabular-nums; }
-.sk-app .sk-dl-now.is-start .sk-dl-say { left: -2px; transform: none; }
-.sk-app .sk-dl-now.is-end .sk-dl-say { left: auto; right: -2px; transform: none; }
+.sk-app .sk-dl-say b { font-weight: 700; color: var(--sk-dl-ink); }
+.sk-app .sk-dl-orb.is-moon .sk-dl-say { left: 50%; top: auto; bottom: calc(100% + 5px); transform: translateX(-50%); }
+.sk-app .sk-dl-orb.is-left .sk-dl-say { left: auto; right: 18px; }
+.sk-app .sk-dl-orb.is-moon.is-left .sk-dl-say { right: auto; left: 50%; }
 
-/* Under the tube: midnight, sunrise, noon, sunset, midnight. */
-.sk-app .sk-dl-marks { position: relative; height: 11px; margin-top: 4px; font-size: 9.5px; line-height: 11px; color: var(--sk-dl-soft); font-variant-numeric: tabular-nums; }
+/* Under the horizon: midnight, sunrise, noon, sunset, midnight. */
+.sk-app .sk-dl-marks { position: absolute; inset: 35px 0 auto; height: 10px; font-size: 9.5px; line-height: 1; color: var(--sk-dl-soft); font-variant-numeric: tabular-nums; }
 .sk-app .sk-dl-marks span { position: absolute; top: 0; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .sk-app .sk-dl-marks span:first-child { transform: none; }
 .sk-app .sk-dl-marks span:last-child { transform: translateX(-100%); }
-.sk-app .sk-dl-sun { color: var(--sk-dl-ink); opacity: .8; }
+.sk-app .sk-dl-sun { color: var(--sk-dl-ink); opacity: 0.85; }
 .sk-app .sk-dl-sun .sk-icon { color: var(--sk-dl-dawn); }
 
 @keyframes sk-dl-breathe {
-  0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--sk-dl-orb) 28%, transparent), 0 0 9px var(--sk-dl-orb); }
-  50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-dl-orb) 18%, transparent), 0 0 16px var(--sk-dl-orb); }
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-dl-glow) 25%, transparent), 0 0 12px var(--sk-dl-glow); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--sk-dl-glow) 15%, transparent), 0 0 18px var(--sk-dl-glow); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sk-app .sk-dl-now { animation: none; }
-  .sk-app :is(.sk-dl-gone, .sk-dl-now) { transition: none; }
+  .sk-app .sk-dl-orb { animation: none; transition: none; }
 }

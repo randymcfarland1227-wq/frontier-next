@@ -6,7 +6,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Icon } from '../sticker/Icon';
 import { addSelfItem, loadSelfItems, setSelfHome } from '../../lib/adapters/self';
 import { useRowMenu } from './RowMenu';
-import { addRefreshEntry, STATUS_LABEL, STEP_LABEL, stepOf, useRefreshLog, type RefreshEntry, type RefreshRow, type RefreshStatus } from '../../lib/refreshLog';
+import { addRefreshEntry, parseAccountLines, STATUS_LABEL, STEP_LABEL, stepOf, useRefreshLog, type RefreshEntry, type RefreshRow, type RefreshStatus } from '../../lib/refreshLog';
 
 /**
  * What a log row can open on the Money page: its card or pay-later panel, and the single payments it
@@ -198,13 +198,16 @@ function AddEntry({ onDone }: { onDone: () => void }) {
   const [date, setDate] = useState(todayKey());
   const [summary, setSummary] = useState('');
   const [changes, setChanges] = useState('');
+  const [accounts, setAccounts] = useState('');
   const save = () => {
     if (!title.trim()) return;
+    const rows = parseAccountLines(accounts);
     addRefreshEntry({
       title: title.trim(),
       date,
       by: 'Randy',
       summary: summary.trim() || undefined,
+      rows: rows.length ? rows : undefined,
       changes: changes.split('\n').map(s => s.trim()).filter(Boolean),
     });
     onDone();
@@ -222,6 +225,10 @@ function AddEntry({ onDone }: { onDone: () => void }) {
       <label className="is-wide">
         <span>What was found</span>
         <textarea rows={2} value={summary} onChange={e => setSummary(e.target.value)} />
+      </label>
+      <label className="is-wide">
+        <span>Accounts, one per line: Account | next step | done, you or waiting</span>
+        <textarea rows={3} value={accounts} onChange={e => setAccounts(e.target.value)} placeholder="Affirm | Retry the chat or call in the morning | you" />
       </label>
       <label className="is-wide">
         <span>What changed (one per line)</span>

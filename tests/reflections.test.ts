@@ -50,3 +50,11 @@ test('feelings add up by name and by kind over the last 30 days only', () => {
   assert.equal(p.days.length, 30);
   assert.equal(p.days[29].tones.length, 4);
 });
+
+test('older plain reflections become paragraphs with @ chips, and a title alone counts as content', async () => {
+  const { textToHtml, hasContent } = await import('../lib/reflections');
+  const html = textToHtml('@Rent <again>\nsecond line', [{ kind: 'bill', id: 'rent', label: 'Rent' }]);
+  assert.match(html, /^<p><span class="mr-ref is-bill" contenteditable="false" data-ref-kind="bill" data-ref-id="rent">@Rent<\/span> &lt;again&gt;<\/p>/);
+  assert.match(html, /<p>second line<\/p>$/);
+  assert.equal(hasContent({ ...blankReflection(), title: 'Just a title' }), true);
+});

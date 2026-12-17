@@ -57,6 +57,7 @@ export function PriorityPanel({
   onDone,
   onSkip,
   onMakeProject,
+  onMoveSite,
   onRemove,
   onRename,
   onDelete,
@@ -97,6 +98,8 @@ export function PriorityPanel({
   onSkip?: { label: string; hint: string; run: () => Promise<boolean> };
   /** Turn this task into a project (it becomes the project's first step) */
   onMakeProject?: () => void;
+  /** Move it to another site (a Self task, wherever it lives): the sites it can go to, and the move */
+  onMoveSite?: { sites: Array<[string, string]>; run: (site: string) => void };
   onRemove: () => void;
   enter: (id: SourceId) => void;
   close: () => void;
@@ -135,12 +138,30 @@ export function PriorityPanel({
   const ip = useInProgress();
   // Subtasks of this task: a linked one is its own site task; the rest are keyed under this task.
   const subKey = (kind: 'sub' | 'before', step: BeforeStep) => step.pin || `${item.key}#${kind}:${step.id}`;
+  // The plan note's last saved text and what's typed now (saved a moment after typing stops, below).
+  const saved = useRef(entry?.note || '');
+  const pending = useRef(note);
   const tools = useRowMenu([
     { label: 'Critical', on: critical, onSelect: onToggleCritical },
     ip.menuItem(item.key),
     { label: 'Turn into a project…', hidden: !onMakeProject, onSelect: () => {
       if (window.confirm(`Turn “${item.title}” into a project? It gets its own card with lists, bills and references; this task becomes its first step, and its subtasks and worksheet come along.`)) onMakeProject?.();
     } },
+    {
+      label: 'Move to site…',
+      hidden: !onMoveSite?.sites.length,
+      items: (onMoveSite?.sites || []).map(([id, siteName]) => ({
+        label: siteName,
+        onSelect: () => {
+          // Save a plan note still waiting to save first, so it moves with the task.
+          if (pending.current !== saved.current) {
+            saved.current = pending.current;
+            updatePinDetails(item.key, { note: pending.current.trim() ? pending.current : undefined });
+          }
+          onMoveSite?.run(id);
+        },
+      })),
+    },
     { label: lane === PLAN ? 'Take off Action List' : 'Take off Doing Now', hidden: !lane, onSelect: onRemove },
     { label: 'Delete', hidden: !onDelete, danger: true, onSelect: () => {
       if (window.confirm(`Delete “${item.title}” from Life Hub? It leaves every list, card and count.`)) onDelete?.();
@@ -202,8 +223,6 @@ export function PriorityPanel({
   }, []);
 
   // Save the plan note a moment after typing stops, and on close if a save is still pending.
-  const saved = useRef(entry?.note || '');
-  const pending = useRef(note);
   useEffect(() => {
     pending.current = note;
     if (note === saved.current) return;

@@ -60,7 +60,7 @@ import { countdown, fromDayKey, money, type BillDue } from "../../lib/schedule";
 import { Circle, Dot, ListHead, Tag } from "../sticker/kit";
 import { Icon } from "../sticker/Icon";
 import { siteListForTask, openSiteList, useSiteLists } from "../../lib/siteLists";
-import { removeItem } from "../../lib/siteMoves";
+import { moveSelfTask, removeItem, SELF_HOMES } from "../../lib/siteMoves";
 import { loadSelfItems, renameSelfItem } from "../../lib/adapters/self";
 import { completeFocusPin, focusCardId, focusPinItems, isFocusPinId } from "../../lib/focusPins";
 import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
@@ -1197,6 +1197,19 @@ export function PriorityBoard({
                   setOpenKey(null);
                 }
           }
+          onMoveSite={(() => {
+            // Only Self tasks (on Self, or filed under another site) can change site: their home is Life Hub's own.
+            // Focus card pins, Action List lists and other sites' own rows (Gmail, TickTick, a sheet row…) can't.
+            const from = openItem.source === "self" ? "self" : openItem.id.startsWith("self:") ? openItem.source : null;
+            const selfId = openItem.source === "self" ? openItem.id : openItem.id.slice(5);
+            if (!from || isFocusPinId(selfId) || selfId.startsWith("mix:")) return undefined;
+            const it = loadSelfItems().find((i) => i.id === selfId);
+            if (!it || it.done || it.home?.startsWith("project:")) return undefined;
+            return {
+              sites: SELF_HOMES.filter(([id]) => id !== from),
+              run: (to: string) => setOpenKey(moveSelfTask(selfId, from, to)),
+            };
+          })()}
           onRemove={() => {
             remove(openItem);
             setOpenKey(null);

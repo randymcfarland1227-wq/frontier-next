@@ -27,7 +27,6 @@ import {
   setSelfDue,
   toggleSelfComplete,
   toggleSelfStar,
-  setSelfHome,
   SELF_ITEMS_EVENT,
   type SelfItem,
 } from '../lib/adapters/self';
@@ -120,7 +119,7 @@ import { ruleFor, saveTaskRule, sourceRuleKey, taskRuleKey, useTaskRules } from 
 import { FlowSyncReview } from './components/FlowSyncReview';
 import { WhyView } from './components/WhyView';
 import { DailyGrounding } from './components/DailyGrounding';
-import { isHidden, loadHidden, restoreItem, useHiddenItems } from '../lib/siteMoves';
+import { isHidden, loadHidden, moveSelfTask, restoreItem, useHiddenItems } from '../lib/siteMoves';
 import { SiteListHost } from './components/SiteListDialog';
 import { ResearchHost } from './components/ResearchPanel';
 import { DebtPopHost } from './components/DebtPop';
@@ -1383,7 +1382,7 @@ goalsData ? (
               onTaskUndo={id => syncSelf(toggleSelfComplete(id))}
               // Star = the Self card's Starred list; Pin (there) is what sends it to Priority.
               onTaskStar={id => syncSelf(toggleSelfStar(id))}
-              onTaskMove={(id, home) => syncSelf(setSelfHome(id, home))}
+              onTaskMove={(id, home) => { moveSelfTask(id, 'self', home); syncSelf(loadSelfItems()); }}
               onStatus={(id, status) => setCaptures(setCaptureStatus(id, status))}
               onPatch={(id, patch) => setCaptures(updateCapture(id, patch))}
               onPromote={promoteCapture}

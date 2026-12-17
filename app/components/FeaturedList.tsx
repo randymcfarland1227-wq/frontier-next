@@ -7,8 +7,7 @@ import { sourceById, isMusicTask, MUSIC_HUB_URL } from '../../lib/sources';
 import { PLAN, openTaskPanel, pinKey, usePriorityPins } from '../../lib/priorityPins';
 import { DayMenu, shortDue } from './DayMenu';
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from '../../lib/taskTags';
-import { setSelfHome } from '../../lib/adapters/self';
-import { moveItem, removeItem } from '../../lib/siteMoves';
+import { moveItem, moveSelfTask, removeItem } from '../../lib/siteMoves';
 import { setRoleActive, shelfOf } from '../../lib/roleShelves';
 import { byLevel, useFeaturedLevels } from '../../lib/featuredLevels';
 import { GestureRow } from './RowMenu';
@@ -133,7 +132,7 @@ export function FeaturedList({
                       ? { value: item.tag || '', suggestions: TAG_SUGGESTIONS[sourceId] || [], onChange: t => setTaskTag(sourceId, item.id, t) }
                       : undefined
                   }
-                  backToSelf={item.id.startsWith('self:') ? () => setSelfHome(item.id.slice(5), undefined) : undefined}
+                  backToSelf={item.id.startsWith('self:') ? () => moveSelfTask(item.id.slice(5), sourceId, 'self') : undefined}
                   critical={{ on: isCritical(sourceId, item.id), onClick: () => toggleCritical(sourceId, item.id) }}
                   move={sourceId !== 'self' ? { from: sourceId, onMove: to => moveItem(sourceId, item, to) } : undefined}
                   onRemove={sourceId !== 'self' ? () => removeItem(sourceId, item.id) : undefined}

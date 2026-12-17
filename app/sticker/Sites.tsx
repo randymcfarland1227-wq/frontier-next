@@ -39,8 +39,8 @@ import { cardInDoingNow } from "../../lib/focusPins";
 import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { tagTone } from "../../lib/tagTone";
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from "../../lib/taskTags";
-import { loadSelfItems, setSelfHome } from "../../lib/adapters/self";
-import { moveItem, removeItem } from "../../lib/siteMoves";
+import { loadSelfItems } from "../../lib/adapters/self";
+import { moveItem, moveSelfTask, removeItem } from "../../lib/siteMoves";
 import { setRoleActive, setSiteBList, shelfOf } from "../../lib/roleShelves";
 import { DayMenu, shortDue } from "../components/DayMenu";
 import { MenuRow, useRowGesture, useRowMenu } from "../components/RowMenu";
@@ -329,7 +329,7 @@ function TaskRow({
           }
           backToSelf={
             task.id.startsWith("self:")
-              ? () => setSelfHome(task.id.slice(5), undefined)
+              ? () => moveSelfTask(task.id.slice(5), sourceId, "self")
               : undefined
           }
           move={
@@ -628,7 +628,7 @@ function StarredRow({
           }
           backToSelf={
             item.id.startsWith("self:")
-              ? () => setSelfHome(item.id.slice(5), undefined)
+              ? () => moveSelfTask(item.id.slice(5), sourceId, "self")
               : undefined
           }
           critical={{

@@ -11,8 +11,7 @@ import { useInProgress } from '../../lib/inProgress';
 import { TickLogMenu } from './TickLogMenu';
 import { LOG_LABEL, useTickTickOff } from '../../lib/ticktickLog';
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from '../../lib/taskTags';
-import { setSelfHome } from '../../lib/adapters/self';
-import { moveItem, removeItem } from '../../lib/siteMoves';
+import { moveItem, moveSelfTask, removeItem } from '../../lib/siteMoves';
 import { setRoleActive, shelfOf } from '../../lib/roleShelves';
 
 /** Rows per column in the side-by-side view before "Show more". */
@@ -179,7 +178,7 @@ export function TaskList({
                           ? { value: task.tag || '', suggestions: TAG_SUGGESTIONS[sourceId] || [], onChange: t => setTaskTag(sourceId, task.id, t) }
                           : undefined
                       }
-                      backToSelf={task.id.startsWith('self:') ? () => setSelfHome(task.id.slice(5), undefined) : undefined}
+                      backToSelf={task.id.startsWith('self:') ? () => moveSelfTask(task.id.slice(5), sourceId, 'self') : undefined}
                     move={sourceId !== 'self' ? { from: sourceId, onMove: to => moveItem(sourceId, task, to) } : undefined}
                     onRemove={sourceId !== 'self' ? () => removeItem(sourceId, task.id) : undefined}
                     shelf={shelfOf(task.id) ? { label: shelfOf(task.id)!.one, onClick: () => setRoleActive(task.id, false) } : undefined}

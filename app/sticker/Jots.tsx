@@ -5,6 +5,8 @@
  * Making (Reseamed's three projects) runs across the top as cards with a stitch line of steps;
  * under it one box per place, packed into columns like the All tab, kinds as small sub-headings.
  * Anything in Doing Now shows there, not here too (same rule as the All tab).
+ * Hum clips open a pop-out here (play, dismiss, or go to Hummingbird); dismissing one only hides it
+ * in Life Hub, and "N dismissed" under Hum clips brings any back.
  */
 
 import { useState } from "react";
@@ -13,7 +15,21 @@ import { CATCH_LISTS, catchListOf, type Capture, type CaptureStatus, type CatchL
 import type { FocusArea } from "../../lib/focusAreas";
 import { pinKey, usePriorityPins } from "../../lib/priorityPins";
 import { MUSIC_HUB_URL } from "../../lib/musicHub";
-import { MUSIC_JOT_KINDS, RESEAMED_URL, isJotTask, useMaking, useMusicJots, type MakingState, type MusicJot } from "../../lib/jots";
+import {
+  HUMMINGBIRD_URL,
+  HUM_SOURCE,
+  MUSIC_JOT_KINDS,
+  RESEAMED_URL,
+  humAudioUrl,
+  isJotTask,
+  useMaking,
+  useMusicJots,
+  visibleMusicJots,
+  type MakingState,
+  type MusicJot,
+} from "../../lib/jots";
+import { isHidden, removeItem, restoreItem, useHiddenItems } from "../../lib/siteMoves";
+import { Dialog } from "./Dialog";
 import { CapturePop, type PromoteFn } from "../components/CatchLists";
 import { Circle, Group } from "./kit";
 import { Icon, type IconName } from "./Icon";
@@ -71,7 +87,7 @@ export function selfJots(captures: Capture[]) {
 /** Count for the Jots tab: Self captures + Music non-task items + Making projects still going. */
 export function useJotsCount(snapshots: Record<SourceId, SourceSnapshot>, captures: Capture[] = []): number {
   const { lanes } = usePriorityPins();
-  const music = useMusicJots();
+  const music = visibleMusicJots(useMusicJots(), useHiddenItems());
   const making = useMaking();
   const research = (snapshots.music?.tasks || []).filter(
     (t) => t.status !== "done" && isJotTask("music", t) && !lanes[pinKey("music", t.id)]?.lane,
@@ -89,11 +105,14 @@ function Kind({
   label,
   count,
   children,
+  footer,
 }: {
   id: string;
   label: string;
   count: number;
   children: (shown: number) => React.ReactNode;
+  /** Extra line under the rows (Hum clips: the dismissed ones) */
+  footer?: React.ReactNode;
 }) {
   const [all, setAll] = useState(false);
   return (
@@ -107,7 +126,108 @@ function Kind({
           {all ? "Show fewer" : `${count - SHOW} more`}
         </button>
       ) : null}
+      {footer}
     </div>
+  );
+}
+
+/** Hum clips Randy dismissed in Life Hub: a quiet "N dismissed" that opens them, each with Bring back. */
+function DismissedHums({ items, onOpen }: { items: MusicJot[]; onOpen: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  if (!items.length) return null;
+  return (
+    <div className="sk-hum-gone">
+      <button type="button" className="sk-jots-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {open ? "Hide dismissed" : `${items.length} dismissed`}
+      </button>
+      {open
+        ? items.map((m) => (
+            <div key={m.id} className="sk-all-row is-gone">
+              <button type="button" className="sk-hum-back" onClick={() => restoreItem(HUM_SOURCE, m.id)} title="Bring back to Jots">
+                Bring back
+              </button>
+              <button type="button" className="sk-all-main" onClick={() => onOpen(m.id)} title={`${m.title} · Hum clip`}>
+                <span className="sk-all-type" aria-hidden="true">
+                  <Icon name="mic" size={12} />
+                </span>
+                <span className="sk-all-t">{m.title}</span>
+              </button>
+              <span className="sk-all-when">{shortDay(m.at)}</span>
+            </div>
+          ))
+        : null}
+    </div>
+  );
+}
+
+/** A hum clip, opened in Life Hub: listen, dismiss it here, or go to Hummingbird. */
+function HumPop({ clip, gone, onClose }: { clip: MusicJot; gone: boolean; onClose: () => void }) {
+  const [play, setPlay] = useState(false);
+  const facts = [shortDay(clip.at), clock(clip.seconds), clip.key, clip.bpm ? `${clip.bpm} BPM` : ""].filter(Boolean);
+  return (
+    <Dialog label={clip.title} onClose={onClose} className="sk-hum-pop" dataSite="music">
+      <div className="sk-hum-glow" aria-hidden="true">
+        {Array.from({ length: 28 }, (_, i) => (
+          <i key={i} style={{ "--i": i } as React.CSSProperties} />
+        ))}
+      </div>
+      <header className="sk-hum-head">
+        <span className="sk-hum-kind">
+          <Icon name="mic" size={12} /> Hum clip
+        </span>
+        <button type="button" className="sk-hum-close" onClick={onClose} aria-label="Close">
+          <Icon name="close" size={14} />
+        </button>
+      </header>
+      <h3 className="sk-hum-title">{clip.title}</h3>
+      {facts.length ? (
+        <p className="sk-hum-facts">
+          {facts.map((f) => (
+            <span key={f}>{f}</span>
+          ))}
+        </p>
+      ) : null}
+
+      {play ? (
+        <audio className="sk-hum-audio" src={humAudioUrl(clip.id)} controls autoPlay preload="auto" />
+      ) : (
+        <button type="button" className="sk-hum-play" onClick={() => setPlay(true)}>
+          <span aria-hidden="true">▶</span> Listen{clip.seconds ? ` · ${clock(clip.seconds)}` : ""}
+        </button>
+      )}
+
+      <div className="sk-hum-acts">
+        {gone ? (
+          <button
+            type="button"
+            className="sk-hum-main"
+            data-autofocus
+            onClick={() => {
+              restoreItem(HUM_SOURCE, clip.id);
+              onClose();
+            }}
+          >
+            Bring back to Jots
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="sk-hum-main"
+            data-autofocus
+            onClick={() => {
+              removeItem(HUM_SOURCE, clip.id);
+              onClose();
+            }}
+          >
+            Dismiss from Life Hub
+          </button>
+        )}
+        <a className="sk-hum-out" href={HUMMINGBIRD_URL} target="_blank" rel="noreferrer">
+          Open in Hummingbird <Icon name="external" size={10} />
+        </a>
+      </div>
+      <p className="sk-hum-note">{gone ? "Dismissed here only. It's still in Hummingbird and Music Hub." : "Only hides it here. It stays in Hummingbird and Music Hub."}</p>
+    </Dialog>
   );
 }
 
@@ -191,9 +311,14 @@ export function Jots({
   self?: JotsSelf;
 }) {
   const { lanes } = usePriorityPins();
-  const music = useMusicJots();
+  const allMusic = useMusicJots();
+  const hidden = useHiddenItems();
+  const music = visibleMusicJots(allMusic, hidden);
+  const dismissedHums = allMusic.filter((m) => m.kind === "hum" && isHidden(hidden, HUM_SOURCE, m.id));
   const making = useMaking();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [humId, setHumId] = useState<string | null>(null);
+  const hum = humId ? allMusic.find((m) => m.id === humId) : undefined;
 
   const selfGroups = selfJots(self?.captures || []);
   const research = (snapshots.music?.tasks || []).filter(
@@ -203,7 +328,7 @@ export function Jots({
     ...k,
     items: k.id === "research" ? [] : music.filter((m) => m.kind === k.id),
     research: k.id === "research" ? research : [],
-  })).filter((g) => g.items.length || g.research.length);
+  })).filter((g) => g.items.length || g.research.length || (g.id === "hum" && dismissedHums.length));
 
   const selfN = selfGroups.reduce((n, g) => n + g.items.length, 0);
   const musicN = music.length + research.length;
@@ -232,7 +357,7 @@ export function Jots({
         </div>
       </section>
 
-      {selfN || musicN ? (
+      {selfN || musicN || dismissedHums.length ? (
         <div className="sk-all-boxes">
           {selfN ? (
             <section className="sk-all-box" data-site="self">
@@ -266,7 +391,7 @@ export function Jots({
               ))}
             </section>
           ) : null}
-          {musicN ? (
+          {musicN || dismissedHums.length ? (
             <section className="sk-all-box" data-site="music">
               <h4 className="sk-all-boxh">
                 <a href={MUSIC_HUB_URL} target="_blank" rel="noreferrer" title="Open Music Hub">
@@ -275,7 +400,13 @@ export function Jots({
                 <span className="sk-all-n">{musicN}</span>
               </h4>
               {musicGroups.map((g) => (
-                <Kind key={g.id} id={g.id} label={g.label} count={g.items.length + g.research.length}>
+                <Kind
+                  key={g.id}
+                  id={g.id}
+                  label={g.label}
+                  count={g.items.length + g.research.length}
+                  footer={g.id === "hum" ? <DismissedHums items={dismissedHums} onOpen={setHumId} /> : undefined}
+                >
                   {(n) =>
                     g.id === "research"
                       ? g.research.slice(0, n).map((t) => (
@@ -289,16 +420,38 @@ export function Jots({
                             href={t.originUrl}
                           />
                         ))
-                      : g.items.slice(0, n).map((m: MusicJot) => (
-                          <Row
-                            key={m.id}
-                            icon={MUSIC_ICON[m.kind] || "music"}
-                            label={`${g.label.replace(/s$/, "")}${m.seconds ? ` · ${clock(m.seconds)}` : ""} · Music Hub`}
-                            title={m.title}
-                            when={shortDay(m.at)}
-                            href={m.url}
-                          />
-                        ))
+                      : g.items.slice(0, n).map((m: MusicJot) =>
+                          m.kind === "hum" ? (
+                            <Row
+                              key={m.id}
+                              icon="mic"
+                              label={`Hum clip${m.seconds ? ` · ${clock(m.seconds)}` : ""}${m.key ? ` · ${m.key}` : ""}`}
+                              title={m.title}
+                              when={shortDay(m.at)}
+                              lead={
+                                <button
+                                  type="button"
+                                  className="sk-circle sk-hum-x"
+                                  onClick={() => removeItem(HUM_SOURCE, m.id)}
+                                  aria-label={`Dismiss from Life Hub: ${m.title}`}
+                                  title="Dismiss from Life Hub (stays in Hummingbird)"
+                                >
+                                  <Icon name="close" size={9} />
+                                </button>
+                              }
+                              onOpen={() => setHumId(m.id)}
+                            />
+                          ) : (
+                            <Row
+                              key={m.id}
+                              icon={MUSIC_ICON[m.kind] || "music"}
+                              label={`${g.label.replace(/s$/, "")}${m.seconds ? ` · ${clock(m.seconds)}` : ""} · Music Hub`}
+                              title={m.title}
+                              when={shortDay(m.at)}
+                              href={m.url}
+                            />
+                          ),
+                        )
                   }
                 </Kind>
               ))}
@@ -308,6 +461,8 @@ export function Jots({
       ) : (
         <p className="sk-empty">No thoughts, ideas or memos waiting.</p>
       )}
+
+      {hum ? <HumPop key={hum.id} clip={hum} gone={isHidden(hidden, HUM_SOURCE, hum.id)} onClose={() => setHumId(null)} /> : null}
 
       {open && self ? (
         <CapturePop

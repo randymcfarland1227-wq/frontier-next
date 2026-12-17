@@ -4,7 +4,10 @@
  *    Read straight from `lifehub-captures`; promoted captures are tasks now, so they stay in All.
  *  - Music Hub: research items (already in the Music snapshot, so Done works there), plus open
  *    questions, notes and references from /api/entries, lyric and rhythm ideas from /api/ideas, and
- *    Hummingbird hum clips from /api/hum-clips. Read-only here; each row opens Music Hub.
+ *    Hummingbird hum clips from /api/hum-clips. Read-only here; each row opens Music Hub, except hum clips,
+ *    which open a pop-out in Life Hub where they can be played and dismissed (Randy 2026-12-17).
+ *    A dismissal is Life Hub only: it's a `hum::<clip id>` mark in the cloud-synced hidden list
+ *    (lib/siteMoves.ts), so the clip stays in Hummingbird and Music Hub and new clips still show.
  *  - Making: the Reseamed sewing site's three projects. Reseamed runs on the same github.io origin,
  *    so its step progress (`reseamed:done2:<id>[:<path>]`) is readable from this browser's storage.
  */
@@ -13,6 +16,7 @@ import { useEffect, useState } from 'react';
 import type { SourceId, TaskItem } from './types';
 import { MUSIC_HUB_URL, musicApi } from './musicHub';
 import { readSaved, writeSaved } from './storage';
+import { isHidden, type HiddenItems } from './siteMoves';
 
 /** Music research items are things to look up, not to do: they live in Jots, not the All tab. */
 export function isJotTask(sid: SourceId, t: Pick<TaskItem, 'tag'>): boolean {
@@ -22,7 +26,18 @@ export function isJotTask(sid: SourceId, t: Pick<TaskItem, 'tag'>): boolean {
 // ---------- Music Hub (non-task items) ----------
 
 export type MusicJotKind = 'question' | 'note' | 'reference' | 'lyric' | 'rhythm' | 'hum';
-export type MusicJot = { id: string; kind: MusicJotKind; title: string; detail?: string; at: string; url: string; seconds?: number };
+export type MusicJot = {
+  id: string;
+  kind: MusicJotKind;
+  title: string;
+  detail?: string;
+  at: string;
+  url: string;
+  seconds?: number;
+  /** Hum clips: the key and tempo Hummingbird found ("D major", 90) */
+  key?: string;
+  bpm?: number;
+};
 
 export const MUSIC_JOT_KINDS: Array<{ id: MusicJotKind | 'research'; label: string }> = [
   { id: 'research', label: 'Research' },
@@ -40,7 +55,31 @@ export const HUMMINGBIRD_URL = 'https://randymcfarland1227-wq.github.io/hummingb
 
 type EntryIn = { id: string; area: string; kind: string; title: string; body: string; status: string; topicId: string | null; createdAt: number };
 type IdeaIn = { id: string; kind: string; title: string; notes: string; recordedAt: number; audio: { seconds: number } | null };
-type ClipIn = { id: string; title: string; recordedAt: string; seconds: number };
+type ClipIn = {
+  id: string;
+  title: string;
+  recordedAt: string;
+  seconds: number;
+  analysis?: { key?: { tonic?: number | null; mode?: string } | null; tempo?: { bpm?: number | null } | null } | null;
+};
+
+// Hummingbird's key names (its analysis.js keyName), so a clip reads the same in both places.
+const SHARPS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const FLATS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+const FLAT_MAJOR = new Set([5, 10, 3, 8, 1]);
+const FLAT_MINOR = new Set([2, 7, 0, 5, 10, 3]);
+function clipKey(k: { tonic?: number | null; mode?: string } | null | undefined): string | undefined {
+  if (!k || k.tonic == null || !Number.isInteger(k.tonic) || k.tonic < 0 || k.tonic > 11) return undefined;
+  const major = k.mode === 'major';
+  const names = (major ? FLAT_MAJOR : FLAT_MINOR).has(k.tonic) ? FLATS : SHARPS;
+  return `${names[k.tonic]} ${major ? 'major' : 'minor'}`;
+}
+
+/** A hum clip's recording, served by Music Hub (same address Hummingbird plays from). */
+export const humAudioUrl = (id: string) => musicApi(`hum-clips/${encodeURIComponent(id)}/audio`);
+
+/** Hidden-list source for hum clips dismissed in Life Hub. */
+export const HUM_SOURCE = 'hum';
 
 async function getJson<T>(path: string): Promise<T | null> {
   try {
@@ -84,9 +123,23 @@ export async function pullMusicJots(): Promise<MusicJot[] | null> {
     });
   }
   for (const x of h?.clips || []) {
-    out.push({ id: x.id, kind: 'hum', title: x.title || 'Hum clip', at: x.recordedAt, url: HUMMINGBIRD_URL, seconds: x.seconds });
+    out.push({
+      id: x.id,
+      kind: 'hum',
+      title: x.title || 'Hum clip',
+      at: x.recordedAt,
+      url: HUMMINGBIRD_URL,
+      seconds: x.seconds,
+      key: clipKey(x.analysis?.key),
+      bpm: x.analysis?.tempo?.bpm ? Math.round(x.analysis.tempo.bpm) : undefined,
+    });
   }
   return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** Music jots still showing in Life Hub: hum clips dismissed here drop out (they stay in Hummingbird). */
+export function visibleMusicJots(items: MusicJot[], hidden: HiddenItems): MusicJot[] {
+  return items.filter((m) => m.kind !== 'hum' || !isHidden(hidden, HUM_SOURCE, m.id));
 }
 
 /** Last good read (shown at once, refreshed on open). */

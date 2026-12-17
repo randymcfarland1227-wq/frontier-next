@@ -3478,7 +3478,8 @@
 .sk-hu-pop .sk-hu-scrim { position: absolute; inset: 0; border: 0; padding: 0; background: #0b0820a6; backdrop-filter: blur(3px); cursor: pointer; }
 .sk-app .sk-hu.is-popup { position: relative; width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow: auto; margin: 0; box-shadow: 0 30px 80px -20px #000c; }
 .sk-app .sk-hu-done { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin: 0; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #2f9e5a; color: #fff; }
-.sk-app .sk-hu-gotit { justify-self: stretch; min-height: 44px; border: 0; border-radius: 14px; background: #fff; color: #2a1f63; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.sk-app .sk-hu-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sk-app .sk-hu-gotit { flex: 1 1 160px; justify-self: stretch; min-height: 44px; border: 0; border-radius: 14px; background: #fff; color: #2a1f63; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 .sk-app .sk-hu-gotit:hover { background: #f1ecff; }
 @media (prefers-reduced-motion: no-preference) { .sk-app .sk-hu.is-popup { animation: sk-hu-in .25s ease-out; } @keyframes sk-hu-in { from { transform: translateY(12px); opacity: 0; } } }
 

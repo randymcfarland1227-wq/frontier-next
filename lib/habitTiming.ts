@@ -123,9 +123,9 @@ export function isNearlyDaily(h: HabitSchedule): boolean {
 export type HeadsUpEvent = { id: string; title: string; start: Date; allDay?: boolean };
 
 export type HeadsUp = {
-  /** 'tomorrow' once it's showing (habits all handled, or 11:30 PM), 'today' the rest of the time. */
+  /** 'tomorrow' once it's showing (habits all handled, or 11 PM), 'today' the rest of the time. */
   when: 'tomorrow' | 'today';
-  /** Show it in Daily Rhythm: every habit today is handled, or it's 11:30 PM or later (until 4 AM). */
+  /** Show it in Daily Rhythm: every habit today is handled, or it's 11 PM or later (until 6 AM). */
   show: boolean;
   day: Date;
   items: HeadsUpItem[];
@@ -133,10 +133,16 @@ export type HeadsUp = {
   early: HeadsUpEvent[];
 };
 
-/** Randy, Dec 15: it comes up once every habit today is handled, or at 11:30 PM even if some aren't. */
-export const LATE_NIGHT = '23:30';
-/** Until 4 AM it's still the night before: the heads-up stays up for the day that has just started. */
-export const SMALL_HOURS_END = 4;
+/** Randy, Dec 17: it comes on at 11 PM the night before (or sooner, once every habit today is handled). */
+export const LATE_NIGHT = '23:00';
+/** Randy, Dec 17: it goes away at 6 AM. Until then it's still the night before, for the day that has just started. */
+export const SMALL_HOURS_END = 6;
+
+/** 11 PM to 6 AM: the Bedtime button's hours in the heads-up. */
+export function isBedtime(now: Date): boolean {
+  const m = now.getHours() * 60 + now.getMinutes();
+  return now.getHours() < SMALL_HOURS_END || m >= minutes(LATE_NIGHT);
+}
 
 const minutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -178,7 +184,7 @@ export function headsUp(
   now: Date,
   opts: { edits?: Record<string, HabitTiming>; events?: HeadsUpEvent[]; off?: Record<string, unknown>; tasks?: HeadsUpTask[]; allHandled?: boolean } = {},
 ): HeadsUp {
-  // Tomorrow once today's habits are all handled or from 11:30 PM; in the small hours it's still last night's.
+  // Tomorrow once today's habits are all handled or from 11 PM; in the small hours it's still last night's.
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const small = now.getHours() < SMALL_HOURS_END;
   const evening = small || nowMin >= minutes(LATE_NIGHT) || Boolean(opts.allHandled);

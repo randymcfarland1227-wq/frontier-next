@@ -1,9 +1,9 @@
 /**
  * Money › Summary › Fetching Refresh: a running log of balance checks (cards, pay later). Each check is
- * its own card: what kind of check it was, how many accounts are settled, then one tile per account
- * with the long notes tucked behind a tap. New checks add entries, never replace (lib/refreshLog.ts).
+ * its own card: kind of check and how many accounts are settled, then one line per account;
+ * tapping a row opens its full payment note. New checks add entries, never replace (lib/refreshLog.ts).
  */
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Icon, type IconName } from '../sticker/Icon';
 import { addRefreshEntry, STATUS_LABEL, useRefreshLogTimed, type RefreshEntry, type RefreshRow, type RefreshStatus } from '../../lib/refreshLog';
 
@@ -58,66 +58,61 @@ function tally(rows: RefreshRow[] = []) {
   return t;
 }
 
-/** Text that runs long shows two lines and a More / Less tap. */
-function Clamp({ text, limit, className }: { text: string; limit: number; className?: string }) {
+
+/** Text that runs long shows one line and a More / Less tap. */
+function Clamp({ text, limit }: { text: string; limit: number }) {
   const [open, setOpen] = useState(false);
   const long = text.length > limit;
   return (
-    <div className={`frl-clamp${className ? ` ${className}` : ''}${long && !open ? ' is-shut' : ''}`}>
-      <p>{text}</p>
+    <p className={`frl-found${long && !open ? ' is-shut' : ''}`}>
+      <span>{text}</span>
       {long ? (
         <button type="button" className="frl-more" onClick={() => setOpen(o => !o)} aria-expanded={open}>
           {open ? 'Less' : 'More'}
         </button>
       ) : null}
-    </div>
+    </p>
   );
 }
 
-function Fig({ label, value }: { label: string; value?: string }) {
-  return (
-    <div className="frl-fig">
-      <span>{label}</span>
-      <b className={value ? undefined : 'is-none'}>{value || '—'}</b>
-    </div>
-  );
-}
-
-function Tile({ r }: { r: RefreshRow }) {
+/** One account on one line; tap it to read the full payment note. */
+function Row({ r }: { r: RefreshRow }) {
+  const [open, setOpen] = useState(false);
   const tone = toneOf(r.status);
+  const cells = (
+    <>
+      <span className="frl-c-name">{r.name}</span>
+      <span className="frl-c-num" data-l="Balance">{r.bal || '—'}</span>
+      <span className="frl-c-num" data-l="Available">{r.avail || '—'}</span>
+      <span className="frl-c-num" data-l="Next due">{r.due || '—'}</span>
+      <span className="frl-c-status">{r.status ? <span className={`frl-chip tone-${tone}`}>{STATUS_LABEL[r.status]}</span> : null}</span>
+      <span className="frl-c-note">{r.payment || ''}</span>
+    </>
+  );
   return (
-    <div className={`frl-tile tone-${tone}`}>
-      <div className="frl-tile-top">
-        <span className="frl-tile-name">{r.name}</span>
-        {r.status ? <span className={`frl-chip tone-${tone}`}>{STATUS_LABEL[r.status]}</span> : null}
-      </div>
-      <div className="frl-figs">
-        <Fig label="Balance" value={r.bal} />
-        <Fig label="Available" value={r.avail} />
-        <Fig label="Next due" value={r.due} />
-      </div>
-      {r.payment ? <Clamp text={r.payment} limit={110} className="frl-note" /> : null}
+    <div className={`frl-row tone-${tone}${open ? ' is-open' : ''}`}>
+      {r.payment ? (
+        <button type="button" className="frl-row-main" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+          {cells}
+        </button>
+      ) : (
+        <div className="frl-row-main">{cells}</div>
+      )}
+      {open && r.payment ? <p className="frl-row-note">{r.payment}</p> : null}
     </div>
   );
 }
 
-/** One dot per account, coloured by how it stands, then the count in words. */
-function Health({ rows }: { rows?: RefreshRow[] }) {
+/** Solid count pills for the card header. */
+function Counts({ rows }: { rows?: RefreshRow[] }) {
   if (!rows?.length) return null;
   const t = tally(rows);
-  const words = [
-    t.good ? `${t.good} settled` : '',
-    t.wait ? `${t.wait} waiting` : '',
-    t.bad ? `${t.bad} need${t.bad === 1 ? 's' : ''} a look` : '',
-  ].filter(Boolean);
   return (
-    <span className="frl-health" aria-label={words.join(', ') || `${rows.length} checked`}>
-      <span className="frl-dots" aria-hidden>
-        {rows.map((r, i) => (
-          <i key={i} className={`tone-${toneOf(r.status)}`} />
-        ))}
-      </span>
-      <span className="frl-health-txt">{words.length ? words.join(' · ') : `${rows.length} checked`}</span>
+    <span className="frl-counts">
+      {t.good ? <span className="frl-count tone-good">{t.good} settled</span> : null}
+      {t.wait ? <span className="frl-count tone-wait">{t.wait} waiting</span> : null}
+      {t.bad ? <span className="frl-count tone-bad">{t.bad} need{t.bad === 1 ? 's' : ''} a look</span> : null}
+      {!t.good && !t.wait && !t.bad ? <span className="frl-count tone-info">{rows.length} checked</span> : null}
     </span>
   );
 }
@@ -133,76 +128,52 @@ function Entry({ e, at, startOpen }: { e: RefreshEntry; at: string; startOpen: b
   return (
     <article className={`frl-card kind-${kind}${open ? ' is-open' : ''}`}>
       <button type="button" className="frl-head" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls={bodyId}>
-        <span className="frl-kicon" aria-hidden>
-          <Icon name={KIND[kind].icon} size={16} />
+        <Icon name="chevron" size={14} className="frl-chev" />
+        <span className="frl-kind">
+          <Icon name={KIND[kind].icon} size={12} />
+          {KIND[kind].label}
         </span>
-        <span className="frl-head-main">
-          <span className="frl-title">{cleanTitle(e.title)}</span>
-          <span className="frl-sub">
-            <span className="frl-kind">{KIND[kind].label}</span>
-            {who ? <span>by {who}</span> : null}
-            {time ? <span>{time}</span> : null}
-          </span>
-        </span>
-        <Health rows={e.rows} />
-        <Icon name="chevron" size={15} className="frl-chev" />
+        <span className="frl-title">{cleanTitle(e.title)}</span>
+        <span className="frl-sub">{[who, time].filter(Boolean).join(' · ')}</span>
+        <Counts rows={e.rows} />
       </button>
-      <div className="frl-reveal" id={bodyId}>
-        <div className="frl-reveal-in">
-          <div className="frl-body">
-            {e.summary ? (
-              <div className="frl-found">
-                <span className="frl-label">What was found</span>
-                <Clamp text={e.summary} limit={220} />
+      {open ? (
+        <div className="frl-body" id={bodyId}>
+          {e.summary ? <Clamp text={e.summary} limit={160} /> : null}
+          {e.rows?.length ? (
+            <div className="frl-rows">
+              <div className="frl-rows-head" aria-hidden>
+                <span>Account</span>
+                <span>Balance</span>
+                <span>Available</span>
+                <span>Next due</span>
+                <span>Status</span>
+                <span>Latest payment · tap a row to read it all</span>
               </div>
-            ) : null}
-            {e.rows?.length ? (
-              <div className="frl-tiles">
-                {e.rows.map((r, i) => (
-                  <Tile key={`${r.name}-${i}`} r={r} />
-                ))}
-              </div>
-            ) : null}
-            {n ? (
-              <div className={`frl-changes${showChanges ? ' is-open' : ''}`}>
-                <button type="button" className="frl-changes-btn" onClick={() => setShowChanges(s => !s)} aria-expanded={showChanges}>
-                  <Icon name="checks" size={14} />
-                  <span>
-                    {n} {n === 1 ? 'change' : 'changes'} made on Life Hub
-                  </span>
-                  <Icon name="chevron" size={13} className="frl-chev" />
-                </button>
-                {showChanges ? (
-                  <ul>
-                    {e.changes!.map((x, i) => (
-                      <li key={i}>{x}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+              {e.rows.map((r, i) => (
+                <Row key={`${r.name}-${i}`} r={r} />
+              ))}
+            </div>
+          ) : null}
+          {n ? (
+            <div className="frl-changes">
+              <button type="button" className="frl-changes-btn" onClick={() => setShowChanges(s => !s)} aria-expanded={showChanges}>
+                <Icon name="checks" size={13} />
+                {n} {n === 1 ? 'change' : 'changes'} made on Life Hub
+                <Icon name="chevron" size={12} className={`frl-chev${showChanges ? ' is-on' : ''}`} />
+              </button>
+              {showChanges ? (
+                <ul>
+                  {e.changes!.map((x, i) => (
+                    <li key={i}>{x}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
         </div>
-      </div>
+      ) : null}
     </article>
-  );
-}
-
-function Day({ date, children }: { date: string; children: ReactNode }) {
-  const d = dateOf(date);
-  return (
-    <section className="frl-day" aria-label={dayLabel(date)}>
-      <div className="frl-day-mark">
-        <b>{d.getDate()}</b>
-        <span>{d.toLocaleDateString([], { month: 'short' })}</span>
-      </div>
-      <div className="frl-day-items">
-        <div className="frl-day-name">
-          {dayName(date)} <span>· {shortDay(date)}</span>
-        </div>
-        {children}
-      </div>
-    </section>
   );
 }
 
@@ -269,7 +240,7 @@ export function FetchRefreshLog() {
       </summary>
       <div className="skm-fbody frl-list">
         <div className="frl-top">
-          <p className="frl-hint">Every balance check on your cards and pay laters, newest first. A new check adds its own entry; nothing gets replaced.</p>
+          <p className="frl-hint">Card and pay later checks, newest first. Each check adds its own entry.</p>
           {adding ? null : (
             <button type="button" className="sk-btn is-small frl-add-btn" onClick={() => setAdding(true)}>
               <Icon name="plus" size={13} /> Add entry
@@ -278,11 +249,14 @@ export function FetchRefreshLog() {
         </div>
         {adding ? <AddEntry onDone={() => setAdding(false)} /> : null}
         {days.map(g => (
-          <Day key={g.date} date={g.date}>
+          <section key={g.date} className="frl-day" aria-label={dayLabel(g.date)}>
+            <h4 className="frl-day-name">
+              {dayName(g.date)} <span>{shortDay(g.date)}</span>
+            </h4>
             {g.items.map(x => (
               <Entry key={x.entry.id} e={x.entry} at={x.at} startOpen={x === log[0]} />
             ))}
-          </Day>
+          </section>
         ))}
       </div>
     </details>

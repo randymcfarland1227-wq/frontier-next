@@ -43,3 +43,19 @@ test('TickTick tasks due today fold into one list row; a sent member leaves it',
   assert.equal(left.title, 'TickTick · 1 today');
   assert.equal(left.pinTitle, 'TickTick today');
 });
+
+test('clearing one TickTick task from today keeps the list with the rest (Dec 17)', async () => {
+  const { briefBuckets } = await import('../lib/dailyBrief');
+  const t = (id: string) => ({ id: `task:ticktick:${id}`, title: id, note: 'TickTick · today', go: 'ticktick' as const, pin: `ticktick:${id}` });
+  const rows = [t('music'), t('google')];
+  // useBrief drops cleared ids before the buckets are built, the same as for every other brief row.
+  const cleared = new Set(['task:ticktick:google']);
+  const [today] = briefBuckets([{ id: 'tasks', label: '', rows: rows.filter(r => !cleared.has(r.id)) }] as never, [], [], [], []);
+  const tick = today.rows.find(r => r.id === 'g:tick')!;
+  assert.equal(tick.title, 'TickTick · 1 today');
+  assert.deepEqual(tick.children!.map(c => c.id), ['task:ticktick:music']);
+  assert.equal(tick.note, 'music');
+  cleared.add('task:ticktick:music');
+  const [none] = briefBuckets([{ id: 'tasks', label: '', rows: rows.filter(r => !cleared.has(r.id)) }] as never, [], [], [], []);
+  assert.equal(none.rows.some(r => r.id === 'g:tick'), false);
+});

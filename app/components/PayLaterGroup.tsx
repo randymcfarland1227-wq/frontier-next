@@ -106,6 +106,8 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
             </button>
             <button type="button" className="sk-fd-taskopen" title="Open it in Money" onClick={() => openBillPop(k)}>
               {due?.bill.name || "Paid"}
+              {/* Tiny source tag (Klarna, Affirm …) so a pay later shows where it's from; none when the sheet has no provider (Randy 12-17). */}
+              {due?.bill.provider ? <span className="sk-pl-src" title={`Pay later through ${due.bill.provider}`}>{due.bill.provider}</span> : null}
               {due && !paid ? <small className="sk-pl-when"> · {when(due)}</small> : null}
             </button>
             <span className="sk-pl-amt">{paid ? "Paid" : due?.bill.amount != null ? usd(due.bill.amount) : ""}</span>

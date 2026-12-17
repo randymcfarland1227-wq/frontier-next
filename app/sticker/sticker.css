@@ -8652,8 +8652,8 @@ button.ob-line-name { text-align: left; }
 .sk-app .frl-table td { padding: 5px 8px; border-bottom: 1px solid var(--sk-line); vertical-align: top; font-variant-numeric: tabular-nums; }
 .sk-app .frl-table td.frl-name { font-weight: 600; white-space: nowrap; }
 .sk-app .frl-table td.frl-pay { min-width: 150px; }
-.sk-app .frl-table td:nth-child(2), .sk-app .frl-table td:nth-child(3), .sk-app .frl-table td:last-child { white-space: nowrap; }
-.sk-app .frl-table td:nth-child(4) { min-width: 110px; }
+.sk-app .frl-table td:nth-child(3), .sk-app .frl-table td:nth-child(4), .sk-app .frl-table td:last-child { white-space: nowrap; }
+.sk-app .frl-table td:nth-child(5) { min-width: 110px; }
 .sk-app .frl-table tr.is-returned td:first-child, .sk-app .frl-table tr.is-missing td:first-child, .sk-app .frl-table tr.is-pastdue td:first-child { box-shadow: inset 3px 0 0 var(--sk-alert-ink); }
 .sk-app .frl-table tr.is-held td:first-child { box-shadow: inset 3px 0 0 var(--sk-due); }
 .sk-app .frl-table tr.is-settled td:first-child { box-shadow: inset 3px 0 0 var(--sk-done-ink); }
@@ -8684,3 +8684,14 @@ button.ob-line-name { text-align: left; }
 .sk-app .frl-table th { color: var(--sk-ink); }
 .sk-app .frl-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--sk-ink) 3%, transparent); }
 .sk-app .frl-table td.frl-pay { color: var(--sk-ink-2); font-size: 12px; }
+/* Next step: what's done, what's Randy's move, what's waiting on the company */
+.sk-app .frl-step { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.sk-app .frl-step.is-done { background: color-mix(in srgb, var(--sk-done) 30%, var(--sk-paper)); color: var(--sk-done-ink); }
+.sk-app .frl-step.is-you { background: color-mix(in srgb, var(--sk-alert) 25%, var(--sk-paper)); color: var(--sk-alert-ink); }
+.sk-app .frl-step.is-waiting { background: color-mix(in srgb, var(--sk-due) 35%, var(--sk-paper)); color: var(--sk-ink); }
+.sk-app .frl-table td.frl-next-cell { min-width: 170px; }
+.sk-app .frl-next { display: grid; gap: 2px; justify-items: start; }
+.sk-app .frl-next-text { font-weight: 600; color: var(--sk-ink); line-height: 1.3; }
+.sk-app .frl-table tr.step-done td:first-child { box-shadow: inset 3px 0 0 var(--sk-done-ink); }
+.sk-app .frl-table tr.step-you td:first-child { box-shadow: inset 3px 0 0 var(--sk-alert-ink); }
+.sk-app .frl-table tr.step-waiting td:first-child { box-shadow: inset 3px 0 0 var(--sk-due); }

@@ -6,12 +6,17 @@
  *
  * Writers outside the page (a Claude check) PUT /api/state with
  *   { state: { moneyMeta: { 'refresh:<id>': { at, refresh: RefreshEntry } } } }
+ * Card checks and pay-later checks both go here. Give every row a `step` and a plain `next` so the
+ * log says what is done, what is Randy's move and what is waiting on the company.
  */
 import { useMemo } from 'react';
 import { setMeta, useMoneyMeta } from './moneyMeta';
 
 /** settled = cleared and reflected in available credit; held = posted but available credit not up yet. */
 export type RefreshStatus = 'settled' | 'held' | 'returned' | 'missing' | 'pastdue' | 'info';
+
+/** done = nothing left to do; you = Randy has a step to take; waiting = waiting on the company. */
+export type RefreshStep = 'done' | 'you' | 'waiting';
 
 export type RefreshRow = {
   /** Card or provider, e.g. "Cap 1 V · VentureOne 0020" */
@@ -23,6 +28,10 @@ export type RefreshRow = {
   /** What happened to the latest payment(s) */
   payment?: string;
   status?: RefreshStatus;
+  /** Where it stands now: done (nothing to do), you (Randy's move), waiting (on the company). */
+  step?: RefreshStep;
+  /** The next step in plain words, e.g. "Retry the chat or call in the morning" */
+  next?: string;
 };
 
 export type RefreshEntry = {
@@ -50,6 +59,21 @@ export const STATUS_LABEL: Record<RefreshStatus, string> = {
   pastdue: 'Past due',
   info: 'Checked',
 };
+
+export const STEP_LABEL: Record<RefreshStep, string> = {
+  done: 'Done',
+  you: 'Your move',
+  waiting: 'Waiting on them',
+};
+
+/** A row's step: the one it was given, else read from its status (older entries have none). */
+export function stepOf(r: RefreshRow): RefreshStep | undefined {
+  if (r.step) return r.step;
+  if (!r.status) return undefined;
+  if (r.status === 'settled' || r.status === 'info') return 'done';
+  if (r.status === 'held') return 'waiting';
+  return 'you';
+}
 
 export function newRefreshId(date: string): string {
   return `${date}-${Math.random().toString(36).slice(2, 8)}`;

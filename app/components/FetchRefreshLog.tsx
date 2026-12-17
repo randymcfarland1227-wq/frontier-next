@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { Icon } from '../sticker/Icon';
-import { addRefreshEntry, STATUS_LABEL, useRefreshLog, type RefreshEntry, type RefreshStatus } from '../../lib/refreshLog';
+import { addRefreshEntry, STATUS_LABEL, STEP_LABEL, stepOf, useRefreshLog, type RefreshEntry, type RefreshRow, type RefreshStatus } from '../../lib/refreshLog';
 
 const dayLabel = (d: string) => {
   const [y, m, day] = d.split('-').map(Number);
@@ -22,9 +22,19 @@ function Chip({ s }: { s?: RefreshStatus }) {
 
 function counts(e: RefreshEntry) {
   const rows = e.rows || [];
-  const good = rows.filter(r => r.status === 'settled').length;
-  const bad = rows.filter(r => r.status && r.status !== 'settled' && r.status !== 'info').length;
-  return { n: rows.length, good, bad };
+  const of = (k: string) => rows.filter(r => stepOf(r) === k).length;
+  return { n: rows.length, done: of('done'), you: of('you'), waiting: of('waiting') };
+}
+/** The row's next step, said plainly: its own words, else the step's name. */
+function Next({ r }: { r: RefreshRow }) {
+  const st = stepOf(r);
+  if (!st && !r.next) return <>—</>;
+  return (
+    <span className="frl-next">
+      {st ? <span className={`frl-step is-${st}`}>{STEP_LABEL[st]}</span> : null}
+      {r.next ? <span className="frl-next-text">{r.next}</span> : st === 'done' ? <span className="frl-next-text">Nothing to do</span> : null}
+    </span>
+  );
 }
 
 /** Which kind of check an entry is, from its title, for its colour edge. */
@@ -48,8 +58,9 @@ function Entry({ e, open }: { e: RefreshEntry; open: boolean }) {
         </span>
         {c.n ? (
           <span className="frl-tally">
-            {c.good ? <span className="frl-chip is-settled">{c.good} settled</span> : null}
-            {c.bad ? <span className="frl-chip is-returned">{c.bad} not settled</span> : null}
+            {c.you ? <span className="frl-step is-you">{c.you} your move</span> : null}
+            {c.waiting ? <span className="frl-step is-waiting">{c.waiting} waiting</span> : null}
+            {c.done ? <span className="frl-step is-done">{c.done} done</span> : null}
           </span>
         ) : null}
       </summary>
@@ -61,6 +72,7 @@ function Entry({ e, open }: { e: RefreshEntry; open: boolean }) {
               <thead>
                 <tr>
                   <th>Account</th>
+                  <th>Next step</th>
                   <th>Balance</th>
                   <th>Available</th>
                   <th>Next due</th>
@@ -70,8 +82,9 @@ function Entry({ e, open }: { e: RefreshEntry; open: boolean }) {
               </thead>
               <tbody>
                 {e.rows.map((r, i) => (
-                  <tr key={`${r.name}-${i}`} className={r.status ? `is-${r.status}` : undefined}>
+                  <tr key={`${r.name}-${i}`} className={[r.status ? `is-${r.status}` : '', stepOf(r) ? `step-${stepOf(r)}` : ''].join(' ').trim() || undefined}>
                     <td className="frl-name">{r.name}</td>
+                    <td className="frl-next-cell"><Next r={r} /></td>
                     <td>{r.bal || '—'}</td>
                     <td>{r.avail || '—'}</td>
                     <td>{r.due || '—'}</td>

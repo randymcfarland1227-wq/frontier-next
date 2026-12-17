@@ -66,6 +66,7 @@ import { completeFocusPin, focusCardId, focusPinItems, isFocusPinId } from "../.
 import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { LOG_LABEL, useTickTickOff } from "../../lib/ticktickLog";
 import { linkedWorksheetIds, worksheetLinkPatch } from "../../lib/worksheets";
+import { useInProgress } from "../../lib/inProgress";
 
 /** Self's stand-in detail for starred items with no note — not worth a subtext line. */
 const FILLER_DETAIL = "Captured in Self inbox";
@@ -189,6 +190,7 @@ export function PriorityBoard({
   const sl = useSiteLists();
   const { levels, levelOf, cycle, setLevel, isCritical, toggleCritical } =
     useFeaturedLevels();
+  const ip = useInProgress();
   const [query, setQuery] = useState("");
   // Action List + On Deck (the planning part) fold away together; the site tabs below stay open (Randy 12-16).
   const [planShut, setPlanShut] = useState(() => readSaved<boolean>("sk-doing-plan-shut", false));
@@ -543,7 +545,7 @@ export function PriorityBoard({
           ) : (
             <span className="sk-rt">
               {level ? <Dot tone={level} hint={`Level: ${level}`} /> : null}
-              {item.title}
+              <span className={ip.lineClass(item.key)}>{item.title}</span>
               {showSite ? <span className="sk-rt-site"> · {sourceById[item.source].shortName}</span> : null}
             </span>
           )}
@@ -739,7 +741,8 @@ export function PriorityBoard({
                       as="li"
                       key={`mix:${step.id}`}
                       title={step.name}
-                      items={[
+                      items={() => [
+                        ip.menuItem(`mix:${step.id}`),
                         { label: "Rename list…", onSelect: () => nameMix(step.id, step.name) },
                         { label: "Split back into single items", onSelect: () => endMix(step.id) },
                         { label: "Back on deck (all)", onSelect: () => endMix(step.id, DECK) },
@@ -769,7 +772,7 @@ export function PriorityBoard({
                         title={step.items.map((x) => x.title).join(" · ")}
                       >
                         <span className="sk-rt">
-                          <Icon name="steps" size={13} /> {step.name}
+                          <Icon name="steps" size={13} /> <span className={ip.lineClass(`mix:${step.id}`)}>{step.name}</span>
                         </span>
                         <span className="sk-rs">
                           {step.done.length
@@ -803,8 +806,9 @@ export function PriorityBoard({
                               as="li"
                               key={item.key}
                               title={item.title}
-                              items={[
+                              items={() => [
                                 { label: "Open", onSelect: () => setOpenKey(item.key) },
+                                ip.menuItem(item.key),
                                 { label: "Move to top", hidden: at === 0, onSelect: () => moveMember(step.id, keys, item.key, 0) },
                                 { label: "Move up", hidden: at < 2, onSelect: () => moveMember(step.id, keys, item.key, at - 1) },
                                 { label: "Move down", hidden: at >= keys.length - 2, onSelect: () => moveMember(step.id, keys, item.key, at + 1) },
@@ -856,7 +860,8 @@ export function PriorityBoard({
                     as="li"
                     key={step.item.key}
                     title={step.item.title}
-                    items={[
+                    items={() => [
+                      ip.menuItem(step.item.key),
                       {
                         label: lanes[step.item.key]?.due
                           ? "Change day…"
@@ -996,11 +1001,12 @@ export function PriorityBoard({
                             as="li"
                             key={item.key}
                             title={item.title}
-                            items={[
+                            items={() => [
                               {
                                 label: "Add to action list",
                                 onSelect: () => move(item, PLAN),
                               },
+                              ip.menuItem(item.key),
                               {
                                 label: lanes[item.key]?.due
                                   ? "Change day…"
@@ -1077,7 +1083,7 @@ export function PriorityBoard({
                     <span />
                   )}
                   <button type="button" className="sk-fd-taskopen" title="Open its details" onClick={() => setOpenKey(item.key)}>
-                    {item.title}
+                    <span className={ip.lineClass(item.key)}>{item.title}</span>
                     <small> · {sourceById[item.source].shortName}</small>
                   </button>
                   <span />

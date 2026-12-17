@@ -43,7 +43,8 @@ import { loadSelfItems, setSelfHome } from "../../lib/adapters/self";
 import { moveItem, removeItem } from "../../lib/siteMoves";
 import { setRoleActive, setSiteBList, shelfOf } from "../../lib/roleShelves";
 import { DayMenu, shortDue } from "../components/DayMenu";
-import { useRowGesture } from "../components/RowMenu";
+import { MenuRow, useRowGesture, useRowMenu } from "../components/RowMenu";
+import { focusCardProgressKey, useInProgress } from "../../lib/inProgress";
 import { SiteIcon } from "../components/SiteIcon";
 import { Circle, FoldGroup, Group, ListHead, PaneToolSlotContext, Section, type Tone } from "./kit";
 import { createPortal } from "react-dom";
@@ -184,8 +185,11 @@ function TaskRow({
   const key = pinKey(sourceId, task.id);
   // Self keeps a star button; everywhere else right-click / long-press opens the star + day menu.
   const dayMenus = sourceId !== "self";
-  const bind = useRowGesture(() =>
-    dayMenus && onStar ? setMenu(task.id) : undefined,
+  const ip = useInProgress();
+  // Rows with no star + day menu (Self) still get a small menu: Mark as in progress.
+  const plainMenu = useRowMenu(() => [ip.menuItem(key, task.status === "done")], task.title);
+  const bind = useRowGesture((x, y) =>
+    dayMenus && onStar ? setMenu(task.id) : plainMenu.openAt(x, y),
   );
   const when = whenOf(task);
   const habit = showHabit && isHabit(task);
@@ -249,7 +253,7 @@ function TaskRow({
       >
         {/* The star rides on the title line (right of the name), not on a line of its own. */}
         <span className="sk-rt">
-          {task.title}
+          <span className={ip.lineClass(key, task.status === "done")}>{task.title}</span>
           {starred ? (
             <span className="sk-fact sk-starred sk-rt-star" title="Starred" aria-label="Starred">
               <Icon name="star" size={12} />
@@ -304,6 +308,7 @@ function TaskRow({
         {narrow ? null : when.text}
       </span>
       <Icon name="chevron" className="sk-rchev" size={14} />
+      {plainMenu.menu}
       {menuOpen && onStar ? (
         <DayMenu
           itemKey={key}
@@ -517,6 +522,7 @@ function StarredRow({
   const { addPin, removePin, isPinned, lanes } = usePriorityPins();
   const bind = useRowGesture(() => setMenu(true));
   const key = pinKey(sourceId, item.id);
+  const ip = useInProgress();
   const pinned = isPinned(sourceId, item.id);
   const critical = isCritical(sourceId, item.id);
   const level = levelOf(sourceId, item.id);
@@ -553,7 +559,7 @@ function StarredRow({
           .filter(Boolean)
           .join(" — ")}
       >
-        <span className="sk-rt">{item.title}</span>
+        <span className="sk-rt"><span className={ip.lineClass(key)}>{item.title}</span></span>
         {item.tag || due || meta || pinned ? (
           <span className="sk-rs sk-facts">
             {pinned ? (
@@ -1322,6 +1328,7 @@ function AllTasks({
   const { lanes } = usePriorityPins();
   const projects = useOpenProjects();
   const bList = useSelfBList();
+  const ip = useInProgress();
   const heldLists = projectListIds(projects);
   const ledger = loadLedger();
   const selfDone = new Set(loadSelfItems().filter((i) => i.done).map((i) => i.id));
@@ -1391,7 +1398,7 @@ function AllTasks({
     const isList = t.kind === "list";
     const open = () => (isList ? openSiteList(t.id.slice(5)) : openTaskPanel(key));
     return (
-      <div key={key} className={`sk-all-row${extra}`} {...dragFrom(key)}>
+      <MenuRow key={key} className={`sk-all-row${extra}`} dragProps={dragFrom(key)} title={t.title} items={() => [ip.menuItem(key)]}>
         {isList ? (
           <span className="sk-all-lead" aria-hidden="true" />
         ) : (
@@ -1406,10 +1413,10 @@ function AllTasks({
           <span className="sk-all-type" aria-label={type.label} title={type.label}>
             <Icon name={type.icon} size={12} />
           </span>
-          <span className="sk-all-t">{t.title}</span>
+          <span className="sk-all-t"><span className={ip.lineClass(key)}>{t.title}</span></span>
         </button>
         {when.text ? <span className={`sk-all-when${when.late ? " is-late" : ""}`}>{when.text}</span> : null}
-      </div>
+      </MenuRow>
     );
   };
   return (
@@ -1444,15 +1451,15 @@ function AllTasks({
                 <span className="sk-all-n">{tasks.length + projs.length}</span>
               </h4>
               {projs.map((p) => (
-                <div key={`p-${p.id}`} className="sk-all-row is-project">
+                <MenuRow key={`p-${p.id}`} className="sk-all-row is-project" title={p.title} items={() => [ip.menuItem(focusCardProgressKey(p.id))]}>
                   <span className="sk-all-lead" aria-hidden="true" />
                   <button type="button" className="sk-all-main" onClick={() => openProject(p.id)} title={`${p.title} · Project`}>
                     <span className="sk-all-type" aria-label="Project" title="Project">
                       <Icon name="folder" size={12} />
                     </span>
-                    <span className="sk-all-t">{p.title}</span>
+                    <span className="sk-all-t"><span className={ip.lineClass(focusCardProgressKey(p.id))}>{p.title}</span></span>
                   </button>
-                </div>
+                </MenuRow>
               ))}
               {tasks.map((t) => row(sid, t))}
               {blist.length ? (
@@ -1469,25 +1476,25 @@ function AllTasks({
                   </button>
                   {bOpen && blist.map((b) =>
                     b.list ? (
-                      <div key={`bl-${b.id}`} className="sk-all-row">
+                      <MenuRow key={`bl-${b.id}`} className="sk-all-row" title={b.title} items={() => [ip.menuItem(pinKey("self", `list:${b.id}`))]}>
                         <span className="sk-all-lead" aria-hidden="true" />
                         <button type="button" className="sk-all-main" onClick={() => openSiteList(b.id)} title={`${b.title} · B-list list`}>
                           <span className="sk-all-type" aria-label="List" title="List">
                             <Icon name="steps" size={12} />
                           </span>
-                          <span className="sk-all-t">{b.title}</span>
+                          <span className="sk-all-t"><span className={ip.lineClass(pinKey("self", `list:${b.id}`))}>{b.title}</span></span>
                         </button>
-                      </div>
+                      </MenuRow>
                     ) : (
-                      <div key={`bt-${b.id}`} className="sk-all-row">
+                      <MenuRow key={`bt-${b.id}`} className="sk-all-row" title={b.title} items={() => [ip.menuItem(pinKey("self", b.id))]}>
                         <span className="sk-all-lead" aria-hidden="true" />
                         <button type="button" className="sk-all-main" onClick={() => onOpenSite?.("self")} title={`${b.title} · B-list task · opens Self`}>
                           <span className="sk-all-type" aria-label="Task" title="Task">
                             <Icon name="check" size={12} />
                           </span>
-                          <span className="sk-all-t">{b.title}</span>
+                          <span className="sk-all-t"><span className={ip.lineClass(pinKey("self", b.id))}>{b.title}</span></span>
                         </button>
-                      </div>
+                      </MenuRow>
                     ),
                   )}
                 </>

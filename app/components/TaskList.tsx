@@ -7,6 +7,7 @@ import type { SourceId, SourceSnapshot, TaskItem } from '../../lib/types';
 import { openTaskPanel, pinKey, usePriorityPins } from '../../lib/priorityPins';
 import { DayMenu, shortDue } from './DayMenu';
 import { GestureRow } from './RowMenu';
+import { useInProgress } from '../../lib/inProgress';
 import { TickLogMenu } from './TickLogMenu';
 import { LOG_LABEL, useTickTickOff } from '../../lib/ticktickLog';
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from '../../lib/taskTags';
@@ -68,6 +69,7 @@ export function TaskList({
   // Row whose ☆ menu (star / give it a day) is open
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const { lanes } = usePriorityPins();
+  const ip = useInProgress();
   // Self keeps its own day box; everywhere else ☆ opens the star + day line.
   const dayMenus = sourceId !== 'self';
   // TickTick: a small ✓ instead of a Done button, so the names get the room.
@@ -125,7 +127,7 @@ export function TaskList({
                     {isHabit(task) ? <span className="task-badge">Habit</span> : null}
                     {task.tag ? <span className={`task-tag tone-${tagTone(task.tag)}`}>{task.tag}</span> : null}
                     <button type="button" className="origin-link task-open" onClick={() => openTaskPanel(key)} title="Open details, subtasks and plan">
-                      <strong>{task.title}</strong>
+                      <strong className={ip.lineClass(key, task.status === 'done')}>{task.title}</strong>
                     </button>
                     {isMusicTask(task.title) ? (
                       <a className="row-music" href={MUSIC_HUB_URL} target="_blank" rel="noopener noreferrer" title="Open Music Hub" aria-label="Open Music Hub">

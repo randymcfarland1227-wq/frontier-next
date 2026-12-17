@@ -12,6 +12,7 @@ import { moveItem, removeItem } from '../../lib/siteMoves';
 import { setRoleActive, shelfOf } from '../../lib/roleShelves';
 import { byLevel, useFeaturedLevels } from '../../lib/featuredLevels';
 import { GestureRow } from './RowMenu';
+import { useInProgress } from '../../lib/inProgress';
 import { LevelDot } from './LevelDot';
 import { CriticalFlag } from './CriticalFlag';
 import { readSaved, writeSaved, STORAGE_KEYS } from '../../lib/storage';
@@ -29,6 +30,7 @@ export function FeaturedList({
 }) {
   const copy = sourceById[sourceId];
   const { levelOf, cycle, isCritical, toggleCritical } = useFeaturedLevels();
+  const ip = useInProgress();
   // Critical first, then red, yellow, green, then the rest.
   const sorted = byLevel(snapshot.featured, f => levelOf(sourceId, f.id), f => isCritical(sourceId, f.id));
   const [showAll, setShowAll] = useState(false);
@@ -94,7 +96,7 @@ export function FeaturedList({
               <div className="featured-main">
                 {item.tag ? <span className={`task-tag tone-${tagTone(item.tag)}`}>{item.tag}</span> : null}
                 <button type="button" className="origin-link task-open" onClick={() => openTaskPanel(pinKey(sourceId, item.id))} title="Open details, subtasks and plan">
-                  <strong>{item.title}</strong>
+                  <strong className={ip.lineClass(pinKey(sourceId, item.id))}>{item.title}</strong>
                 </button>
                 {isMusicTask(item.title) ? (
                   <a className="row-music" href={MUSIC_HUB_URL} target="_blank" rel="noopener noreferrer" title="Open Music Hub" aria-label="Open Music Hub">

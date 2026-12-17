@@ -38,7 +38,12 @@ export type Capture = {
   memoType?: string;
   /** Set when promoted into a real task */
   promotedTo?: { source: SourceId; taskId: string };
+  /** Caught from a Why › Being reflection: which one and the day it's about, so the catch can open it again */
+  fromReflection?: { id: string; date: string };
 };
+
+/** Something outside the Self page added a capture (Why › Being's catch bar): the page reloads its lists. */
+export const CAPTURES_EVENT = 'lifehub:captures';
 
 /** All links on a capture (keeps legacy `url` and `links[]` unified without duplicates). */
 export function captureLinksOf(c: Pick<Capture, 'url' | 'links'>): CaptureLink[] {
@@ -93,6 +98,7 @@ export function addCapture(input: {
   notes?: string;
   url?: string;
   focusAreaId?: FocusAreaId;
+  fromReflection?: Capture['fromReflection'];
 }): Capture[] {
   const capture: Capture = {
     id: `cap-${Date.now()}`,
@@ -101,6 +107,7 @@ export function addCapture(input: {
     notes: input.notes?.trim() || undefined,
     url: input.url ? normalizeUrl(input.url) : undefined,
     focusAreaId: input.focusAreaId || undefined,
+    ...(input.fromReflection ? { fromReflection: input.fromReflection } : {}),
     status: 'inbox',
     createdAt: new Date().toISOString(),
   };

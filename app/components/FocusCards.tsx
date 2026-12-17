@@ -8,6 +8,7 @@ import { isProject, openProject } from "../../lib/selfProjects";
 import { goalGroupOf, readGoalTypes } from "../../lib/goalTypes";
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -17,6 +18,9 @@ import {
   type PointerEvent as ReactPointerEvent,
   type DragEvent as ReactDragEvent,
 } from "react";
+import { createPortal } from "react-dom";
+import { openResearch } from "../../lib/research";
+import "./priority-panel.css";
 import { MenuRow, useRowGesture, useRowMenu, type RowMenuItem } from "./RowMenu";
 import { focusCardProgressKey, focusListProgressKey, focusTaskProgressKey, useInProgress } from "../../lib/inProgress";
 import { useFold } from "./Collapsible";
@@ -58,7 +62,7 @@ import {
 import { FLAG_FEE, isFlagged, mdSources, oosSources, outstandingParts, renewCost, type OwedLine } from "./OutstandingView";
 import { LinkedWorksheets } from "./LinkedWorksheet";
 import { worksheetLinkPatch } from "../../lib/worksheets";
-import { isTaskList, SendToDoing, type Entry, type SubList, type SubListKind, type SubTask } from "./FocusSection";
+import { isTaskList, SendToDoing, type Entry, type SubList, type SubListKind, type SubStep, type SubTask } from "./FocusSection";
 import { habitOptions, todayIso, useHabitCounts } from "../../lib/locks";
 import { linkOptions, linkStatus } from "../../lib/goalLinks";
 import { LOG_LABEL, tickTickOffMap } from "../../lib/ticktickLog";
@@ -1264,7 +1268,7 @@ function Detail({
   // In progress: a linked site task shares its site task's mark; a step is keyed by card + step.
   const stepProgressKey = (t: SubTask) => t.pin || focusTaskProgressKey(item.id, t.id);
   const rowMenu = (l: SubList, t: SubTask): RowMenuItem[] => [
-    { label: t.fin ? "Notes…" : "Date and notes…", onSelect: () => setSubOpen({ list: l.id, task: t.id }) },
+    { label: "Open details and subtasks…", onSelect: () => setSubOpen({ list: l.id, task: t.id }) },
     ip.menuItem(stepProgressKey(t), taskDone(t, ctx)),
     ...allSteps
       .filter((x) => x.id !== t.id && !x.fin && !taskDone(x, ctx))
@@ -1689,11 +1693,16 @@ function Detail({
                       <button
                         type="button"
                         className="sk-fd-taskopen"
-                        title="Open its notes and due day"
+                        title="Open its details, subtasks and due day"
                         onClick={() => setSubOpen({ list: l.id, task: t.id })}
                       >
                         <span className={ip.lineClass(stepProgressKey(t), taskDone(t, ctx))}>{t.text}</span>
                         {t.note ? <Icon name="pencil" size={12} className="sk-fd-hasnote" /> : null}
+                        {t.steps?.length ? (
+                          <small className="sk-fd-stepcount" title={`${t.steps.filter((x) => x.done).length} of ${t.steps.length} subtasks done`}>
+                            <Icon name="check" size={10} /> {t.steps.filter((x) => x.done).length}/{t.steps.length}
+                          </small>
+                        ) : null}
                       </button>
                     )}
                     {t.fin && splitFinText(t.text)[1] ? <small className="sk-fd-rowsub">{splitFinText(t.text)[1]}</small> : null}
@@ -2326,7 +2335,29 @@ function Detail({
         const patch = (p: Partial<SubTask>) =>
           patchList(sl.id, { tasks: sl.tasks.map((x) => (x.id === st.id ? { ...x, ...p } : x)) });
         const fillOpts = lists.flatMap((x) => x.tasks.flatMap((y) => (y.fin && !/^(bill:|plg:)/.test(y.fin.key) ? [y.fin] : [])));
-        return <SubTaskPop task={st} listName={sl.name} patch={patch} fillOpts={fillOpts} close={() => setSubOpen(null)} />;
+        const plain = !st.fin && !st.pin;
+        return (
+          <SubTaskPop
+            key={st.id}
+            task={st}
+            listName={sl.name}
+            cardTitle={item.title}
+            patch={patch}
+            fillOpts={fillOpts}
+            close={() => setSubOpen(null)}
+            onToggleDone={plain ? () => {
+              if (st.fills && !st.done) {
+                setSubOpen(null);
+                setFindOpen({ link: st.fills, task: { list: sl.id, task: st.id } });
+              } else patch({ done: !st.done });
+            } : undefined}
+            doneLabel={st.fills && !st.done ? `Check off, then type what you found for ${st.fills.label}` : undefined}
+            researchKey={st.fin ? ctx.findings?.[st.fin.key]?.rkey || st.fin.key : `focus:${item.id}:${st.id}`}
+            progressKey={stepProgressKey(st)}
+            pin={stepPin(sl, st)}
+            lanes={doingLanes}
+          />
+        );
       })()}
       {findOpen ? (() => {
         const tl = findOpen.task ? lists.find((x) => x.id === findOpen.task!.list) : undefined;
@@ -2817,93 +2848,290 @@ export function FocusCards({
   );
 }
 
-/** A focus checklist task's own pop-out: rename it, jot sub-details, give it an optional due day. */
-function SubTaskPop({ task, listName, patch, fillOpts = [], close }: { task: SubTask; listName: string; patch: (p: Partial<SubTask>) => void; fillOpts?: Array<{ key: string; label: string }>; close: () => void }) {
+/**
+ * A project / focus list item's own pop-out (Randy 12-17): the same sheet as a single task's pop-out
+ * (PriorityPanel's look and layout), saved on the list item itself so the card stays the only record.
+ * Name, Done, Day, Research for, Details, Subtasks, Worksheets, research notes and Doing Now.
+ */
+function SubTaskPop({
+  task,
+  listName,
+  cardTitle,
+  patch,
+  fillOpts = [],
+  close,
+  onToggleDone,
+  doneLabel,
+  researchKey,
+  progressKey,
+  pin,
+  lanes,
+}: {
+  task: SubTask;
+  listName: string;
+  cardTitle: string;
+  patch: (p: Partial<SubTask>) => void;
+  fillOpts?: Array<{ key: string; label: string }>;
+  close: () => void;
+  /** Same as the row's own circle (a research task asks for what you found first); none for Finance rows */
+  onToggleDone?: () => void;
+  doneLabel?: string;
+  researchKey: string;
+  progressKey: string;
+  /** Its Doing Now pin key, when it can go to Doing Now */
+  pin?: string;
+  lanes: Record<string, { lane?: string | null } | undefined>;
+}) {
+  const ip = useInProgress();
+  const [name, setName] = useState(task.text);
+  const [shownName, setShownName] = useState(task.text);
+  if (shownName !== task.text) {
+    setShownName(task.text);
+    setName(task.text);
+  }
+  const [note, setNote] = useState(task.note || "");
+  const [newStep, setNewStep] = useState("");
+  const nameRef = useRef<HTMLTextAreaElement>(null);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const steps = task.steps || [];
+  const stepsDone = steps.filter((x) => x.done).length;
+  const setSteps = (next: SubStep[]) => patch({ steps: next.length ? next : undefined });
+  const saveName = () => {
+    const next = name.trim();
+    if (!next) return setName(task.text);
+    if (next !== task.text) patch({ text: next });
+  };
+  // Details save a moment after typing stops, and on close if one is still pending.
+  const savedNote = useRef(task.note || "");
+  const pendingNote = useRef(note);
+  const patchLatest = useRef(patch);
+  useEffect(() => {
+    patchLatest.current = patch;
+  });
+  useEffect(() => {
+    pendingNote.current = note;
+    if (note === savedNote.current) return;
+    const t = window.setTimeout(() => {
+      savedNote.current = note;
+      patchLatest.current({ note: note.trim() ? note : undefined });
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [note]);
+  useEffect(
+    () => () => {
+      if (pendingNote.current !== savedNote.current) patchLatest.current({ note: pendingNote.current.trim() ? pendingNote.current : undefined });
+    },
+    [],
+  );
+  // Name and Details start at one line and grow with their text.
+  useLayoutEffect(() => {
+    for (const field of [nameRef.current, noteRef.current]) {
+      if (!field) continue;
+      field.style.height = "auto";
+      field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+    }
+  }, [name, note]);
+  // A dialog over the project: focus moves in once, Tab stays inside, Escape closes just this sheet.
   const closeNow = useRef(close);
   useEffect(() => {
     closeNow.current = close;
   });
   useEffect(() => {
-    // Escape closes just this pop-out, not the focus card behind it.
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      closeNow.current();
+      if (document.querySelector(".row-menu")) return;
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        closeNow.current();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const fields = [...(panelRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled)") || [])].filter((el) => el.getClientRects().length);
+      const first = fields[0], last = fields[fields.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
     };
     document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      if (previous?.isConnected) previous.focus();
+    };
   }, []);
-  return (
-    <div className="sk-subpop-back" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div className="sk-subpop" role="dialog" aria-modal="true" aria-label={task.text}>
-        <header className="sk-subpop-head">
-          <button
-            type="button"
-            className={`sk-circle${task.done ? " is-on" : ""}`}
-            aria-pressed={task.done}
-            aria-label={`Mark ${task.text} ${task.done ? "not done" : "done"}`}
-            onClick={() => patch({ done: !task.done })}
-          >
-            <Icon name="check" size={12} />
-          </button>
-          <input
-            className="sk-subpop-title"
-            value={task.text}
-            onChange={(e) => patch({ text: e.target.value })}
-            onBlur={(e) => patch({ text: e.target.value.trim() || task.text })}
-            aria-label="Task name"
-            maxLength={160}
-            data-autofocus
-          />
-          <button type="button" className="sk-btn is-small is-icon is-quiet" onClick={close} aria-label="Close">
-            <Icon name="close" size={16} />
-          </button>
+  const addStep = (e: FormEvent) => {
+    e.preventDefault();
+    const text = newStep.trim();
+    if (!text) return;
+    setSteps([...steps, { id: `st-${Date.now()}`, text, done: false }]);
+    setNewStep("");
+  };
+  const lane = pin ? lanes[pin]?.lane : undefined;
+  const fin = Boolean(task.fin);
+  const host = typeof document !== "undefined" ? document.querySelector(".sk-app") || document.querySelector(".frontier-shell") || document.body : null;
+  if (!host) return null;
+  return createPortal(
+    <div className="drawer-wrap open plan-panel-wrap sk-itempop-wrap">
+      <button className="drawer-scrim" onClick={close} aria-label="Close details" />
+      <aside ref={panelRef} className="plan-panel plan-panel-compact sk-itempop" role="dialog" aria-modal="true" aria-labelledby="item-pop-title">
+        <header className="plan-panel-header">
+          <div className="plan-panel-head">
+            <span className="plan-panel-site sk-itempop-from" title={`${cardTitle} › ${listName}`}>
+              <span className="sk-itempop-dot" aria-hidden="true" />
+              {cardTitle} · {listName}
+            </span>
+            <div className="plan-panel-head-tools">
+              <button type="button" className="plan-panel-tools" onClick={() => openResearch(researchKey, task.fin?.label || task.text, `${cardTitle} · ${listName}`)} title="Research notes, links and prices (same notes as the row's 🔍)" aria-label="Research">
+                <Icon name="search" />
+              </button>
+              <button ref={closeRef} type="button" className="plan-panel-close" onClick={close} aria-label="Close details">
+                <Icon name="close" />
+              </button>
+            </div>
+          </div>
+          <h2 id="item-pop-title" className="plan-panel-titlebox">
+            <textarea
+              ref={nameRef}
+              rows={1}
+              className={["plan-panel-name", ip.lineClass(progressKey, task.done)].filter(Boolean).join(" ")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={saveName}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+                if (e.key === "Escape") { e.stopPropagation(); setName(task.text); }
+              }}
+              aria-label="Task name"
+              maxLength={160}
+            />
+          </h2>
+          <div className="plan-panel-marks">
+            {task.done ? <span className="plan-panel-where sk-itempop-isdone">Done</span> : null}
+            {pin ? (
+              lane ? (
+                <span className="plan-panel-where">{lane === PLAN ? "In Doing Now · action list" : "In Doing Now · on deck"}</span>
+              ) : (
+                <>
+                  <button type="button" className="plan-panel-action plan-panel-add" onClick={() => placePin(pin, DECK)}>＋ Add to On Deck</button>
+                  <button type="button" className="plan-panel-action" onClick={() => placePin(pin, PLAN)}>Action List →</button>
+                </>
+              )
+            ) : null}
+            {steps.length ? (
+              <span className="plan-subs-count sk-itempop-count">
+                <span className="plan-subs-meter" aria-hidden="true"><span style={{ width: `${(stepsDone / steps.length) * 100}%` }} /></span>
+                {stepsDone}/{steps.length} subtasks
+              </span>
+            ) : null}
+          </div>
         </header>
-        <p className="sk-subpop-from">In checklist · {listName}</p>
-        <label className="sk-subpop-field">
-          <span className="sk-cap">Details</span>
-          <textarea
-            value={task.note || ""}
-            onChange={(e) => patch({ note: e.target.value || undefined })}
-            rows={5}
-            placeholder="Sub-details, steps, numbers, who to call…"
-          />
-        </label>
-        <label className="sk-subpop-field">
-          <span className="sk-cap">Research for (optional)</span>
-          <select
-            value={task.fills?.key || ""}
-            onChange={(e) => {
-              const o = fillOpts.find((x) => x.key === e.target.value);
-              patch({ fills: o ? { key: o.key, label: o.label } : undefined });
-            }}
-            aria-label="Finance item this task fills in"
-          >
-            <option value="">Not linked</option>
-            {fillOpts.map((o) => (
-              <option key={o.key} value={o.key}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <small className="sk-fd-hint">{fillOpts.length ? "Checking it off asks for the amount / payment plan you found and saves it on that item." : "Add a Finance item to one of this card's lists first."}</small>
-        </label>
-        <div className="sk-subpop-row">
-          <label className="sk-subpop-field">
-            <span className="sk-cap">Due day (optional)</span>
-            <input type="date" value={task.due || ""} onChange={(e) => patch({ due: e.target.value || undefined })} />
-          </label>
-          {task.due ? (
-            <button type="button" className="sk-btn is-small is-quiet" onClick={() => patch({ due: undefined })}>
-              Clear date
+
+        <div className="plan-panel-body">
+          <section className="plan-panel-sec plan-panel-property">
+            <h3><label htmlFor="item-pop-due">Day</label></h3>
+            <div className="plan-due-row">
+              <input id="item-pop-due" type="date" value={task.due || ""} onChange={(e) => patch({ due: e.target.value || undefined })} />
+              {task.due ? <button type="button" className="plan-panel-action ghost" onClick={() => patch({ due: undefined })}>Clear</button> : null}
+            </div>
+          </section>
+
+          {fin ? null : (
+            <section className="plan-panel-sec plan-panel-property sk-itempop-fills" aria-labelledby="item-pop-fills">
+              <h3 id="item-pop-fills"><label htmlFor="item-pop-fills-pick">Research for</label></h3>
+              <div className="plan-panel-value">
+                {fillOpts.length ? (
+                  <select
+                    id="item-pop-fills-pick"
+                    value={task.fills?.key || ""}
+                    onChange={(e) => {
+                      const o = fillOpts.find((x) => x.key === e.target.value);
+                      patch({ fills: o ? { key: o.key, label: o.label } : undefined });
+                    }}
+                    title="Checking it off asks for the amount / payment plan you found and saves it on that item"
+                  >
+                    <option value="">Not linked</option>
+                    {fillOpts.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+                  </select>
+                ) : (
+                  <p className="plan-panel-hint">Add a Finance item to one of this project’s lists to link it here.</p>
+                )}
+              </div>
+            </section>
+          )}
+
+          <section className="plan-panel-sec plan-panel-property plan-panel-note">
+            <h3><label htmlFor="item-pop-note">Details</label></h3>
+            <textarea
+              ref={noteRef}
+              id="item-pop-note"
+              className="sk-itempop-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={2}
+              placeholder="Sub-details, steps, numbers, who to call…"
+            />
+          </section>
+
+          <section className="plan-panel-sec plan-panel-subtasks" aria-labelledby="item-pop-steps">
+            <h3 id="item-pop-steps">
+              Subtasks
+              {steps.length ? (
+                <span className="plan-subs-count">
+                  <span className="plan-subs-meter" role="progressbar" aria-label="Subtasks done" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={stepsDone}><span style={{ width: `${(stepsDone / steps.length) * 100}%` }} /></span>
+                  {stepsDone}/{steps.length} done
+                </span>
+              ) : null}
+            </h3>
+            {steps.length ? (
+              <ul className="plan-before-list plan-subs-list">
+                {steps.map((s) => (
+                  <MenuRow
+                    key={s.id}
+                    className={s.done ? "is-done" : ""}
+                    title={s.text}
+                    items={[
+                      { label: "Rename…", onSelect: () => {
+                        const next = window.prompt("Rename subtask", s.text)?.trim();
+                        if (next) setSteps(steps.map((x) => (x.id === s.id ? { ...x, text: next } : x)));
+                      } },
+                      { label: "Remove", danger: true, onSelect: () => setSteps(steps.filter((x) => x.id !== s.id)) },
+                    ]}
+                  >
+                    <label>
+                      <input type="checkbox" checked={s.done} onChange={() => setSteps(steps.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)))} />
+                      <span>{s.text}</span>
+                    </label>
+                    <button type="button" className="sk-itempop-x" onClick={() => setSteps(steps.filter((x) => x.id !== s.id))} aria-label={`Remove ${s.text}`} title="Remove">
+                      <Icon name="close" size={12} />
+                    </button>
+                  </MenuRow>
+                ))}
+              </ul>
+            ) : null}
+            <form className="plan-before-add" onSubmit={addStep}>
+              <input value={newStep} onChange={(e) => setNewStep(e.target.value)} placeholder="Add a subtask…" aria-label="Add a subtask" maxLength={160} />
+              <button type="submit" className="plan-panel-action">+ Add</button>
+            </form>
+          </section>
+
+          <section className="plan-panel-sec plan-panel-worksheet">
+            <h3>Worksheets</h3>
+            <LinkedWorksheets many={task.worksheets} title={task.text} onChange={(ids) => patch({ worksheets: ids.length ? ids : undefined })} />
+          </section>
+        </div>
+
+        <div className="plan-panel-actions">
+          <button type="button" className="plan-panel-action ghost" onClick={close}>Close</button>
+          {onToggleDone ? (
+            <button type="button" className="plan-panel-action plan-panel-done" onClick={onToggleDone} title={doneLabel}>
+              {task.done ? "Not done yet" : "Done"}
             </button>
           ) : null}
-          <button type="button" className="sk-btn is-small" onClick={close}>
-            Done
-          </button>
         </div>
-      </div>
-    </div>
+      </aside>
+    </div>,
+    host,
   );
 }
 

@@ -12,7 +12,7 @@ import type { FeaturedItem } from './types';
 import { isProject } from './selfProjects';
 import { cachedHabitCount } from './locks';
 
-type Task = { id: string; text: string; done: boolean; fin?: unknown; note?: string; due?: string; unlock?: { habitId: string; count: number; from: string } };
+type Task = { id: string; text: string; done: boolean; fin?: unknown; note?: string; due?: string; steps?: Array<{ id: string; text: string; done: boolean }>; unlock?: { habitId: string; count: number; from: string } };
 type List = { id: string; name: string; tasks: Task[]; kind?: string };
 type Card = { id: string; title: string; site?: string; done?: boolean; inFocus?: boolean; lists?: List[]; at?: string };
 type Saved = { scope: string; items: Card[] };
@@ -95,6 +95,8 @@ export function focusPinItems(): Array<FeaturedItem & { id: string }> {
             meta: 'Focus task',
             completable: true,
             tag: tag,
+            // Its own subtasks (added in the project's pop-out) show in its Doing Now pop-out too; they tick off on the project.
+            steps: t.steps?.length ? t.steps.map((x) => ({ id: x.id, text: x.text, done: x.done })) : undefined,
           } as FeaturedItem & { id: string });
         }
       }

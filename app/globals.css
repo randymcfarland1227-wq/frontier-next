@@ -5306,3 +5306,4 @@ button.bal-led-row:hover { background: color-mix(in srgb, var(--ev, #0f8a7e) 8%,
   text-underline-offset: 2px;
   text-decoration-skip-ink: none;
 }
+.why-pane-pick { display: flex; align-items: center; gap: 8px; margin-left: auto; }

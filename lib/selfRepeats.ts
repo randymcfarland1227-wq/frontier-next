@@ -1,6 +1,6 @@
 /**
- * Repeating Self tasks (2026-11-25). Each rule makes one Self task on its day (weekly on a weekday, or monthly
- * on a day of the month), due that day. Only the current occurrence is made, never a backlog.
+ * Repeating Self tasks (2026-11-25). Each rule makes one Self task on its day (weekly on a weekday, monthly
+ * on a day of the month, or every N days from an anchor day), due that day. Only the current occurrence is made, never a backlog.
  *
  * The task id is fixed per occurrence (`self-rep-<rule>-<YYYY-MM-DD>`), so two devices making it merge into one
  * in the cloud backup, and its `updatedAt` is that day's midnight, so any real edit (done, moved) always wins
@@ -16,24 +16,35 @@ import { pinKey, updatePinDetails } from './priorityPins';
 type RepeatRule = { id: string; title: string; detail: string; start: string; home?: string; subs?: string[] } & (
   | { weekday: number } // 0 = Sunday … 5 = Friday
   | { monthDay: number }
+  | { everyDays: number; anchor: string } // every N days, counted from `anchor` (YYYY-MM-DD)
 );
+
+/** What each money check writes down (Randy, 2026-12-17). */
+const CARD_FIELDS = 'current balance, credit limit, payment amount, due date, and status (paid, due, overdue or late fee)';
+const CARD_SCHEDULE = { everyDays: 14, anchor: '2026-12-22', start: '2026-12-22' } as const;
 
 export const SELF_REPEATS: RepeatRule[] = [
   {
     id: 'paylater-verify',
     title: 'Paylater Date/Amount Verification',
-    detail: 'Check what Money › Pay later says against each pay-later app (Zip, Afterpay, Klarna, Affirm…): next date and amount.',
+    detail: 'Every Friday, for each pay-later app (Zip, Afterpay, Klarna, Affirm…) check each plan\'s current balance, next payment amount, due date, and status (paid, due, overdue or late fee), then make Money › Pay later match.',
     weekday: 5,
     start: '2026-11-25',
   },
   {
     id: 'card-verify',
     title: 'Credit Card Update / Next Payment Amount Verification',
-    detail: 'Once a month, after the statements close: for each card check the statement balance, minimum payment and due date in its app, then update Money so next month\'s bill is right. Tick each card off as you go.',
-    // The 22nd: after Destiny's statement (~20th) posts (Randy, 2026-12-02).
-    monthDay: 22,
-    subs: ['Cap 1 Savor', 'Cap 1 Sec •5709', 'Cap 1 Q •1113', 'Cap 1 V •0020', 'Destiny •2335', 'Indigo', 'Milestone', 'Concora MC •3821', 'Premier Bank', 'Atlas'],
-    start: '2026-11-25',
+    detail: `Every two weeks: for each Capital One and Concora card check the ${CARD_FIELDS}, then update Money so the next bill is right. Tick each card off as you go.`,
+    // Was monthly on the 22nd; every two weeks from 12-22 on (Randy, 2026-12-17).
+    ...CARD_SCHEDULE,
+    subs: ['Cap 1 Savor', 'Cap 1 Sec •5709', 'Cap 1 Q •1113', 'Cap 1 V •0020', 'Destiny •2335', 'Indigo', 'Milestone', 'Concora MC •3821'],
+  },
+  {
+    id: 'card-verify-manual',
+    title: 'First Premier + Atlas Manual Card Check',
+    detail: `Same days as the card check, done by hand: log in to First Premier and Atlas and check the ${CARD_FIELDS}, then update Money.`,
+    ...CARD_SCHEDULE,
+    subs: ['First Premier', 'Atlas'],
   },
 ];
 
@@ -42,6 +53,11 @@ const MADE_KEY = 'lifehub-self-repeats-made';
 /** The most recent day (today or earlier) this rule falls on. */
 function lastOccurrence(rule: RepeatRule, today: Date): Date {
   const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if ('everyDays' in rule) {
+    const [y, m, dd] = rule.anchor.split('-').map(Number);
+    const days = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(y, m - 1, dd)) / 86_400_000);
+    return new Date(y, m - 1, dd + Math.floor(days / rule.everyDays) * rule.everyDays);
+  }
   if ('weekday' in rule) {
     d.setDate(d.getDate() - ((d.getDay() - rule.weekday + 7) % 7));
     return d;

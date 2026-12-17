@@ -26,3 +26,19 @@ test('nothing before the start day; Friday and the 22nd each make one task, once
   assert.ok(selfIds().includes('self-rep-card-verify-2026-12-22'));
   assert.ok(selfIds().includes('self-rep-paylater-verify-2026-12-18'));
 });
+
+test('card checks run every two weeks from Dec 22, with the manual First Premier + Atlas task on the same days', () => {
+  records.clear();
+  makeDueSelfRepeats(new Date(2026, 11, 21)); // Mon Dec 21: before the first card check
+  assert.ok(!selfIds().some(id => id.startsWith('self-rep-card-verify')));
+  makeDueSelfRepeats(new Date(2026, 11, 22));
+  assert.ok(selfIds().includes('self-rep-card-verify-2026-12-22'));
+  assert.ok(selfIds().includes('self-rep-card-verify-manual-2026-12-22'));
+  makeDueSelfRepeats(new Date(2027, 0, 4)); // Jan 4: still the Dec 22 round, no new copy
+  assert.ok(!selfIds().some(id => id.endsWith('2027-01-04')));
+  makeDueSelfRepeats(new Date(2027, 0, 6)); // Jan 6: the Jan 5 round
+  assert.ok(selfIds().includes('self-rep-card-verify-2027-01-05'));
+  assert.ok(selfIds().includes('self-rep-card-verify-manual-2027-01-05'));
+  makeDueSelfRepeats(new Date(2027, 2, 16)); // Mar 16 (after the DST change): Dec 22 + 12 weeks
+  assert.ok(selfIds().includes('self-rep-card-verify-2027-03-16'));
+});

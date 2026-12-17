@@ -9,7 +9,7 @@
  * Card checks and pay-later checks both go here. A card check confirms, per card: payments (posted /
  * settled), next due date and minimum, balance, available credit and limit. Give every row a `step` and
  * a plain `next` so the log says what is done, what is Randy's move and what is waiting on the company.
- * Hardship requests and plans do NOT go here; they live in Randy's Unemployment Dealing With project.
+ * Hardship steps (letters, where and how to send them) get their own separate entry, not rows in a status check.
  */
 import { useMemo } from 'react';
 import { setMeta, useMoneyMeta } from './moneyMeta';

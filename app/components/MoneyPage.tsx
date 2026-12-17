@@ -5095,37 +5095,44 @@ export function MoneyPage({
       for (const [k, p] of providers) if (k.length >= 3 && n.includes(k)) return p;
       return undefined;
     };
+    // "Capital One" in a log line is "Cap 1 …" on the cards sheet.
+    const issuer = (s: string) => metaName(s.replace(/capital\s*one/gi, 'cap 1'));
     const cardOf = (name: string) => {
-      const n = metaName(name);
+      const n = issuer(name);
       const digits = /\b(\d{4})\b/.exec(name)?.[1];
       return (digits && cards.find(c => c.name.includes(digits))) || cards.find(c => metaName(c.name).length >= 3 && n.includes(metaName(c.name)));
     };
+    // A row about several cards ("Capital One (4 cards)") opens each of them from its menu.
+    const cardsOf = (name: string) => {
+      const n = issuer(name.replace(/\(.*$/, ''));
+      if (n.length < 3) return [];
+      return cards.filter(c => metaName(c.name).startsWith(n) || issuer(c.name).startsWith(n));
+    };
     const today = dayKey(new Date());
+    // Every pay-later payment still on the schedule; the log picks the one a line names.
+    const payTargets = detailDues
+      .filter(d => d.bill.kind === 'paylater' && !d.skipped)
+      .map(d => ({
+        label: (d.bill.nameBeforeLabel ?? d.bill.name).trim(),
+        amount: d.bill.amount,
+        due: d.due,
+        provider: providers.get(metaName((d.bill.notes || '').split(' · ')[1] || '')),
+        open: () => panelApi.openItem(d.key),
+      }));
     return {
       account: name => {
         const c = cardOf(name);
         if (c) return () => panelApi.openCard(c.name);
+        const many = cardsOf(name);
+        if (many.length) return () => panelApi.openCard(many[0].name);
         const p = providerOf(name);
         if (p) return () => openPayLater(p);
         return undefined;
       },
-      payments: name => {
-        const p = providerOf(name);
-        if (!p) return [];
-        const k = metaName(p);
-        const mine = detailDues.filter(d => d.bill.kind === 'paylater' && !d.skipped && metaName((d.bill.notes || '').split(' · ')[1] || '') === k);
-        const byLabel = new Map<string, BillDue[]>();
-        for (const d of mine) {
-          const label = (d.bill.nameBeforeLabel ?? d.bill.name).trim();
-          if (label.length >= 3) byLabel.set(label, [...(byLabel.get(label) || []), d]);
-        }
-        // Several payments share a name: open the next one still to come (else the latest).
-        return [...byLabel].map(([label, list]) => {
-          const sorted = [...list].sort((a, b) => a.due.localeCompare(b.due));
-          const pick = sorted.find(d => d.due >= today) || sorted[sorted.length - 1];
-          return { label, open: () => panelApi.openItem(pick.key) };
-        });
-      },
+      cards: name => (cardOf(name) ? [] : cardsOf(name).map(c => ({ label: c.name, open: () => panelApi.openCard(c.name) }))),
+      provider: providerOf,
+      payments: () => payTargets,
+      today,
     };
   }, [model, monthDues, metaGet, detailDues, panelApi]);
 

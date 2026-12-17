@@ -8751,3 +8751,10 @@ button.ob-line-name { text-align: left; }
 .sk-app .frl-changes { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--frl-grid); }
 .sk-app .frl-changes h4 { color: var(--sk-ink-2); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 10.5px; }
 .sk-app .frl-changes ul { color: var(--sk-ink-2); }
+/* Background: what led to an entry, above its summary; added later through its own note. */
+.sk-app .frl-bg { margin: 2px 0 10px; max-width: 95ch; }
+.sk-app .frl-bg h4 { margin: 0 0 3px; color: var(--sk-ink-2); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 10.5px; }
+.sk-app .frl-bg p { margin: 0 0 4px; font-size: 12.5px; line-height: 1.5; color: var(--sk-ink); white-space: pre-line; }
+.sk-app .frl-bg-btn { margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 11.5px; color: var(--sk-ink-2); cursor: pointer; }
+.sk-app .frl-bg-btn:hover { color: var(--sk-ink); text-decoration: underline; }
+.sk-app .frl-add-bg { margin-top: 8px; }

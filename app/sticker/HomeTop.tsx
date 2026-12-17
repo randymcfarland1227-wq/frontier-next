@@ -18,6 +18,7 @@ import { reveal } from "./kit";
 import { Icon, type IconName } from "./Icon";
 import { sunTimes, towsonHours, towsonTime } from "../../lib/sun";
 import { useFold } from "../components/Collapsible";
+import { MotivateButton } from "./Motivate";
 
 const DAY_START = 6;
 const DAY_HOURS = 18;
@@ -369,8 +370,6 @@ export function HomeTop({
   schedule,
   openTotal,
   openSites,
-  unfinished,
-  openFocus,
   enter,
   focusCount,
   onFocusPress,
@@ -383,8 +382,9 @@ export function HomeTop({
   schedule: ScheduleSnapshot | null;
   openTotal: number;
   openSites: number;
-  unfinished: number;
-  openFocus: () => void;
+  /** Today's List count and opener: no longer shown here (Motivate took the button's spot). */
+  unfinished?: number;
+  openFocus?: () => void;
   enter: (id: SpaceId) => void;
   /** Open items in Today's Short-term focus tab */
   focusCount: number;
@@ -456,18 +456,7 @@ export function HomeTop({
           </button>
           <WeatherChip compact />
           <div className="sk-hero-bar-right">
-            <button
-              type="button"
-              className="sk-btn is-prominent sk-hero-today"
-              onClick={openFocus}
-              title="Today: what you said you'd do today"
-            >
-              <Icon name="sparkles" />
-              Today&apos;s List
-              {unfinished ? (
-                <span className="sk-btn-count">{unfinished}</span>
-              ) : null}
-            </button>
+            <MotivateButton className="sk-hero-today" />
           </div>
         </header>
       </div>
@@ -489,18 +478,7 @@ export function HomeTop({
         </div>
         <DayRibbon events={events} now={now} />
         <div className="sk-hero-actions">
-          <button
-            type="button"
-            className="sk-btn is-prominent"
-            onClick={openFocus}
-            title="Today: what you said you'd do today"
-          >
-            <Icon name="sparkles" />
-            Today&apos;s List
-            {unfinished ? (
-              <span className="sk-btn-count">{unfinished}</span>
-            ) : null}
-          </button>
+          <MotivateButton />
           <button
             type="button"
             className="sk-hero-fold"

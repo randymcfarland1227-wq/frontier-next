@@ -1,112 +1,88 @@
-/* Home header day line (app/sticker/DayLine.tsx). Owns every class that starts with sk-dl-. */
+/* Home header day line (app/sticker/DayLine.tsx). Owns every class that starts with sk-dl. */
 
 .sk-app .sk-dl {
-  --sk-dl-night: #37336e;
-  --sk-dl-dawn: #f39a6b;
-  --sk-dl-day: #f3d98a;
-  --sk-dl-dusk: #e07a8c;
-  --sk-dl-accent: #9fb3ff;
+  --sk-dl-night: #4a4592;
+  --sk-dl-dawn: #f6a27a;
+  --sk-dl-day: #f7e2a0;
+  --sk-dl-dusk: #e58aa6;
   --sk-dl-ink: #fbf9ff;
-  --sk-dl-soft: color-mix(in srgb, var(--sk-dl-ink) 62%, transparent);
-  --sk-dl-glass: color-mix(in srgb, #0c0a1c 42%, transparent);
-  --sk-dl-rim: color-mix(in srgb, #ffffff 10%, transparent);
-  --sk-dl-veil: color-mix(in srgb, #0a0816 62%, transparent);
+  --sk-dl-soft: color-mix(in srgb, var(--sk-dl-ink) 58%, transparent);
+  --sk-dl-glass: color-mix(in srgb, #ffffff 6%, transparent);
+  --sk-dl-rim: color-mix(in srgb, #ffffff 13%, transparent);
+  --sk-dl-veil: color-mix(in srgb, #0a0816 34%, transparent);
+  --sk-dl-orb: #cfd8ff;
+  position: relative;
   min-width: 0;
   align-self: center;
-  display: grid;
-  gap: 5px;
-  padding: 8px 14px 6px;
+  padding: 19px 14px 5px;
   border-radius: 14px;
-  background: var(--sk-dl-glass);
+  background: linear-gradient(180deg, color-mix(in srgb, #ffffff 8%, transparent), var(--sk-dl-glass));
   border: 1px solid var(--sk-dl-rim);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent), 0 6px 18px color-mix(in srgb, #000 22%, transparent);
-  backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
   color: var(--sk-dl-ink);
-  font-size: 12px;
   line-height: 1.2;
 }
 .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dl {
-  --sk-dl-night: #5b5a96;
-  --sk-dl-day: #ffe9a3;
-  --sk-dl-accent: #4b62d8;
+  --sk-dl-night: #6a68a8;
+  --sk-dl-day: #fff0bd;
   --sk-dl-ink: #1b1828;
-  --sk-dl-glass: color-mix(in srgb, #ffffff 50%, transparent);
-  --sk-dl-rim: color-mix(in srgb, #16141f 14%, transparent);
-  --sk-dl-veil: color-mix(in srgb, #16141f 38%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 60%, transparent);
+  --sk-dl-glass: color-mix(in srgb, #ffffff 30%, transparent);
+  --sk-dl-rim: color-mix(in srgb, #ffffff 55%, transparent);
+  --sk-dl-veil: color-mix(in srgb, #16141f 22%, transparent);
+  --sk-dl-orb: #5a6fe0;
 }
 
 /* Where it sits: in the nook between the greeting and the buttons; its own row on narrower screens. */
 @media (max-width: 1180px) { .sk-app .sk-top .sk-dl { grid-column: 1 / -1; grid-row: 2; } }
 @media (max-width: 760px) { .sk-app .sk-top .sk-dl { grid-row: auto; } }
 
-/* Top line: what's next on the left, the sun on the right. */
-.sk-app .sk-dl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-.sk-app .sk-dl-next { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; }
-.sk-app .sk-dl-next > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sk-app .sk-dl-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--sk-dl-ev); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-dl-ev) 22%, transparent); }
-.sk-app .sk-dl-sun { flex: none; display: inline-flex; align-items: center; gap: 5px; color: var(--sk-dl-soft); font-size: 11px; white-space: nowrap; }
+/* The glass tube. */
+.sk-app .sk-dl-tube {
+  position: relative; height: 10px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #ffffff 20%, transparent);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, #000 35%, transparent), 0 0 14px color-mix(in srgb, var(--sk-dl-day) 12%, transparent);
+}
+.sk-app .sk-dl-sky, .sk-app .sk-dl-gone { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.sk-app .sk-dl-sky { right: 0; opacity: .95; }
+.sk-app .sk-dl-tube::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, #ffffff 45%, transparent) 0 35%, transparent 60%);
+  mix-blend-mode: soft-light;
+}
+.sk-app .sk-dl-gone { background: var(--sk-dl-veil); transition: width 1.2s ease; }
+
+/* Now: a glowing bead, cool at night and warm in daylight, with the time above it. */
+.sk-app .sk-dl-now {
+  position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; z-index: 1;
+  background: radial-gradient(circle at 35% 35%, #fff 0 25%, var(--sk-dl-orb) 70%);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sk-dl-orb) 30%, transparent), 0 0 12px var(--sk-dl-orb);
+  transition: left 1.2s ease;
+  animation: sk-dl-breathe 4s ease-in-out infinite;
+}
+.sk-app .sk-dl-now.is-day { --sk-dl-orb: #ffd27a; }
+.sk-app .sk-dl-say {
+  position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+  font-size: 10.5px; white-space: nowrap; color: var(--sk-dl-soft);
+}
+.sk-app .sk-dl-say b { font-weight: 700; color: var(--sk-dl-ink); font-variant-numeric: tabular-nums; }
+.sk-app .sk-dl-now.is-start .sk-dl-say { left: -2px; transform: none; }
+.sk-app .sk-dl-now.is-end .sk-dl-say { left: auto; right: -2px; transform: none; }
+
+/* Under the tube: midnight, sunrise, noon, sunset, midnight. */
+.sk-app .sk-dl-marks { position: relative; height: 12px; margin-top: 4px; font-size: 9.5px; line-height: 12px; color: var(--sk-dl-soft); font-variant-numeric: tabular-nums; }
+.sk-app .sk-dl-marks span { position: absolute; top: 0; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.sk-app .sk-dl-marks span:first-child { transform: none; }
+.sk-app .sk-dl-marks span:last-child { transform: translateX(-100%); }
+.sk-app .sk-dl-sun { color: var(--sk-dl-ink); opacity: .8; }
 .sk-app .sk-dl-sun .sk-icon { color: var(--sk-dl-dawn); }
 
-/* The line itself. */
-.sk-app .sk-dl-track { position: relative; height: 18px; }
-.sk-app .sk-dl-sky,
-.sk-app .sk-dl-gone { position: absolute; left: 0; top: 50%; height: 6px; transform: translateY(-50%); border-radius: 999px; }
-.sk-app .sk-dl-sky { right: 0; opacity: .9; box-shadow: 0 0 12px color-mix(in srgb, var(--sk-dl-day) 18%, transparent); }
-.sk-app .sk-dl-gone { background: var(--sk-dl-veil); transition: width 1s ease; }
-
-.sk-app .sk-dl-ev {
-  position: absolute; top: 50%; height: 12px; min-width: 6px; transform: translateY(-50%);
-  border-radius: 4px; background: var(--sk-dl-ev);
-  border: 1px solid color-mix(in srgb, #000 35%, transparent);
-  box-shadow: 0 1px 4px color-mix(in srgb, #000 30%, transparent);
-  cursor: pointer; outline: none; z-index: 1;
-  animation: sk-dl-in .5s ease both;
-  transition: transform .15s ease, filter .15s ease;
-}
-.sk-app .sk-dl-ev.is-past { opacity: .4; }
-.sk-app .sk-dl-ev.is-next { box-shadow: 0 0 0 2px color-mix(in srgb, var(--sk-dl-ev) 40%, transparent), 0 0 10px color-mix(in srgb, var(--sk-dl-ev) 55%, transparent); }
-.sk-app .sk-dl-ev:is(:hover, :focus-visible) { transform: translateY(-50%) scaleY(1.25); filter: brightness(1.12); z-index: 3; }
-
-.sk-app .sk-dl-tip {
-  position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translate(-50%, 4px);
-  padding: 4px 8px; border-radius: 8px; white-space: nowrap; font-size: 11px; font-weight: 500;
-  background: #17142a; color: #fbf9ff; border: 1px solid #ffffff1f; box-shadow: 0 6px 16px #0006;
-  opacity: 0; pointer-events: none; transition: opacity .15s ease, transform .15s ease;
-}
-.sk-app .sk-dl-tip b { font-weight: 700; margin-right: 4px; }
-.sk-app .sk-dl-tip.is-start { left: 0; transform: translate(0, 4px); }
-.sk-app .sk-dl-tip.is-end { left: auto; right: 0; transform: translate(0, 4px); }
-.sk-app .sk-dl-ev:is(:hover, :focus-visible) .sk-dl-tip { opacity: 1; transform: translate(-50%, 0) scaleY(.8); }
-.sk-app .sk-dl-ev:is(:hover, :focus-visible) .sk-dl-tip:is(.is-start, .is-end) { transform: translate(0, 0) scaleY(.8); }
-
-/* Now: a small glowing playhead that carries the time. */
-.sk-app .sk-dl-now { position: absolute; top: 50%; transform: translate(-50%, -50%); z-index: 2; transition: left 1s ease; pointer-events: none; }
-.sk-app .sk-dl-now.is-start { transform: translate(-6px, -50%); }
-.sk-app .sk-dl-now.is-end { transform: translate(calc(-100% + 6px), -50%); }
-.sk-app .sk-dl-now span {
-  display: block; padding: 1px 7px; border-radius: 999px;
-  font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap;
-  background: #ff7a7a; color: #24070b;
-  box-shadow: 0 0 0 2px color-mix(in srgb, #ff7a7a 30%, transparent), 0 0 14px color-mix(in srgb, #ff7a7a 60%, transparent);
-  animation: sk-dl-breathe 3.2s ease-in-out infinite;
-}
-
-/* Hour marks under the line. */
-.sk-app .sk-dl-hours { position: relative; height: 11px; font-size: 9.5px; line-height: 11px; color: var(--sk-dl-soft); font-variant-numeric: tabular-nums; }
-.sk-app .sk-dl-hours span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-.sk-app .sk-dl-hours span:first-child { transform: none; }
-.sk-app .sk-dl-hours span:last-child { transform: translateX(-100%); }
-
-/* Narrow screens: every 6 hours only, so the marks never crowd. */
-@media (max-width: 600px) { .sk-app .sk-dl-hours .is-minor { display: none; } }
-
-@keyframes sk-dl-in { from { opacity: 0; transform: translateY(-50%) scaleX(.4); } }
 @keyframes sk-dl-breathe {
-  0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, #ff7a7a 30%, transparent), 0 0 10px color-mix(in srgb, #ff7a7a 45%, transparent); }
-  50% { box-shadow: 0 0 0 3px color-mix(in srgb, #ff7a7a 22%, transparent), 0 0 18px color-mix(in srgb, #ff7a7a 70%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--sk-dl-orb) 28%, transparent), 0 0 9px var(--sk-dl-orb); }
+  50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-dl-orb) 18%, transparent), 0 0 16px var(--sk-dl-orb); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sk-app :is(.sk-dl-ev, .sk-dl-now span) { animation: none; }
+  .sk-app .sk-dl-now { animation: none; }
   .sk-app :is(.sk-dl-gone, .sk-dl-now) { transition: none; }
 }

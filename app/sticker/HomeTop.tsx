@@ -360,7 +360,7 @@ export function HomeTop({
           </div>
           <p className="sk-status">{status}</p>
         </div>
-        <DayLine events={events} now={now} />
+        <DayLine now={now} />
         <div className="sk-hero-actions">
           <button
             type="button"

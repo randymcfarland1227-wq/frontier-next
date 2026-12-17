@@ -218,7 +218,7 @@ function Home({
 
 function GuidedPage({ entry, item, onDone }: { entry: BeingEntry; item?: BeingItem; onDone: (kept: boolean) => void }) {
   const [draft, setDraft] = useState(entry);
-  const isNew = useRef(!entry.answers.some((a) => a.trim())).current;
+  const [isNew] = useState(() => !entry.answers.some((a) => a.trim()));
   const save = useDebouncedSave(draft, saveEntry);
   const patch = (p: Partial<BeingEntry>) => setDraft((d) => ({ ...d, ...p }));
   const filled = draft.answers.some((a) => a.trim());
@@ -294,7 +294,7 @@ function GuidedPage({ entry, item, onDone }: { entry: BeingEntry; item?: BeingIt
 function OverviewPage({ overview, onDone }: { overview: BeingOverview; onDone: (kept: boolean) => void }) {
   const [draft, setDraft] = useState(overview);
   const [tab, setTab] = useState<'summary' | 'transcript'>('summary');
-  const isNew = useRef(!overviewFilled(overview)).current;
+  const [isNew] = useState(() => !overviewFilled(overview));
   const save = useDebouncedSave(draft, saveOverview);
   const patch = (p: Partial<BeingOverview>) => setDraft((d) => ({ ...d, ...p }));
   const filled = overviewFilled(draft);

@@ -7,29 +7,30 @@
   --sk-dl-dusk: #e58aa6;
   --sk-dl-ink: #fbf9ff;
   --sk-dl-soft: color-mix(in srgb, var(--sk-dl-ink) 58%, transparent);
-  --sk-dl-glass: color-mix(in srgb, #ffffff 6%, transparent);
-  --sk-dl-rim: color-mix(in srgb, #ffffff 13%, transparent);
   --sk-dl-veil: color-mix(in srgb, #0a0816 34%, transparent);
   --sk-dl-orb: #cfd8ff;
   position: relative;
   min-width: 0;
+  min-height: 54px;
+  box-sizing: border-box;
   align-self: center;
-  padding: 13px 10px 3px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px 12px 3px;
   border-radius: 12px;
-  background: linear-gradient(180deg, color-mix(in srgb, #ffffff 8%, transparent), var(--sk-dl-glass));
-  border: 1px solid var(--sk-dl-rim);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  /* Same solid panel and dark rim as the old ribbon, so it stands off the header; the glass is the line itself. */
+  background: color-mix(in srgb, var(--sk-sched) 12%, #1c1925);
+  border: 2px solid var(--sk-edge);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 7%, transparent);
   color: var(--sk-dl-ink);
   line-height: 1.2;
 }
 .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dl {
+  background: var(--sk-sched);
   --sk-dl-night: #6a68a8;
   --sk-dl-day: #fff0bd;
   --sk-dl-ink: #1b1828;
-  --sk-dl-glass: color-mix(in srgb, #ffffff 30%, transparent);
-  --sk-dl-rim: color-mix(in srgb, #ffffff 55%, transparent);
   --sk-dl-veil: color-mix(in srgb, #16141f 22%, transparent);
   --sk-dl-orb: #5a6fe0;
 }
@@ -40,7 +41,7 @@
 
 /* The glass tube. */
 .sk-app .sk-dl-tube {
-  position: relative; height: 6px; border-radius: 999px;
+  position: relative; height: 8px; border-radius: 999px;
   border: 1px solid color-mix(in srgb, #ffffff 20%, transparent);
   box-shadow: inset 0 1px 2px color-mix(in srgb, #000 35%, transparent), 0 0 14px color-mix(in srgb, var(--sk-dl-day) 12%, transparent);
 }
@@ -55,7 +56,7 @@
 
 /* Now: a glowing bead, cool at night and warm in daylight, with the time above it. */
 .sk-app .sk-dl-now {
-  position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; z-index: 1;
+  position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; z-index: 1;
   background: radial-gradient(circle at 35% 35%, #fff 0 25%, var(--sk-dl-orb) 70%);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--sk-dl-orb) 30%, transparent), 0 0 9px var(--sk-dl-orb);
   transition: left 1.2s ease;
@@ -64,14 +65,14 @@
 .sk-app .sk-dl-now.is-day { --sk-dl-orb: #ffd27a; }
 .sk-app .sk-dl-say {
   position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%);
-  font-size: 9.5px; line-height: 1; white-space: nowrap; color: var(--sk-dl-soft);
+  font-size: 10px; line-height: 1; white-space: nowrap; color: var(--sk-dl-soft);
 }
 .sk-app .sk-dl-say b { font-weight: 700; color: var(--sk-dl-ink); font-variant-numeric: tabular-nums; }
 .sk-app .sk-dl-now.is-start .sk-dl-say { left: -2px; transform: none; }
 .sk-app .sk-dl-now.is-end .sk-dl-say { left: auto; right: -2px; transform: none; }
 
 /* Under the tube: midnight, sunrise, noon, sunset, midnight. */
-.sk-app .sk-dl-marks { position: relative; height: 10px; margin-top: 3px; font-size: 9px; line-height: 10px; color: var(--sk-dl-soft); font-variant-numeric: tabular-nums; }
+.sk-app .sk-dl-marks { position: relative; height: 11px; margin-top: 4px; font-size: 9.5px; line-height: 11px; color: var(--sk-dl-soft); font-variant-numeric: tabular-nums; }
 .sk-app .sk-dl-marks span { position: absolute; top: 0; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .sk-app .sk-dl-marks span:first-child { transform: none; }
 .sk-app .sk-dl-marks span:last-child { transform: translateX(-100%); }

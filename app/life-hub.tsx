@@ -73,7 +73,7 @@ import {
   reopenCompletion,
   type CompletionStats,
 } from '../lib/completions';
-import { addCapture, captureLinksOf, loadCaptures, markPromoted, setCaptureStatus, updateCapture, catchListOf, type Capture } from '../lib/captures';
+import { addCapture, CAPTURES_EVENT, captureLinksOf, loadCaptures, markPromoted, setCaptureStatus, updateCapture, catchListOf, type Capture } from '../lib/captures';
 import { CatchLists, catchPatch } from './components/CatchLists';
 import { CapturesPanel } from './components/CapturesPanel';
 import { REFRESH_EVENT, syncGoogleNow } from '../lib/syncNow';
@@ -119,6 +119,7 @@ import {
 import { ruleFor, saveTaskRule, sourceRuleKey, taskRuleKey, useTaskRules } from '../lib/taskRules';
 import { FlowSyncReview } from './components/FlowSyncReview';
 import { WhyView } from './components/WhyView';
+import { OPEN_REFLECTION_EVENT } from '../lib/reflections';
 import { DailyGrounding } from './components/DailyGrounding';
 import { isHidden, loadHidden, restoreItem, useHiddenItems } from '../lib/siteMoves';
 import { SiteListHost } from './components/SiteListDialog';
@@ -587,6 +588,18 @@ export function LifeHub() {
     window.addEventListener(SYNCED_EVENT, reload);
     return () => window.removeEventListener(SYNCED_EVENT, reload);
   }, [setLedger, syncSelf, setSnapshots]);
+
+  // Why › Being caught a line to a Self list, or a Self catch asked to open the reflection it came from.
+  useEffect(() => {
+    const reloadCaptures = () => setCaptures(loadCaptures());
+    const openWhy = () => setActive('why');
+    window.addEventListener(CAPTURES_EVENT, reloadCaptures);
+    window.addEventListener(OPEN_REFLECTION_EVENT, openWhy);
+    return () => {
+      window.removeEventListener(CAPTURES_EVENT, reloadCaptures);
+      window.removeEventListener(OPEN_REFLECTION_EVENT, openWhy);
+    };
+  }, []);
 
   // Tag untagged history once areas are known; re-runs as snapshots arrive with project/kind info.
   const taggedLedger = useMemo(() => {
@@ -1493,7 +1506,7 @@ goalsData ? (
       ) : active === 'body' || active === 'marvel' || active === 'musichub' ? (
         <LogsView id={active} />
       ) : active === 'why' ? (
-        <WhyView goalsPanel={whyPanel} goals={goalsData} />
+        <WhyView goalsPanel={whyPanel} goals={goalsData} snapshots={visibleSnapshots} bills={moneyDues} enter={enter} />
       ) : active === 'settings' ? (
         <div className="settings-view">
           <SiteIconSettings />

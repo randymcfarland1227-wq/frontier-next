@@ -19,6 +19,8 @@ import { Circle, Row, Tag } from '../sticker/kit';
 import { useRowMenu, type RowMenuItem } from './RowMenu';
 import { useInProgress } from '../../lib/inProgress';
 import { VoicePlayer } from './VoicePlayer';
+import { openReflection } from '../../lib/reflections';
+import { prettyDate } from '../../lib/being';
 
 const SITE_TARGETS: Array<[string, string]> = [
   ['', 'Self'],
@@ -164,6 +166,7 @@ export function CapturePop({
           <Tag tone="needs">{CATCH_LISTS.find(l => l.id === listId)?.label || listId || 'To sort'}</Tag>
           <span>{whenOf(capture)}</span>
           {capture.kind === 'voice' ? <span>Voice memo</span> : null}
+          {capture.fromReflection ? <FromReflection from={capture.fromReflection} onGo={onClose} /> : null}
           {capture.status === 'promoted' ? <Tag tone="done">Task created</Tag> : null}
         </div>
         <button type="button" className="sk-btn is-small is-icon" onClick={onClose} aria-label="Close">
@@ -319,6 +322,24 @@ export function CapturePop({
   );
 }
 
+/** A catch made from a Why › Being reflection: says so, and opens that reflection. */
+function FromReflection({ from, onGo }: { from: NonNullable<Capture['fromReflection']>; onGo?: () => void }) {
+  return (
+    <button
+      type="button"
+      className="sk-link sk-from-reflection"
+      onClick={(e) => {
+        e.stopPropagation();
+        onGo?.();
+        openReflection(from.id);
+      }}
+      title="Open the reflection this came from"
+    >
+      From a reflection · {prettyDate(from.date)}
+    </button>
+  );
+}
+
 function CatchRow({
   c,
   listId,
@@ -385,6 +406,7 @@ function CatchRow({
             <span className="sk-facts">
               <span>{whenOf(c)}</span>
               {c.kind === 'voice' ? <span>Voice memo</span> : null}
+              {c.fromReflection ? <FromReflection from={c.fromReflection} /> : null}
               {links.length ? <span>{links.length === 1 ? hostOf(links[0].url) : `${links.length} links`}</span> : null}
               {steps.length ? <span>{doneSteps}/{steps.length} steps</span> : null}
             </span>

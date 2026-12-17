@@ -329,6 +329,11 @@ export function startCloudSync() {
     const key = (event as CustomEvent<string>).detail;
     if (!applying && SYNCED_KEYS.includes(key)) schedulePush();
   });
+  // Flow (shown inside Why › Flow, same site) writes the weekly logs straight into the Being map:
+  // back them up the same way as a write made here.
+  window.addEventListener('storage', event => {
+    if (event.key === BEING_KEY && !applying) schedulePush();
+  });
   window.addEventListener('hashchange', () => {
     consumeLocationHash();
     setStatus(status);

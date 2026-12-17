@@ -8638,60 +8638,49 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-plan-fold .sk-listh .sk-hl { font: var(--sk-label); }
 .sk-app .sk-plan-fold.is-shut .sk-listh { border-bottom: 1.5px solid var(--sk-line); padding-bottom: var(--sk-s3); }
 
-/* Money › Summary › Fetching Refresh log (FetchRefreshLog.tsx): a quick status read. Each check is one
-   plain card (kind colour on its left edge) that opens to "Where things stand", then Still open and Done
-   side by side. Small type, nothing cut off. */
-.sk-app .frl { margin-top: var(--sk-s3); --frl-good: #2fcf88; --frl-wait: #f5b82e; --frl-bad: #ff6269; --frl-bg: color-mix(in srgb, var(--sk-ink) 4%, var(--sk-paper)); }
-.frontier-shell[data-color-mode="dark"] .sk-app .frl { --frl-bg: #17141f; }
+/* Money › Summary › Fetching Refresh log (FetchRefreshLog.tsx) */
+.sk-app .frl { margin-top: var(--sk-s3); border-color: color-mix(in srgb, var(--sk-credit) 45%, var(--sk-edge)); }
 .sk-app .frl > summary .skm-ftitle { font-weight: 700; }
-.sk-app .frl-list { display: grid; gap: 6px; padding: 8px 10px 10px !important; }
-.sk-app .frl-top { display: flex; align-items: center; gap: 10px; }
-.sk-app .frl-hint { flex: 1; margin: 0; font-size: 12px; color: var(--sk-ink-2); }
-.sk-app .frl-add-btn { min-height: 24px; padding: 2px 9px; font-size: 12px; border-width: 1px; box-shadow: none; }
-.sk-app .frl-day { display: grid; gap: 4px; }
-.sk-app .frl-day-name { margin: 6px 0 0; font: 700 11.5px/1 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); }
-.sk-app .frl-day-name span { margin-left: 3px; font-weight: 500; }
-/* one check */
-.sk-app .frl-card { --frl-k: var(--sk-ground); min-width: 0; border-left: 3px solid var(--frl-k); border-radius: 6px; background: var(--frl-bg); }
-.sk-app .frl-card.kind-paylater { --frl-k: var(--sk-credit); }
-.sk-app .frl-card.kind-cards { --frl-k: var(--sk-card); }
-.sk-app .frl-card.kind-manual { --frl-k: var(--sk-cash); }
-.sk-app .frl-head { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 10px; cursor: pointer; border-radius: 0 6px 6px 0; }
-.sk-app .frl-head:hover { background: var(--sk-hover); }
-.sk-app .frl-head:focus-visible { outline: 2px solid var(--sk-tint); outline-offset: -2px; }
-.sk-app .frl-head-main { flex: 1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
-.sk-app .frl-title { font: 700 13px/1.35 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); }
-.sk-app .frl-sub { font-size: 11.5px; color: var(--sk-ink-2); }
-.sk-app .frl-score { flex: none; display: inline-flex; gap: 8px; font: 700 12px/1 "DM Sans", system-ui, sans-serif; }
-.sk-app .frl-score .tone-good { color: var(--frl-good); } .sk-app .frl-score .tone-wait { color: var(--frl-wait); } .sk-app .frl-score .tone-bad { color: var(--frl-bad); }
-.sk-app .frl-chev { flex: none; color: var(--sk-ink-2); transition: transform .15s; }
-.sk-app .frl-card.is-open > .frl-head .frl-chev { transform: rotate(90deg); }
-.sk-app .frl-body { display: grid; gap: 8px; padding: 0 10px 10px; animation: frl-in .16s ease both; }
-@keyframes frl-in { from { opacity: 0; } }
-.sk-app .frl-where { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--sk-ink); }
-.sk-app .frl-where b { font-weight: 700; }
-/* Still open | Done */
-.sk-app .frl-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 18px; align-items: start; }
-.sk-app .frl-col h5 { margin: 0 0 4px; font: 700 11.5px/1 "DM Sans", system-ui, sans-serif; }
-.sk-app .frl-col.is-open h5 { color: var(--frl-bad); }
-.sk-app .frl-col.is-done h5 { color: var(--frl-good); }
-.sk-app .frl-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.sk-app .frl-item { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 8px; font-size: 12.5px; line-height: 1.4; }
-.sk-app .frl-mark { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; }
-.sk-app .frl-item.tone-good .frl-mark { background: var(--frl-good); }
-.sk-app .frl-item.tone-wait .frl-mark { background: var(--frl-wait); }
-.sk-app .frl-item.tone-bad .frl-mark { background: var(--frl-bad); }
-.sk-app .frl-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
-.sk-app .frl-line b { font-weight: 700; color: var(--sk-ink); }
-.sk-app .frl-state { font-size: 11.5px; font-weight: 700; }
-.sk-app .frl-item.tone-good .frl-state { color: var(--frl-good); }
-.sk-app .frl-item.tone-wait .frl-state { color: var(--frl-wait); }
-.sk-app .frl-item.tone-bad .frl-state { color: var(--frl-bad); }
-.sk-app .frl-figs { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--sk-ink); }
-.sk-app .frl-note { margin: 1px 0 0; font-size: 12px; line-height: 1.4; color: var(--sk-ink-2); }
-@media (prefers-reduced-motion: reduce) { .sk-app :is(.frl-body, .frl-chev) { animation: none; transition: none; } }
+.sk-app .frl-list { display: grid; gap: var(--sk-s2); }
+.sk-app .frl-hint { margin: 0; font-size: 12px; color: var(--sk-ink-2); }
+.sk-app .frl-entry { border-width: 1.5px; border-left: 5px solid color-mix(in srgb, var(--sk-credit) 70%, var(--sk-edge)); }
+.sk-app .frl-tally { display: inline-flex; gap: 6px; margin-left: auto; }
+.sk-app .frl-summary { margin: 0 0 var(--sk-s2); font-size: 13px; line-height: 1.4; }
+.sk-app .frl-table-wrap { overflow-x: auto; }
+.sk-app .frl-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.sk-app .frl-table th { text-align: left; font-size: 11px; font-weight: 600; color: var(--sk-ink-2); padding: 4px 8px; border-bottom: 1.5px solid var(--sk-edge); white-space: nowrap; }
+.sk-app .frl-table td { padding: 5px 8px; border-bottom: 1px solid var(--sk-line); vertical-align: top; font-variant-numeric: tabular-nums; }
+.sk-app .frl-table td.frl-name { font-weight: 600; white-space: nowrap; }
+.sk-app .frl-table td.frl-pay { min-width: 150px; }
+.sk-app .frl-table td:nth-child(2), .sk-app .frl-table td:nth-child(3), .sk-app .frl-table td:last-child { white-space: nowrap; }
+.sk-app .frl-table td:nth-child(4) { min-width: 110px; }
+.sk-app .frl-table tr.is-returned td:first-child, .sk-app .frl-table tr.is-missing td:first-child, .sk-app .frl-table tr.is-pastdue td:first-child { box-shadow: inset 3px 0 0 var(--sk-alert-ink); }
+.sk-app .frl-table tr.is-held td:first-child { box-shadow: inset 3px 0 0 var(--sk-due); }
+.sk-app .frl-table tr.is-settled td:first-child { box-shadow: inset 3px 0 0 var(--sk-done-ink); }
+.sk-app .frl-chip { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.sk-app .frl-chip.is-settled { background: color-mix(in srgb, var(--sk-done) 30%, var(--sk-paper)); color: var(--sk-done-ink); }
+.sk-app .frl-chip.is-held { background: color-mix(in srgb, var(--sk-due) 30%, var(--sk-paper)); color: var(--sk-ink); }
+.sk-app .frl-chip.is-returned, .sk-app .frl-chip.is-missing, .sk-app .frl-chip.is-pastdue { background: color-mix(in srgb, var(--sk-alert) 25%, var(--sk-paper)); color: var(--sk-alert-ink); }
+.sk-app .frl-chip.is-info { background: var(--sk-hover); color: var(--sk-ink-2); }
+.sk-app .frl-changes { margin-top: var(--sk-s2); }
+.sk-app .frl-changes h4 { margin: 0 0 4px; font-size: 12px; color: var(--sk-ink-2); }
+.sk-app .frl-changes ul { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.45; }
 .sk-app .frl-add { display: grid; grid-template-columns: 1fr 160px; gap: var(--sk-s2); padding: var(--sk-s2); border: 1.5px dashed var(--sk-edge); border-radius: 10px; }
 .sk-app .frl-add label { display: grid; gap: 3px; font-size: 11px; color: var(--sk-ink-2); }
 .sk-app .frl-add label.is-wide { grid-column: 1 / -1; }
 .sk-app .frl-add input, .sk-app .frl-add textarea { font: inherit; font-size: 13px; color: var(--sk-ink); background: var(--sk-paper); border: 1.5px solid var(--sk-edge); border-radius: 8px; padding: 5px 8px; }
 .sk-app .frl-add-actions { grid-column: 1 / -1; display: flex; gap: var(--sk-s2); }
+.sk-app .frl-add-btn { justify-self: start; }
+/* Polish: each check stands apart (kind edge + tinted header), easier-to-scan table */
+.sk-app .frl-list { gap: 10px; }
+.sk-app .frl-entry { overflow: hidden; }
+.sk-app .frl-entry.is-card { border-left-color: color-mix(in srgb, var(--sk-card) 80%, var(--sk-ink)); }
+.sk-app .frl-entry.is-later { border-left-color: color-mix(in srgb, var(--sk-credit) 80%, var(--sk-ink)); }
+.sk-app .frl-entry.is-note { border-left-color: color-mix(in srgb, var(--sk-done-ink) 70%, var(--sk-edge)); }
+.sk-app .frl-entry > summary { background: color-mix(in srgb, var(--sk-ink) 4%, var(--sk-paper)); }
+.sk-app .frl-entry[open] > summary { border-bottom: 1px solid var(--sk-line); }
+.sk-app .frl-entry > summary .skm-ftitle { font-weight: 700; color: var(--sk-ink); }
+.sk-app .frl-summary { color: var(--sk-ink); }
+.sk-app .frl-table th { color: var(--sk-ink); }
+.sk-app .frl-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--sk-ink) 3%, transparent); }
+.sk-app .frl-table td.frl-pay { color: var(--sk-ink-2); font-size: 12px; }

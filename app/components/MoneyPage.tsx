@@ -37,6 +37,7 @@ import type { LoanLogEntry } from '../../lib/moneyMeta';
 import { UpdateFiguresButton } from './UpdateFigures';
 import { BrandLogo, BrandMark } from './BrandLogo';
 import { Icon } from '../sticker/Icon';
+import { FetchRefreshLog } from './FetchRefreshLog';
 import { ListHead, PaneHeadContext } from '../sticker/kit';
 import { useFold } from './Collapsible';
 import { useDebtFile } from '../../lib/debtFile';
@@ -5417,6 +5418,7 @@ export function MoneyPage({
         onOpenCard={panelApi.openCard}
         top={null}
       />
+          <FetchRefreshLog />
         </section>
         {tab === 'flow' ? (
           <SubTabs

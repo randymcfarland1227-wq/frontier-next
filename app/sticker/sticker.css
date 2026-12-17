@@ -8636,3 +8636,37 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-plan-fold .sk-listh { padding: var(--sk-s1, 4px) 0 var(--sk-s2); border-bottom: 0; align-items: center; }
 .sk-app .sk-plan-fold .sk-listh .sk-hl { font: var(--sk-label); }
 .sk-app .sk-plan-fold.is-shut .sk-listh { border-bottom: 1.5px solid var(--sk-line); padding-bottom: var(--sk-s3); }
+
+/* Money › Summary › Fetching Refresh log (FetchRefreshLog.tsx) */
+.sk-app .frl { margin-top: var(--sk-s3); border-color: color-mix(in srgb, var(--sk-credit) 45%, var(--sk-edge)); }
+.sk-app .frl > summary .skm-ftitle { font-weight: 700; }
+.sk-app .frl-list { display: grid; gap: var(--sk-s2); }
+.sk-app .frl-hint { margin: 0; font-size: 12px; color: var(--sk-ink-2); }
+.sk-app .frl-entry { border-width: 1.5px; border-left: 5px solid color-mix(in srgb, var(--sk-credit) 70%, var(--sk-edge)); }
+.sk-app .frl-tally { display: inline-flex; gap: 6px; margin-left: auto; }
+.sk-app .frl-summary { margin: 0 0 var(--sk-s2); font-size: 13px; line-height: 1.4; }
+.sk-app .frl-table-wrap { overflow-x: auto; }
+.sk-app .frl-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.sk-app .frl-table th { text-align: left; font-size: 11px; font-weight: 600; color: var(--sk-ink-2); padding: 4px 8px; border-bottom: 1.5px solid var(--sk-edge); white-space: nowrap; }
+.sk-app .frl-table td { padding: 5px 8px; border-bottom: 1px solid var(--sk-line); vertical-align: top; font-variant-numeric: tabular-nums; }
+.sk-app .frl-table td.frl-name { font-weight: 600; white-space: nowrap; }
+.sk-app .frl-table td.frl-pay { min-width: 150px; }
+.sk-app .frl-table td:nth-child(2), .sk-app .frl-table td:nth-child(3), .sk-app .frl-table td:last-child { white-space: nowrap; }
+.sk-app .frl-table td:nth-child(4) { min-width: 110px; }
+.sk-app .frl-table tr.is-returned td:first-child, .sk-app .frl-table tr.is-missing td:first-child, .sk-app .frl-table tr.is-pastdue td:first-child { box-shadow: inset 3px 0 0 var(--sk-alert-ink); }
+.sk-app .frl-table tr.is-held td:first-child { box-shadow: inset 3px 0 0 var(--sk-due); }
+.sk-app .frl-table tr.is-settled td:first-child { box-shadow: inset 3px 0 0 var(--sk-done-ink); }
+.sk-app .frl-chip { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.sk-app .frl-chip.is-settled { background: color-mix(in srgb, var(--sk-done) 30%, var(--sk-paper)); color: var(--sk-done-ink); }
+.sk-app .frl-chip.is-held { background: color-mix(in srgb, var(--sk-due) 30%, var(--sk-paper)); color: var(--sk-ink); }
+.sk-app .frl-chip.is-returned, .sk-app .frl-chip.is-missing, .sk-app .frl-chip.is-pastdue { background: color-mix(in srgb, var(--sk-alert) 25%, var(--sk-paper)); color: var(--sk-alert-ink); }
+.sk-app .frl-chip.is-info { background: var(--sk-hover); color: var(--sk-ink-2); }
+.sk-app .frl-changes { margin-top: var(--sk-s2); }
+.sk-app .frl-changes h4 { margin: 0 0 4px; font-size: 12px; color: var(--sk-ink-2); }
+.sk-app .frl-changes ul { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.45; }
+.sk-app .frl-add { display: grid; grid-template-columns: 1fr 160px; gap: var(--sk-s2); padding: var(--sk-s2); border: 1.5px dashed var(--sk-edge); border-radius: 10px; }
+.sk-app .frl-add label { display: grid; gap: 3px; font-size: 11px; color: var(--sk-ink-2); }
+.sk-app .frl-add label.is-wide { grid-column: 1 / -1; }
+.sk-app .frl-add input, .sk-app .frl-add textarea { font: inherit; font-size: 13px; color: var(--sk-ink); background: var(--sk-paper); border: 1.5px solid var(--sk-edge); border-radius: 8px; padding: 5px 8px; }
+.sk-app .frl-add-actions { grid-column: 1 / -1; display: flex; gap: var(--sk-s2); }
+.sk-app .frl-add-btn { justify-self: start; }

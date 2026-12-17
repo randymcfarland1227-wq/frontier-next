@@ -7,6 +7,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties
 import { Circle, Group, ListHead, PaneHeadContext, Section } from "../sticker/kit";
 import { useFold } from "./Collapsible";
 import { useRowMenu, type RowMenuItem } from "./RowMenu";
+import { useInProgress } from "../../lib/inProgress";
 import { goalGroupOf } from "../../lib/goalTypes";
 import { habitOptions } from "../../lib/locks";
 import { FocusCards, FocusEntryDialog, useFinSummary, type LinkItem, type OpenFinance } from "./FocusCards";
@@ -327,11 +328,12 @@ function MenuLi({ items, label, className, children }: { items?: () => RowMenuIt
 
 /** Today's tasks and habits for an area (from TickTick), struck through once done, skipped or uncompleted. */
 function DayTasks({ tasks, complete, reopen, menu, here }: { tasks: DayTask[]; complete?: (id: string) => void; reopen?: (id: string) => void; menu?: TickMenu; here?: FocusSectionId }) {
+  const ip = useInProgress();
   if (!tasks.length) return <p className="sk-empty">Nothing today</p>;
   return (
     <ul className="sk-daytasks" aria-label="Today's tasks and habits">
       {tasks.map((t) => (
-        <MenuLi key={t.title} className={dayRowClass(t)} label={t.title} items={menu && t.id ? () => menu({ id: t.id!, title: t.title, habit: t.habit }, here) : undefined}>
+        <MenuLi key={t.title} className={dayRowClass(t)} label={t.title} items={menu && t.id ? () => [...(t.habit ? [] : [ip.menuItem(`ticktick:${t.id}`, t.done)]), ...menu({ id: t.id!, title: t.title, habit: t.habit }, here)] : undefined}>
           {t.done && t.id && reopen ? (
             <button type="button" className="sk-circle is-done" onClick={() => reopen(t.id!)} aria-label={`Uncheck ${t.title}`} title="Uncheck (undo today’s check-off)">
               <Icon name="check" size={12} />
@@ -341,7 +343,7 @@ function DayTasks({ tasks, complete, reopen, menu, here }: { tasks: DayTask[]; c
           ) : (
             <Icon name={t.done ? "check" : "minus"} size={13} />
           )}
-          <span>{t.title}</span>
+          <span className={t.id && !t.habit ? ip.lineClass(`ticktick:${t.id}`, t.done || Boolean(t.off)) : undefined}>{t.title}</span>
           {t.off ? <em className="sk-habit-tag">{LOG_LABEL[t.off]}</em> : null}
         </MenuLi>
       ))}

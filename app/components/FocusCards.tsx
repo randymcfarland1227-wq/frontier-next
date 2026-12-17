@@ -17,7 +17,8 @@ import {
   type PointerEvent as ReactPointerEvent,
   type DragEvent as ReactDragEvent,
 } from "react";
-import { MenuRow, useRowMenu, type RowMenuItem } from "./RowMenu";
+import { MenuRow, useRowGesture, useRowMenu, type RowMenuItem } from "./RowMenu";
+import { focusCardProgressKey, focusListProgressKey, focusTaskProgressKey, useInProgress } from "../../lib/inProgress";
 import { useFold } from "./Collapsible";
 import { Icon } from "../sticker/Icon";
 import { copyText } from "../../lib/copyText";
@@ -644,7 +645,8 @@ function listAsText(l: SubList, ctx: FinCtx, subsOf?: (t: SubTask) => BeforeStep
   return lines.join("\n");
 }
 
-function ListHead({ l, ctx, patch, remove, move, subsOf, children }: { l: SubList; ctx: FinCtx; patch: (p: Partial<SubList>) => void; remove: () => void; move?: () => RowMenuItem[]; subsOf?: (t: SubTask) => BeforeStep[] | undefined; children: ReactNode }) {
+function ListHead({ l, ctx, patch, remove, move, subsOf, progressKey, children }: { l: SubList; ctx: FinCtx; patch: (p: Partial<SubList>) => void; remove: () => void; move?: () => RowMenuItem[]; subsOf?: (t: SubTask) => BeforeStep[] | undefined; /** In progress mark for this list */ progressKey?: string; children: ReactNode }) {
+  const ip = useInProgress();
   const kind = l.kind || "tasks";
   const [copied, setCopied] = useState<"" | "ok" | "fail">("");
   const copyList = async () => {
@@ -668,6 +670,7 @@ function ListHead({ l, ctx, patch, remove, move, subsOf, children }: { l: SubLis
   }
   const { bind, menu } = useRowMenu(
     () => [
+      ...(progressKey ? [ip.menuItem(progressKey)] : []),
       ...KIND_LABELS.filter(([k]) => k !== kind).map(([k, label]) => ({ label: `Make it ${label}`, onSelect: () => patch({ kind: k === "tasks" ? undefined : k }) })),
       { label: "Stop filling it on its own", hidden: !l.auto, onSelect: () => patch({ auto: undefined, autoSkip: undefined }) },
       { label: "Delete list", danger: true, onSelect: remove },
@@ -807,6 +810,10 @@ function Card({
   const p = progressOf(item, ctx);
   const w = whenOf(item, events);
   const glog = useGroupLog();
+  const ip = useInProgress();
+  const ipKey = focusCardProgressKey(item.id);
+  const ipMenu = useRowMenu(() => [ip.menuItem(ipKey, item.done)], item.title);
+  const ipGesture = useRowGesture(ipMenu.openAt);
   const lists = (item.lists || []).filter(isTaskList).slice(0, 3);
   const fins = (item.fin || []).map((l) => ({
     ...l,
@@ -829,10 +836,12 @@ function Card({
       data-focus-priority={item.priority}
       role="button"
       tabIndex={0}
+      {...ipGesture}
       onClick={open}
       onKeyDown={onKey}
       aria-label={`${item.title} — open details`}
     >
+      {ipMenu.menu}
       {item.site || item.section || item.ongoing || isProject(item) ? (
         <span className="sk-fcard-tags">
           {item.site || item.section ? (
@@ -856,7 +865,7 @@ function Card({
           )}
         </span>
       )}
-      <h4 className="sk-fcard-t">{item.title}</h4>
+      <h4 className="sk-fcard-t"><span className={ip.lineClass(ipKey, item.done)}>{item.title}</span></h4>
       {item.refs?.length ? <span className="sk-fcard-refs" title={`${item.refs.length} reference${item.refs.length === 1 ? "" : "s"}`}><Icon name="clip" size={12} />{item.refs.length}</span> : null}
       {item.priority ? <span className="sk-focus-rank">{FOCUS_PRIORITY_LABEL[item.priority]}</span> : null}
       {item.note ? <p className="sk-fcard-scope">{item.note}</p> : null}
@@ -980,6 +989,7 @@ function Detail({
   close: () => void;
 }) {
   const glog = useGroupLog();
+  const ip = useInProgress();
   const [listName, setListName] = useState("");
   const [listKind, setListKind] = useState<SubListKind>("tasks");
   const [financeListId, setFinanceListId] = useState("");
@@ -1251,8 +1261,11 @@ function Detail({
     ...lists.filter((x) => x.kind === "habits").flatMap((x) => x.tasks.filter((t) => t.habitId).map((t) => ({ habitId: t.habitId!, title: t.text }))),
   ].filter((h, i, a) => a.findIndex((y) => y.habitId === h.habitId) === i);
   const patchTask = (l: SubList, id: string, q: Partial<SubTask>) => patchList(l.id, { tasks: l.tasks.map((x) => (x.id === id ? { ...x, ...q } : x)) });
+  // In progress: a linked site task shares its site task's mark; a step is keyed by card + step.
+  const stepProgressKey = (t: SubTask) => t.pin || focusTaskProgressKey(item.id, t.id);
   const rowMenu = (l: SubList, t: SubTask): RowMenuItem[] => [
     { label: t.fin ? "Notes…" : "Date and notes…", onSelect: () => setSubOpen({ list: l.id, task: t.id }) },
+    ip.menuItem(stepProgressKey(t), taskDone(t, ctx)),
     ...allSteps
       .filter((x) => x.id !== t.id && !x.fin && !taskDone(x, ctx))
       .slice(0, 8)
@@ -1445,6 +1458,7 @@ function Detail({
   const cardMenu = useRowMenu(
     () => [
       { label: "Plan and settings…", onSelect: () => { if (planRef.current) { planRef.current.open = true; planRef.current.scrollIntoView({ behavior: "smooth", block: "start" }); } } },
+      ip.menuItem(focusCardProgressKey(item.id), item.done),
       { label: item.inFocus ? "Take out of Short-term focus" : "Show in Short-term focus", hidden: !item.ongoing || isProject(item), on: Boolean(item.inFocus), onSelect: () => update({ inFocus: !item.inFocus }) },
       // A plain project keeps the same record (lists, links, Doing Now pin) but leaves Short-term focus and Goals.
       { label: "Show % progress", hidden: !item.venture, on: !item.noRing, onSelect: () => update({ noRing: item.noRing ? undefined : true }) },
@@ -1492,7 +1506,7 @@ function Detail({
           )}
           <div className="sk-fd-hmain">
             <div className="sk-fd-titlerow">
-              <input className="sk-fd-title" value={item.title} onChange={(e) => update({ title: e.target.value })} maxLength={120} aria-label="Focus" />
+              <input className={["sk-fd-title", ip.lineClass(focusCardProgressKey(item.id), item.done)].filter(Boolean).join(" ")} value={item.title} onChange={(e) => update({ title: e.target.value })} maxLength={120} aria-label="Focus" />
               {item.section ? <span className={`sk-fd-cat is-${item.section}`}>{FOCUS_SECTION_LABELS[item.section]}</span> : item.site ? <span className="sk-fd-cat is-site">{sourceById[item.site]?.shortName}</span> : null}
               {item.ongoing && goalGroupOf(item).toLowerCase() !== (item.section ? FOCUS_SECTION_LABELS[item.section] : "").toLowerCase() ? <span className="sk-fd-cat is-goal">{goalGroupOf(item)}</span> : null}
               {item.ongoing ? <span className="sk-fd-cat is-goal">Ongoing</span> : null}
@@ -1560,8 +1574,9 @@ function Detail({
               className={`sk-fd-box sk-fd-list is-${l.kind || "tasks"}${l.collapsed ? " is-collapsed" : ""}${dragId === l.id ? " is-dragging" : ""}`}
               {...dragProps(l.id)}
             >
-              <ListHead l={l} ctx={ctx} patch={(q) => patchList(l.id, q)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} move={() => moveListMenu(l)} subsOf={(t) => { const k = t.pin || focusTaskPinKey(item.id, l.id, t.id, pinIds); return k ? doingLanes[k]?.subs : undefined; }}>
+              <ListHead l={l} ctx={ctx} progressKey={focusListProgressKey(item.id, l.id)} patch={(q) => patchList(l.id, q)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} move={() => moveListMenu(l)} subsOf={(t) => { const k = t.pin || focusTaskPinKey(item.id, l.id, t.id, pinIds); return k ? doingLanes[k]?.subs : undefined; }}>
                 <input
+                  className={ip.lineClass(focusListProgressKey(item.id, l.id))}
                   value={l.name}
                   aria-label="List name"
                   onChange={(e) => patchList(l.id, { name: e.target.value })}
@@ -1663,11 +1678,11 @@ function Detail({
                               : openDebtPop(t.fin!.key, t.text)
                         }
                       >
-                        {splitFinText(t.text)[0]}
+                        <span className={ip.lineClass(stepProgressKey(t), taskDone(t, ctx))}>{splitFinText(t.text)[0]}</span>
                       </button>
                     ) : t.pin ? (
                       <button type="button" className="sk-fd-taskopen" title="Open its notes, questions and findings" onClick={() => openTaskPanel(t.pin!)}>
-                        {linkedTask(t.pin, ctx)?.task.title || t.text}
+                        <span className={ip.lineClass(t.pin, taskDone(t, ctx))}>{linkedTask(t.pin, ctx)?.task.title || t.text}</span>
                         <small className="sk-fd-pinsite">{sourceById[t.pin.slice(0, t.pin.indexOf(":")) as SourceId]?.shortName}</small>
                       </button>
                     ) : (
@@ -1677,7 +1692,7 @@ function Detail({
                         title="Open its notes and due day"
                         onClick={() => setSubOpen({ list: l.id, task: t.id })}
                       >
-                        {t.text}
+                        <span className={ip.lineClass(stepProgressKey(t), taskDone(t, ctx))}>{t.text}</span>
                         {t.note ? <Icon name="pencil" size={12} className="sk-fd-hasnote" /> : null}
                       </button>
                     )}

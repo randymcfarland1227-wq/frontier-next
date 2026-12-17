@@ -9,6 +9,7 @@ import { BLIST_SITES, setSiteBList } from '../../lib/roleShelves';
 import { openResearch } from '../../lib/research';
 import { isHabitTask, logTickTick, type LogOutcome } from '../../lib/ticktickLog';
 import { readSaved, STORAGE_KEYS } from '../../lib/storage';
+import { useInProgress } from '../../lib/inProgress';
 import { REFRESH_EVENT } from '../../lib/syncNow';
 import type { SourceId, SourceSnapshot } from '../../lib/types';
 
@@ -68,6 +69,7 @@ export function DayMenu({
   const [tagDraft, setTagDraft] = useState(tag?.value || '');
   const { lanes } = usePriorityPins();
   const due = lanes[itemKey]?.lane ? lanes[itemKey]?.due : undefined;
+  const progress = useInProgress().menuItem(itemKey);
   const ref = useRef<HTMLDivElement>(null);
   // A TickTick row: TickTick's own Won't do (tasks) / Skip and Uncompleted (habits), written to TickTick.
   const [tickMsg, setTickMsg] = useState('');
@@ -123,6 +125,9 @@ export function DayMenu({
           {critical.on ? 'Critical ✓' : 'Critical'}
         </button>
       ) : null}
+      <button type="button" className="day-menu-btn" title="Shows a thin yellow line under it while you're working on it" onClick={() => { progress.onSelect(); onClose(); }}>
+        {progress.label}
+      </button>
       <button type="button" className="day-menu-btn" title="Research notes, links and prices (same notes wherever this shows)" onClick={() => { openResearch(itemKey, title); onClose(); }}>
         🔎 Research
       </button>

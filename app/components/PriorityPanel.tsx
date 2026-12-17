@@ -14,6 +14,7 @@ import { SearchPick } from '../sticker/SearchPick';
 import { habitOptions, todayIso, type Lock, type LockState } from '../../lib/locks';
 import { Icon } from '../sticker/Icon';
 import { MenuRow, useRowMenu } from './RowMenu';
+import { useInProgress } from '../../lib/inProgress';
 import { useFinLinker } from './FocusCards';
 import { addOwnItem } from '../../lib/finFindings';
 import { addSelfItem, SELF_ITEMS_EVENT } from '../../lib/adapters/self';
@@ -131,8 +132,12 @@ export function PriorityPanel({
   const fin = useFinLinker(bills);
   const stepDone = (b: BeforeStep) => (b.pin ? Boolean(links?.status(b.pin).done) : b.fin ? fin.status(b.fin).settled : b.done);
   const subsDone = originSteps.filter(x => x.done).length + subs.filter(stepDone).length;
+  const ip = useInProgress();
+  // Subtasks of this task: a linked one is its own site task; the rest are keyed under this task.
+  const subKey = (kind: 'sub' | 'before', step: BeforeStep) => step.pin || `${item.key}#${kind}:${step.id}`;
   const tools = useRowMenu([
     { label: 'Critical', on: critical, onSelect: onToggleCritical },
+    ip.menuItem(item.key),
     { label: 'Turn into a project…', hidden: !onMakeProject, onSelect: () => {
       if (window.confirm(`Turn “${item.title}” into a project? It gets its own card with lists, bills and references; this task becomes its first step, and its subtasks and worksheet come along.`)) onMakeProject?.();
     } },
@@ -279,7 +284,7 @@ export function PriorityPanel({
             <textarea
               ref={nameRef}
               rows={1}
-              className="plan-panel-name"
+              className={['plan-panel-name', ip.lineClass(item.key)].filter(Boolean).join(' ')}
               value={name}
               onChange={e => setName(e.target.value)}
               onBlur={saveName}
@@ -296,7 +301,7 @@ export function PriorityPanel({
             />
           </h2>
         ) : (
-          <h2 id="plan-panel-title">{item.title}</h2>
+          <h2 id="plan-panel-title"><span className={ip.lineClass(item.key)}>{item.title}</span></h2>
         )}
         <div className="plan-panel-marks">
           {lane ? <span className="plan-panel-where">{lane === PLAN ? 'In Doing Now · action list' : 'In Doing Now · on deck'}</span> : <button type="button" className="plan-panel-action plan-panel-add" onClick={() => onMove(PLAN)}>＋ Add to Doing Now</button>}
@@ -363,14 +368,14 @@ export function PriorityPanel({
             <ul className="plan-before-list">
               {before.map(step => (
                 <MenuRow key={step.id} className={step.done ? 'is-done' : ''} title={step.text}
-                  items={[{ label: 'Remove', danger: true, onSelect: () => setBefore(before.filter(b => b.id !== step.id)) }]}>
+                  items={[ip.menuItem(subKey('before', step), step.done), { label: 'Remove', danger: true, onSelect: () => setBefore(before.filter(b => b.id !== step.id)) }]}>
                   <label>
                     <input
                       type="checkbox"
                       checked={step.done}
                       onChange={() => setBefore(before.map(b => (b.id === step.id ? { ...b, done: !b.done } : b)))}
                     />
-                    <span>{step.text}</span>
+                    <span className={ip.lineClass(subKey('before', step), step.done)}>{step.text}</span>
                   </label>
                 </MenuRow>
               ))}
@@ -450,12 +455,13 @@ export function PriorityPanel({
                     <MenuRow key={step.id} className={`${done ? 'is-done' : ''} is-linked`} title={ls?.title || step.text}
                       items={[
                         { label: 'Open its details', onSelect: () => openTaskPanel(pin) },
+                        ip.menuItem(pin, done),
                         { label: step.locks ? '🔓 Stop locking this task' : '🔒 Lock this task until it’s done', onSelect: () => setSubs(subs.map(b => (b.id === step.id ? { ...b, locks: !b.locks || undefined } : b))) },
                         { label: 'Unlink (back to its own site)', danger: true, onSelect: () => unlinkSubtask(pin) },
                       ]}>
                       <label title={done ? 'Done on its site' : `Check off on ${ls?.site || 'its site'}`}>
                         <input type="checkbox" checked={done} disabled={done || !links} onChange={() => links?.finish(pin)} />
-                        <span>{ls?.title || step.text}</span>
+                        <span className={ip.lineClass(pin, done)}>{ls?.title || step.text}</span>
                       </label>
                       <small className="plan-fin-tag">↳ linked · {ls?.site || 'site'}{step.locks && !done ? ' · 🔒 locks this task' : ''}</small>
                     </MenuRow>
@@ -467,6 +473,7 @@ export function PriorityPanel({
                 return (
                 <MenuRow key={step.id} className={`${done ? 'is-done' : ''}${step.fin ? ' is-fin' : ''}`} title={step.text}
                   items={[
+                    ip.menuItem(subKey('sub', step), done),
                     ...(step.fin || done ? [] : [{ label: '→ Move to Action List', onSelect: () => moveToActionList(step) }]),
                     ...(step.fin ? [] : [{ label: '🛒 Make it a task purchase', onSelect: () => makePurchase(step) }]),
                     { label: step.locks ? '🔓 Stop locking this task' : '🔒 Lock this task until it’s done', onSelect: () => setSubs(subs.map(b => (b.id === step.id ? { ...b, locks: !b.locks || undefined } : b))) },
@@ -483,7 +490,7 @@ export function PriorityPanel({
                           : setSubs(subs.map(b => (b.id === step.id ? { ...b, done: !b.done } : b)))
                       }
                     />
-                    <span>{step.text}</span>
+                    <span className={ip.lineClass(subKey('sub', step), done)}>{step.text}</span>
                   </label>
                   {step.locks && !done ? <small className="plan-fin-tag" title="This task stays out of the All tab until this step is done">🔒 locks</small> : null}
                   {st ? (

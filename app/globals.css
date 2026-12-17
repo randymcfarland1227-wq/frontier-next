@@ -5296,3 +5296,13 @@ button.bal-led-row:hover { background: color-mix(in srgb, var(--ev, #0f8a7e) 8%,
 /* Cloud backup › sign-in password row */
 .sk-login-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 .sk-login-form input { min-height: 36px; padding: 4px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; font-size: 15px; }
+
+/* In progress mark (lib/inProgress.ts, Randy 2026-12-17): a thin yellow line under the item's text. Takes no room. */
+.lh-inprog, .sk-app .lh-inprog {
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-color: #f2c12e;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+  text-decoration-skip-ink: none;
+}

@@ -17,6 +17,7 @@ import { Dialog } from '../sticker/Dialog';
 import { Icon } from '../sticker/Icon';
 import { Circle, Row, Tag } from '../sticker/kit';
 import { useRowMenu, type RowMenuItem } from './RowMenu';
+import { useInProgress } from '../../lib/inProgress';
 import { VoicePlayer } from './VoicePlayer';
 
 const SITE_TARGETS: Array<[string, string]> = [
@@ -365,7 +366,9 @@ function CatchRow({
     { label: 'Drop', danger: true, onSelect: () => onStatus(c.id, 'dropped') },
   ];
 
-  const { bind, menu } = useRowMenu(items, c.title);
+  const ip = useInProgress();
+  const ipKey = `catch:${c.id}`;
+  const { bind, menu } = useRowMenu(() => [ip.menuItem(ipKey, c.done), ...items()], c.title);
 
   return (
     <>
@@ -373,7 +376,7 @@ function CatchRow({
         bind={bind}
         className="sk-catch-row"
         lead={<Circle onDone={complete} label={`Complete: ${c.title}`} />}
-        title={c.title}
+        title={<span className={ip.lineClass(ipKey, c.done)}>{c.title}</span>}
         onOpen={onOpen}
         hint="Click for details, links & next steps · right-click or long-press for actions"
         value={c.status === 'promoted' ? <Tag tone="done">Task</Tag> : undefined}

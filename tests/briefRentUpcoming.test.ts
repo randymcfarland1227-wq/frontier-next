@@ -31,3 +31,28 @@ test('This week folds payments till next Tuesday into one pop-out row', () => {
   assert.equal(week.rows[0].plTitle, 'Upcoming Due');
   assert.match(week.hint, /\$140 to pay by Tue/);
 });
+
+test('overdue credit cards, cash advances and subscriptions each fold into one row with its own total (Randy 12-17)', () => {
+  const bills = [
+    due('cap1', 'Cap 1 V', -5, 25, 'card'), due('ml', 'MoneyLion', -4, 33.99, 'cash'), due('fios', 'Fios', -3, 100, 'bill'),
+    due('indigo', 'Indigo', -2, 40, 'card'), due('cleo', 'Cleo', -1, 5.99, 'sub'), due('dave', 'Dave', -1, 111, 'cash'), due('spot', 'Spotify', -1, 13.71, 'sub'),
+  ];
+  const sections: BriefSection[] = [{ id: 'money', label: '', rows: bills.map(d => ({ id: `bill:${d.key}`, title: d.bill.name, note: '', go: 'money' as const })) }];
+  const [today] = briefBuckets(sections, bills, [], [], [], new Date('2026-12-10T12:00:00'));
+  const late = today.rows[0].children!;
+  assert.deepEqual(late.map(r => r.title), ['Credit cards', 'Cash advances', 'Fios', 'Subscriptions']);
+  assert.equal(late[0].amount, 65);
+  assert.deepEqual(late[0].plKeys, ['bill:cap1', 'bill:indigo']);
+  assert.equal(late[0].plTitle, 'Credit cards');
+  assert.equal(late[1].amount, 144.99);
+  assert.deepEqual(late[1].plKeys, ['bill:ml', 'bill:dave']);
+  assert.equal(Math.round(late[3].amount! * 100), 1970);
+  assert.deepEqual(late[3].plKeys, ['bill:cleo', 'bill:spot']);
+});
+
+test('a lone credit card stays its own row', () => {
+  const bills = [due('cap1', 'Cap 1 V', -5, 25, 'card'), due('fios', 'Fios', -3, 100, 'bill')];
+  const sections: BriefSection[] = [{ id: 'money', label: '', rows: bills.map(d => ({ id: `bill:${d.key}`, title: d.bill.name, note: '', go: 'money' as const })) }];
+  const late = briefBuckets(sections, bills, [], [], [], new Date('2026-12-10T12:00:00'))[0].rows[0].children!;
+  assert.deepEqual(late.map(r => r.title), ['Cap 1 V', 'Fios']);
+});

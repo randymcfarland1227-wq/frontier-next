@@ -189,6 +189,15 @@ const sum = (rows: BucketRow[]) => rows.reduce((t, r) => t + (r.amount || 0), 0)
 const isPayLater = (d: BillDue) => d.bill.kind === 'paylater';
 /** Rent bills (December Rent, Overdue Rent Portion …): one "Rent" line in Do today and This week. */
 export const isRent = (d: BillDue) => d.bill.kind !== 'paylater' && /\brent\b/i.test(d.bill.name);
+/** Bill groups that show as one line (their total) and open a list of the individual ones: Pay laters, Rent,
+ *  credit cards, cash advances and subscriptions (sheet tabs and ones added on Life Hub; Randy 12-17). Used by the brief rows and the bill list pop-out. */
+export const BILL_FOLDS: [string, string, (d: BillDue) => boolean][] = [
+  ['pl', 'Pay laters', isPayLater],
+  ['rent', 'Rent', isRent],
+  ['card', 'Credit cards', d => d.bill.kind === 'card' && !isRent(d)],
+  ['cash', 'Cash advances', d => d.bill.kind === 'cash' && !isRent(d)],
+  ['sub', 'Subscriptions', d => d.bill.kind === 'sub' && !isRent(d)],
+];
 /** Days from today to the end of this payment cycle: next Tuesday (a Tuesday counts the following one). */
 export const daysToCycleEnd = (now: Date) => ((2 - now.getDay() + 7) % 7) || 7;
 
@@ -231,7 +240,7 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
   const open = bills.filter(d => live.has(`bill:${d.key}`)).sort((a, b) => a.due.localeCompare(b.due));
   // Pay laters fold into one "Pay laters" line and rent into one "Rent" line (total + the individual ones inside),
   // each in the spot of its first one (rent: Randy 12-10, so the overdue rent shows as one sum).
-  const FOLDS: [string, string, (d: BillDue) => boolean][] = [['pl', 'Pay laters', isPayLater], ['rent', 'Rent', isRent]];
+  const FOLDS = BILL_FOLDS;
   const foldWith = (ds: BillDue[], key: string, row1: (d: BillDue) => BucketRow): BucketRow[] => {
     const out: BucketRow[] = [];
     const placed = new Set<string>();

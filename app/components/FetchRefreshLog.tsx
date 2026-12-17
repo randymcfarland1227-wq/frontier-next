@@ -2,9 +2,97 @@
  * Money › Summary › Fetching Refresh: a running log of balance checks (cards, pay later). Each check is
  * its own entry with what was found and what changed on Life Hub; new checks add entries, never replace.
  */
-import { useState } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Icon } from '../sticker/Icon';
+import { addSelfItem, loadSelfItems, setSelfHome } from '../../lib/adapters/self';
+import { useRowMenu } from './RowMenu';
 import { addRefreshEntry, STATUS_LABEL, STEP_LABEL, stepOf, useRefreshLog, type RefreshEntry, type RefreshRow, type RefreshStatus } from '../../lib/refreshLog';
+
+/**
+ * What a log row can open on the Money page: its card or pay-later panel, and the single payments it
+ * names (e.g. "Grocer" in "Grocer $60 → 12/26") so the moved date can be checked. Money page fills it.
+ */
+export type RefreshLinks = {
+  account: (name: string) => (() => void) | undefined;
+  payments: (name: string) => Array<{ label: string; open: () => void }>;
+};
+export const RefreshLinksCtx = createContext<RefreshLinks | null>(null);
+
+/** Text with each named payment turned into a link that opens that payment. */
+function Linked({ text, pays }: { text: string; pays: Array<{ label: string; open: () => void }> }) {
+  if (!pays.length) return <>{text}</>;
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const byLen = [...pays].sort((a, b) => b.label.length - a.label.length);
+  const re = new RegExp(`(${byLen.map(p => esc(p.label)).join('|')})`, 'gi');
+  const out: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    const at = m.index ?? 0;
+    const hit = byLen.find(p => p.label.toLowerCase() === m[0].toLowerCase());
+    if (!hit) continue;
+    if (at > last) out.push(text.slice(last, at));
+    out.push(
+      <button key={at} type="button" className="frl-link" onClick={hit.open} title={`Open ${hit.label}`}>
+        {m[0]}
+      </button>,
+    );
+    last = at + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return <>{out}</>;
+}
+
+const taskId = (e: RefreshEntry, i: number) => `${e.id}:${i}`;
+const hasTask = (id: string) => loadSelfItems().some(t => t.from?.source === 'refresh' && t.from.id === id);
+
+/** One account row. Right-click / long-press: open it, or make a "Your move" step into a Finance task. */
+function Row({ e, r, i }: { e: RefreshEntry; r: RefreshRow; i: number }) {
+  const links = useContext(RefreshLinksCtx);
+  const open = links?.account(r.name);
+  const pays = links?.payments(r.name) || [];
+  const st = stepOf(r);
+  const id = taskId(e, i);
+  const [made, setMade] = useState(() => hasTask(id));
+  const makeTask = () => {
+    const title = r.next ? `${r.name}: ${r.next}` : `${r.name}: next step`;
+    const detail = [e.title, r.payment].filter(Boolean).join('\n');
+    const [t] = addSelfItem(title, detail, { from: { source: 'refresh', id } });
+    setSelfHome(t.id, 'radall');
+    setMade(true);
+  };
+  const { bind, menu } = useRowMenu(
+    () => [
+      { label: `Open ${r.name}`, onSelect: open, hidden: !open },
+      { label: made ? 'Task made ✓' : 'Make a task', onSelect: made ? undefined : makeTask, on: made, hidden: st !== 'you' },
+    ],
+    r.name,
+  );
+  return (
+    <tr className={[r.status ? `is-${r.status}` : '', st ? `step-${st}` : ''].join(' ').trim() || undefined} {...bind}>
+      <td className="frl-name">
+        {open ? (
+          <button type="button" className="frl-link" onClick={open} title={`Open ${r.name}`}>
+            {r.name}
+          </button>
+        ) : (
+          r.name
+        )}
+        {made ? <span className="frl-made">task</span> : null}
+        {menu}
+      </td>
+      <td className="frl-next-cell">
+        <Next r={r} pays={pays} />
+      </td>
+      <td>{r.bal || '—'}</td>
+      <td>{r.avail || '—'}</td>
+      <td>{r.due || '—'}</td>
+      <td className="frl-pay">{r.payment ? <Linked text={r.payment} pays={pays} /> : '—'}</td>
+      <td>
+        <Chip s={r.status} />
+      </td>
+    </tr>
+  );
+}
 
 const dayLabel = (d: string) => {
   const [y, m, day] = d.split('-').map(Number);
@@ -26,13 +114,13 @@ function counts(e: RefreshEntry) {
   return { n: rows.length, done: of('done'), you: of('you'), waiting: of('waiting') };
 }
 /** The row's next step, said plainly: its own words, else the step's name. */
-function Next({ r }: { r: RefreshRow }) {
+function Next({ r, pays = [] }: { r: RefreshRow; pays?: Array<{ label: string; open: () => void }> }) {
   const st = stepOf(r);
   if (!st && !r.next) return <>—</>;
   return (
     <span className="frl-next">
       {st ? <span className={`frl-step is-${st}`}>{STEP_LABEL[st]}</span> : null}
-      {r.next ? <span className="frl-next-text">{r.next}</span> : st === 'done' ? <span className="frl-next-text">Nothing to do</span> : null}
+      {r.next ? <span className="frl-next-text"><Linked text={r.next} pays={pays} /></span> : st === 'done' ? <span className="frl-next-text">Nothing to do</span> : null}
     </span>
   );
 }
@@ -82,15 +170,7 @@ function Entry({ e, open }: { e: RefreshEntry; open: boolean }) {
               </thead>
               <tbody>
                 {e.rows.map((r, i) => (
-                  <tr key={`${r.name}-${i}`} className={[r.status ? `is-${r.status}` : '', stepOf(r) ? `step-${stepOf(r)}` : ''].join(' ').trim() || undefined}>
-                    <td className="frl-name">{r.name}</td>
-                    <td className="frl-next-cell"><Next r={r} /></td>
-                    <td>{r.bal || '—'}</td>
-                    <td>{r.avail || '—'}</td>
-                    <td>{r.due || '—'}</td>
-                    <td className="frl-pay">{r.payment || '—'}</td>
-                    <td><Chip s={r.status} /></td>
-                  </tr>
+                  <Row key={`${r.name}-${i}`} e={e} r={r} i={i} />
                 ))}
               </tbody>
             </table>

@@ -8688,10 +8688,14 @@ button.ob-line-name { text-align: left; }
 .sk-app .frl-step { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .sk-app .frl-step.is-done { background: color-mix(in srgb, var(--sk-done) 30%, var(--sk-paper)); color: var(--sk-done-ink); }
 .sk-app .frl-step.is-you { background: color-mix(in srgb, var(--sk-alert) 25%, var(--sk-paper)); color: var(--sk-alert-ink); }
-.sk-app .frl-step.is-waiting { background: color-mix(in srgb, var(--sk-due) 35%, var(--sk-paper)); color: var(--sk-ink); }
+.sk-app .frl-step.is-waiting { background: color-mix(in srgb, var(--sk-card) 70%, var(--sk-paper)); color: color-mix(in srgb, var(--sk-card) 25%, var(--sk-ink)); }
 .sk-app .frl-table td.frl-next-cell { min-width: 170px; }
 .sk-app .frl-next { display: grid; gap: 2px; justify-items: start; }
 .sk-app .frl-next-text { font-weight: 600; color: var(--sk-ink); line-height: 1.3; }
 .sk-app .frl-table tr.step-done td:first-child { box-shadow: inset 3px 0 0 var(--sk-done-ink); }
 .sk-app .frl-table tr.step-you td:first-child { box-shadow: inset 3px 0 0 var(--sk-alert-ink); }
-.sk-app .frl-table tr.step-waiting td:first-child { box-shadow: inset 3px 0 0 var(--sk-due); }
+.sk-app .frl-table tr.step-waiting td:first-child { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--sk-card) 60%, var(--sk-ink)); }
+/* Account names and the payments a row names open their own pop-up */
+.sk-app .frl-link { all: unset; cursor: pointer; color: inherit; font-weight: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--sk-ink) 35%, transparent); text-underline-offset: 2px; }
+.sk-app .frl-link:hover, .sk-app .frl-link:focus-visible { text-decoration-color: var(--sk-ink); background: var(--sk-hover); border-radius: 3px; }
+.sk-app .frl-made { margin-left: 6px; padding: 0 5px; border-radius: 999px; font-size: 10px; font-weight: 700; background: var(--sk-hover); color: var(--sk-ink-2); vertical-align: 1px; }

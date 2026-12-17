@@ -874,6 +874,7 @@ export function moneyBillDues(model: MoneyModel | null, paid: Set<string>, today
       amount: d.item.amount,
       kind: d.item.kind,
       notes: [MONEY_KINDS[d.item.kind].label, d.item.provider, d.item.installment].filter(Boolean).join(' · '),
+      provider: d.item.kind === 'paylater' ? d.item.provider?.trim() || undefined : undefined,
       ...flagFor(model?.flags || [], d.item.name, d.due),
     },
     due: d.due,

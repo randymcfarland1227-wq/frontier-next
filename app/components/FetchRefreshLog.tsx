@@ -2,54 +2,61 @@
  * Money › Summary › Fetching Refresh: a running log of balance checks (cards, pay later). Each check is
  * its own entry with what was found and what changed on Life Hub; new checks add entries, never replace.
  */
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type MouseEvent } from 'react';
 import { Icon } from '../sticker/Icon';
 import { addSelfItem, loadSelfItems, setSelfHome } from '../../lib/adapters/self';
 import { useRowMenu } from './RowMenu';
-import { addRefreshEntry, parseAccountLines, STATUS_LABEL, STEP_LABEL, stepOf, useRefreshLog, type RefreshEntry, type RefreshRow, type RefreshStatus } from '../../lib/refreshLog';
+import { addRefreshBackground, addRefreshEntry, filledColumns, linkPayments, parseAccountLines, STATUS_LABEL, STEP_LABEL, stepOf, useRefreshLog, useRefreshNotes, type RefreshEntry, type RefreshRow, type RefreshStatus, type RefreshTarget } from '../../lib/refreshLog';
 
 /**
- * What a log row can open on the Money page: its card or pay-later panel, and the single payments it
- * names (e.g. "Grocer" in "Grocer $60 → 12/26") so the moved date can be checked. Money page fills it.
+ * What a log row can open on the Money page: its card or pay-later panel, each card of a several-card row,
+ * and every scheduled pay-later payment, so a name in the text ("ALDI $79 → 12/26") opens that payment and
+ * the moved date can be checked. Money page fills it.
  */
 export type RefreshLinks = {
   account: (name: string) => (() => void) | undefined;
-  payments: (name: string) => Array<{ label: string; open: () => void }>;
+  cards: (name: string) => Array<{ label: string; open: () => void }>;
+  provider: (name: string) => string | undefined;
+  payments: () => RefreshTarget[];
+  today: string;
 };
 export const RefreshLinksCtx = createContext<RefreshLinks | null>(null);
 
-/** Text with each named payment turned into a link that opens that payment. */
-function Linked({ text, pays }: { text: string; pays: Array<{ label: string; open: () => void }> }) {
-  if (!pays.length) return <>{text}</>;
-  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const byLen = [...pays].sort((a, b) => b.label.length - a.label.length);
-  const re = new RegExp(`(${byLen.map(p => esc(p.label)).join('|')})`, 'gi');
-  const out: ReactNode[] = [];
-  let last = 0;
-  for (const m of text.matchAll(re)) {
-    const at = m.index ?? 0;
-    const hit = byLen.find(p => p.label.toLowerCase() === m[0].toLowerCase());
-    if (!hit) continue;
-    if (at > last) out.push(text.slice(last, at));
-    out.push(
-      <button key={at} type="button" className="frl-link" onClick={hit.open} title={`Open ${hit.label}`}>
-        {m[0]}
-      </button>,
-    );
-    last = at + m[0].length;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return <>{out}</>;
+/** Opens on a click or a double-click, once (a double-click doesn't open it twice). */
+const once = (open: () => void) => (ev: MouseEvent) => {
+  if (ev.detail > 1) return;
+  open();
+};
+
+/** Text with each payment it names turned into a link that opens that payment. */
+function Linked({ text, rowName }: { text: string; rowName: string }) {
+  const links = useContext(RefreshLinksCtx);
+  if (!links) return <>{text}</>;
+  const pieces = linkPayments(text, links.payments(), { provider: links.provider(rowName), today: links.today });
+  return (
+    <>
+      {pieces.map((p, i) =>
+        typeof p === 'string' ? (
+          p
+        ) : (
+          <button key={i} type="button" className="frl-link" onClick={once(p.target.open)} title={`Open ${p.target.label}${p.target.due ? ` · due ${p.target.due.slice(5).replace('-', '/')}` : ''}`}>
+            {p.text}
+          </button>
+        ),
+      )}
+    </>
+  );
 }
 
 const taskId = (e: RefreshEntry, i: number) => `${e.id}:${i}`;
 const hasTask = (id: string) => loadSelfItems().some(t => t.from?.source === 'refresh' && t.from.id === id);
 
 /** One account row. Right-click / long-press: open it, or make a "Your move" step into a Finance task. */
-function Row({ e, r, i, limit }: { e: RefreshEntry; r: RefreshRow; i: number; limit: boolean }) {
+type Cols = ReturnType<typeof filledColumns>;
+function Row({ e, r, i, cols }: { e: RefreshEntry; r: RefreshRow; i: number; cols: Cols }) {
   const links = useContext(RefreshLinksCtx);
   const open = links?.account(r.name);
-  const pays = links?.payments(r.name) || [];
+  const cards = links?.cards(r.name) || [];
   const st = stepOf(r);
   const id = taskId(e, i);
   const [made, setMade] = useState(() => hasTask(id));
@@ -62,7 +69,8 @@ function Row({ e, r, i, limit }: { e: RefreshEntry; r: RefreshRow; i: number; li
   };
   const { bind, menu } = useRowMenu(
     () => [
-      { label: `Open ${r.name}`, onSelect: open, hidden: !open },
+      { label: `Open ${r.name}`, onSelect: open, hidden: !open || cards.length > 1 },
+      ...cards.map(c => ({ label: `Open ${c.label}`, onSelect: c.open, hidden: cards.length < 2 })),
       { label: made ? 'Task made ✓' : 'Make a task', onSelect: made ? undefined : makeTask, on: made, hidden: st !== 'you' },
     ],
     r.name,
@@ -71,7 +79,7 @@ function Row({ e, r, i, limit }: { e: RefreshEntry; r: RefreshRow; i: number; li
     <tr className={[r.status ? `is-${r.status}` : '', st ? `step-${st}` : ''].join(' ').trim() || undefined} {...bind}>
       <td className="frl-name">
         {open ? (
-          <button type="button" className="frl-link" onClick={open} title={`Open ${r.name}`}>
+          <button type="button" className="frl-link" onClick={once(open)} title={cards.length > 1 ? `Open ${cards[0].label} (right-click for the others)` : `Open ${r.name}`}>
             {r.name}
           </button>
         ) : (
@@ -81,16 +89,18 @@ function Row({ e, r, i, limit }: { e: RefreshEntry; r: RefreshRow; i: number; li
         {menu}
       </td>
       <td className="frl-next-cell">
-        <Next r={r} pays={pays} />
+        <Next r={r} />
       </td>
-      <td className="frl-num">{r.bal || '—'}</td>
-      <td className="frl-num">{r.avail || '—'}</td>
-      {limit ? <td className="frl-num">{r.limit || '—'}</td> : null}
-      <td className="frl-due">{r.due || '—'}</td>
-      <td className="frl-pay">{r.payment ? <Linked text={r.payment} pays={pays} /> : '—'}</td>
-      <td>
-        <Chip s={r.status} />
-      </td>
+      {cols.bal ? <td className="frl-num">{r.bal || '—'}</td> : null}
+      {cols.avail ? <td className="frl-num">{r.avail || '—'}</td> : null}
+      {cols.limit ? <td className="frl-num">{r.limit || '—'}</td> : null}
+      {cols.due ? <td className="frl-due">{r.due || '—'}</td> : null}
+      {cols.payment ? <td className="frl-pay">{r.payment ? <Linked text={r.payment} rowName={r.name} /> : '—'}</td> : null}
+      {cols.status ? (
+        <td>
+          <Chip s={r.status} />
+        </td>
+      ) : null}
     </tr>
   );
 }
@@ -115,13 +125,13 @@ function counts(e: RefreshEntry) {
   return { n: rows.length, done: of('done'), you: of('you'), waiting: of('waiting') };
 }
 /** The row's next step, said plainly: its own words, else the step's name. */
-function Next({ r, pays = [] }: { r: RefreshRow; pays?: Array<{ label: string; open: () => void }> }) {
+function Next({ r }: { r: RefreshRow }) {
   const st = stepOf(r);
   if (!st && !r.next) return <>—</>;
   return (
     <span className="frl-next">
       {st ? <span className={`frl-step is-${st}`}>{STEP_LABEL[st]}</span> : null}
-      {r.next ? <span className="frl-next-text"><Linked text={r.next} pays={pays} /></span> : st === 'done' ? <span className="frl-next-text">Nothing to do</span> : null}
+      {r.next ? <span className="frl-next-text"><Linked text={r.next} rowName={r.name} /></span> : st === 'done' ? <span className="frl-next-text">Nothing to do</span> : null}
     </span>
   );
 }
@@ -134,8 +144,28 @@ function kindOf(e: RefreshEntry): 'card' | 'later' | 'note' {
   return e.rows?.length ? 'later' : 'note';
 }
 
-function Entry({ e, open }: { e: RefreshEntry; open: boolean }) {
+/** Background written after an entry was saved: a short box under it, saved as its own note. */
+function AddBackground({ id, onDone }: { id: string; onDone: () => void }) {
+  const [text, setText] = useState('');
+  return (
+    <div className="frl-add frl-add-bg">
+      <label className="is-wide">
+        <span>What led to this</span>
+        <textarea rows={3} value={text} onChange={ev => setText(ev.target.value)} />
+      </label>
+      <div className="frl-add-actions">
+        <button type="button" className="sk-btn is-small" disabled={!text.trim()} onClick={() => { addRefreshBackground(id, text); onDone(); }}>Add background</button>
+        <button type="button" className="sk-btn is-small is-quiet" onClick={onDone}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+function Entry({ e, open, notes }: { e: RefreshEntry; open: boolean; notes: string[] }) {
   const c = counts(e);
+  const [addingBg, setAddingBg] = useState(false);
+  const background = [e.background, ...notes].filter((x): x is string => !!x && !!x.trim());
+  const cols = filledColumns(e.rows || []);
   return (
     <details className={`skm-fold mg mg-fold frl-entry is-${kindOf(e)}`} open={open}>
       <summary className="mg-head">
@@ -154,6 +184,14 @@ function Entry({ e, open }: { e: RefreshEntry; open: boolean }) {
         ) : null}
       </summary>
       <div className="skm-fbody frl-body">
+        {background.length ? (
+          <div className="frl-bg">
+            <h4>Background</h4>
+            {background.map((b, i) => (
+              <p key={i}>{b}</p>
+            ))}
+          </div>
+        ) : null}
         {e.summary ? <p className="frl-summary">{e.summary}</p> : null}
         {e.rows?.length ? (
           <div className="frl-table-wrap">
@@ -162,17 +200,17 @@ function Entry({ e, open }: { e: RefreshEntry; open: boolean }) {
                 <tr>
                   <th>Account</th>
                   <th>Next step</th>
-                  <th className="frl-num">Balance</th>
-                  <th className="frl-num">Available</th>
-                  {e.rows.some(r => r.limit) ? <th className="frl-num">Limit</th> : null}
-                  <th>Next due</th>
-                  <th>Payment</th>
-                  <th>Status</th>
+                  {cols.bal ? <th className="frl-num">Balance</th> : null}
+                  {cols.avail ? <th className="frl-num">Available</th> : null}
+                  {cols.limit ? <th className="frl-num">Limit</th> : null}
+                  {cols.due ? <th>Next due</th> : null}
+                  {cols.payment ? <th>Payment</th> : null}
+                  {cols.status ? <th>Status</th> : null}
                 </tr>
               </thead>
               <tbody>
                 {e.rows.map((r, i) => (
-                  <Row key={`${r.name}-${i}`} e={e} r={r} i={i} limit={!!e.rows?.some(x => x.limit)} />
+                  <Row key={`${r.name}-${i}`} e={e} r={r} i={i} cols={cols} />
                 ))}
               </tbody>
             </table>
@@ -188,6 +226,13 @@ function Entry({ e, open }: { e: RefreshEntry; open: boolean }) {
             </ul>
           </div>
         ) : null}
+        {addingBg ? (
+          <AddBackground id={e.id} onDone={() => setAddingBg(false)} />
+        ) : (
+          <button type="button" className="frl-bg-btn" onClick={() => setAddingBg(true)}>
+            {background.length ? '+ Add more background' : '+ Add background'}
+          </button>
+        )}
       </div>
     </details>
   );
@@ -197,6 +242,7 @@ function AddEntry({ onDone }: { onDone: () => void }) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(todayKey());
   const [summary, setSummary] = useState('');
+  const [background, setBackground] = useState('');
   const [changes, setChanges] = useState('');
   const [accounts, setAccounts] = useState('');
   const save = () => {
@@ -206,6 +252,7 @@ function AddEntry({ onDone }: { onDone: () => void }) {
       title: title.trim(),
       date,
       by: 'Randy',
+      background: background.trim() || undefined,
       summary: summary.trim() || undefined,
       rows: rows.length ? rows : undefined,
       changes: changes.split('\n').map(s => s.trim()).filter(Boolean),
@@ -221,6 +268,10 @@ function AddEntry({ onDone }: { onDone: () => void }) {
       <label>
         <span>Date</span>
         <input type="date" value={date} onChange={e => setDate(e.target.value)} />
+      </label>
+      <label className="is-wide">
+        <span>What led to this (optional)</span>
+        <textarea rows={2} value={background} onChange={e => setBackground(e.target.value)} />
       </label>
       <label className="is-wide">
         <span>What was found</span>
@@ -244,6 +295,7 @@ function AddEntry({ onDone }: { onDone: () => void }) {
 
 export function FetchRefreshLog() {
   const log = useRefreshLog();
+  const notes = useRefreshNotes();
   const [adding, setAdding] = useState(false);
   const last = log[0];
   return (
@@ -258,7 +310,7 @@ export function FetchRefreshLog() {
       <div className="skm-fbody frl-list">
         <p className="frl-hint">Each balance check against the real card and pay-later accounts, newest first. New checks add to the log; nothing is replaced.</p>
         {log.map((e, i) => (
-          <Entry key={e.id} e={e} open={i === 0} />
+          <Entry key={e.id} e={e} open={i === 0} notes={notes.get(e.id) || []} />
         ))}
         {adding ? (
           <AddEntry onDone={() => setAdding(false)} />

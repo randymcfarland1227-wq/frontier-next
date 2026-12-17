@@ -13,6 +13,7 @@
  *   last4:<name> → { last4 }                          last 4 digits of a card or bank account (lib/moneyMethods.ts)
  *   decide:<sub> → { decide, name, hubId, markedOn, decidedOn, stopFrom, was }  Subscriptions › Deciding mark (lib/subDeciding.ts)
  *   refresh:<id> → { refresh }                           one Fetching Refresh entry: a balance check's findings + changes (lib/refreshLog.ts)
+ *   refresh-note:<entry id>-<rand> → { refreshNote }    background added to a saved Fetching Refresh entry
  *   asset:<id>   → { value, valueAt, note, links, total, payment, bal, asOf, paymentsLeft, start, billKey }  Balances → Assets (lib/assets.ts)
  * A removed entry keeps `gone: true` so the removal syncs too.
  */
@@ -63,6 +64,8 @@ export type MetaEntry = {
   wantGroups?: WantGroup[];
   /** refresh:<id> → one Fetching Refresh log entry (lib/refreshLog.ts); append-only, one key per check */
   refresh?: import('./refreshLog').RefreshEntry;
+  /** refresh-note:<entry id>-<rand> → background added to a saved Fetching Refresh entry (append-only) */
+  refreshNote?: { entry: string; background: string };
   /** shop:restock-subs → Restock sub-labels, one per item (metaName(item)), e.g. Self Care › Haircare; they set the order inside a category */
   subs?: Record<string, string>;
   /** figs:<card> → the card's figures signature and the sheet read that first showed them (lib/cardFresh.ts) */

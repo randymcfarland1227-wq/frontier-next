@@ -37,7 +37,7 @@ import type { LoanLogEntry } from '../../lib/moneyMeta';
 import { UpdateFiguresButton } from './UpdateFigures';
 import { BrandLogo, BrandMark } from './BrandLogo';
 import { Icon } from '../sticker/Icon';
-import { FetchRefreshLog } from './FetchRefreshLog';
+import { FetchRefreshLog, RefreshLinksCtx, type RefreshLinks } from './FetchRefreshLog';
 import { ListHead, PaneHeadContext } from '../sticker/kit';
 import { useFold } from './Collapsible';
 import { useDebtFile } from '../../lib/debtFile';
@@ -5083,6 +5083,51 @@ export function MoneyPage({
     }),
     [book, detailDues, monthDues, model, metaGet],
   );
+  // Fetching Refresh log: an account name opens its card or pay-later panel; the payments a row names open
+  // that payment, so a moved date can be checked where it lives.
+  const refreshLinks = useMemo<RefreshLinks>(() => {
+    const cards = model ? cardRows(model, monthDues, metaGet) : [];
+    const providers = new Map<string, string>();
+    for (const p of PL_PROVIDERS) providers.set(metaName(p), p);
+    for (const i of model?.items || []) if (i.kind === 'paylater' && i.provider?.trim()) providers.set(metaName(i.provider), i.provider.trim());
+    const providerOf = (name: string) => {
+      const n = metaName(name);
+      for (const [k, p] of providers) if (k.length >= 3 && n.includes(k)) return p;
+      return undefined;
+    };
+    const cardOf = (name: string) => {
+      const n = metaName(name);
+      const digits = /\b(\d{4})\b/.exec(name)?.[1];
+      return (digits && cards.find(c => c.name.includes(digits))) || cards.find(c => metaName(c.name).length >= 3 && n.includes(metaName(c.name)));
+    };
+    const today = dayKey(new Date());
+    return {
+      account: name => {
+        const c = cardOf(name);
+        if (c) return () => panelApi.openCard(c.name);
+        const p = providerOf(name);
+        if (p) return () => openPayLater(p);
+        return undefined;
+      },
+      payments: name => {
+        const p = providerOf(name);
+        if (!p) return [];
+        const k = metaName(p);
+        const mine = detailDues.filter(d => d.bill.kind === 'paylater' && !d.skipped && metaName((d.bill.notes || '').split(' · ')[1] || '') === k);
+        const byLabel = new Map<string, BillDue[]>();
+        for (const d of mine) {
+          const label = (d.bill.nameBeforeLabel ?? d.bill.name).trim();
+          if (label.length >= 3) byLabel.set(label, [...(byLabel.get(label) || []), d]);
+        }
+        // Several payments share a name: open the next one still to come (else the latest).
+        return [...byLabel].map(([label, list]) => {
+          const sorted = [...list].sort((a, b) => a.due.localeCompare(b.due));
+          const pick = sorted.find(d => d.due >= today) || sorted[sorted.length - 1];
+          return { label, open: () => panelApi.openItem(pick.key) };
+        });
+      },
+    };
+  }, [model, monthDues, metaGet, detailDues, panelApi]);
 
   const sheetDues = dues.filter(d => d.bill.kind !== 'plan' && !d.skipped);
   const today = startOfDay(new Date());
@@ -5418,7 +5463,9 @@ export function MoneyPage({
         onOpenCard={panelApi.openCard}
         top={null}
       />
-          <FetchRefreshLog />
+          <RefreshLinksCtx.Provider value={refreshLinks}>
+            <FetchRefreshLog />
+          </RefreshLinksCtx.Provider>
         </section>
         {tab === 'flow' ? (
           <SubTabs

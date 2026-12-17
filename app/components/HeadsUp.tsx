@@ -10,9 +10,10 @@ import { eventStart, type ScheduleSnapshot } from '../../lib/schedule';
 import { getHabitSchedule, TICKTICK_DAYLOG_EVENT } from '../../lib/ticktickDone';
 import { useTickTickOff } from '../../lib/ticktickLog';
 import {
-  clockLabel, HABIT_TIMING_EVENT, habitsAllHandled, headsUp, isHidden, loadPopped, savePopped, isNearlyDaily, loadTimingEdits, saveTimingEdit, timingFor,
+  clockLabel, HABIT_TIMING_EVENT, isBedtime, habitsAllHandled, headsUp, isHidden, loadPopped, savePopped, isNearlyDaily, loadTimingEdits, saveTimingEdit, timingFor,
 } from '../../lib/habitTiming';
 import { sourceById } from '../../lib/sources';
+import { BedtimeButton } from '../sticker/Bedtime';
 import type { SourceId, SourceSnapshot } from '../../lib/types';
 
 /** Re-read the habit schedule after each TickTick pull, and tick the clock every minute. */
@@ -44,7 +45,8 @@ const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
  * thing: habits on a weekly or longer rhythm (weigh-in, waist, photos) and tasks due tomorrow, like
  * vacuuming the car. Randy, Dec 15: it isn't a standing card. Once every habit today is checked in or
  * marked, it pops up once (mode "popup", mounted on Home); after that it sits in Daily Rhythm (mode
- * "card") so he can look again. From 11:30 PM it's in Daily Rhythm even if some habits are still open.
+ * "card") so he can look again. Randy, Dec 17: from 11 PM to 6 AM it's always in Daily Rhythm, even with
+ * nothing coming up, and it carries the Bedtime button (Bedtime.tsx).
  */
 export function HeadsUp({ mode, ledger, schedule: cal, snapshots, complete }: {
   mode: 'card' | 'popup';
@@ -82,13 +84,16 @@ export function HeadsUp({ mode, ledger, schedule: cal, snapshots, complete }: {
     return () => window.removeEventListener('keydown', esc);
   });
   const evening = hu.when === 'tomorrow';
+  const bedtime = isBedtime(now);
   const todayKey = dayKey(now);
   const asTask = (id: string, title: string): TaskItem => ({ id, title, status: 'open', kind: 'habit', due: todayKey });
   const findTask = (source: string, id: string) => snapshots?.[source as SourceId]?.tasks?.find(t => t.id === id);
 
-  if (!schedule && !tasks.length) return null;
+  // From 11 PM to 6 AM the card always shows in Daily Rhythm, even with nothing coming up, for Bedtime.
+  const always = mode === 'card' && hu.show;
+  if (!always && !schedule && !tasks.length) return null;
   if (mode === 'card' && !hu.show) return null;
-  if (!hu.items.length && !editing) return null;
+  if (!always && !hu.items.length && !editing) return null;
 
   const rows = hu.items;
   const shown = showAll ? rows : rows.slice(0, FOLD);
@@ -145,7 +150,12 @@ export function HeadsUp({ mode, ledger, schedule: cal, snapshots, complete }: {
         </button> : null}
         {rows.some(i => i.kind === 'task') ? <p className="sk-hu-key" aria-hidden="true"><span><i />Habit</span><span><i className="is-task" />Task</span></p> : null}
       </>}
-      {popup ? <button ref={okRef} type="button" className="sk-hu-gotit" onClick={closePop}>Got it</button> : null}
+      {bedtime || popup ? (
+        <div className="sk-hu-foot">
+          {bedtime ? <BedtimeButton /> : null}
+          {popup ? <button ref={okRef} type="button" className="sk-hu-gotit" onClick={closePop}>Got it</button> : null}
+        </div>
+      ) : null}
     </section>
   );
 

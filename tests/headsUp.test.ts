@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { habitsAllHandled, headsUp, isNearlyDaily, timingFor } from '../lib/habitTiming';
+import { habitsAllHandled, headsUp, isBedtime, isNearlyDaily, timingFor } from '../lib/habitTiming';
 
 const WEIGH = { id: 'habit-6afc0f8e8f087a59c826d494', title: 'Weigh-in — Morning, Before Food', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR', targetStartDate: 20261118, exDates: [] };
 const WAIST = { id: 'habit-6afc0f928f08cf67d963cb7a', title: 'Measure Belly (Waist at Navel)', repeatRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO', targetStartDate: 20261123, exDates: [] };
@@ -105,15 +105,33 @@ test('tomorrow comes up once every habit today is checked in or marked', () => {
   assert.ok(hu.items.some(i => i.title === WEIGH.title));
 });
 
-test('it stays hidden in the evening until the habits are handled or it is 11:30 PM', () => {
+test('it stays hidden in the evening until the habits are handled or it is 11 PM', () => {
   const nine = headsUp(schedule, empty, new Date(2026, 11, 15, 21, 0));
   assert.equal(nine.show, false);
-  assert.equal(headsUp(schedule, empty, new Date(2026, 11, 15, 23, 29)).show, false);
-  assert.equal(headsUp(schedule, empty, new Date(2026, 11, 15, 23, 30)).show, true);
+  assert.equal(headsUp(schedule, empty, new Date(2026, 11, 15, 22, 59)).show, false);
+  assert.equal(headsUp(schedule, empty, new Date(2026, 11, 15, 23, 0)).show, true);
   assert.equal(headsUp(schedule, empty, new Date(2026, 11, 15, 21, 0), { allHandled: true }).show, true);
   // At 1 AM it's still the night before: it shows the day that has just started.
   const late = headsUp(schedule, empty, new Date(2026, 11, 16, 1, 0));
   assert.equal(late.show, true);
   assert.equal(late.day.getDate(), 16);
   assert.ok(late.items.some(i => i.title === WEIGH.title));
+});
+
+test('it stays up through the small hours and goes away at 6 AM', () => {
+  const four = headsUp(schedule, empty, new Date(2026, 11, 16, 4, 30));
+  assert.equal(four.show, true);
+  assert.equal(four.day.getDate(), 16);
+  assert.equal(headsUp(schedule, empty, new Date(2026, 11, 16, 5, 59)).show, true);
+  const six = headsUp(schedule, empty, new Date(2026, 11, 16, 6, 0));
+  assert.equal(six.show, false);
+  assert.equal(six.when, 'today');
+});
+
+test('Bedtime shows from 11 PM to 6 AM only', () => {
+  assert.equal(isBedtime(new Date(2026, 11, 16, 22, 59)), false);
+  assert.equal(isBedtime(new Date(2026, 11, 16, 23, 0)), true);
+  assert.equal(isBedtime(new Date(2026, 11, 17, 3, 0)), true);
+  assert.equal(isBedtime(new Date(2026, 11, 17, 6, 0)), false);
+  assert.equal(isBedtime(new Date(2026, 11, 17, 15, 0)), false);
 });

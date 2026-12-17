@@ -62,16 +62,21 @@ export function addRefreshEntry(entry: Omit<RefreshEntry, 'id'> & { id?: string 
   return id;
 }
 
-/** Every entry, newest first (by check date, then by when it was written). */
-export function useRefreshLog(): RefreshEntry[] {
+/** Every entry with when it was written (ISO), newest first (by check date, then by when it was written). */
+export function useRefreshLogTimed(): Array<{ entry: RefreshEntry; at: string }> {
   const { meta } = useMoneyMeta();
   return useMemo(
     () =>
       Object.entries(meta)
         .filter(([k, v]) => k.startsWith(REFRESH_PREFIX) && !v.gone && v.refresh && typeof v.refresh.title === 'string')
         .map(([, v]) => ({ entry: v.refresh as RefreshEntry, at: v.at }))
-        .sort((a, b) => b.entry.date.localeCompare(a.entry.date) || b.at.localeCompare(a.at))
-        .map(x => x.entry),
+        .sort((a, b) => b.entry.date.localeCompare(a.entry.date) || b.at.localeCompare(a.at)),
     [meta],
   );
+}
+
+/** Every entry, newest first (by check date, then by when it was written). */
+export function useRefreshLog(): RefreshEntry[] {
+  const timed = useRefreshLogTimed();
+  return useMemo(() => timed.map(x => x.entry), [timed]);
 }

@@ -1,4 +1,4 @@
-/* Why › Logs (LogsView.tsx): Being's glass page (being.css) plus the bits only Logs has. Guided = calm teal, Overview = warm gold. */
+/* Why › Logs (WhyLogs.tsx): Being's glass page (being.css) plus the bits only Logs has. Guided = calm teal, Overview = warm gold. */
 .sk-app .lg-page .mr-headline { transition: color 0.4s ease; }
 .sk-app .lg-kind { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: color-mix(in srgb, var(--mr-lead) 80%, #fff); }
 .sk-app .mr-page.lg-page h3.mr-title.lg-static { display: block; margin: 0 0 10px; font: 600 clamp(26px, 2.8vw, 38px)/1.15 Fraunces, Georgia, serif; letter-spacing: -0.015em; color: var(--mr-ink); }

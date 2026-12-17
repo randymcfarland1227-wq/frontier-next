@@ -13,7 +13,7 @@ import { openTaskPanel } from '../../lib/priorityPins';
 import { OPEN_REFLECTION_EVENT, type ReflectionRef } from '../../lib/reflections';
 import { WhySummary } from './WhySummary';
 import { BeingView, type RefOption } from './BeingView';
-import { LogsView } from './LogsView';
+import { WhyLogs } from './WhyLogs';
 import { useShortTermFocus } from './FocusSection';
 import { buildCatalog } from './PriorityBoard';
 
@@ -119,7 +119,7 @@ export function WhyView({
       ) : tab === 'being' ? (
         <BeingView catalog={catalog} onOpenRef={openRef} onOpenLogs={() => pick('logs')} />
       ) : tab === 'logs' ? (
-        <LogsView />
+        <WhyLogs />
       ) : pane === 'flow' ? (
         <iframe className="why-flow-frame" src={FLOW_URL} title="Flow — goals and routines" loading="lazy" />
       ) : (

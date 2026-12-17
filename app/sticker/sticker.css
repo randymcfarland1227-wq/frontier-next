@@ -8740,6 +8740,8 @@ button.ob-line-name { text-align: left; }
 .sk-app .frl-table tbody tr:last-child td { border-bottom: 0; }
 .sk-app .frl-table th.frl-num, .sk-app .frl-table td.frl-num { text-align: right; }
 .sk-app .frl-table td.frl-name { position: sticky; left: 0; z-index: 1; }
+/* The next step wraps, even when hidden columns make it the last one. */
+.sk-app .frl-table td.frl-next-cell { white-space: normal; min-width: 240px; }
 .sk-app .frl-table td.frl-pay { color: var(--sk-ink-2); font-size: 12px; }
 .sk-app .frl-step, .sk-app .frl-chip { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; border: 1px solid transparent; }
 .sk-app .frl-step.is-done, .sk-app .frl-chip.is-settled { background: var(--frl-done-bg); color: var(--sk-done-ink); border-color: color-mix(in srgb, var(--sk-done-ink) 30%, transparent); }

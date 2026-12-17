@@ -162,9 +162,9 @@ function Entry({ e, open }: { e: RefreshEntry; open: boolean }) {
                 <tr>
                   <th>Account</th>
                   <th>Next step</th>
-                  <th>Balance</th>
-                  <th>Available</th>
-                  {e.rows.some(r => r.limit) ? <th>Limit</th> : null}
+                  <th className="frl-num">Balance</th>
+                  <th className="frl-num">Available</th>
+                  {e.rows.some(r => r.limit) ? <th className="frl-num">Limit</th> : null}
                   <th>Next due</th>
                   <th>Payment</th>
                   <th>Status</th>

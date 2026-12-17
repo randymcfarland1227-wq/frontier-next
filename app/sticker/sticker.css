@@ -8699,17 +8699,55 @@ button.ob-line-name { text-align: left; }
 .sk-app .frl-link { all: unset; cursor: pointer; color: inherit; font-weight: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--sk-ink) 35%, transparent); text-underline-offset: 2px; }
 .sk-app .frl-link:hover, .sk-app .frl-link:focus-visible { text-decoration-color: var(--sk-ink); background: var(--sk-hover); border-radius: 3px; }
 .sk-app .frl-made { margin-left: 6px; padding: 0 5px; border-radius: 999px; font-size: 10px; font-weight: 700; background: var(--sk-hover); color: var(--sk-ink-2); vertical-align: 1px; }
-/* Contrast: the log body sits on a tinted ground so each check card, its summary and its table read as separate layers */
-.sk-app .frl > .frl-list { background: color-mix(in srgb, var(--sk-ink) 6%, var(--sk-paper)); border-radius: 0 0 10px 10px; }
-.sk-app .frl-entry { background: var(--sk-paper); border-color: var(--sk-edge); }
-.sk-app .frl-entry > summary .skm-ftitle { font-size: 14.5px; }
-.sk-app .frl-entry > summary .skm-fmeta { font-size: 11.5px; font-weight: 500; color: var(--sk-ink-2); }
-.sk-app .frl-summary { padding: 8px 10px; font-size: 13.5px; font-weight: 500; line-height: 1.45; background: color-mix(in srgb, var(--sk-ink) 5%, var(--sk-paper)); border-left: 3px solid var(--sk-ink); border-radius: 0 6px 6px 0; }
-.sk-app .frl-table-wrap { border: 1.5px solid var(--sk-edge); border-radius: 8px; background: color-mix(in srgb, #ffffff 65%, var(--sk-paper)); }
-.frontier-shell[data-color-mode="dark"] .sk-app .frl-table-wrap { background: color-mix(in srgb, #000000 25%, var(--sk-paper)); }
-.sk-app .frl-table thead th { background: var(--sk-ink); color: var(--sk-paper); font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: 6px 8px; border-bottom: 0; }
+/* Table look: a calm spreadsheet grid. Surfaces come from per-mode variables so nothing turns bright in dark mode. */
+.sk-app .frl {
+  --frl-ground: color-mix(in srgb, var(--sk-edge) 5%, var(--sk-paper));
+  --frl-well: color-mix(in srgb, #ffffff 55%, var(--sk-paper));
+  --frl-head: color-mix(in srgb, var(--sk-ink) 6%, var(--frl-well));
+  --frl-grid: color-mix(in srgb, var(--sk-ink) 13%, transparent);
+  --frl-zebra: color-mix(in srgb, var(--sk-ink) 3%, var(--frl-well));
+  --frl-hover: color-mix(in srgb, var(--sk-tint) 9%, var(--frl-well));
+  --frl-done-bg: color-mix(in srgb, var(--sk-done-ink) 14%, transparent);
+  --frl-you-bg: color-mix(in srgb, var(--sk-alert) 16%, transparent);
+  --frl-wait-bg: color-mix(in srgb, #4a6cf7 14%, transparent);
+  --frl-wait-ink: #2945b8;
+}
+.frontier-shell[data-color-mode="dark"] .sk-app .frl {
+  --frl-ground: color-mix(in srgb, #000000 22%, var(--sk-paper));
+  --frl-well: color-mix(in srgb, #000000 32%, var(--sk-paper));
+  --frl-head: color-mix(in srgb, #ffffff 5%, var(--frl-well));
+  --frl-grid: #ffffff17;
+  --frl-zebra: color-mix(in srgb, #ffffff 2.5%, var(--frl-well));
+  --frl-hover: color-mix(in srgb, var(--sk-tint) 12%, var(--frl-well));
+  --frl-you-bg: color-mix(in srgb, var(--sk-alert) 20%, transparent);
+  --frl-wait-bg: color-mix(in srgb, #7c93ff 22%, transparent);
+  --frl-wait-ink: #b3c1ff;
+}
+.sk-app .frl > .frl-list { background: var(--frl-ground); border-radius: 0 0 10px 10px; }
+.sk-app .frl-entry { background: var(--sk-paper); border: 1px solid var(--frl-grid); border-left-width: 4px; border-radius: 10px; box-shadow: none; }
+.sk-app .frl-entry > summary { background: transparent; }
+.sk-app .frl-entry[open] > summary { border-bottom: 1px solid var(--frl-grid); }
+.sk-app .frl-entry > summary .skm-ftitle { font-size: 14px; font-weight: 700; color: var(--sk-ink); }
+.sk-app .frl-entry > summary .skm-fmeta { flex: 0 1 auto; font-size: 12px; font-weight: 500; color: var(--sk-ink-2); opacity: .8; }
+.sk-app .frl-summary { margin: 2px 0 10px; padding: 0 0 0 10px; max-width: 95ch; font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--sk-ink-2); background: none; border-left: 2px solid var(--frl-grid); border-radius: 0; }
+.sk-app .frl-table-wrap { border: 1px solid var(--frl-grid); border-radius: 8px; background: var(--frl-well); }
+.sk-app .frl-table { font-size: 12.5px; }
+.sk-app .frl-table thead th { position: sticky; top: 0; z-index: 1; background: var(--frl-head); color: var(--sk-ink-2); font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 7px 10px; border-bottom: 1px solid var(--frl-grid); }
+.sk-app .frl-table th + th, .sk-app .frl-table td + td { border-left: 1px solid var(--frl-grid); }
+.sk-app .frl-table td { padding: 7px 10px; background: var(--frl-well); border-bottom: 1px solid var(--frl-grid); color: var(--sk-ink); }
+.sk-app .frl-table tbody tr:nth-child(even) td { background: var(--frl-zebra); }
+.sk-app .frl-table tbody tr:hover td { background: var(--frl-hover); }
 .sk-app .frl-table tbody tr:last-child td { border-bottom: 0; }
-.sk-app .frl-table td { border-bottom-color: color-mix(in srgb, var(--sk-ink) 14%, transparent); }
-.sk-app .frl-table td.frl-name { color: var(--sk-ink); }
-.sk-app .frl-changes { padding-top: var(--sk-s2); border-top: 1.5px solid var(--sk-line); }
-.sk-app .frl-changes h4 { color: var(--sk-ink); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: 11px; }
+.sk-app .frl-table th.frl-num, .sk-app .frl-table td.frl-num { text-align: right; }
+.sk-app .frl-table td.frl-name { position: sticky; left: 0; z-index: 1; }
+.sk-app .frl-table td.frl-pay { color: var(--sk-ink-2); font-size: 12px; }
+.sk-app .frl-step, .sk-app .frl-chip { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; border: 1px solid transparent; }
+.sk-app .frl-step.is-done, .sk-app .frl-chip.is-settled { background: var(--frl-done-bg); color: var(--sk-done-ink); border-color: color-mix(in srgb, var(--sk-done-ink) 30%, transparent); }
+.sk-app .frl-step.is-you, .sk-app .frl-chip.is-returned, .sk-app .frl-chip.is-missing, .sk-app .frl-chip.is-pastdue { background: var(--frl-you-bg); color: var(--sk-alert-ink); border-color: color-mix(in srgb, var(--sk-alert-ink) 35%, transparent); }
+.sk-app .frl-step.is-waiting { background: var(--frl-wait-bg); color: var(--frl-wait-ink); border-color: color-mix(in srgb, var(--frl-wait-ink) 35%, transparent); }
+.sk-app .frl-chip.is-held { background: color-mix(in srgb, var(--sk-due) 18%, transparent); color: var(--sk-ink); border-color: color-mix(in srgb, var(--sk-due) 45%, transparent); }
+.sk-app .frl-chip.is-info { background: transparent; color: var(--sk-ink-2); border-color: var(--frl-grid); }
+.sk-app .frl-table tr.step-waiting td:first-child { box-shadow: inset 3px 0 0 var(--frl-wait-ink); }
+.sk-app .frl-changes { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--frl-grid); }
+.sk-app .frl-changes h4 { color: var(--sk-ink-2); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 10.5px; }
+.sk-app .frl-changes ul { color: var(--sk-ink-2); }

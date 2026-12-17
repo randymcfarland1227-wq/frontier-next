@@ -23,7 +23,7 @@ import { useFold } from "./Collapsible";
 import { Icon } from "../sticker/Icon";
 import { copyText } from "../../lib/copyText";
 import { deleteRemote, docTag, downloadRef, fetchRefBlob, formatSize, linkLabel, normalizeUrl, openRef, sortRefs, uploadRef, type FocusRef } from "../../lib/focusRefs";
-import { DECK, PLAN, mixKey, retireFromMix, openTaskPanel, pinKey, placePin, unpin, usePriorityPins, type BeforeStep } from "../../lib/priorityPins";
+import { DECK, PLAN, mixKey, retireFromMix, openTaskPanel, pinKey, placePin, unpin, updatePinDetails, usePriorityPins, type BeforeStep } from "../../lib/priorityPins";
 import { combineIntoProject, dissolveProject, findCard, openProjects, sendListToProject, mixIntoProject, moveListIntoProject, projectLists, releaseMixes, takeOffActionList, type CombinePick } from "../../lib/combineProjects";
 import { openDebtPop } from "./DebtPop";
 import { FindingPop, type FindingTarget } from "./FindingPop";
@@ -1694,6 +1694,11 @@ function Detail({
                       >
                         <span className={ip.lineClass(stepProgressKey(t), taskDone(t, ctx))}>{t.text}</span>
                         {t.note ? <Icon name="pencil" size={12} className="sk-fd-hasnote" /> : null}
+                        {(() => {
+                          const k = focusTaskPinKey(item.id, l.id, t.id, pinIds);
+                          const ss = k ? doingLanes[k]?.subs || [] : [];
+                          return ss.length ? <small className="sk-fd-subcount" title="Subtasks done">{ss.filter((x) => x.done).length}/{ss.length}</small> : null;
+                        })()}
                       </button>
                     )}
                     {t.fin && splitFinText(t.text)[1] ? <small className="sk-fd-rowsub">{splitFinText(t.text)[1]}</small> : null}
@@ -2326,7 +2331,19 @@ function Detail({
         const patch = (p: Partial<SubTask>) =>
           patchList(sl.id, { tasks: sl.tasks.map((x) => (x.id === st.id ? { ...x, ...p } : x)) });
         const fillOpts = lists.flatMap((x) => x.tasks.flatMap((y) => (y.fin && !/^(bill:|plg:)/.test(y.fin.key) ? [y.fin] : [])));
-        return <SubTaskPop task={st} listName={sl.name} patch={patch} fillOpts={fillOpts} close={() => setSubOpen(null)} />;
+        // Subtasks live where the full task panel keeps them (keyed by this row), so both pop-outs show the same list.
+        const subKey = st.pin || focusTaskPinKey(item.id, sl.id, st.id, pinIds);
+        return (
+          <SubTaskPop
+            task={st}
+            listName={sl.name}
+            patch={patch}
+            fillOpts={fillOpts}
+            subs={subKey ? doingLanes[subKey]?.subs || [] : undefined}
+            setSubs={subKey ? (next) => updatePinDetails(subKey, { subs: next }) : undefined}
+            close={() => setSubOpen(null)}
+          />
+        );
       })()}
       {findOpen ? (() => {
         const tl = findOpen.task ? lists.find((x) => x.id === findOpen.task!.list) : undefined;
@@ -2818,7 +2835,16 @@ export function FocusCards({
 }
 
 /** A focus checklist task's own pop-out: rename it, jot sub-details, give it an optional due day. */
-function SubTaskPop({ task, listName, patch, fillOpts = [], close }: { task: SubTask; listName: string; patch: (p: Partial<SubTask>) => void; fillOpts?: Array<{ key: string; label: string }>; close: () => void }) {
+function SubTaskPop({ task, listName, patch, fillOpts = [], subs, setSubs, close }: { task: SubTask; listName: string; patch: (p: Partial<SubTask>) => void; fillOpts?: Array<{ key: string; label: string }>; /** Its subtasks (shared with the full task panel); undefined when this row can't hold any */ subs?: BeforeStep[]; setSubs?: (next: BeforeStep[]) => void; close: () => void }) {
+  const [newSub, setNewSub] = useState("");
+  const subsDone = (subs || []).filter((x) => x.done).length;
+  const addSub = (e: FormEvent) => {
+    e.preventDefault();
+    const text = newSub.trim();
+    if (!text || !setSubs) return;
+    setSubs([...(subs || []), { id: `s-${Date.now()}`, text, done: false }]);
+    setNewSub("");
+  };
   const closeNow = useRef(close);
   useEffect(() => {
     closeNow.current = close;
@@ -2869,6 +2895,38 @@ function SubTaskPop({ task, listName, patch, fillOpts = [], close }: { task: Sub
             placeholder="Sub-details, steps, numbers, who to call…"
           />
         </label>
+        {subs && setSubs ? (
+          <section className="sk-subpop-field sk-subpop-subs" aria-label="Subtasks">
+            <span className="sk-cap">
+              Subtasks{subs.length ? <span className="sk-subpop-subcount"> · {subsDone}/{subs.length} done</span> : null}
+            </span>
+            {subs.length ? (
+              <ul className="sk-subpop-sublist">
+                {subs.map((s) => (
+                  <li key={s.id} className={s.done ? "is-done" : ""}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={s.done}
+                        disabled={Boolean(s.pin || s.fin)}
+                        title={s.pin || s.fin ? "Checks off on its own site or in Money" : undefined}
+                        onChange={() => setSubs(subs.map((b) => (b.id === s.id ? { ...b, done: !b.done } : b)))}
+                      />
+                      <span>{s.text}</span>
+                    </label>
+                    <button type="button" className="sk-btn is-small is-icon is-quiet" aria-label={`Remove ${s.text}`} onClick={() => setSubs(subs.filter((b) => b.id !== s.id))}>
+                      <Icon name="close" size={12} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <form className="sk-subpop-subadd" onSubmit={addSub}>
+              <input value={newSub} onChange={(e) => setNewSub(e.target.value)} placeholder="Add a subtask…" aria-label="Add a subtask" maxLength={200} />
+              <button type="submit" className="sk-btn is-small" disabled={!newSub.trim()}>Add</button>
+            </form>
+          </section>
+        ) : null}
         <label className="sk-subpop-field">
           <span className="sk-cap">Research for (optional)</span>
           <select

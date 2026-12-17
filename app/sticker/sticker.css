@@ -2848,6 +2848,17 @@
 .sk-app .sk-fd-list li.is-done .sk-fd-taskopen { text-decoration: line-through; color: var(--sk-ink-2); }
 /* Sub-task pop-out uses the same paper + edge as the focus card it sits on. */
 .sk-subpop { background: var(--sk-paper); border: 2px solid var(--sk-edge); }
+/* Sub-task pop-out: its own subtasks (the same list the full task panel shows). */
+.sk-subpop { max-height: calc(100vh - 32px); overflow-y: auto; }
+.sk-subpop-subcount { font-weight: 400; color: var(--sk-ink-2); }
+.sk-subpop-sublist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sk-subpop-sublist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; background: color-mix(in srgb, var(--sk-ink) 4%, transparent); }
+.sk-subpop-sublist label { display: flex; align-items: flex-start; gap: 8px; min-width: 0; font: 400 14px/1.4 "DM Sans", system-ui, sans-serif; cursor: pointer; }
+.sk-subpop-sublist label input { width: auto; margin-top: 3px; flex: none; }
+.sk-subpop-sublist li.is-done span { text-decoration: line-through; color: var(--sk-ink-2); }
+.sk-subpop-subadd { display: flex; gap: 8px; }
+.sk-subpop-subadd input { flex: 1; min-width: 0; }
+.sk-fd-subcount { margin-left: 6px; font: 600 11px/1 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); }
 
 /* Focus cards: % complete sits in the top-right corner; the title and tags leave room for it. */
 .sk-app .sk-fcard { position: relative; }

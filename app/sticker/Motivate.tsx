@@ -41,7 +41,7 @@ const AFFIRMATIONS = [
   "You were built for this, Randy.",
 ];
 
-type Meme = { art: string; top: string; bottom: string };
+type Meme = { art: string; top: string; bottom: string; quote?: boolean };
 const MEMES: Meme[] = [
   { art: "🧠✨", top: "My brain at 2 AM: what if we redesigned everything", bottom: "Me: honestly? Visionary." },
   { art: "📋🔥", top: "The to-do list: 47 items", bottom: "Me, finishing one: legendary behavior." },
@@ -61,6 +61,59 @@ const MEMES: Meme[] = [
   { art: "🦋", top: "Me last year vs. me now", bottom: "Same person. Way more sparkle." },
   { art: "📈", top: "Haters: he won't keep going", bottom: "Me: *keeps going, but cuter*" },
   { art: "👑", top: "Small win today?", bottom: "Crown stays on. Those are the rules." },
+  { art: "🧍‍♂️", top: "Me standing up after sitting for 4 hours", bottom: "*every joint plays a different note*" },
+  { art: "📬", top: "Me: I'll answer that email right now", bottom: "Also me, 3 days later: right now." },
+  { art: "🛌", top: "Bed: stay", bottom: "Goals: go. Me: negotiating like a diplomat." },
+  { art: "🪞", top: "Mirror check before leaving", bottom: "Yeah. We're dangerous today." },
+  { art: "🍝", top: "Me after eating one vegetable", bottom: "So this is what wellness feels like." },
+  { art: "🧹", top: "Cleaned one corner of the room", bottom: "Home makeover reveal energy." },
+  { art: "🎚️", top: "Ableton crashed", bottom: "Me: the universe heard the drop and got scared." },
+  { art: "🚗", top: "Singing alone in the car", bottom: "Sold-out arena. Every. Single. Time." },
+  { art: "🐢", top: "Progress is slow", bottom: "So is a turtle, and that thing lives 100 years." },
+  { art: "📱", top: "Screen time report: up 40%", bottom: "Research. I was doing research." },
+  { art: "🌧️", top: "Bad day?", bottom: "It's just the dramatic montage before the comeback." },
+  { art: "🧃", top: "Me drinking water", bottom: "Healing my ancestors one sip at a time." },
+  { art: "🤌", top: "Did the thing badly", bottom: "Still did the thing. That's the trick." },
+  { art: "😌", top: "Took a nap", bottom: "Respectfully, I was charging my powers." },
+  { art: "🗂️", top: "Made a to-do list for my to-do list", bottom: "Organized? Iconic? Both." },
+  { art: "💸", top: "Brain: what if everything goes wrong", bottom: "Me: what if it goes deliciously right." },
+  { art: "🎯", top: "Me trying one new thing", bottom: "Look at me, being a whole growth arc." },
+  { art: "🛁", top: "Bath, candle, playlist", bottom: "Do not contact me. I am a spa now." },
+  { art: "🧑‍🍳", top: "Cooked a real meal", bottom: "Michelin, call me." },
+  { art: "🔥", top: "Monday tried me", bottom: "Monday lost." },
+  // Funny inspirational bits, quote style.
+  { art: "📜", top: "\u201cBe the main character, but hydrate.\u201d", bottom: "\u2014 Ancient proverb, probably", quote: true },
+  { art: "🦁", top: "\u201cA lion does not lose sleep over the opinions of sheep. It just naps. A lot.\u201d", bottom: "\u2014 Nature documentary energy", quote: true },
+  { art: "🌻", top: "\u201cBloom where you\u2019re planted. Then repot if the vibes are off.\u201d", bottom: "\u2014 Your inner gardener", quote: true },
+  { art: "🏔️", top: "\u201cThe mountain is big. You are bigger. Also you have snacks.\u201d", bottom: "\u2014 Hiking wisdom", quote: true },
+  { art: "🧘", top: "\u201cInhale confidence. Exhale whatever that was.\u201d", bottom: "\u2014 Yoga teacher, off the record", quote: true },
+  { art: "🌙", top: "\u201cEven the moon has phases and nobody calls it inconsistent.\u201d", bottom: "\u2014 Astrology girlies, correctly", quote: true },
+  { art: "🐐", top: "\u201cYou can\u2019t pour from an empty cup. Get a bigger cup. Make it a goblet.\u201d", bottom: "\u2014 Self-care, but make it dramatic", quote: true },
+  { art: "🪐", top: "\u201cYou are made of stardust and spite, and both are renewable.\u201d", bottom: "\u2014 Science, kinda", quote: true },
+  { art: "♑", top: "\u201cCapricorns don\u2019t quit. They just reschedule the victory.\u201d", bottom: "\u2014 The stars, personally", quote: true },
+  { art: "🎹", top: "\u201cEvery hit song started as a messy voice memo.\u201d", bottom: "\u2014 Studio truth", quote: true },
+];
+
+/* Funny self-regulation check-ins: a little body reset, with jokes. */
+const RESETS = [
+  "Breathe. Your ass is so phat.",
+  "Unclench your jaw, gorgeous.",
+  "Drop your shoulders. They're not earrings.",
+  "Drink some water. You're basically a fancy houseplant.",
+  "Deep breath in\u2026 and out. Hot people breathe.",
+  "Roll your neck. Slowly. Sexily.",
+  "Relax your forehead. Save the frown for haters.",
+  "Unclench your butt. It's doing enough just being that cute.",
+  "Stretch. Your spine has been carrying all this talent.",
+  "Look away from the screen for 20 seconds. Then come back iconic.",
+  "Eat something. Snacks are self-respect.",
+  "Breathe in for 4, out for 6. Legends pace themselves.",
+  "Put your phone down for a sec. The slay will wait.",
+  "Stand up and shake it out. Literally. Shake it.",
+  "Soften your shoulders, babe. You're safe right now.",
+  "Wiggle your toes. Grounded and gorgeous.",
+  "One slow breath. You don't have to fix everything today.",
+  "Sit up straight. Crowns slide off when you slouch.",
 ];
 
 const BANDS = [
@@ -80,12 +133,12 @@ const shuffle = <T,>(list: T[]) => {
 const reducedMotion = () =>
   typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-type Mix = { lines: string[]; memes: Meme[]; hue: number; id: number };
+type Mix = { lines: string[]; memes: Meme[]; resets: string[]; hue: number; id: number };
 const newMix = (id: number): Mix => {
   const rest = shuffle(AFFIRMATIONS.slice(1));
   // Open on his name half the time, otherwise a random line; the rest follow in a fresh order.
   const lines = Math.random() < 0.5 ? [AFFIRMATIONS[0], ...rest] : [...rest.slice(0, 1), AFFIRMATIONS[0], ...rest.slice(1)];
-  return { lines, memes: shuffle(MEMES).slice(0, 3), hue: Math.floor(Math.random() * 360), id };
+  return { lines, memes: shuffle(MEMES), resets: shuffle(RESETS), hue: Math.floor(Math.random() * 360), id };
 };
 
 /* ---------------- Full-page effects: confetti, emoji, comets ---------------- */
@@ -166,8 +219,8 @@ function runEffects(el: HTMLCanvasElement, hue: number): () => void {
 
 /* ---------------- The overlay ---------------- */
 
-function MotivateOverlay({ mix, close, again, muted, toggleMute }: {
-  mix: Mix; close: () => void; again: () => void; muted: boolean; toggleMute: () => void;
+function MotivateOverlay({ mix, close, again, muted, toggleMute, song }: {
+  mix: Mix; close: () => void; again: () => void; muted: boolean; toggleMute: () => void; song: string;
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const closeBtn = useRef<HTMLButtonElement | null>(null);
@@ -179,7 +232,7 @@ function MotivateOverlay({ mix, close, again, muted, toggleMute }: {
 
   // The overlay is keyed by mix, so a new mix starts again at the first line.
   useEffect(() => {
-    const t = window.setInterval(() => setIdx(i => i + 1), 2800);
+    const t = window.setInterval(() => setIdx(i => i + 1), 1400);
     return () => window.clearInterval(t);
   }, []);
   useEffect(() => {
@@ -191,7 +244,10 @@ function MotivateOverlay({ mix, close, again, muted, toggleMute }: {
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
   }, [close]);
 
-  const line = mix.lines[idx % mix.lines.length];
+  const line = mix.lines[Math.floor(idx / 2) % mix.lines.length];
+  const reset = mix.resets[Math.floor(idx / 3) % mix.resets.length];
+  const page = Math.floor(idx / 7);
+  const cards = [0, 1, 2].map(i => mix.memes[(page * 3 + i) % mix.memes.length]);
   return (
     <div
       className="mv-root"
@@ -215,7 +271,7 @@ function MotivateOverlay({ mix, close, again, muted, toggleMute }: {
 
       <div className="mv-bar">
         <button type="button" className="mv-ctl" onClick={toggleMute} aria-pressed={!muted} title={muted ? "Turn the music on" : "Mute the music"}>
-          {muted ? "🔇 Music off" : "🔊 Music on"}
+          {muted ? "🔇 Music off" : `🔊 ${song || "Music on"}`}
         </button>
         <button type="button" className="mv-ctl mv-again" onClick={again} title="A fresh mix: new words, new beat">
           <Icon name="sparkles" size={16} /> Hype me again
@@ -227,12 +283,17 @@ function MotivateOverlay({ mix, close, again, muted, toggleMute }: {
 
       <div className="mv-stage">
         <p className="mv-kicker">Hey Randy ✦ a little reminder</p>
-        <h2 key={`${mix.id}-${idx}`} className="mv-line" aria-live="polite">{line}</h2>
+        <h2 key={`${mix.id}-${line}`} className="mv-line" aria-live="polite">{line}</h2>
+        <p key={`r-${reset}`} className="mv-reset">
+          <span className="mv-breath" aria-hidden="true" />
+          <span className="mv-reset-tag">Quick check-in</span>
+          {reset}
+        </p>
       </div>
 
       <div className="mv-cards">
-        {mix.memes.map((m, i) => (
-          <figure key={`${mix.id}-${m.top}`} className="mv-card" style={{ ["--mv-i" as string]: String(i) }}>
+        {cards.map((m, i) => (
+          <figure key={`${mix.id}-${page}-${m.top}`} className={`mv-card${m.quote ? " is-quote" : ""}`} style={{ ["--mv-i" as string]: String(i) }}>
             <div className="mv-art" aria-hidden="true">{m.art}</div>
             <figcaption>
               <span className="mv-top">{m.top}</span>
@@ -250,12 +311,14 @@ function MotivateOverlay({ mix, close, again, muted, toggleMute }: {
 export function MotivateButton({ className = "" }: { className?: string }) {
   const [mix, setMix] = useState<Mix | null>(null);
   const [muted, setMuted] = useState(false);
+  const [song, setSong] = useState("");
   const music = useRef<MotivateMusic | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
 
   const play = useCallback((m: boolean) => {
     music.current?.stop();
     music.current = startMotivateMusic(m);
+    setSong(music.current?.style ?? "");
   }, []);
   const open = () => {
     setMix(newMix(Date.now()));
@@ -292,7 +355,7 @@ export function MotivateButton({ className = "" }: { className?: string }) {
         Motivate
       </button>
       {mix && typeof document !== "undefined"
-        ? createPortal(<MotivateOverlay key={mix.id} mix={mix} close={close} again={again} muted={muted} toggleMute={toggleMute} />, document.body)
+        ? createPortal(<MotivateOverlay key={mix.id} mix={mix} close={close} again={again} muted={muted} toggleMute={toggleMute} song={song} />, document.body)
         : null}
     </>
   );

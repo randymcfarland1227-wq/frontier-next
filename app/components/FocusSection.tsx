@@ -69,6 +69,8 @@ function useDayState<T>(key: string, fallback: T) {
   return [value, set] as const;
 }
 
+/** One subtask inside a list item. */
+export type SubStep = { id: string; text: string; done: boolean };
 export type SubTask = {
   id: string;
   text: string;
@@ -77,6 +79,10 @@ export type SubTask = {
   note?: string;
   /** Optional due day (YYYY-MM-DD) */
   due?: string;
+  /** Its own subtasks, added in its pop-out (same as a single task's Subtasks). Never counted in the card's %. */
+  steps?: SubStep[];
+  /** Worksheets linked inside it (ids in Home › Worksheet) */
+  worksheets?: string[];
   /** A read-only Finance reference, rendered as one row in this list. */
   fin?: { key: string; label: string };
   /** A task from any site linked into this list (pin key `site:id`); it stays on its site, and checking it here checks it there */

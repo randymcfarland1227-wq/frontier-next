@@ -445,3 +445,38 @@
   .sk-app .plan-panel-compact .plan-act, .sk-app .plan-panel-compact .plan-buy { opacity: .9; }
   .sk-app .plan-panel-compact .plan-before-list input[type=checkbox] { width: 22px; height: 22px; }
 }
+
+/* ── A project list item's own pop-out (2026-12-17): the same sheet as a single task, opened from a
+   project's sub list. It sits over the project pop-out, so it reads as one more layer, not a new page. ── */
+.sk-app .drawer-wrap.sk-itempop-wrap { z-index: 75; }
+.sk-app .sk-itempop .sk-itempop-from {
+  max-width: 100%; overflow: hidden; padding: 3px 12px 3px 8px; text-overflow: ellipsis; white-space: nowrap; cursor: default;
+}
+.sk-app .sk-itempop .sk-itempop-dot {
+  flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pp-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pp-accent) 28%, transparent);
+}
+.sk-app .sk-itempop .plan-panel-head { min-width: 0; }
+.sk-app .sk-itempop .plan-panel-head > .sk-itempop-from { flex: 0 1 auto; min-width: 0; }
+.sk-app .sk-itempop .sk-itempop-count { margin-left: auto; }
+.sk-app .sk-itempop .sk-itempop-isdone::before { background: var(--sk-done); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-done) 25%, transparent); }
+.sk-app .sk-itempop .sk-itempop-note { display: block; width: 100%; resize: none; overflow: hidden; line-height: 1.45; }
+.sk-app .sk-itempop .sk-itempop-fills select { width: 100%; }
+.sk-app .sk-itempop .sk-itempop-fills {
+  --pp-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5M11 8v6M8.5 9.5c0-.8 1.1-1.5 2.5-1.5s2.5.7 2.5 1.5-1.1 1.2-2.5 1.5-2.5.7-2.5 1.5 1.1 1.5 2.5 1.5 2.5-.7 2.5-1.5'/%3E%3C/svg%3E");
+}
+.sk-app .sk-itempop .plan-subs-list > div { display: flex; align-items: center; }
+.sk-app .sk-itempop .sk-itempop-x {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: auto; padding: 0;
+  border: 0; border-radius: 999px; background: none; color: var(--sk-ink-2); cursor: pointer; opacity: 0; transition: opacity .15s, background .15s;
+}
+.sk-app .sk-itempop .plan-subs-list > div:is(:hover, :focus-within) .sk-itempop-x { opacity: 1; }
+.sk-app .sk-itempop .sk-itempop-x:hover { background: var(--sk-hover); color: var(--sk-ink); }
+@media (pointer: coarse) { .sk-app .sk-itempop .sk-itempop-x { opacity: .7; width: 36px; height: 36px; } }
+.sk-app .sk-itempop .plan-panel-marks:empty { display: none; }
+
+/* The row in the project shows how many of its subtasks are done. */
+.sk-app .sk-fd-stepcount {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  background: color-mix(in srgb, var(--sk-tint) 14%, transparent); color: var(--sk-ink-2); font: var(--sk-caption); font-size: 11px; vertical-align: 1px;
+}

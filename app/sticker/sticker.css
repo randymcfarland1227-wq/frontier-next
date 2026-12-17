@@ -8699,3 +8699,17 @@ button.ob-line-name { text-align: left; }
 .sk-app .frl-link { all: unset; cursor: pointer; color: inherit; font-weight: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--sk-ink) 35%, transparent); text-underline-offset: 2px; }
 .sk-app .frl-link:hover, .sk-app .frl-link:focus-visible { text-decoration-color: var(--sk-ink); background: var(--sk-hover); border-radius: 3px; }
 .sk-app .frl-made { margin-left: 6px; padding: 0 5px; border-radius: 999px; font-size: 10px; font-weight: 700; background: var(--sk-hover); color: var(--sk-ink-2); vertical-align: 1px; }
+/* Contrast: the log body sits on a tinted ground so each check card, its summary and its table read as separate layers */
+.sk-app .frl > .frl-list { background: color-mix(in srgb, var(--sk-ink) 6%, var(--sk-paper)); border-radius: 0 0 10px 10px; }
+.sk-app .frl-entry { background: var(--sk-paper); border-color: var(--sk-edge); }
+.sk-app .frl-entry > summary .skm-ftitle { font-size: 14.5px; }
+.sk-app .frl-entry > summary .skm-fmeta { font-size: 11.5px; font-weight: 500; color: var(--sk-ink-2); }
+.sk-app .frl-summary { padding: 8px 10px; font-size: 13.5px; font-weight: 500; line-height: 1.45; background: color-mix(in srgb, var(--sk-ink) 5%, var(--sk-paper)); border-left: 3px solid var(--sk-ink); border-radius: 0 6px 6px 0; }
+.sk-app .frl-table-wrap { border: 1.5px solid var(--sk-edge); border-radius: 8px; background: color-mix(in srgb, #ffffff 65%, var(--sk-paper)); }
+.frontier-shell[data-color-mode="dark"] .sk-app .frl-table-wrap { background: color-mix(in srgb, #000000 25%, var(--sk-paper)); }
+.sk-app .frl-table thead th { background: var(--sk-ink); color: var(--sk-paper); font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: 6px 8px; border-bottom: 0; }
+.sk-app .frl-table tbody tr:last-child td { border-bottom: 0; }
+.sk-app .frl-table td { border-bottom-color: color-mix(in srgb, var(--sk-ink) 14%, transparent); }
+.sk-app .frl-table td.frl-name { color: var(--sk-ink); }
+.sk-app .frl-changes { padding-top: var(--sk-s2); border-top: 1.5px solid var(--sk-line); }
+.sk-app .frl-changes h4 { color: var(--sk-ink); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: 11px; }

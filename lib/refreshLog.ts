@@ -84,6 +84,25 @@ export function newRefreshId(date: string): string {
 }
 
 /** Add one entry. Never overwrites: a fresh id every time. */
+/**
+ * Account rows typed in the Add entry form, one per line: "Account | next step | done, you or waiting".
+ * The step word is optional; lines with no account name are skipped.
+ */
+export function parseAccountLines(text: string): RefreshRow[] {
+  return text
+    .split('\n')
+    .map(line => line.split('|').map(p => p.trim()))
+    .filter(parts => parts[0])
+    .map(([name, next, stepWord = '']) => {
+      const w = stepWord.toLowerCase();
+      const step: RefreshStep | undefined = /done/.test(w) ? 'done' : /wait/.test(w) ? 'waiting' : /you|move/.test(w) ? 'you' : undefined;
+      const row: RefreshRow = { name };
+      if (next) row.next = next;
+      if (step) row.step = step;
+      return row;
+    });
+}
+
 export function addRefreshEntry(entry: Omit<RefreshEntry, 'id'> & { id?: string }): string {
   const id = entry.id || newRefreshId(entry.date);
   setMeta(`${REFRESH_PREFIX}${id}`, { refresh: { ...entry, id } });

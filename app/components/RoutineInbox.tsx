@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { INBOX_GROUPS, needsYou, replyToInbox, setInboxStatus, type InboxItem } from '../../lib/routineInbox';
 import { Icon } from '../sticker/Icon';
 
@@ -56,8 +57,12 @@ export function RoutineInboxPop({ items, close }: { items: InboxItem[]; close: (
   const groups = INBOX_GROUPS.map((g) => ({ ...g, rows: items.filter((i) => i.group === g.id) })).filter((g) => g.rows.length);
   const runs = [...new Set(items.map((i) => i.run).filter(Boolean))].sort();
   const now = needsYou(items);
-  return (
-    <div className="sk-subpop-back" onClick={(e) => e.target === e.currentTarget && close()}>
+  // Rendered at the page root, not inside Daily Brief: the brief's glass panel (backdrop-filter) traps a
+  // position:fixed child, so the pop-out used to open where the brief was, under the header and later panels.
+  const host = typeof document !== 'undefined' ? document.querySelector('.sk-app') || document.body : null;
+  if (!host) return null;
+  return createPortal(
+    <div className="sk-subpop-back sk-inbox-back" onClick={(e) => e.target === e.currentTarget && close()}>
       <div className="sk-subpop sk-inbox" role="dialog" aria-modal="true" aria-label="Needs you: findings to confirm">
         <header className="sk-subpop-head">
           <Icon name="bell" size={15} />
@@ -77,6 +82,7 @@ export function RoutineInboxPop({ items, close }: { items: InboxItem[]; close: (
           {now.some((i) => !i.status) ? <button type="button" className="sk-link" onClick={() => setInboxStatus(now.filter((i) => !i.status).map((i) => i.id), 'dismissed')}>Dismiss the rest</button> : null}
         </footer>
       </div>
-    </div>
+    </div>,
+    host,
   );
 }

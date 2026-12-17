@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { readSaved, writeSaved } from '../../lib/storage';
 import {
   EVERY_LABEL,
@@ -218,6 +218,7 @@ function Home({
 
 function GuidedPage({ entry, item, onDone }: { entry: BeingEntry; item?: BeingItem; onDone: (kept: boolean) => void }) {
   const [draft, setDraft] = useState(entry);
+  const [isNew] = useState(() => !entry.answers.some((a) => a.trim()));
   const save = useDebouncedSave(draft, saveEntry);
   const patch = (p: Partial<BeingEntry>) => setDraft((d) => ({ ...d, ...p }));
   const filled = draft.answers.some((a) => a.trim());
@@ -269,17 +270,18 @@ function GuidedPage({ entry, item, onDone }: { entry: BeingEntry; item?: BeingIt
       <footer className="mr-foot lg-foot">
         <button
           type="button"
-          className="lg-ghost"
+          className={`lg-ghost${isNew ? '' : ' is-danger'}`}
           onClick={() => {
+            if (!isNew && !window.confirm(`Delete this ${item?.title || 'log'} entry?`)) return;
             save.cancel();
             removeEntry(draft);
             onDone(false);
           }}
         >
-          Discard
+          {isNew ? 'Discard' : 'Delete'}
         </button>
         <button type="button" className="mr-log" onClick={finish} disabled={!filled}>
-          <span>Log it</span>
+          <span>{isNew ? 'Log it' : 'Done'}</span>
           <Icon name="arrow" />
         </button>
       </footer>
@@ -291,10 +293,11 @@ function GuidedPage({ entry, item, onDone }: { entry: BeingEntry; item?: BeingIt
 
 function OverviewPage({ overview, onDone }: { overview: BeingOverview; onDone: (kept: boolean) => void }) {
   const [draft, setDraft] = useState(overview);
-  const [findings, setFindings] = useState(overview.findings.join('\n'));
+  const [tab, setTab] = useState<'summary' | 'transcript'>('summary');
+  const [isNew] = useState(() => !overviewFilled(overview));
   const save = useDebouncedSave(draft, saveOverview);
   const patch = (p: Partial<BeingOverview>) => setDraft((d) => ({ ...d, ...p }));
-  const filled = Boolean(draft.title.trim() || draft.text.trim() || draft.findings.length);
+  const filled = overviewFilled(draft);
   const finish = () => {
     if (filled) save.flush();
     else {
@@ -303,6 +306,7 @@ function OverviewPage({ overview, onDone }: { overview: BeingOverview; onDone: (
     }
     onDone(filled);
   };
+  const words = (t?: string) => (t ? t.trim().split(/\s+/).length : 0);
   return (
     <article className="mr-journal lg-journal is-overview">
       <span className="mr-shine" aria-hidden="true" />
@@ -319,43 +323,126 @@ function OverviewPage({ overview, onDone }: { overview: BeingOverview; onDone: (
             onChange={(e) => patch({ source: e.target.value || undefined })}
           />
         </div>
+        <div className="lg-tabs" role="tablist" aria-label="Overview parts">
+          <button type="button" role="tab" aria-selected={tab === 'summary'} className={tab === 'summary' ? 'is-on' : ''} onClick={() => setTab('summary')}>
+            Findings &amp; summary
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'transcript'} className={tab === 'transcript' ? 'is-on' : ''} onClick={() => setTab('transcript')}>
+            Transcript{draft.transcript?.trim() ? <small>{words(draft.transcript).toLocaleString()} words</small> : null}
+          </button>
+        </div>
       </div>
-      <div className="lg-qs">
-        <label className="lg-q is-findings">
-          <span className="lg-q-text">Findings · one per line</span>
-          <AutoText
-            value={findings}
-            placeholder={'What became clear\nWhat to change\nWhat to keep'}
-            onChange={(v) => {
-              setFindings(v);
-              patch({ findings: v.split('\n').map((l) => l.replace(/^\s*[-•*\d.)]+\s*/, '').trim()).filter(Boolean) });
-            }}
-          />
-        </label>
-        <label className="lg-q is-writeup">
-          <span className="lg-q-text">The write-up · transcript or summary</span>
-          <AutoText value={draft.text} placeholder="Paste the transcript or summary here…" onChange={(v) => patch({ text: v })} big />
-        </label>
-      </div>
+      {tab === 'summary' ? (
+        <div className="lg-qs">
+          <LineList label="Findings" value={draft.findings} placeholder={'What became clear\nWhat to change\nWhat to keep'} onChange={(findings) => patch({ findings })} tone="findings" />
+          <LineList label="Open questions" value={draft.questions || []} placeholder={'What still needs an answer?'} onChange={(questions) => patch({ questions: questions.length ? questions : undefined })} tone="questions" />
+          <Prose label="Summary" value={draft.text} placeholder="The write-up: what it all adds up to…" onChange={(text) => patch({ text })} />
+        </div>
+      ) : (
+        <div className="lg-qs">
+          <Prose label="Transcript" value={draft.transcript || ''} placeholder="Paste the full transcript here…" onChange={(transcript) => patch({ transcript: transcript || undefined })} />
+        </div>
+      )}
       <footer className="mr-foot lg-foot">
         <button
           type="button"
-          className="lg-ghost"
+          className={`lg-ghost${isNew ? '' : ' is-danger'}`}
           onClick={() => {
+            if (!isNew && !window.confirm(`Delete “${draft.title || 'this overview'}”?`)) return;
             save.cancel();
             removeOverview(draft);
             onDone(false);
           }}
         >
-          Discard
+          {isNew ? 'Discard' : 'Delete'}
         </button>
         <button type="button" className="mr-log" onClick={finish} disabled={!filled}>
-          <span>Log it</span>
+          <span>{isNew ? 'Log it' : 'Done'}</span>
           <Icon name="arrow" />
         </button>
       </footer>
     </article>
   );
+}
+
+function overviewFilled(o: BeingOverview) {
+  return Boolean(o.title.trim() || o.text.trim() || o.findings.length || o.questions?.length || o.transcript?.trim());
+}
+
+/** A list (findings, questions) shown as a list, with an Edit switch to a one-per-line box. */
+function LineList({ label, value, placeholder, onChange, tone }: { label: string; value: string[]; placeholder: string; onChange: (v: string[]) => void; tone: string }) {
+  const [editing, setEditing] = useState(!value.length);
+  const [raw, setRaw] = useState(value.join('\n'));
+  return (
+    <section className={`lg-q is-${tone}`}>
+      <div className="lg-part-head">
+        <span className="lg-q-text">
+          {label}
+          {editing ? <em> · one per line</em> : null}
+        </span>
+        {value.length || editing ? (
+          <button type="button" className="lg-edit" onClick={() => setEditing(!editing)}>
+            {editing ? 'Done' : 'Edit'}
+          </button>
+        ) : null}
+      </div>
+      {editing ? (
+        <AutoText
+          value={raw}
+          placeholder={placeholder}
+          onChange={(v) => {
+            setRaw(v);
+            onChange(v.split('\n').map((l) => l.replace(/^\s*[-•*]\s*|^\s*\d+[.)]\s+/, '').trim()).filter(Boolean));
+          }}
+        />
+      ) : (
+        <ol className="lg-list">
+          {value.map((v, i) => (
+            <li key={i}>{v}</li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+/** Long text shown as a readable page (## headings, - bullets, paragraphs), with an Edit switch to the raw box. */
+function Prose({ label, value, placeholder, onChange }: { label: string; value: string; placeholder: string; onChange: (v: string) => void }) {
+  const [editing, setEditing] = useState(!value.trim());
+  return (
+    <section className="lg-q is-writeup">
+      <div className="lg-part-head">
+        <span className="lg-q-text">{label}</span>
+        {value.trim() || editing ? (
+          <button type="button" className="lg-edit" onClick={() => setEditing(!editing)}>
+            {editing ? 'Done' : 'Edit'}
+          </button>
+        ) : null}
+      </div>
+      {editing ? <AutoText value={value} placeholder={placeholder} onChange={onChange} big /> : <ProseView text={value} />}
+    </section>
+  );
+}
+
+function ProseView({ text }: { text: string }) {
+  const blocks = text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const out: ReactNode[] = [];
+  let bullets: string[] = [];
+  const flush = () => {
+    if (bullets.length) out.push(<ul key={`u${out.length}`}>{bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>);
+    bullets = [];
+  };
+  for (const b of blocks) {
+    if (b.startsWith('- ')) {
+      bullets.push(b.slice(2));
+      continue;
+    }
+    flush();
+    if (b.startsWith('## ')) out.push(<h4 key={out.length} className="lg-section">{b.slice(3)}</h4>);
+    else out.push(<p key={out.length}>{b}</p>);
+  }
+  flush();
+  return <div className="lg-prose">{out}</div>;
 }
 
 /* ---------- Make or change a guided log's questions ---------- */

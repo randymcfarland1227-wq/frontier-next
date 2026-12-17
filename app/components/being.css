@@ -378,7 +378,7 @@
 .sk-app .mr-body mark.mr-caught-mark::after { content: "✦"; margin-left: 3px; font-size: 0.7em; color: var(--mr-violet); vertical-align: super; }
 
 /* @ links inside the words */
-.sk-app .mr-ref, .sk-app .mr-refchip, .sk-app .mr-pop-row { --k: var(--mr-focus); }
+.sk-app .mr-ref, .sk-app .mr-pop-row { --k: var(--mr-focus); }
 .sk-app .is-focus { --k: var(--mr-focus); }
 .sk-app .is-task { --k: var(--mr-task); }
 .sk-app .is-bill { --k: var(--mr-bill); }
@@ -479,14 +479,7 @@
 .sk-app .mr-chunk-items button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -8px var(--c); }
 
 /* Footer: what it's tied to, what was caught, and Log it */
-.sk-app .mr-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px clamp(20px, 2.8vw, 38px) clamp(18px, 2.4vw, 28px); border-top: 1px solid rgba(255, 255, 255, 0.07); }
-.sk-app .mr-foot-info { display: grid; gap: 10px; min-width: 0; flex: 1; }
-.sk-app .mr-linked { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.sk-app .mr-refchip, .sk-app .mr-caughtchip { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 5px 12px 5px 6px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--k, var(--mr-violet)) 36%, transparent); background: color-mix(in srgb, var(--k, var(--mr-violet)) 10%, transparent); font-size: 12.5px; font-weight: 500; color: var(--mr-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sk-app .mr-refchip { cursor: pointer; transition: background 0.2s ease, transform 0.2s var(--mr-ease); }
-.sk-app .mr-refchip:hover { background: color-mix(in srgb, var(--k) 22%, transparent); transform: translateY(-1px); }
-.sk-app .mr-caughtchip { --k: var(--mr-violet); }
-.sk-app .mr-refkind { padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--k, var(--mr-violet)) 30%, transparent); font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: color-mix(in srgb, var(--k, var(--mr-violet)) 50%, #fff); }
+.sk-app .mr-foot { display: flex; align-items: center; justify-content: flex-end; gap: 16px; flex-wrap: wrap; padding: 16px clamp(20px, 2.8vw, 38px) clamp(18px, 2.4vw, 28px); border-top: 1px solid rgba(255, 255, 255, 0.07); }
 .sk-app .mr-log {
   position: relative;
   display: inline-flex;

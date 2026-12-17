@@ -35,7 +35,6 @@ export type RefOption = { kind: RefKind; id: string; label: string; hint: string
 type Custom = Array<{ name: string; tone: Tone }>;
 type Patch = Partial<Pick<Reflection, 'html' | 'text' | 'refs' | 'title' | 'date' | 'feelings'>>;
 
-const KIND_WORD: Record<RefKind, string> = { focus: 'Focus', task: 'Task', bill: 'Bill', list: 'List', goal: 'Goal' };
 const TONES: Tone[] = ['bright', 'calm', 'tender', 'stormy'];
 const TONE_HINT: Record<Tone, string> = { bright: 'Good energy', calm: 'Steady', tender: 'Low', stormy: 'On edge' };
 
@@ -318,30 +317,6 @@ function Journal({
       <Editor draft={draft} catalog={catalog} placeholder={prompt} onPatch={onPatch} onOpenRef={onOpenRef} onCatch={onCatch} />
 
       <footer className="mr-foot">
-        <div className="mr-foot-info">
-          {draft.refs.length ? (
-            <div className="mr-linked">
-              <span className="mr-soft">Tied to</span>
-              {draft.refs.map((r) => (
-                <button key={`${r.kind}:${r.id}`} type="button" className={`mr-refchip is-${r.kind}`} onClick={() => onOpenRef(r)} title={`Open ${r.label}`}>
-                  <span className="mr-refkind">{KIND_WORD[r.kind]}</span>
-                  {r.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {draft.catches.length ? (
-            <div className="mr-linked">
-              <span className="mr-soft">Caught to Self</span>
-              {draft.catches.map((c) => (
-                <span key={c.id} className="mr-caughtchip" title={c.text}>
-                  <span className="mr-refkind">{catchLabel(c.to)}</span>
-                  {c.text.length > 48 ? `${c.text.slice(0, 48).trimEnd()}…` : c.text}
-                </span>
-              ))}
-            </div>
-          ) : null}
-        </div>
         <button type="button" className="mr-log" onClick={onLog} disabled={!hasContent(draft)}>
           <span>Log it</span>
           <Icon name="arrow" />

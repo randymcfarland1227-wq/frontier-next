@@ -328,6 +328,30 @@ export function HomeTop({
             <span className="sk-hero-time">{time(now)}</span>
           </button>
           <WeatherChip compact />
+          <button
+            type="button"
+            className="sk-hero-rings tone-habit"
+            onClick={() => enter("ticktick")}
+            title={`TickTick today — habits ${habitsLogged}/${habitsTotal} · tasks ${tasksLogged}/${tasksTotal} — opens TickTick`}
+          >
+            {[
+              { label: "Habits", done: habitsLogged, total: habitsTotal },
+              { label: "Tasks", done: tasksLogged, total: tasksTotal },
+            ].map((p) => {
+              const pc = p.total ? Math.round((p.done / p.total) * 100) : 0;
+              return (
+                <span key={p.label} className="sk-hero-ring" title={`${p.label} · ${p.done}/${p.total}`}>
+                  <span
+                    className="sk-pie"
+                    role="img"
+                    aria-label={`${pc}% of ${p.label.toLowerCase()} done`}
+                    style={{ "--pc": `${pc}%` } as React.CSSProperties}
+                  />
+                  <b>{pc}%</b>
+                </span>
+              );
+            })}
+          </button>
           <div className="sk-hero-bar-right">
             <MotivateButton className="sk-hero-today" />
           </div>

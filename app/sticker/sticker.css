@@ -8821,3 +8821,20 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-hum-out { display: inline-flex; align-items: center; gap: 4px; color: #b9c7ff; font: 600 13px/1 "DM Sans", system-ui, sans-serif; text-decoration: none; }
 .sk-app .sk-hum-out:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .sk-app .sk-hum-note { position: relative; margin: 0; color: #8f98c2; font: 400 11.5px/1.4 "DM Sans", system-ui, sans-serif; }
+
+/* Collapsed Home header: mini Habits + Tasks rings after the weather chip (same numbers as the
+   open header's Habits & Tasks sticker; click opens TickTick). */
+.sk-app .sk-hero-rings {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 2px 8px;
+  border: 1.5px solid #ffffffcc; border-radius: 999px; background: #ffffff59; color: var(--sk-ink);
+  --ring: #14a394;
+  font: 600 12px/1 "DM Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.sk-app .sk-hero-rings:hover { background: #ffffff80; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-hero-rings { background: #ffffff1f; border-color: #ffffff40; color: #fbf9ff; --ring: var(--sk-habit); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-hero-rings:hover { background: #ffffff33; }
+.sk-app .sk-hero-ring { display: inline-flex; align-items: center; gap: 4px; }
+.sk-app .sk-hero.is-collapsed .sk-hero-rings .sk-pie {
+  width: 15px; height: 15px; border-width: 1.5px;
+  background: conic-gradient(var(--ring) var(--pc, 0%), color-mix(in srgb, currentColor 22%, transparent) 0);
+}

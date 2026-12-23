@@ -130,6 +130,8 @@ import { FOCUS_LIST_EVENT, moveFitnessToOngoing, ONGOING_KEY, readOngoingIds, se
 import { debtDues, useDebtFile } from '../lib/debtFile';
 import { useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
 import { LogsView } from './components/LogsView';
+import { CompletionLog } from './components/CompletionLog';
+import { offerCompletionLog } from '../lib/completionLogs';
 import { UpdateNotice } from './components/UpdateNotice';
 import { BackupGuard } from './components/BackupGuard';
 import { TaskSorting } from './components/TaskSorting';
@@ -1221,6 +1223,9 @@ export function LifeHub() {
     if (source === 'gmail') unstarGmail(id);
 
     if (source === 'ticktick') {
+      // A habit or task with its own log (weigh-in, a Why › Logs routine, a Music Hub session) offers it now,
+      // dated today. The check-off above is already done; skipping the log saves nothing.
+      offerCompletionLog(id, title);
       const habit = isTickTickHabit({ id, kind: taskNow?.kind });
       if (habit) {
         checkInTickTickHabit(id);
@@ -1601,6 +1606,7 @@ goalsData ? (
           onCancel={() => setPendingArea(null)}
         />
       ) : null}
+      <CompletionLog enter={enter} />
     </main>
     </SiteListsContext.Provider>
   );

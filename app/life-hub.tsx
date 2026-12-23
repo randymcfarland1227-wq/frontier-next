@@ -131,6 +131,7 @@ import { DebtPopHost } from './components/DebtPop';
 import { applySiteLists, siteListForTask, withShippingLists, openSiteList, SiteListsContext, useSiteListStore } from '../lib/siteLists';
 import { FOCUS_LIST_EVENT, moveFitnessToOngoing, ONGOING_KEY, readOngoingIds, seedOngoingGoals } from '../lib/ongoingGoals';
 import { debtDues, owedOf, useDebtFile } from '../lib/debtFile';
+import { withLaterShelf } from '../lib/scheduled';
 import { addToBListShelf, useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
 import { LogsView } from './components/LogsView';
 import { CompletionLog } from './components/CompletionLog';
@@ -822,8 +823,13 @@ export function LifeHub() {
     // A project list item (`self:ftask:…`) isn't in any site feed: its title is on the project card.
     const stepTitle = (key: string) => (key.startsWith('self:ftask:') ? focusPinItems().find(f => `self:${f.id}` === key)?.title : undefined);
     const parentTitle = (key: string) => (key.startsWith('project:') ? key.slice(8) : priorityLanes[key]?.title || titles.get(key) || stepTitle(key) || 'another task');
-    return withLinkedShelves(taskPools, subtaskLinks, parentTitle);
-  }, [taskPools, subtaskLinks, priorityLanes]);
+    const linked = { ...withLinkedShelves(taskPools, subtaskLinks, parentTitle) };
+    // Every site: a task whose start day is still ahead (its Day, a Self task's day, Role Hub's "Do on")
+    // waits on the site's Later shelf, off All and the open count, until that day.
+    const selfDue = new Map<string, string>(selfItems.filter(i => i.due && !i.done).map(i => [i.id, i.due!] as [string, string]));
+    for (const id of Object.keys(linked) as SourceId[]) if (linked[id]) linked[id] = withLaterShelf(linked[id]!, id, priorityLanes, selfDue, rolledDay);
+    return linked;
+  }, [taskPools, subtaskLinks, priorityLanes, selfItems, rolledDay]);
   const displaySiteLists = useMemo(() => withShippingLists(linkedPools, siteListStore), [linkedPools, siteListStore]);
   // One-time setups (2026-12-04): the Launch Peculiar project holding the Candle lists, and the WI-125 Malik lock.
   useEffect(() => {

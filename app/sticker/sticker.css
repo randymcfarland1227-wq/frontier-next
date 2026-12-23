@@ -6357,6 +6357,10 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-all-t { min-width: 0; font: 500 12px/1.3 "DM Sans", system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sk-app .sk-all-when { flex: none; font: 500 10.5px/1 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); white-space: nowrap; }
 .sk-app .sk-all-when.is-late { color: var(--sk-alert-ink); font-weight: 700; }
+/* Later (start day still ahead): a soft glass day chip, and the row reads a touch quieter until its day */
+.sk-app .sk-all-when.is-later, .sk-app .sk-later-day { padding: 3px 7px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--sk-ink) 14%, transparent); background: color-mix(in srgb, var(--sk-ink) 6%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.sk-app .sk-later-day { font: 500 10.5px/1 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); white-space: nowrap; }
+.sk-app .sk-all-row.is-later .sk-all-t { opacity: .78; }
 
 /* All tab: Tasks / Projects / Projects & tasks filter, small like the rows */
 .sk-app .sk-seg.sk-all-show { box-shadow: none; border-width: 1.5px; border-radius: 8px; }

@@ -23,6 +23,7 @@ import { shownMetric } from "../../lib/actionable";
 import { metricValue } from "../../lib/protocol";
 import {
   openTaskPanel,
+  updatePinDetails,
   pinKey,
   pinDragProps,
   usePriorityPins,
@@ -39,7 +40,8 @@ import { cardInDoingNow } from "../../lib/focusPins";
 import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { tagTone } from "../../lib/tagTone";
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from "../../lib/taskTags";
-import { loadSelfItems } from "../../lib/adapters/self";
+import { loadSelfItems, setSelfDue, SELF_ITEMS_EVENT } from "../../lib/adapters/self";
+import { LATER_SHELF, shortDay } from "../../lib/scheduled";
 import { moveItem, moveSelfTask, removeItem } from "../../lib/siteMoves";
 import { setRoleActive, shelfOf } from "../../lib/roleShelves";
 import { bListMove } from "../../lib/bList";
@@ -792,6 +794,15 @@ function SiteShelves({ snapshot }: { snapshot: SourceSnapshot }) {
                       >
                         {t.title}
                       </a>
+                    ) : s.id === LATER_SHELF.id ? (
+                      <button
+                        type="button"
+                        className="sk-rt sk-shelf-link"
+                        onClick={() => openTaskPanel(pinKey(snapshot.source as SourceId, t.id))}
+                        title={`${hint} · shows on ${shortDay(t.startsOn!)} · open to change its day`}
+                      >
+                        {t.title}
+                      </button>
                     ) : (
                       <span className="sk-rt" title={hint}>
                         {t.title}
@@ -819,6 +830,10 @@ function SiteShelves({ snapshot }: { snapshot: SourceSnapshot }) {
                       >
                         Active
                       </button>
+                    ) : s.id === LATER_SHELF.id && t.startsOn ? (
+                      <span className="sk-later-day" title={`Back on the open list ${shortDay(t.startsOn)}`}>
+                        {shortDay(t.startsOn)}
+                      </span>
                     ) : s.id === "blist" ? (
                       <button
                         type="button"
@@ -1140,6 +1155,18 @@ function rowMeta(
     .join(" · ");
 }
 
+/**
+ * "Show it now" for a Later task: clears the day Life Hub set (task pop-out Day, or a Self task's own day).
+ * A day that came from its site (Role Hub's "Do on") can only change there, so there's nothing to clear here.
+ */
+function clearStartDay(sid: SourceId, t: TaskItem, lanes: ReturnType<typeof usePriorityPins>["lanes"]): (() => void) | undefined {
+  const key = pinKey(sid, t.id);
+  if (lanes[key]?.due) return () => updatePinDetails(key, { due: undefined });
+  const selfId = sid === "self" ? t.id : t.id.startsWith("self:") ? t.id.slice(5) : undefined;
+  if (selfId && loadSelfItems().some((i) => i.id === selfId && i.due)) return () => { setSelfDue(selfId, undefined); window.dispatchEvent(new Event(SELF_ITEMS_EVENT)); };
+  return undefined;
+}
+
 export function SitesSection({
   snapshots,
   enter,
@@ -1416,8 +1443,10 @@ function AllTasks({
               key: pinKey(b.sid, t.id),
             }))
       ).filter((x) => !lanes[x.key]?.lane),
+      // Tasks with a start day still ahead (lib/scheduled.ts): off the count, folded under the box until that day.
+      later: show === "projects" ? [] : snapshots[b.sid]?.shelves?.find((x) => x.id === LATER_SHELF.id)?.items || [],
     }))
-    .filter((b) => b.tasks.length || b.projects.length || b.blist.length);
+    .filter((b) => b.tasks.length || b.projects.length || b.blist.length || b.later.length);
   const total = boxes.reduce(
     (n, b) => n + b.tasks.length + b.projects.length,
     0,
@@ -1458,6 +1487,33 @@ function AllTasks({
       </MenuRow>
     );
   };
+  // A task on the Later shelf: same row, its start day on the right; the menu can bring it back now.
+  const laterRow = (sid: SourceId, t: TaskItem) => {
+    const key = pinKey(sid, t.id);
+    const clear = clearStartDay(sid, t, lanes);
+    return (
+      <MenuRow
+        key={`later-${key}`}
+        className="sk-all-row is-later"
+        title={t.title}
+        items={() => [ip.menuItem(key), { label: "Show it now (clear its day)", hidden: !clear, onSelect: () => clear?.() }]}
+      >
+        <Circle onDone={() => onCompleteTask(sid, t)} label={`Done: ${t.title}`} className={ip.checkClass(key)} />
+        <button
+          type="button"
+          className="sk-all-main"
+          onClick={() => openTaskPanel(key)}
+          title={`${t.title} · shows on ${shortDay(t.startsOn!)} · open to change its day`}
+        >
+          <span className="sk-all-type" aria-label="Later" title="Later">
+            <Icon name="clock" size={12} />
+          </span>
+          <span className="sk-all-t"><span>{t.title}</span></span>
+        </button>
+        <span className="sk-all-when is-later">{shortDay(t.startsOn!)}</span>
+      </MenuRow>
+    );
+  };
   return (
     <Group
       tone="open"
@@ -1483,7 +1539,7 @@ function AllTasks({
     >
       {boxes.length ? (
         <div className="sk-all-boxes">
-          {boxes.map(({ sid, tasks, projects: projs, blist }) => (
+          {boxes.map(({ sid, tasks, projects: projs, blist, later }) => (
             <section key={sid} className="sk-all-box" data-site={sid}>
               <h4 className="sk-all-boxh">
                 <span>{sourceById[sid].shortName}</span>
@@ -1501,6 +1557,21 @@ function AllTasks({
                 </MenuRow>
               ))}
               {tasks.map((t) => row(sid, t))}
+              {later.length ? (
+                <>
+                  <button
+                    type="button"
+                    className="sk-all-subh"
+                    aria-expanded={bOpen.has(`later:${sid}`)}
+                    onClick={() => toggleB(`later:${sid}`)}
+                    title={bOpen.has(`later:${sid}`) ? "Fold Later" : "Show Later: tasks with a start day still ahead, not counted until then"}
+                  >
+                    <Icon name="chevron" size={9} className={bOpen.has(`later:${sid}`) ? "is-open" : ""} />
+                    Later <span className="sk-all-n">{later.length}</span>
+                  </button>
+                  {bOpen.has(`later:${sid}`) && later.map((t) => laterRow(sid, t))}
+                </>
+              ) : null}
               {blist.length ? (
                 <>
                   <button

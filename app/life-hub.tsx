@@ -155,6 +155,7 @@ import { useSheetSaves } from '../lib/sheetQueue';
 import { lockNow } from '../lib/locks';
 import { setSheetWriter } from './components/BillControls';
 import { setMeta as setMoneyMetaEntry } from '../lib/moneyMeta';
+import { copySheetRunsToRefresh } from '../lib/agentRefresh';
 import { MoneyPage, MoneyPanelHost } from './components/MoneyPage';
 
 const starterFocus: FocusItem[] = [
@@ -242,6 +243,10 @@ export function LifeHub() {
   const sheet = useSheetSaves(cachedMoney);
   const moneySnap = sheet.snap;
   const moneyModel = useMemo(() => (moneySnap ? parseMoney(moneySnap) : null), [moneySnap]);
+  // Run agent results in the money sheet also land in Money › Summary › Fetching Refresh (lib/agentRefresh.ts).
+  useEffect(() => {
+    copySheetRunsToRefresh(moneySnap);
+  }, [moneySnap]);
   // Paid on Life Hub: logged here (synced), and a sheet row is crossed off in the sheet too.
   // Focus-card bill rows (and anything else) can ask to mark a bill paid: lib/finLinks requestPayBill.
   const payBillRef = useRef<(key: string) => void>(() => {});

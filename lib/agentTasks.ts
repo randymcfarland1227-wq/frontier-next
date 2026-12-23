@@ -12,8 +12,13 @@
  * Either way the rows are tied to that one occurrence's task id (self-rep-card-verify-2026-12-22).
  *
  * Saved per occurrence in cloud moneyMeta `agent:<occurrence id>` → { agentRun }.
+ *
+ * Each run is also copied into Money › Summary › Fetching Refresh (Randy, Dec 23) as its own entry, with a fixed
+ * id per run (`refresh:agent-<task id>-<hash of Ran>`), so every device makes the same one and a run is never
+ * copied twice, even after it's removed from the log.
  */
 import type { MoneySnapshot } from './money';
+import type { RefreshEntry, RefreshRow, RefreshStatus, RefreshStep } from './refreshLog';
 
 export const AGENT_TAB = 'Agent results';
 export const AGENT_HEADER = ['Task', 'Ran', 'Account', 'Balance', 'Limit', 'Next payment', 'Due', 'Status', 'Next step'];
@@ -142,3 +147,86 @@ export function parsePasted(text: string, now = new Date()): AgentResult | null 
 
 /** The sheet's result wins over a pasted one once it's there (it's the full write from the run). */
 export const resultOf = (sheet: AgentResult | null, meta?: AgentRunMeta): AgentResult | null => sheet || meta?.pasted || null;
+
+/** Every run in the "Agent results" tab: one per task id + Ran, in sheet order. */
+export function sheetRuns(snap: MoneySnapshot | null): Array<{ id: string; result: AgentResult }> {
+  const v = snap?.tabs?.[AGENT_TAB]?.v;
+  if (!v?.length) return [];
+  const head = v.findIndex(r => clean(r[0]).toLowerCase() === 'task');
+  if (head < 0) return [];
+  const cols = v[head].map(c => clean(c).toLowerCase());
+  const at = (name: string) => cols.indexOf(name);
+  const groups = new Map<string, { id: string; ran: string; rows: AgentRow[] }>();
+  for (const r of v.slice(head + 1)) {
+    const id = clean(r[at('task')]);
+    if (!agentTaskOf(id)) continue;
+    const ran = clean(r[at('ran')]);
+    const g = groups.get(`${id}|${ran}`) || { id, ran, rows: [] };
+    const row = rowFrom(r, at);
+    if (row) g.rows.push(row);
+    groups.set(`${id}|${ran}`, g);
+  }
+  return [...groups.values()].flatMap(g => {
+    const result = finish(g.rows, g.ran, 'sheet');
+    return result ? [{ id: g.id, result }] : [];
+  });
+}
+
+const hash = (s: string) => {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+};
+
+/** The Fetching Refresh entry id for one run. */
+export const agentRefreshId = (id: string, result: AgentResult) => `agent-${id}-${hash(`${result.via}|${result.ran}`)}`;
+
+function refreshStatus(text = ''): RefreshStatus | undefined {
+  const s = text.toLowerCase();
+  if (!s) return undefined;
+  if (/returned|reversed/.test(s)) return 'returned';
+  if (/late|overdue|past/.test(s)) return 'pastdue';
+  if (/missed|no payment|missing/.test(s)) return 'missing';
+  if (/pending|processing|held|posted/.test(s)) return 'held';
+  if (/paid|settled|cleared/.test(s)) return 'settled';
+  return 'info';
+}
+
+function refreshStep(r: AgentRow): RefreshStep | undefined {
+  const s = `${r.status || ''} ${r.step || ''}`.toLowerCase();
+  if (/wait|pending|processing|on them|their reply|response/.test(s)) return 'waiting';
+  if (/late|overdue|past due|missed|returned/.test(s)) return 'you';
+  if (/\bcall\b|pay by|your move|you need|log in/.test((r.step || '').toLowerCase())) return 'you';
+  if (/paid|settled|current|nothing to do|no action|\bok\b/.test(s)) return 'done';
+  if (/\bdue\b/.test(s)) return 'you';
+  return undefined;
+}
+
+/** One run as a Fetching Refresh entry. `day` = the day Life Hub copied it (YYYY-MM-DD). */
+export function agentRefreshEntry(id: string, result: AgentResult, day: string): RefreshEntry {
+  const task = agentTaskOf(id)!;
+  const card = task.kind === 'card-verify';
+  const rows: RefreshRow[] = result.rows.map(r => {
+    const row: RefreshRow = { name: r.account };
+    if (r.balance) row.bal = r.balance;
+    if (r.limit) row.limit = r.limit;
+    const due = r.next && r.due ? `${r.next} by ${r.due}` : r.next || r.due;
+    if (due) row.due = due;
+    const status = refreshStatus(r.status);
+    if (status) row.status = status;
+    const step = refreshStep(r);
+    if (step) row.step = step;
+    if (r.step) row.next = r.step;
+    else if (r.status) row.next = r.status;
+    return row;
+  });
+  return {
+    id: agentRefreshId(id, result),
+    title: `${dayLabel(day)} · ${card ? 'Card check' : 'Pay later check'} (Run agent)`,
+    date: day,
+    by: `Claude · Run agent${result.ran ? `, ${result.ran}` : ''}${result.via === 'paste' ? ' · pasted' : ''}`,
+    background: `From this week's ${card ? 'Credit Card Update / Next Payment Amount Verification' : 'Paylater Date/Amount Verification'} task (week of ${dayLabel(task.day)}).`,
+    ...(result.summary ? { summary: result.summary } : {}),
+    rows,
+  };
+}

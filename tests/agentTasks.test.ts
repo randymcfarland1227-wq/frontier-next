@@ -57,3 +57,42 @@ test('the sheet result wins over a pasted one', () => {
   assert.equal(resultOf(null, { pasted })?.ran, 'a');
   assert.equal(resultOf(null, {}), null);
 });
+
+import { agentRefreshEntry, agentRefreshId, sheetRuns } from '../lib/agentTasks';
+
+test('every run in the sheet is its own group; unknown task ids are skipped', () => {
+  const s = snap([
+    HEAD,
+    ['self-rep-card-verify-2026-12-22', 'Dec 23 4:00 PM', 'Indigo', '$310', '$500', '$40', '1/6', 'due', ''],
+    ['self-rep-card-verify-2026-12-22', 'Dec 23 5:10 PM', 'Indigo', '$290', '$500', '$40', '1/6', 'paid', 'Nothing to do'],
+    ['something-else', 'Dec 23', 'X', '', '', '', '', '', ''],
+    ['self-rep-paylater-verify-2026-12-18', 'Dec 19', 'Affirm · ALDI', '$79', '', '$26.33', '12/26', 'pending', 'Waiting on Affirm to move the date'],
+  ]);
+  const runs = sheetRuns(s);
+  assert.deepEqual(runs.map(r => `${r.id} ${r.result.ran}`), [
+    'self-rep-card-verify-2026-12-22 Dec 23 4:00 PM',
+    'self-rep-card-verify-2026-12-22 Dec 23 5:10 PM',
+    'self-rep-paylater-verify-2026-12-18 Dec 19',
+  ]);
+  // Same run, same id on every device; a different run, a different id.
+  assert.equal(agentRefreshId(runs[0].id, runs[0].result), agentRefreshId(runs[0].id, { ...runs[0].result }));
+  assert.notEqual(agentRefreshId(runs[0].id, runs[0].result), agentRefreshId(runs[1].id, runs[1].result));
+});
+
+test('a run becomes a Fetching Refresh entry with each account’s next step', () => {
+  const result = { ran: 'Dec 23 5:10 PM', via: 'sheet' as const, summary: 'Milestone is late.', rows: [
+    { account: 'Indigo', balance: '$290', limit: '$500', next: '$40', due: '1/6', status: 'paid', step: 'Nothing to do' },
+    { account: 'Milestone', balance: '$120', next: '$25', due: '1/2', status: 'overdue', step: 'Pay by 1/2' },
+    { account: 'Affirm · ALDI', next: '$26.33', due: '12/26', status: 'pending', step: 'Waiting on Affirm' },
+  ] };
+  const e = agentRefreshEntry('self-rep-card-verify-2026-12-22', result, '2026-12-23');
+  assert.equal(e.title, 'Dec 23 · Card check (Run agent)');
+  assert.equal(e.date, '2026-12-23');
+  assert.equal(e.summary, 'Milestone is late.');
+  assert.deepEqual(e.rows, [
+    { name: 'Indigo', bal: '$290', limit: '$500', due: '$40 by 1/6', status: 'settled', step: 'done', next: 'Nothing to do' },
+    { name: 'Milestone', bal: '$120', due: '$25 by 1/2', status: 'pastdue', step: 'you', next: 'Pay by 1/2' },
+    { name: 'Affirm · ALDI', due: '$26.33 by 12/26', status: 'held', step: 'waiting', next: 'Waiting on Affirm' },
+  ]);
+  assert.equal(e.id, agentRefreshId('self-rep-card-verify-2026-12-22', result));
+});

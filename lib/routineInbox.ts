@@ -34,6 +34,8 @@ export type InboxItem = {
   /** What the run did with the reply */
   answer?: string;
   answeredAt?: string;
+  /** Made into a task from its right-click menu: where it went ("Finances", "Finance › Confirmations"). Cleared from the list as handled. */
+  task?: { where: string; at: string };
   at: string;
 };
 export type InboxStore = Record<string, InboxItem>;
@@ -73,6 +75,14 @@ export function setInboxStatus(ids: string[], status: InboxItem['status']) {
   const next = { ...s };
   for (const id of ids) if (next[id]) next[id] = { ...next[id], status, at };
   put(next);
+}
+
+/** A finding made into a task: it leaves the list as handled (status done) and remembers where the task went. */
+export function markInboxTasked(id: string, where: string) {
+  const s = loadInbox();
+  if (!s[id]) return;
+  const at = new Date().toISOString();
+  put({ ...s, [id]: { ...s[id], status: 'done', task: { where, at }, at } });
 }
 
 export function useInbox(): InboxItem[] {

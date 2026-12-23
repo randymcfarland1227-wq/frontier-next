@@ -5189,7 +5189,7 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-fd-lfold:hover { opacity: 1; background: rgba(255, 255, 255, .08); }
 .sk-app .sk-fd-lfold svg { transition: transform .15s; }
 .sk-app .sk-fd-lfold[aria-expanded="false"] svg { transform: rotate(-90deg); }
-.sk-app .sk-fd-list.is-collapsed > :not(.sk-fd-lhead):not(.sk-fd-lbar) { display: none; }
+.sk-app .sk-fd-list.is-collapsed > :not(.sk-fd-lhead):not(.sk-fd-lbar):not(.sk-totask) { display: none; }
 
 /* % done on Action List projects */
 .sk-app .sk-brief-entry:has(> .sk-brief-pct) { grid-template-columns: minmax(0, 1fr) auto; }

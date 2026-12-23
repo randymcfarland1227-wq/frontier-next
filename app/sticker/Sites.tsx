@@ -45,6 +45,7 @@ import { setRoleActive, setSiteBList, shelfOf } from "../../lib/roleShelves";
 import { DayMenu, shortDue } from "../components/DayMenu";
 import { MenuRow, useRowGesture, useRowMenu } from "../components/RowMenu";
 import { focusCardProgressKey, useInProgress } from "../../lib/inProgress";
+import { ReviewDot } from "../components/HabitReview";
 import { SiteIcon } from "../components/SiteIcon";
 import { Circle, FoldGroup, Group, ListHead, PaneToolSlotContext, Section, type Tone } from "./kit";
 import { createPortal } from "react-dom";
@@ -254,6 +255,7 @@ function TaskRow({
         {/* The star rides on the title line (right of the name), not on a line of its own. */}
         <span className="sk-rt">
           <span className={ip.lineClass(key, task.status === "done")}>{task.title}</span>
+          {sourceId === "ticktick" && isHabit(task) ? <ReviewDot id={task.id} title={task.title} /> : null}
           {starred ? (
             <span className="sk-fact sk-starred sk-rt-star" title="Starred" aria-label="Starred">
               <Icon name="star" size={12} />

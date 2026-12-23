@@ -142,6 +142,7 @@ import { billDues, fromDayKey, loadCachedSchedule, paidBillKeys, pullScheduleSna
 import { lifeSubDues, useLifeSubs, withoutSheetTwins } from '../lib/lifeSubs';
 import { hubCardDues, useExtraCards } from '../lib/extraCards';
 import { FinanceTaskAdd } from './components/FinanceTaskAdd';
+import { MoneyQuickAddHost } from './components/MoneyQuickAdd';
 import { metaName, useMoneyMeta } from '../lib/moneyMeta';
 import { payPlanDues, usePayPlans } from '../lib/payPlans';
 import { findingPaymentDues, useFindings } from '../lib/finFindings';
@@ -1572,6 +1573,7 @@ goalsData ? (
       <ResearchHost />
       <HabitReviewHost />
       <MoneyPanelHost model={moneyModel} dues={moneyDues} monthDues={monthDues} paidAt={paidAt} onPaid={payBill} />
+      <MoneyQuickAddHost model={moneyModel} dues={moneyDues} onSave={sheet.save} />
       <DebtPopHost />
       <FocusDrawer
         open={focusOpen}

@@ -539,3 +539,15 @@ closing the pop-out, Not now, or leaving every box empty saves nothing.
   Dashboard reloads on `lifehub:day-record`); Journal / Personal Check In → a Being reflection; anything with Marvel → Marvel's Den
   in its own window; Weekly Finances Review → Money; Goal Review → Why › Goals & Effort; Music Month Review → the Google Doc
   linked in the task's own notes (Music page if none).
+
+## Money quick add (Dec 23)
+- **Where**: Home › Doing Now & Sites › Finances tab, "Quick add to Money" bar (`app/components/MoneyQuickAdd.tsx`, bar in
+  HomeView's `siteExtra` for `radall`, host mounted in `life-hub.tsx` beside `MoneyPanelHost`). Also a "Needs you" finding's
+  right-click → **Add to Money…** (fills the form from the finding and marks it handled once added, via `markInboxTasked`).
+- **Types, in 3 chunks**: Owe & pay (bill, split a bill, subscription, cash advance, pay later), Shopping (I'm out of…, to buy,
+  want, need), Other (money coming in, finance task). Each uses the same store Money uses; `lib/moneyQuickAdd.ts` says where.
+- **Split a bill** (Verizon on a 2-payment plan): payment 1 keeps the bill's key (a bill edit: amount, day, "Payment plan · 1 of N"),
+  payments 2… are a finding `split:<due key>` (not `own:`, so not Taxes / Legal) whose payments show in To Pay. Also in every
+  payment's Change form (inline, because those pop-outs are modal), with **Undo the split**. The sheet isn't written.
+- **Subscriptions**: "Not sure I'll keep it" puts the PR #192 Deciding mark on at once (on by itself for a free trial);
+  "Mark one I have as Deciding" picks an existing sub in A–F / G–M / N–S / T–Z chunks. `addLifeSub` now returns the new id.

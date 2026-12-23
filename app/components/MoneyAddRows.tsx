@@ -93,10 +93,20 @@ function addStep(iso: string, i: number, every: 'week2' | 'month'): string {
  * "+ Add pay later": one row per payment left in the Paylater tab's Full Ledger, and the same rows in that
  * provider's table (Klarna / Affirm / Zip are copies of the ledger, so both get them).
  */
-export function PayLaterAdd({ onSave }: { onSave: Save }) {
-  const [open, setOpen] = useState(false);
+export function PayLaterAdd({ onSave, startOpen, name, onDone }: {
+  onSave: Save;
+  /** Open the form straight away (Money quick add); `onDone` runs after it's added (true) or cancelled (false) */
+  startOpen?: boolean;
+  name?: string;
+  onDone?: (added: boolean, name: string) => void;
+}) {
+  const [open, setOpenState] = useState(Boolean(startOpen));
   const blank = { name: '', provider: 'Klarna', amount: '', count: '4', from: '1', first: today(), every: 'week2' as 'week2' | 'month' };
-  const [f, setF] = useState(blank);
+  const [f, setF] = useState(() => ({ ...blank, name: name || '' }));
+  const setOpen = (v: boolean) => {
+    setOpenState(v);
+    if (!v && onDone) onDone(false, '');
+  };
   const { busy, err, run } = useRun(onSave);
   const count = Math.max(1, Math.min(12, Number(f.count) || 1));
   const from = Math.max(1, Math.min(count, Number(f.from) || 1));
@@ -117,8 +127,10 @@ export function PayLaterAdd({ onSave }: { onSave: Save }) {
         const edits: CellEdit[] = [{ tab: 'Paylater', addRows: true, title: 'Full Ledger', under: 'Date', width: 5, wholeRows: true, rows }];
         if (COPY_TABLE[f.provider]) edits.push({ tab: 'Paylater', addRows: true, title: `${f.provider} Sum`, under: COPY_TABLE[f.provider], width: 5, rows });
         if (await run(edits, edits.length - 1)) {
+          const added = f.name.trim();
           setF(blank);
-          setOpen(false);
+          setOpenState(false);
+          onDone?.(true, added);
         }
       }}
       onKeyDown={e => e.key === 'Escape' && setOpen(false)}

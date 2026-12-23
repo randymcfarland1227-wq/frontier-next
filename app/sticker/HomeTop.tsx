@@ -239,6 +239,7 @@ function WeatherChip({ compact = false }: { compact?: boolean }) {
 
 export function HomeTop({
   snapshots,
+  responses = 0,
   bills,
   stats,
   ledger,
@@ -252,6 +253,8 @@ export function HomeTop({
   onCompleteTask,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
+  /** Open "Response required" items, shown in the red box above and not in Needs You */
+  responses?: number;
   bills: BillDue[];
   stats: CompletionStats;
   ledger: CompletionLedger;
@@ -304,8 +307,11 @@ export function HomeTop({
   const weekday = now.toLocaleDateString([], { weekday: "long" });
   const date = now.toLocaleDateString([], { month: "long", day: "numeric" });
   const status = [
+    responses ? `${plural(responses, "response", "responses")} required.` : null,
     needs
-      ? `${plural(needs, "thing needs", "things need")} you.`
+      ? `${plural(needs, responses ? "other thing needs" : "thing needs", responses ? "other things need" : "things need")} you.`
+      : responses
+        ? null
       : "Nothing needs a reply from you right now.",
     next ? `Next up: ${next.title} at ${time(eventStart(next))}.` : null,
   ]
@@ -401,7 +407,7 @@ export function HomeTop({
           icon="bell"
           label="Needs You"
           figure={needs}
-          note={briefParts(brief).slice(0, 2).join(" · ") || "All clear"}
+          note={briefParts(brief).slice(0, 2).join(" · ") || (responses ? "Nothing else" : "All clear")}
           onPress={() => reveal("brief")}
           hint="Mail, role replies, sales and money waiting on you — opens the Daily Brief"
         />

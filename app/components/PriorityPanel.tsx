@@ -20,6 +20,7 @@ import { addOwnItem } from '../../lib/finFindings';
 import { addSelfItem, SELF_ITEMS_EVENT } from '../../lib/adapters/self';
 import type { BillDue } from '../../lib/schedule';
 import { LinkedWorksheets } from './LinkedWorksheet';
+import { AgentRun } from './AgentRun';
 import { worksheetLinkPatch } from '../../lib/worksheets';
 import './priority-panel.css';
 
@@ -358,6 +359,7 @@ export function PriorityPanel({
         </header>
 
         <div className="plan-panel-body">
+        <AgentRun itemKey={item.key} accounts={subs.filter(b => !b.pin && !b.fin).map(b => b.text)} />
         <section className="plan-panel-sec plan-panel-property">
           <h3>
             <label htmlFor="plan-due">Day</label>

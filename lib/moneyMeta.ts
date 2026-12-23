@@ -12,6 +12,7 @@
  *   note:<src>   → { note }                           Randy's note on a bill / sub / pay later (other saved cards, balance left)
  *   last4:<name> → { last4 }                          last 4 digits of a card or bank account (lib/moneyMethods.ts)
  *   decide:<sub> → { decide, name, hubId, markedOn, decidedOn, stopFrom, was }  Subscriptions › Deciding mark (lib/subDeciding.ts)
+ *   agent:<task id> → { agentRun }                      Run agent on a repeating money check: when it was started, a pasted result (lib/agentTasks.ts)
  *   refresh:<id> → { refresh }                           one Fetching Refresh entry: a balance check's findings + changes (lib/refreshLog.ts)
  *   refresh-note:<entry id>-<rand> → { refreshNote }    background added to a saved Fetching Refresh entry
  *   habit-type:<habit id> → { habitType }               a habit's type in Daily Rhythm's Habits band (lib/habitTypes.ts)
@@ -64,6 +65,8 @@ export type MetaEntry = {
   cats?: string[];
   /** shop:want-groups → Wants grouped on Life Hub (e.g. Handycam cords); items are metaName(item title) */
   wantGroups?: WantGroup[];
+  /** agent:<occurrence id> → Run agent on a repeating money check (lib/agentTasks.ts) */
+  agentRun?: import('./agentTasks').AgentRunMeta;
   /** refresh:<id> → one Fetching Refresh log entry (lib/refreshLog.ts); append-only, one key per check */
   refresh?: import('./refreshLog').RefreshEntry;
   /** refresh-note:<entry id>-<rand> → background added to a saved Fetching Refresh entry (append-only) */

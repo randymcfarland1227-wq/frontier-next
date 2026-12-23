@@ -528,3 +528,74 @@
   .sk-app .sk-itempop .sk-linkpick, .sk-app .sk-itempop .sk-linkpick-item { animation: none; }
 }
 @media (pointer: coarse) { .sk-app .sk-itempop .sk-linkpick-item { padding: 10px 12px; } }
+
+/* Run agent card (AgentRun.tsx): the repeating card and pay later checks Claude does. Glass card, findings in tiles. */
+.sk-app .plan-agent {
+  position: relative; margin: 10px 0 6px; padding: 12px 12px 10px; border-radius: 14px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--sk-tint) 35%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--sk-tint) 22%, transparent), transparent 60%),
+    radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, #c06cf0 18%, transparent), transparent 55%),
+    color-mix(in srgb, var(--sk-paper) 80%, transparent);
+  box-shadow: 0 8px 28px #0003, inset 0 1px 0 #fff2;
+  backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+}
+.sk-app .plan-agent-head { display: flex; align-items: center; gap: 10px; }
+.sk-app .plan-agent-head h3 { margin: 0; font: var(--sk-label); font-size: 13px; color: var(--sk-ink); }
+.sk-app .plan-agent-orb {
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%;
+  background: conic-gradient(from 200deg, var(--sk-tint), #c06cf0, #4fd1e8, var(--sk-tint)); color: #fff; font-size: 14px;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--sk-tint) 55%, transparent);
+  animation: plan-agent-spin 9s linear infinite;
+}
+@keyframes plan-agent-spin { to { filter: hue-rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sk-app .plan-agent-orb { animation: none; } }
+.sk-app .plan-agent-status { margin: 1px 0 0; color: var(--sk-ink-2); font: var(--sk-caption); }
+.sk-app .plan-agent-summary {
+  margin: 10px 0 0; padding: 7px 10px; border-radius: 10px; border-left: 3px solid var(--sk-tint);
+  background: color-mix(in srgb, var(--sk-tint) 10%, transparent); color: var(--sk-ink); font: var(--sk-secondary);
+}
+.sk-app .plan-agent-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; margin: 10px 0 0; padding: 0; list-style: none;
+}
+.sk-app .plan-agent-tile {
+  --tone: var(--sk-line);
+  display: flex; flex-direction: column; gap: 3px; padding: 8px 9px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+  background: color-mix(in srgb, var(--sk-paper) 70%, transparent); box-shadow: inset 3px 0 0 var(--tone);
+  animation: plan-agent-in .35s ease both;
+}
+.sk-app .plan-agent-tile.is-done { --tone: var(--sk-done); }
+.sk-app .plan-agent-tile.is-needs { --tone: var(--sk-needs); }
+.sk-app .plan-agent-tile.is-alert { --tone: var(--sk-alert); }
+@keyframes plan-agent-in { from { opacity: 0; transform: translateY(4px); } }
+.sk-app .plan-agent-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.sk-app .plan-agent-tile-top strong { font: var(--sk-caption); font-weight: 700; color: var(--sk-ink); }
+.sk-app .plan-agent-chip {
+  padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 22%, transparent);
+  color: var(--sk-ink); font: var(--sk-caption); font-size: 10.5px; text-transform: lowercase; white-space: nowrap;
+}
+.sk-app .plan-agent-pay { display: flex; align-items: baseline; gap: 6px; }
+.sk-app .plan-agent-pay b { font-size: 17px; letter-spacing: -.01em; color: var(--sk-ink); }
+.sk-app .plan-agent-pay small, .sk-app .plan-agent-bal { color: var(--sk-ink-2); font: var(--sk-caption); }
+.sk-app .plan-agent-bal { display: flex; flex-wrap: wrap; gap: 8px; }
+.sk-app .plan-agent-step { margin: 2px 0 0; color: var(--sk-ink-2); font: var(--sk-caption); }
+.sk-app .plan-agent-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.sk-app .plan-agent-run {
+  padding: 6px 14px; border: 0; border-radius: 999px; cursor: pointer; color: #fff; font: var(--sk-caption); font-weight: 700;
+  background: linear-gradient(120deg, var(--sk-tint), #c06cf0); box-shadow: 0 4px 14px color-mix(in srgb, var(--sk-tint) 40%, transparent);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.sk-app .plan-agent-run:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 18px color-mix(in srgb, var(--sk-tint) 55%, transparent); }
+.sk-app .plan-agent-run:disabled { opacity: .5; cursor: default; }
+.sk-app .plan-agent-ghost {
+  padding: 5px 10px; border: 1px solid var(--sk-line); border-radius: 999px; cursor: pointer;
+  background: color-mix(in srgb, var(--sk-paper) 60%, transparent); color: var(--sk-ink-2); font: var(--sk-caption);
+}
+.sk-app .plan-agent-ghost:hover { background: var(--sk-hover); color: var(--sk-ink); }
+.sk-app .plan-agent-paste { display: grid; gap: 6px; margin-top: 8px; justify-items: start; }
+.sk-app .plan-agent-paste textarea {
+  width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid var(--sk-line); border-radius: 8px;
+  background: color-mix(in srgb, var(--sk-paper) 85%, transparent); color: var(--sk-ink); font: var(--sk-caption); font-family: ui-monospace, monospace;
+}
+.sk-app .plan-agent-flash { margin: 7px 0 0; color: var(--sk-ink-2); font: var(--sk-caption); }

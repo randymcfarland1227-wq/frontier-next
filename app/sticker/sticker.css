@@ -4872,6 +4872,17 @@ button.ob-line-name { text-align: left; }
 .sk-inbox-write > div { display: flex; gap: 10px; align-items: center; }
 .sk-inbox-list li.is-replied { opacity: .85; }
 
+/* Updates: what the daily check already added (2026-12-23). Full width under the findings, two columns when there's room. */
+.sk-inbox-list.is-updates { --ig: #0b8a9e; grid-column: 1 / -1; }
+.sk-inbox-list.is-updates h3 { flex-wrap: wrap; }
+.sk-inbox-list.is-updates h3 small { font: var(--sk-caption); color: var(--sk-ink-2, inherit); }
+.sk-inbox-list.is-updates h3 .sk-link { margin-left: auto; }
+.sk-inbox-list.is-updates > ul { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); column-gap: 24px; align-items: start; }
+.sk-inbox-list.is-updates > ul > li { grid-template-columns: 1fr auto auto; padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--sk-ink) 10%, transparent); }
+.sk-inbox-list.is-updates > ul > li.is-making { grid-column: 1 / -1; }
+.sk-inbox-list .sk-inbox-notes { display: grid; gap: 1px; margin: 1px 0 0; padding: 0; }
+.sk-inbox-list .sk-inbox-notes li { display: block; padding: 0 0 0 9px; border: 0; border-left: 2px solid color-mix(in srgb, var(--ig, #c98a00) 55%, transparent); font: var(--sk-secondary); font-size: 13px; color: var(--sk-ink); }
+
 /* Needs you pop-out: right-click / long-press a finding → Make a task… (2026-12-23). A glass panel in the row:
    the title (prefilled), then where it goes in chunks: Self or a site, and each project (one opens at a time). */
 .sk-inbox-list li { -webkit-touch-callout: none; }

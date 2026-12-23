@@ -8838,3 +8838,11 @@ button.ob-line-name { text-align: left; }
   width: 15px; height: 15px; border-width: 1.5px;
   background: conic-gradient(var(--ring) var(--pc, 0%), color-mix(in srgb, currentColor 22%, transparent) 0);
 }
+
+/* Habit types inside a time of day (Randy 2026-12-23): no header lines; a thin color on each row's left edge marks its
+   type, and rows of one type sit together (lib/habitTypes.ts). Hover shows the type's name. */
+.sk-app .sk-habits li.sk-ht { box-shadow: inset 3px 0 0 var(--ht, transparent); }
+.sk-app .sk-ht-cleaning { --ht: #5ab0ff; } .sk-app .sk-ht-marvel { --ht: #ff8fa8; } .sk-app .sk-ht-grooming { --ht: #5fd8c8; }
+.sk-app .sk-ht-movement { --ht: #ff8a4c; } .sk-app .sk-ht-food { --ht: #8fdc6e; } .sk-app .sk-ht-checkins { --ht: #a3b1c6; }
+.sk-app .sk-ht-mind { --ht: #b07cff; } .sk-app .sk-ht-creative { --ht: #ff6fd8; } .sk-app .sk-ht-other { --ht: #8a8698; }
+#sk-rhythm .sk-habits.is-band .sk-daytasks > li.sk-ht { padding-left: 7px; }

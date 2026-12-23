@@ -8760,6 +8760,17 @@ button.ob-line-name { text-align: left; }
 .sk-app .frl-link { all: unset; cursor: pointer; color: inherit; font-weight: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--sk-ink) 35%, transparent); text-underline-offset: 2px; }
 .sk-app .frl-link:hover, .sk-app .frl-link:focus-visible { text-decoration-color: var(--sk-ink); background: var(--sk-hover); border-radius: 3px; }
 .sk-app .frl-made { margin-left: 6px; padding: 0 5px; border-radius: 999px; font-size: 10px; font-weight: 700; background: var(--sk-hover); color: var(--sk-ink-2); vertical-align: 1px; }
+/* Daily Updates log (DailyUpdatesLog.tsx) shares the table above; extras sit under the details. */
+.sk-app .frl-table td.dul-what { min-width: 220px; }
+.sk-app .frl-table td.dul-what small { display: block; font-size: 12px; color: var(--sk-ink-2); }
+@media (max-width: 640px) {
+  .sk-app .dul-table, .sk-app .dul-table tbody { display: block; }
+  .sk-app .dul-table thead { display: none; }
+  .sk-app .dul-table tbody tr { display: grid; grid-template-columns: 1fr auto auto; }
+  .sk-app .dul-table tbody td { border: 0; }
+  .sk-app .dul-table td.frl-name { grid-column: 1 / -1; white-space: normal; }
+  .sk-app .dul-table td.dul-what { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+}
 /* Table look: a calm spreadsheet grid. Surfaces come from per-mode variables so nothing turns bright in dark mode. */
 .sk-app .frl {
   --frl-ground: color-mix(in srgb, var(--sk-edge) 5%, var(--sk-paper));

@@ -4162,10 +4162,11 @@
 .sk-app #sk-priority .sk-seg.sk-today-tabs .sk-tabn, .sk-app .sk-chips.sk-captabs .sk-chipcount { margin-left: 4px; padding: 0 5px; border-radius: 99px; font: 800 9.5px/1.5 "DM Sans", system-ui, sans-serif; background: color-mix(in srgb, var(--sk-ink) 14%, transparent); color: inherit; }
 .sk-app #sk-priority .sk-seg.sk-today-tabs button[aria-pressed="true"] .sk-tabn, .sk-app .sk-chips.sk-captabs > button[aria-selected="true"] .sk-chipcount { background: color-mix(in srgb, var(--sk-ink) 24%, transparent); color: inherit; }
 
-/* All and Jots read as a pair (Randy 2026-12-23): each its own glowing text colour on a soft tinted halo,
-   and a thin divider after Jots sets the pair apart from the site tabs. The open one glows brighter. */
-.sk-app #sk-priority .sk-seg.sk-today-tabs { --tab-all: #0d8c82; --tab-jots: #9a3cd0; }
-.frontier-shell[data-color-mode="dark"] .sk-app #sk-priority .sk-seg.sk-today-tabs { --tab-all: #5eefda; --tab-jots: #dba4ff; }
+/* All and Jots read as a pair (Randy 2026-12-23): the word and its pill each get their own glowing colour
+   (teal All, hot magenta Jots), the count bubble stays plain like every other tab, and a thin divider after
+   Jots sets the pair apart from the site tabs. The open one glows brighter. */
+.sk-app #sk-priority .sk-seg.sk-today-tabs { --tab-all: #0a8f84; --tab-jots: #d0119b; }
+.frontier-shell[data-color-mode="dark"] .sk-app #sk-priority .sk-seg.sk-today-tabs { --tab-all: #5eefda; --tab-jots: #ff4fd2; }
 .sk-app[data-page] #sk-priority .sk-seg.sk-today-tabs button:is(.sk-tab-all, .sk-tab-jots) {
   --tab: var(--tab-all); position: relative; padding: 2px 8px; border-radius: 99px; color: var(--tab);
   background: color-mix(in srgb, var(--tab) 9%, transparent);
@@ -4181,6 +4182,7 @@
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tab) 60%, transparent), 0 0 12px color-mix(in srgb, var(--tab) 32%, transparent);
   text-shadow: 0 0 9px color-mix(in srgb, var(--tab) 70%, transparent);
 }
+.sk-app #sk-priority .sk-seg.sk-today-tabs button:is(.sk-tab-all, .sk-tab-jots) .sk-tabn { color: var(--sk-ink); text-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .sk-app #sk-priority .sk-seg.sk-today-tabs button:is(.sk-tab-all, .sk-tab-jots) { transition: none; } }
 
 /* Task pop-out: finance-linked subtasks */

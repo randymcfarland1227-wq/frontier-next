@@ -82,6 +82,8 @@ import { localDayKey, useDayKey } from '../lib/dayKey';
 import { WhyPanel } from './components/WhyPanel';
 import { AreaPicker } from './components/AreaPicker';
 import { DECK, loadLanes, openTaskPanel, pinKey, unpin, updatePinDetails } from '../lib/priorityPins';
+import { carryBillFollowUps } from '../lib/billFollowUps';
+import { BillFollowUpPop } from './components/BillFollowUpPop';
 import { checkInTickTickHabit, getHabitSchedule, pullTickTickDone, unmarkTickTickHabit } from '../lib/ticktickDone';
 import {
   bucketSuggestions,
@@ -277,6 +279,9 @@ export function LifeHub() {
   };
   const payBill = (due: BillDue) => {
     setLedger(recordCompletion('radall', due.key, { title: `Paid ${due.bill.name}`, via: 'hub' }));
+    // Open subtasks on its Doing now pay task (e.g. a goodwill letter) carry on as their own tasks.
+    const followUps = carryBillFollowUps(due.key, due.bill.name);
+    if (followUps) syncSelf(followUps);
     // A letter's pay-by bill: mark the letter paid in Current liabilities too.
     if (due.key.startsWith('money:debt:')) void debts.setMark(due.key.slice(11, due.key.lastIndexOf(':')), { status: 'paid', note: 'Paid on Life Hub', at: new Date().toISOString() });
 
@@ -1594,6 +1599,7 @@ goalsData ? (
       <ResearchHost />
       <HabitReviewHost />
       <MoneyPanelHost model={moneyModel} dues={moneyDues} monthDues={monthDues} paidAt={paidAt} onPaid={payBill} />
+      <BillFollowUpPop />
       <MoneyQuickAddHost model={moneyModel} dues={moneyDues} onSave={sheet.save} />
       <DebtPopHost />
       <FocusDrawer

@@ -1,0 +1,39 @@
+/* Reminder after a bill with follow-ups is marked paid (BillFollowUpPop). Dark glass, like Direction. */
+.sk-app .sk-dialog-back.sk-bfu-back { background: rgba(10, 12, 28, .42); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.sk-app .sk-dialog.sk-bfu-pop {
+  width: min(460px, calc(100vw - 24px)); padding: 18px 20px 20px; color: #eef1ff; color-scheme: dark;
+  background: linear-gradient(160deg, rgba(30, 62, 70, .82), rgba(14, 16, 34, .9));
+  border: 1px solid rgba(150, 230, 210, .28); border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(8, 10, 30, .5), inset 0 1px 0 rgba(255, 255, 255, .12);
+  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  animation: sk-bfu-in .26s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes sk-bfu-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.sk-app .sk-bfu-kicker { margin: 0 0 4px; font-size: 13px; color: #a9f0dc; display: flex; align-items: center; gap: 8px; }
+.sk-app .sk-bfu-tick {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(120, 230, 190, .2); border: 1px solid rgba(120, 230, 190, .5); font-size: 12px;
+  animation: sk-bfu-pop .5s cubic-bezier(.3, 1.6, .5, 1) .1s both;
+}
+@keyframes sk-bfu-pop { from { transform: scale(.3); opacity: 0; } }
+.sk-app .sk-bfu-title { margin: 0 0 12px; font-size: 20px; font-weight: 600; }
+.sk-app .sk-bfu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sk-app .sk-bfu-item {
+  padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1);
+  display: grid; gap: 6px;
+}
+.sk-app .sk-bfu-item b { font-size: 16px; }
+.sk-app .sk-bfu-note { margin: 0; font-size: 13px; line-height: 1.45; color: #cdd3ee; white-space: pre-line; }
+.sk-app .sk-bfu-open { padding: 5px 12px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer;
+  color: #eef1ff; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .2);
+}
+.sk-app .sk-bfu-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sk-app .sk-bfu-open.is-draft { background: rgba(143, 232, 207, .16); border-color: rgba(143, 232, 207, .45); }
+.sk-app .sk-bfu-open:hover { background: rgba(255, 255, 255, .16); }
+.sk-app .sk-bfu-foot { margin: 12px 0 14px; font-size: 12px; color: #9aa3c7; }
+.sk-app .sk-bfu-ok {
+  width: 100%; padding: 10px; border-radius: 12px; font: inherit; font-weight: 600; cursor: pointer;
+  color: #0e1a1c; background: #8fe8cf; border: 0;
+}
+.sk-app .sk-bfu-ok:hover { background: #a9f0dc; }
+@media (prefers-reduced-motion: reduce) { .sk-app .sk-dialog.sk-bfu-pop, .sk-app .sk-bfu-tick { animation: none; } }

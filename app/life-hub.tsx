@@ -95,6 +95,7 @@ import {
 import { BalanceStrip } from './components/BalanceStrip';
 import { CenterView } from './components/CenterView';
 import { completeRoleTask, pullRoleSnapshot, starRoleItem } from '../lib/roleFeed';
+import { openResponses, withoutResponses } from '../lib/responses';
 import { MUSIC_CHANGED_EVENT, pullMusicSnapshot, setMusicTaskDone } from '../lib/musicHub';
 import { pullGmailSnapshot, unstarGmail } from '../lib/gmailFeed';
 import { pullRadallSnapshot, remindersOnTime } from '../lib/radallFeed';
@@ -720,8 +721,11 @@ export function LifeHub() {
     for (const [pin, title] of focusListPins) if (pin.startsWith('self:') && !links.has(pin)) links.set(pin, `project:${title}`);
     return links;
   }, [priorityLanes, focusListPins]);
+  // Role Hub "Response required" items: Home's red box only, so they leave every list and count here.
+  const responses = useMemo(() => openResponses(snapshots.role), [snapshots.role]);
   const taskPools = useMemo(() => {
     const out = { ...baseSnapshots };
+    if (out.role) out.role = withoutResponses(out.role);
     // Removed rows (not done) leave every list and count.
     if (Object.keys(hiddenItems).length) {
       for (const id of Object.keys(out) as SourceId[]) {
@@ -1451,6 +1455,7 @@ goalsData ? (
           onRefresh={() => void refreshEverything()}
           syncing={connectorSyncing}
           snapshots={visibleSnapshots}
+          responses={responses}
           openSource={openSource}
           onCompleteFeatured={(source, item) => completeOnHub(source, item.id)}
           onCompleteTask={(source, task) => completeOnHub(source, task.id)}

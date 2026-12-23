@@ -95,9 +95,9 @@ export function briefParts(sections: BriefSection[]) {
 }
 
 /** The one-line summary on the Today section head. */
-export function BriefSummary({ snapshots, bills }: { snapshots: Record<SourceId, SourceSnapshot>; bills: BillDue[] }) {
+export function BriefSummary({ snapshots, bills, responses = 0 }: { snapshots: Record<SourceId, SourceSnapshot>; bills: BillDue[]; responses?: number }) {
   const parts = briefParts(useBrief(snapshots, bills));
-  return <>{parts.length ? parts.join(' · ') : 'All clear: nothing waiting on you'}</>;
+  return <>{parts.length ? parts.join(' · ') : responses ? 'Nothing else waiting on you' : 'All clear: nothing waiting on you'}</>;
 }
 
 const WEEKS_AHEAD = 1;

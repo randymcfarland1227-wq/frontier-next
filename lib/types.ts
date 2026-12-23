@@ -73,6 +73,10 @@ export type TaskItem = {
   linkedTo?: string;
   /** The origin's own steps, shown as the task's subtasks */
   steps?: OriginStep[];
+  /** 'response' = Role Hub "Response required": shown only in Home's red box, never as a task (lib/responses.ts) */
+  taskType?: 'response' | string;
+  /** The day the message came in (YYYY-MM-DD) */
+  received?: string;
 };
 
 export type SourceSnapshot = {

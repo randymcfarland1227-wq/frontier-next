@@ -51,6 +51,7 @@ import {
   useShortTermFocus,
 } from "./FocusSection";
 import { HomeTop } from "../sticker/HomeTop";
+import { ResponseRequired } from "./ResponseRequired";
 import { FitZoom } from "./FitZoom";
 import { HubBoard } from "./HubBoard";
 import { ListHead, PaneHeadContext, PaneToolSlotContext, PaneZoomButtons, REVEAL_EVENT, reveal, Section } from "../sticker/kit";
@@ -146,6 +147,7 @@ const ZOOM_STEP = 10;
 
 export function HomeView({
   snapshots,
+  responses,
   enter,
   onRefresh,
   syncing = false,
@@ -173,6 +175,8 @@ export function HomeView({
   openFocus,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
+  /** Role Hub items a company is waiting on (already out of `snapshots`) */
+  responses: TaskItem[];
   /** Sync every source now (same as the sidebar Refresh). */
   onRefresh?: () => void;
   syncing?: boolean;
@@ -440,7 +444,7 @@ export function HomeView({
     ) : tab === "worksheet" ? (
       "Scratch work · type @ to link a task, goal or money item"
     ) : (
-      <BriefSummary snapshots={snapshots} bills={bills} />
+      <BriefSummary responses={responses.length} snapshots={snapshots} bills={bills} />
     );
   useEffect(() => {
     const onReveal = (e: Event) => {
@@ -651,8 +655,10 @@ export function HomeView({
     <>
       <HeadsUp mode="popup" ledger={ledger} schedule={schedule} snapshots={snapshots} />
       <DecidingReminder dues={moneyDues} />
+      <ResponseRequired items={responses} onResponded={(t) => onCompleteTask("role", t)} />
       <HomeTop
         snapshots={snapshots}
+        responses={responses.length}
         bills={bills}
         stats={completionStats}
         ledger={ledger}

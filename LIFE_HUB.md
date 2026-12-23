@@ -551,3 +551,6 @@ closing the pop-out, Not now, or leaving every box empty saves nothing.
   payment's Change form (inline, because those pop-outs are modal), with **Undo the split**. The sheet isn't written.
 - **Subscriptions**: "Not sure I'll keep it" puts the PR #192 Deciding mark on at once (on by itself for a free trial);
   "Mark one I have as Deciding" picks an existing sub in A–F / G–M / N–S / T–Z chunks. `addLifeSub` now returns the new id.
+
+## Pay task follow-ups (Dec 23)
+- A bill pinned to Doing now is its "Pay …" task, and its pop-out can hold subtasks (e.g. "Send goodwill letter"). When the bill is paid (Paid anywhere, or checked off in Doing now), `payBill` calls `carryBillFollowUps` (`lib/billFollowUps.ts`): each open plain subtask becomes its own Self task, placed on deck in Doing now, with "After paying <bill>." and the pay task's plan note as its details. Done, `fin`-linked and linked-in (`pin`) subtasks stay where they were.

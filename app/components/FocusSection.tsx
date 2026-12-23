@@ -351,10 +351,8 @@ function DayTasks({ tasks, complete, reopen, menu, here }: { tasks: DayTask[]; c
           ) : (
             <Icon name={t.done ? "check" : "minus"} size={13} />
           )}
-          <span className={t.id && !t.habit ? ip.lineClass(`ticktick:${t.id}`, t.done || Boolean(t.off)) : undefined}>
-            {t.title}
-            {t.habit ? <ReviewDot id={t.id} title={t.title} /> : null}
-          </span>
+          <span className={t.id && !t.habit ? ip.lineClass(`ticktick:${t.id}`, t.done || Boolean(t.off)) : undefined}>{t.title}</span>
+          {t.habit ? <ReviewDot id={t.id} title={t.title} /> : null}
           {t.off ? <em className="sk-habit-tag">{LOG_LABEL[t.off]}</em> : null}
         </MenuLi>
       ))}
@@ -572,10 +570,8 @@ function TickTickHabits({
                 {mine.map((t) => (
                   <MenuLi key={t.id} label={t.title} items={menu ? () => menu({ id: t.id, title: t.title, habit: true }) : undefined}>
                     {complete ? <Circle onDone={() => complete(t)} label={`Check in: ${t.title}`} /> : <Icon name="minus" size={12} />}
-                    <span>
-                      {t.title}
-                      <ReviewDot id={t.id} title={t.title} />
-                    </span>
+                    <span>{t.title}</span>
+                    <ReviewDot id={t.id} title={t.title} />
                     <button type="button" className="sk-habit-act" onClick={() => void skip(t)} title="Skip today: you're choosing not to do it (TickTick Skip)">
                       Skip
                     </button>
@@ -595,20 +591,16 @@ function TickTickHabits({
                     >
                       <Icon name="check" size={12} />
                     </button>
-                    <span>
-                      {t.title}
-                      <ReviewDot id={t.id} title={t.title} />
-                    </span>
+                    <span>{t.title}</span>
+                    <ReviewDot id={t.id} title={t.title} />
                     <em className="sk-habit-tag">done</em>
                   </li>
                 ))}
                 {off.map((t) => (
                   <li key={t.id} className="is-skipped">
                     <Icon name="minus" size={12} />
-                    <span>
-                      {t.title}
-                      <ReviewDot id={t.id} title={t.title} />
-                    </span>
+                    <span>{t.title}</span>
+                    <ReviewDot id={t.id} title={t.title} />
                     <em className="sk-habit-tag">{offLabel(t.id)}</em>
                     <button type="button" className="sk-habit-act" onClick={() => void unskip(t.id)} title="Take back the skip / uncompleted mark">
                       Undo

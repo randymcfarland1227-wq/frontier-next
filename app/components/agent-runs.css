@@ -1,0 +1,106 @@
+/* Map › Agent runs (Randy, Dec 23): glass dial + today's runs + one card per agent. */
+
+.sk-app .ar-view {
+  --ar-face-hi: #ffffffd9; --ar-face-lo: #eef0ffb3; --ar-glass: color-mix(in srgb, var(--sk-paper) 72%, #ffffff40);
+  --ar-night: #2a2160; --ar-day: #f6c56b;
+  display: grid; gap: 14px;
+}
+.frontier-shell[data-color-mode="dark"] .sk-app .ar-view {
+  --ar-face-hi: #ffffff1f; --ar-face-lo: #ffffff08; --ar-glass: color-mix(in srgb, var(--sk-paper) 70%, #ffffff0d);
+  --ar-night: #8b7cff; --ar-day: #f6c56b;
+}
+
+/* Full width: dial on the left, the day and the agents filling the rest */
+.sk-app .ar-stage {
+  display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 18px; align-items: stretch;
+  padding: 18px; border-radius: 24px; border: 1px solid var(--sk-glass-rim); box-shadow: var(--sk-glass-shadow);
+  background:
+    radial-gradient(circle at 18% 30%, color-mix(in srgb, #8b6cf0 16%, transparent) 0, transparent 320px),
+    radial-gradient(circle at 80% 90%, color-mix(in srgb, #f2a93b 12%, transparent) 0, transparent 360px),
+    var(--ar-glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+}
+@media (max-width: 900px) { .sk-app .ar-stage { grid-template-columns: 1fr; } }
+
+/* The dial */
+.sk-app .ar-dial-wrap { display: grid; place-items: center; }
+.sk-app .ar-dial { width: 100%; max-width: 380px; height: auto; overflow: visible; }
+.sk-app .ar-face { stroke: var(--sk-glass-rim); stroke-width: 1; filter: drop-shadow(0 8px 18px #1b124026); }
+.sk-app .ar-night, .sk-app .ar-day, .sk-app .ar-past { fill: none; stroke-linecap: round; }
+.sk-app .ar-night { stroke: color-mix(in srgb, var(--ar-night) 22%, transparent); stroke-width: 18; }
+.sk-app .ar-day { stroke: color-mix(in srgb, var(--ar-day) 26%, transparent); stroke-width: 18; }
+.sk-app .ar-past { stroke: color-mix(in srgb, var(--sk-ink) 10%, transparent); stroke-width: 18; }
+.sk-app .ar-tick { stroke: color-mix(in srgb, var(--sk-ink) 28%, transparent); stroke-width: 1; stroke-linecap: round; }
+.sk-app .ar-tick.is-big { stroke: color-mix(in srgb, var(--sk-ink) 55%, transparent); stroke-width: 2; }
+.sk-app .ar-hour { font: 700 10.5px/1 "DM Sans", system-ui, sans-serif; fill: var(--sk-ink-2); letter-spacing: .02em; }
+.sk-app .ar-hand { stroke: var(--sk-ink); stroke-width: 2; stroke-linecap: round; opacity: .75; }
+.sk-app .ar-hand-tip { fill: var(--sk-ink); }
+.sk-app .ar-pin { fill: currentColor; stroke: var(--sk-paper); stroke-width: 2.5; filter: drop-shadow(0 2px 4px #0000002e); }
+.sk-app .ar-run.is-done .ar-pin { fill: var(--sk-paper); stroke: currentColor; stroke-width: 2; opacity: .8; }
+.sk-app .ar-halo { fill: currentColor; opacity: .22; }
+.sk-app .ar-hub { fill: var(--sk-paper); stroke: var(--sk-glass-rim); stroke-width: 1; filter: drop-shadow(0 4px 10px #1b12401f); }
+.sk-app .ar-hub-k { font: 600 10.5px/1 "DM Sans", system-ui, sans-serif; fill: var(--sk-ink-2); }
+.sk-app .ar-hub-name { font: 800 14px/1 "DM Sans", system-ui, sans-serif; }
+.sk-app .ar-hub-time { font: 800 17px/1 "DM Sans", system-ui, sans-serif; fill: var(--sk-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .sk-app .ar-halo { transform-box: fill-box; transform-origin: center; animation: ar-breathe 2.2s ease-in-out infinite; }
+  @keyframes ar-breathe { 50% { transform: scale(1.45); opacity: .06; } }
+  .sk-app .ar-run { animation: ar-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+  @keyframes ar-pop { from { opacity: 0; } }
+}
+
+/* Today's runs, in order */
+.sk-app .ar-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.sk-app .ar-h { margin: 0 0 8px; font: 800 15px/1.2 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); }
+.sk-app .ar-steps { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sk-app .ar-step {
+  display: grid; grid-template-columns: 74px 14px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 14px; background: color-mix(in srgb, var(--ar-c) 9%, var(--sk-paper));
+  border: 1px solid color-mix(in srgb, var(--ar-c) 22%, transparent); transition: transform .18s ease, box-shadow .18s ease;
+}
+.sk-app .ar-step-time { font: 800 14px/1 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); font-variant-numeric: tabular-nums; }
+.sk-app .ar-step-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ar-c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ar-c) 25%, transparent); }
+.sk-app .ar-step-name { justify-self: start; padding: 0; border: 0; background: none; font: 700 14px/1.2 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); cursor: pointer; }
+.sk-app .ar-step-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sk-app .ar-step-state { font: var(--sk-caption); color: var(--sk-ink-2); }
+.sk-app .ar-step.is-done { opacity: .55; background: transparent; }
+.sk-app .ar-step.is-done .ar-step-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--ar-c); }
+.sk-app .ar-step.is-next { box-shadow: 0 6px 16px color-mix(in srgb, var(--ar-c) 30%, transparent); transform: translateX(4px); }
+.sk-app .ar-step.is-next .ar-step-state { color: var(--sk-ink); font-weight: 800; }
+
+/* One card per agent */
+.sk-app .ar-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.sk-app .ar-card {
+  display: grid; gap: 6px; text-align: left; padding: 12px 14px; border-radius: 16px; cursor: pointer; color: var(--sk-ink);
+  border: 1px solid var(--sk-glass-rim); box-shadow: var(--sk-glass-shadow);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ar-c) 20%, transparent), transparent 70%), var(--sk-paper);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.sk-app .ar-card:hover { transform: translateY(-2px); box-shadow: var(--sk-glass-lift); }
+.sk-app .ar-card-top { display: flex; align-items: center; gap: 8px; }
+.sk-app .ar-card-top b { font: 800 15px/1.2 "DM Sans", system-ui, sans-serif; }
+.sk-app .ar-card-top small { margin-left: auto; padding: 2px 8px; border-radius: 999px; font: 700 11px/1.4 "DM Sans", system-ui, sans-serif; background: color-mix(in srgb, var(--ar-c) 18%, transparent); }
+.sk-app .ar-card-when { font: var(--sk-caption); color: var(--sk-ink-2); }
+.sk-app .ar-swatch { width: 12px; height: 12px; flex: none; border-radius: 50%; background: var(--ar-c); }
+
+/* Footer: Life Hub's own sync + where the list comes from */
+.sk-app .ar-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding: 0 6px; font: var(--sk-caption); color: var(--sk-ink-2); }
+.sk-app .ar-sync { display: inline-flex; align-items: center; gap: 7px; }
+.sk-app .ar-sync i { width: 8px; height: 8px; border-radius: 50%; background: #2fa58a; box-shadow: 0 0 0 3px #2fa58a33; }
+.sk-app .ar-kept { opacity: .8; }
+
+/* The pop-out */
+.sk-app .ar-pop { width: min(480px, 100%); }
+.sk-app .ar-pop-title { flex: 1; margin: 0; font: 800 18px/1.2 "DM Sans", system-ui, sans-serif; }
+.sk-app .ar-pop-what { margin: 0 0 12px; font: 400 14px/1.5 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); }
+.sk-app .ar-pop-times { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.sk-app .ar-chip { padding: 4px 11px; border-radius: 999px; font: 800 13px/1.3 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); background: color-mix(in srgb, var(--ar-c) 22%, transparent); }
+.sk-app .ar-chip.is-done { opacity: .5; text-decoration: line-through; }
+.sk-app .ar-pop-facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 0 0 12px; }
+.sk-app .ar-pop-facts dt { font: var(--sk-caption); color: var(--sk-ink-2); }
+.sk-app .ar-pop-facts dd { margin: 0; font: 400 13.5px/1.4 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); }
+.sk-app .ar-pop-note { margin: 0; font: var(--sk-caption); color: var(--sk-ink-2); }
+
+/* Map header: Sites | Agent runs tabs sit at the right, before Reset layout */
+.sk-app .map-head .map-tabs { margin-left: auto; }
+.sk-app .map-head { flex-wrap: wrap; }

@@ -326,10 +326,10 @@ const dayRowClass = (t: DayTask) => (t.done ? "is-done" : t.off ? "is-off" : "")
 export type TickMenu = (t: { id: string; title: string; habit?: boolean }, here?: FocusSectionId) => RowMenuItem[];
 
 /** A list row with a right-click / long-press menu (falls back to a plain row without one). */
-function MenuLi({ items, label, className, children }: { items?: () => RowMenuItem[]; label: string; className?: string; children: ReactNode }) {
+function MenuLi({ items, label, className, title, children }: { items?: () => RowMenuItem[]; label: string; className?: string; title?: string; children: ReactNode }) {
   const { bind, menu } = useRowMenu(items || [], label);
   return (
-    <li className={className} {...(items ? bind : {})}>
+    <li className={className} title={title} {...(items ? bind : {})}>
       {children}
       {menu}
     </li>
@@ -580,6 +580,8 @@ function TickTickHabits({
       ],
     };
   };
+  // Each type shows as a thin color on the row's left edge (Randy: no extra header lines); hover names it.
+  const tyClass = (r: Row) => `sk-ht sk-ht-${r.type}`;
   const rowMenu = (r: Row) => () => [...(menu ? menu({ id: r.id, title: r.title, habit: true }) : []), typeItem(r)];
   return (
     <div className={`sk-habits${band ? " is-band" : ""}`} style={bandStyle} aria-label="TickTick habits today">
@@ -591,7 +593,6 @@ function TickTickHabits({
         const total = rows.length;
         if (!total && !band) return null;
         const shut = shutGroups[g.id] ?? false;
-        const mixed = new Set(rows.map((r) => r.type)).size > 1;
         return (
           <div key={g.id} className={`sk-habit-group is-${g.id}${shut ? " is-shut" : ""}`} style={band ? ({ "--sub": Math.max(1, subCols(g.id)) } as CSSProperties) : undefined}>
             <button
@@ -611,15 +612,10 @@ function TickTickHabits({
             ) : null}
             {shut || !total ? null : (
               <ul className="sk-daytasks">
-                {rows.map((r, i) => (
+                {rows.map((r) => (
                   <Fragment key={r.key}>
-                    {mixed && r.type !== rows[i - 1]?.type ? (
-                      <li className="sk-habit-type" role="presentation">
-                        {habitTypeLabel(r.type)}
-                      </li>
-                    ) : null}
                     {r.state === "open" && r.task ? (
-                      <MenuLi label={r.title} items={rowMenu(r)}>
+                      <MenuLi className={tyClass(r)} title={habitTypeLabel(r.type)} label={r.title} items={rowMenu(r)}>
                         {complete ? (
                           <Circle
                             onDone={() => {
@@ -641,7 +637,7 @@ function TickTickHabits({
                         </button>
                       </MenuLi>
                     ) : r.state === "done" ? (
-                      <MenuLi className="is-done" label={r.title} items={rowMenu(r)}>
+                      <MenuLi className={`is-done ${tyClass(r)}`} title={habitTypeLabel(r.type)} label={r.title} items={rowMenu(r)}>
                         <button
                           type="button"
                           className="sk-circle is-done"
@@ -656,7 +652,7 @@ function TickTickHabits({
                         <em className="sk-habit-tag">done</em>
                       </MenuLi>
                     ) : (
-                      <MenuLi className="is-skipped" label={r.title} items={rowMenu(r)}>
+                      <MenuLi className={`is-skipped ${tyClass(r)}`} title={habitTypeLabel(r.type)} label={r.title} items={rowMenu(r)}>
                         <Icon name="minus" size={12} />
                         <span>{r.title}</span>
                         <ReviewDot id={r.id} title={r.title} />

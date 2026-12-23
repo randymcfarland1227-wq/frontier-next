@@ -1,5 +1,6 @@
 'use client';
 import { useVentureProjects } from '../lib/ventureLists';
+import { activePursuits } from '../lib/goalLinks';
 import { PayLaterGroupHost } from './components/PayLaterGroup';
 import { SelfProjectHost, useFocusListPins } from "./components/FocusSection";
 
@@ -127,7 +128,7 @@ import { HabitReviewHost } from './components/HabitReview';
 import { DebtPopHost } from './components/DebtPop';
 import { applySiteLists, siteListForTask, withShippingLists, openSiteList, SiteListsContext, useSiteListStore } from '../lib/siteLists';
 import { FOCUS_LIST_EVENT, moveFitnessToOngoing, ONGOING_KEY, readOngoingIds, seedOngoingGoals } from '../lib/ongoingGoals';
-import { debtDues, useDebtFile } from '../lib/debtFile';
+import { debtDues, owedOf, useDebtFile } from '../lib/debtFile';
 import { addToBListShelf, useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
 import { LogsView } from './components/LogsView';
 import { CompletionLog } from './components/CompletionLog';
@@ -150,7 +151,7 @@ import { linkedChildren, usePriorityPins } from '../lib/priorityPins';
 import { titlesByKey, withLinkedShelves } from '../lib/linkedSubtasks';
 import { focusPinItems } from '../lib/focusPins';
 import { applyBillEdits, useBillEdits } from '../lib/billEdits';
-import { crossOffEdit, loadCachedMoney, moneyBillDues, parseMoney, pullMoneySnapshot, renameEdits, rowChangeEdits, type CellEdit, type MoneySnapshot } from '../lib/money';
+import { cardUtilization, crossOffEdit, loadCachedMoney, moneyBillDues, parseMoney, pullMoneySnapshot, renameEdits, rowChangeEdits, type CellEdit, type MoneySnapshot } from '../lib/money';
 import { useSheetSaves } from '../lib/sheetQueue';
 import { lockNow } from '../lib/locks';
 import { setSheetWriter } from './components/BillControls';
@@ -1072,6 +1073,24 @@ export function LifeHub() {
       .filter(d => (seen.has(d.key) ? false : (seen.add(d.key), true)))
       .map(d => ({ ...d, days: Math.round((fromDayKey(d.due).getTime() - t0) / 86_400_000) }));
   }, [moneyModel, payPlans, lifeSubs, schedule, billEdits, extraCards, moneyMeta, findings]);
+  // Center › Root: the month at a glance (bills and subscriptions paid so far), card use and what's owed.
+  const centerMoney = useMemo(() => {
+    const now = new Date();
+    const month = duesForMonth(now).filter(d => !d.skipped);
+    const subKeys = new Set(lifeSubDues(lifeSubs, new Set<string>(), now, 45, 120, true).map(d => d.key));
+    const count = (list: BillDue[]) => ({ paid: list.filter(d => paidKeys.has(d.key)).length, total: list.length });
+    const util = cardUtilization(moneyModel);
+    const items = debts.file?.items || [];
+    const behind = owedOf(items.filter(i => i.group === 'behind'), debts.marks);
+    const liability = owedOf(items.filter(i => i.group !== 'behind' && i.group !== 'credit'), debts.marks);
+    return {
+      month: month.length ? { bills: count(month.filter(d => !subKeys.has(d.key))), subs: count(month.filter(d => subKeys.has(d.key))) } : null,
+      cards: util.limit ? [{ name: 'Cards', owed: util.limitOwed, limit: util.limit }] : [],
+      debts: debts.file ? { behind, liability, items: [] } : null,
+      savings: [],
+      incoming: [],
+    };
+  }, [duesForMonth, lifeSubs, paidKeys, moneyModel, debts.file, debts.marks]);
   const monthDues = useMemo(() => duesForMonth(new Date()), [duesForMonth]);
 
   // Dated tasks for the calendar: Self tasks with a day, and Priority items given a day there
@@ -1485,19 +1504,16 @@ goalsData ? (
               />
             ) : null
           }
-          renderCenter={overdue =>
-            focusConfig ? (
-              <CenterView
-                ledger={visibleLedger}
-                config={focusConfig}
-                goals={goalsData?.goals || []}
-                overdue={overdue}
-                today={todayAvail}
-                settings={balanceSettings}
-                suggestions={chargeSuggestions}
-              />
-            ) : null
-          }
+          renderCenter={(overdue, bills) => (
+            <CenterView
+              ledger={visibleLedger}
+              habits={habitSchedule}
+              overdue={overdue}
+              bills={bills}
+              pursuits={activePursuits(snapshots.income)}
+              money={centerMoney}
+            />
+          )}
           renderBalance={period =>
             focusConfig ? (
               <BalanceStrip

@@ -1,92 +1,116 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildCenter, centerSummary, lastDaysDone, purposeReading, CENTER_PLACES, CHAKRA_ORDER, PURPOSE_ID } from '../lib/center';
-import type { Goal } from '../lib/goals';
-import type { EnergyReport, AreaEnergy } from '../lib/energy';
-import type { FocusAreaConfig } from '../lib/focusAreas';
+import { buildCenter, centerSummary, groupChakra, habitGroupOf, habitWeeks, CHAKRA_ORDER, type CenterInput, type Panel } from '../lib/center';
 import type { CompletionLedger } from '../lib/completions';
 import type { BillDue } from '../lib/schedule';
 
-const IDS = ['self', 'money', 'body', 'work', 'venture', 'marvel', 'home', 'creative', 'connection'];
-const config = { version: 1, areas: IDS.map(id => ({ id, name: id, weight: 0.1, sourceMap: [] })) } as unknown as FocusAreaConfig;
-const area = (id: string, over: Partial<AreaEnergy> = {}): AreaEnergy => ({
-  id, name: id, done: 4, goal: 4, available: 4, ratio: 1, progress: 'inline', share: 0.1, fairShare: 0.1, fairCount: 4,
-  focus: 'balanced', toInLine: 0, toBalanced: 0, overBy: 0, idle: false, ...over,
-});
-const report = (areas: AreaEnergy[]): EnergyReport => ({ window: 'last7', days: 7, totalDone: 20, areas, estimated: false });
 const NOW = new Date(2026, 11, 15, 12, 0);
-const at = (d: number) => new Date(2026, 11, d, 10, 0).toISOString();
-const ledger: CompletionLedger = {
-  entries: {
-    a: { source: 'self', taskId: '1', completedAt: at(15), via: 'hub', focusAreaId: 'self' },
-    b: { source: 'self', taskId: '2', completedAt: at(13), via: 'hub', focusAreaId: 'self' },
-    c: { source: 'self', taskId: '3', completedAt: at(1), via: 'hub', focusAreaId: 'self' },
-    d: { source: 'ticktick', taskId: '4', completedAt: at(14), via: 'origin-snapshot', focusAreaId: 'body' },
-  },
-} as unknown as CompletionLedger;
+const day = (d: number, h = 10) => new Date(2026, 11, d, h, 0).toISOString();
+const daily = (id: string, title: string) => ({ id: `habit-${id}`, title, repeatRule: 'RRULE:FREQ=DAILY;INTERVAL=1' });
+const checkins = (id: string, days: number[]) =>
+  Object.fromEntries(days.map((d) => [`ticktick::habit-${id}::${d}`, { source: 'ticktick', taskId: `habit-${id}`, completedAt: day(d), via: 'origin-done' }]));
+const bill = (name: string, days: number, amount = 100): BillDue =>
+  ({ bill: { id: `money:${name}`, name, amount }, due: `2026-12-${String(15 + days).padStart(2, '0')}`, days, key: name }) as unknown as BillDue;
 
-test('every area has a place in the chakra that matches what it is', () => {
-  for (const id of IDS) assert.ok(CENTER_PLACES[id], id);
-  const at = (id: string) => CENTER_PLACES[id].chakra;
-  // Root: safety and the body's needs. Solar plexus: will and ambition. Heart: love and care.
-  // Throat: voice. Third eye: a clear mind. Crown: purpose.
-  assert.deepEqual(['money', 'home', 'body'].map(at), ['root', 'root', 'root']);
-  assert.deepEqual(['work', 'venture'].map(at), ['solar', 'solar']);
-  assert.deepEqual(['connection', 'marvel'].map(at), ['heart', 'heart']);
-  assert.equal(at('creative'), 'throat');
-  assert.equal(at('self'), 'eye');
-  assert.equal(at(PURPOSE_ID), 'crown');
+const base = (over: Partial<CenterInput> = {}): CenterInput => ({
+  ledger: { entries: {} } as CompletionLedger,
+  habits: [],
+  goals: [],
+  focus: [],
+  projects: [],
+  pursuits: [],
+  bills: [],
+  cards: [],
+  debts: null,
+  savings: [],
+  incoming: [],
+  job: null,
+  month: null,
+  now: NOW,
+  ...over,
+});
+const panel = (ps: Panel[], id: string) => ps.find((p) => p.id === id)!;
+const titles = (p: Panel) => p.tiles.map((t) => t.title);
+
+test('one panel per chakra, all seven, sacral included', () => {
+  assert.deepEqual(buildCenter(base()).map((x) => x.id), CHAKRA_ORDER);
 });
 
-test('each column runs head to spine base, so threads never cross', () => {
-  for (const side of ['l', 'r'] as const) {
-    const ys = Object.values(CENTER_PLACES)
-      .filter(p => p.side === side)
-      .map(p => CHAKRA_ORDER.indexOf(p.chakra) * 10 + p.dy * 100);
-    assert.deepEqual(ys, [...ys].sort((a, b) => a - b), side);
-  }
+test('each goal shows once, in the panel for its part of life', () => {
+  const goals = [
+    { title: 'Finish an EP', group: 'Music', pct: 40 },
+    { title: 'Read 12 books', group: 'Personal', pct: 30 },
+    { title: 'Build a rent fund', group: 'Finance', pct: 20 },
+    { title: 'Land a role', group: 'Career', pct: 50 },
+  ];
+  const ps = buildCenter(base({ goals }));
+  assert.deepEqual(titles(panel(ps, 'crown')), ['Read 12 books']);
+  assert.deepEqual(titles(panel(ps, 'throat')), ['Finish an EP']);
+  assert.deepEqual(titles(panel(ps, 'root')), ['Build a rent fund']);
+  assert.deepEqual(titles(panel(ps, 'eye')), ['Land a role']);
+  const seen = ps.flatMap((p) => titles(p));
+  assert.equal(seen.length, new Set(seen).size);
 });
 
-test('last 7 days marks only real completions inside the window', () => {
-  const days = lastDaysDone(ledger, config, NOW);
-  assert.deepEqual(days.self, [false, false, false, false, true, false, true]);
-  // A "disappeared" snapshot entry is not a real completion.
-  assert.deepEqual(days.body, [false, false, false, false, false, false, false]);
+test('goal types and habits land where they belong', () => {
+  assert.equal(groupChakra('Music'), 'throat');
+  assert.equal(groupChakra('Marvel'), 'heart');
+  assert.equal(groupChakra('Fitness'), 'sacral');
+  assert.equal(groupChakra('Finance'), 'root');
+  assert.equal(groupChakra('Career'), 'eye');
+  assert.equal(groupChakra('Personal'), 'crown');
+  assert.equal(habitGroupOf('Walk Marvel — Priority'), 'marvel');
+  assert.equal(habitGroupOf('Guitar practice'), 'practice');
+  assert.equal(habitGroupOf('Wash face'), 'care');
 });
 
-test('Money shows overdue bills with their total; Charge areas show what would lift them', () => {
-  const overdue = [
-    { bill: { id: 'x', name: 'Phone', amount: 60 }, due: '2026-12-01', days: -14, key: 'x' },
-    { bill: { id: 'y', name: 'Card', amount: 88 }, due: '2026-12-05', days: -10, key: 'y' },
-  ] as BillDue[];
-  const out = buildCenter({
-    report: report(IDS.map(id => (id === 'creative' ? area(id, { progress: 'charge', ratio: 0.3, toInLine: 2 }) : id === 'home' ? area(id, { idle: true, done: 0, goal: 0, ratio: 0 }) : area(id)))),
-    ledger, config, now: NOW,
-    goals: [],
-    overdue,
-    suggestions: { creative: [{ title: 'Vocal warm-up', source: 'ticktick', why: 'habit' }] },
-  });
-  const by = Object.fromEntries(out.map(a => [a.id, a]));
-  assert.equal(by.money.fact, '2 bills overdue · $148');
-  assert.equal(by.money.warn, true);
-  assert.equal(by.creative.fact, 'Next: Vocal warm-up');
-  assert.equal(by.creative.status, 'Charge');
-  assert.equal(by.home.fact, 'Nothing on its plate');
-  assert.equal(centerSummary(out, 'last7'), '8 of your 9 areas are bright over 7 days. Your throat needs you most: Music.');
-  // Purpose comes first (crown), Home last (root).
-  assert.equal(out[0].id, PURPOSE_ID);
-  assert.equal(out[out.length - 1].id, 'home');
+test('short-term focus: past-date cards are flagged and counted', () => {
+  const ps = buildCenter(base({ focus: [{ title: 'Resume', pct: 70, date: '2026-12-13', now: true }, { title: 'Trip', pct: 50, date: '2026-12-20', now: true }] }));
+  const solar = panel(ps, 'solar');
+  const late = solar.tiles.find((t) => t.title === 'Resume')!;
+  assert.equal(late.warn, true);
+  assert.match(late.note!, /Was set for Dec 13/);
+  assert.equal(solar.tiles.find((t) => t.title === 'Trip')!.note, '5 days left');
+  assert.ok(solar.stats.some((s) => s.label === 'past its date' && s.value === '1'));
 });
 
-test('Purpose (crown) reads the goal reviews', () => {
-  const g = (id: string, momentum?: string): Goal => ({
-    id, title: id, why: '', status: 'active', categoryId: 'x',
-    review: momentum ? { momentum, date: '2026-12-01' } : undefined,
-  });
-  const p = purposeReading([g('Sleep', 'On Track'), g('Credit', 'Slipping'), g('Guitar', 'On Track'), g('Savings', 'Stalled'), g('Reading')]);
-  assert.equal(p.fact, '2 of 4 goals on track');
-  assert.equal(p.note, 'Slipping: Credit and Savings');
-  assert.equal(p.status, 'In-Line');
-  assert.equal(purposeReading([g('Sleep')]).fact, '1 goal, none reviewed yet');
-  assert.equal(purposeReading([]).fact, 'No goals set on the Why page');
+test('root: the month as gauges, overdue bills by name and total', () => {
+  const ps = buildCenter(base({
+    bills: [bill('Phone', -3, 60), bill('Electric', -1, 85), bill('Streaming', 2, 15)],
+    cards: [{ name: 'Card A', owed: 400, limit: 500 }, { name: 'Card B', owed: 100, limit: 500 }],
+    debts: { behind: 300, liability: 700, items: [{ name: 'Old account', owed: 300 }] },
+    savings: [{ name: 'Rent fund', amount: 300, target: 1200 }],
+    month: { bills: { paid: 6, total: 8 }, subs: { paid: 3, total: 4 } },
+  }));
+  const root = panel(ps, 'root');
+  const g = (l: string) => root.gauges!.find((x) => x.label === l)!;
+  assert.equal(g('Bills paid this month').pct, 75);
+  assert.equal(g('Subscriptions paid').value, '3 of 4');
+  assert.equal(g('Card utilization').pct, 50);
+  assert.equal(g('Debts & liabilities').value, '$1,000');
+  assert.equal(g('Rent fund').pct, 25);
+  assert.equal(root.stats[0].value, '2 · $145');
+  assert.deepEqual(titles(root), ['Phone', 'Electric']);
+  assert.ok(root.state !== null && root.state <= 1);
+});
+
+test('root keeps a short list: three overdue bills, the rest counted', () => {
+  const ps = buildCenter(base({ bills: [1, 2, 3, 4, 5].map((n) => bill(`Bill ${n}`, -n)) }));
+  const root = panel(ps, 'root');
+  assert.equal(root.tiles.length, 3);
+  assert.equal(root.more, '+2 more');
+});
+
+test('self-care reads as groups, music practice by name', () => {
+  const habits = [daily('a', 'Wash face'), daily('b', 'Shower'), daily('c', 'Guitar practice')];
+  const ledger = { entries: { ...checkins('a', [9, 10, 11, 12, 13, 14]), ...checkins('b', [9, 10, 11, 12, 13, 14]), ...checkins('c', [14]) } } as unknown as CompletionLedger;
+  const ps = buildCenter(base({ habits, ledger }));
+  assert.deepEqual(titles(panel(ps, 'sacral')), ['Grooming']);
+  assert.deepEqual(titles(panel(ps, 'throat')), ['Guitar practice']);
+  assert.equal(habitWeeks(habits, ledger, NOW).find((w) => w.title === 'Shower')!.done, 6);
+});
+
+test('summary names what needs you, or says all is well', () => {
+  assert.match(centerSummary(buildCenter(base({ bills: [bill('Phone', -3), bill('Gas', -2)] }))), /Money & stability needs you most/);
+  assert.equal(centerSummary(buildCenter(base())), 'Every part of your life is steady or open right now.');
 });

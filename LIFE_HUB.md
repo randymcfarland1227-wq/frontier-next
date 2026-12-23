@@ -576,6 +576,7 @@ and no way to turn a list into one task's subtasks.
 ## Pay task follow-ups (Dec 23)
 - A bill pinned to Doing now is its "Pay …" task, and its pop-out can hold subtasks (e.g. "Send goodwill letter"). When the bill is paid (Paid anywhere, or checked off in Doing now), `payBill` calls `carryBillFollowUps` (`lib/billFollowUps.ts`): each open plain subtask becomes its own Self task, placed on deck in Doing now, with "After paying <bill>." and the pay task's plan note as its details. Done, `fin`-linked and linked-in (`pin`) subtasks stay where they were.
 - At the same moment `BillFollowUpPop` (app/components, mounted in life-hub) pops a dark glass reminder: "<bill> marked paid · Now that it's paid", one card per follow-up with Open it, plus **Copy the draft letter** when the plan note has a line `Draft letter:` (everything under it is the draft). Randy, Dec 23: letters stay drafts; the pop-up reminds him to send them once the overdue bill is marked paid.
+
 ## Later: tasks with a start day ahead wait until that day (2026-12-23)
 - Randy, Dec 23: a Role Hub task to prep for the FedEx interview (Jan 11), set to show on Jan 8, still sat in All and the open count.
 - `lib/scheduled.ts` `withLaterShelf` (applied per site in life-hub.tsx `linkedPools`, after linked shelves): an open task whose start day is after today moves to the site's **Later** shelf, off the task list, All and the open count (counts drop like B-list), and comes back on that day (`useDayKey`).

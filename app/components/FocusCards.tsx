@@ -27,7 +27,7 @@ import { useFold } from "./Collapsible";
 import { Icon } from "../sticker/Icon";
 import { copyText } from "../../lib/copyText";
 import { deleteRemote, docTag, downloadRef, fetchRefBlob, formatSize, linkLabel, normalizeUrl, openRef, sortRefs, uploadRef, type FocusRef } from "../../lib/focusRefs";
-import { DECK, PLAN, mixKey, retireFromMix, linkedChildren, linkSubtask, openTaskPanel, pinKey, placePin, unlinkSubtask, unpin, usePriorityPins, type BeforeStep } from "../../lib/priorityPins";
+import { DECK, PLAN, mixKey, retireFromMix, linkedChildren, linkSubtask, openTaskPanel, pinKey, placePin, unlinkSubtask, unpin, updatePinDetails, usePriorityPins, type BeforeStep } from "../../lib/priorityPins";
 import { combineIntoProject, dissolveProject, findCard, openProjects, sendListToProject, mixIntoProject, moveListIntoProject, projectLists, releaseMixes, takeOffActionList, type CombinePick } from "../../lib/combineProjects";
 import { openDebtPop } from "./DebtPop";
 import { FindingPop, type FindingTarget } from "./FindingPop";
@@ -649,7 +649,116 @@ function listAsText(l: SubList, ctx: FinCtx, subsOf?: (t: SubTask) => BeforeStep
   return lines.join("\n");
 }
 
-function ListHead({ l, ctx, patch, remove, move, subsOf, progressKey, children }: { l: SubList; ctx: FinCtx; patch: (p: Partial<SubList>) => void; remove: () => void; move?: () => RowMenuItem[]; subsOf?: (t: SubTask) => BeforeStep[] | undefined; /** In progress mark for this list */ progressKey?: string; children: ReactNode }) {
+/** A notes list, folded under the project's Notes. Right-click (or long-press) its name, or tap •••, for
+ *  Make it Steps / To pay / To buy and Copy or Move into a task's subtasks. */
+function NotesFold({ l, open, menu, children }: { l: SubList; open: boolean; menu: () => RowMenuItem[]; children: ReactNode }) {
+  const m = useRowMenu(menu, l.name || "Notes");
+  return (
+    <details className="sk-fd-box sk-fd-fold sk-fd-notesfold" open={open}>
+      <summary {...m.bind}>
+        {l.name || "Notes"} <span>{l.tasks.length}</span>
+        <button
+          type="button"
+          className="sk-fd-foldmore"
+          aria-label={`More for ${l.name || "Notes"}`}
+          title="Make it a list again, or copy / move it into a task"
+          onClick={(e) => { e.preventDefault(); m.open(e.currentTarget); }}
+        >
+          •••
+        </button>
+      </summary>
+      {children}
+      {m.menu}
+    </details>
+  );
+}
+
+type ToTaskMode = "copy" | "move";
+type ToTaskResult = { added: number; already: number; left: number; notes: boolean; undo: () => void };
+const toTaskMenu = (toTask?: (mode: ToTaskMode) => void): RowMenuItem[] =>
+  toTask
+    ? [
+        { label: "Copy into a task’s subtasks…", onSelect: () => toTask("copy") },
+        { label: "Move into a task’s subtasks…", onSelect: () => toTask("move") },
+      ]
+    : [];
+
+/**
+ * Copy or move a project list into one task's subtasks (2026-12-23). A glass panel inside the list: pick Copy or
+ * Move, pick the task (chunks by where tasks live, or search), check what goes, then do it. Undo stays until closed.
+ */
+function ListToTask({ list, mode: startMode, options, rows, apply, close, removeList }: { list: SubList; mode: ToTaskMode; options: Opt[]; /** Open rows that will come over (their short titles) */ rows: string[]; apply: (target: Opt, mode: ToTaskMode) => ToTaskResult; close: () => void; removeList?: () => void }) {
+  const [mode, setMode] = useState(startMode);
+  const [target, setTarget] = useState<Opt | null>(null);
+  const [done, setDone] = useState<{ target: Opt; mode: ToTaskMode; r: ToTaskResult } | null>(null);
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), []);
+  const name = list.name.trim() || "this list";
+  const n = rows.length;
+  const items = `${n} open item${n === 1 ? "" : "s"}`;
+  const verb = mode === "copy" ? "Copy" : "Move";
+  return (
+    <section ref={ref} className={`sk-totask is-${done ? "done" : mode}`} aria-label={`${verb} ${name} into a task's subtasks`}>
+      <header className="sk-totask-head">
+        <span className="sk-totask-orb" aria-hidden="true">↳</span>
+        <div>
+          <h4>{done ? "Done" : `${verb} “${name}” into a task`}</h4>
+          <p>{done ? "" : n ? `${items} become subtasks. Details go in the task’s Notes.` : "Nothing open on this list to bring over."}</p>
+        </div>
+        <button type="button" className="sk-btn is-small is-icon is-quiet" aria-label="Close" title="Close" onClick={close}>
+          <Icon name="close" size={13} />
+        </button>
+      </header>
+      {done ? (
+        <>
+          <p className="sk-totask-result">
+            {done.r.added ? `Added ${done.r.added} subtask${done.r.added === 1 ? "" : "s"} to “${done.target.label}”.` : `“${done.target.label}” already had all of them.`}
+            {done.r.already && done.r.added ? ` ${done.r.already} ${done.r.already === 1 ? "was" : "were"} already there.` : ""}
+            {done.r.notes ? " Their details are in its Notes." : ""}
+            {done.mode === "copy" ? " The list stays as it was." : done.r.left ? ` They left this list; ${done.r.left} done item${done.r.left === 1 ? "" : "s"} stayed.` : " This list is empty now."}
+          </p>
+          <div className="sk-totask-actions">
+            <button type="button" className="sk-btn is-small is-primary" onClick={() => { close(); openTaskPanel(done.target.key); }}>Open the task</button>
+            <button type="button" className="sk-btn is-small" onClick={() => { done.r.undo(); setDone(null); }}>Undo</button>
+            {done.mode === "move" && !done.r.left && removeList ? (
+              <button type="button" className="sk-btn is-small is-quiet" onClick={() => { close(); removeList(); }}>Delete the empty list</button>
+            ) : null}
+          </div>
+        </>
+      ) : n ? (
+        <>
+          <div className="sk-totask-mode" role="radiogroup" aria-label="Copy or move">
+            {(["copy", "move"] as const).map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? "is-on" : ""} onClick={() => setMode(m)}>
+                <strong>{m === "copy" ? "Copy" : "Move"}</strong>
+                <small>{m === "copy" ? "The list stays as it is" : "They come off this list"}</small>
+              </button>
+            ))}
+          </div>
+          <ul className="sk-totask-chips" aria-label="What comes over">
+            {rows.slice(0, 5).map((r, i) => <li key={i} style={{ ["--i" as string]: i }}>{r}</li>)}
+            {n > 5 ? <li className="is-more">+{n - 5} more</li> : null}
+          </ul>
+          {target ? (
+            <div className="sk-totask-target">
+              <span>Into</span>
+              <strong>{target.label}</strong>
+              {target.group ? <small>{target.group}</small> : null}
+              <button type="button" className="sk-btn is-small is-quiet" onClick={() => setTarget(null)}>Change</button>
+              <button type="button" className="sk-btn is-small is-primary" onClick={() => setDone({ target, mode, r: apply(target, mode) })}>
+                {verb} {items}
+              </button>
+            </div>
+          ) : (
+            <ChunkPicker options={options} label="Pick the task" rowTitle={(o) => `${verb} into “${o.label}”`} note="Pick the task they go under." doneLabel="Cancel" onPick={setTarget} onDone={close} />
+          )}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function ListHead({ l, ctx, patch, remove, move, subsOf, progressKey, toTask, children }: { l: SubList; ctx: FinCtx; patch: (p: Partial<SubList>) => void; remove: () => void; move?: () => RowMenuItem[]; subsOf?: (t: SubTask) => BeforeStep[] | undefined; /** In progress mark for this list */ progressKey?: string; /** Copy or move its open rows into one task's subtasks */ toTask?: (mode: ToTaskMode) => void; children: ReactNode }) {
   const ip = useInProgress();
   const kind = l.kind || "tasks";
   const [copied, setCopied] = useState<"" | "ok" | "fail">("");
@@ -675,6 +784,7 @@ function ListHead({ l, ctx, patch, remove, move, subsOf, progressKey, children }
   const { bind, menu } = useRowMenu(
     () => [
       ...(progressKey ? [ip.menuItem(progressKey)] : []),
+      ...toTaskMenu(toTask),
       ...KIND_LABELS.filter(([k]) => k !== kind).map(([k, label]) => ({ label: `Make it ${label}`, onSelect: () => patch({ kind: k === "tasks" ? undefined : k }) })),
       { label: "Stop filling it on its own", hidden: !l.auto, onSelect: () => patch({ auto: undefined, autoSkip: undefined }) },
       { label: "Delete list", danger: true, onSelect: remove },
@@ -1380,6 +1490,80 @@ function Detail({
       .map((f) => ({ key: `self:${f.id}`, label: f.title, sub: f.detail.split(" — ")[0], group: "Steps in projects" }));
     return [...site, ...steps].filter((o) => !taken.has(o.key));
   };
+  // Copy or move a list into one task's subtasks (2026-12-23). Each open row becomes a subtask titled with its
+  // short action; any details and sub-steps the rows had go into the task's Notes, under where they came from.
+  const [toTask, setToTask] = useState<{ list: string; mode: ToTaskMode } | null>(null);
+  const toTaskOpts = (l: SubList): Opt[] => {
+    const site = Object.entries(ctx.sl?.snapshots || {}).flatMap(([id, snap]) =>
+      (snap?.tasks || [])
+        .filter((t) => t.status !== "done" && t.kind !== "list" && t.kind !== "habit" && !t.id.startsWith("habit-"))
+        .map((t) => ({ key: pinKey(id as SourceId, t.id), label: t.title, group: sourceById[id as SourceId]?.name || id })),
+    );
+    const own = FOCUS_PIN_LISTS.map(({ code }) => `${focusTaskId(code, item.id, l.id, "")}`);
+    const steps = focusPinItems()
+      .filter((f) => f.id.startsWith("ftask:") && !own.some((p) => f.id.startsWith(p)))
+      .map((f) => ({ key: `self:${f.id}`, label: f.title, sub: f.detail.split(" — ")[0], group: "Steps in projects" }));
+    return [...site, ...steps];
+  };
+  const rowTitle = (t: SubTask) => ((t.pin ? linkedTask(t.pin, ctx)?.task.title : "") || t.text || t.fin?.label || "").trim();
+  const listToTask = (l: SubList, target: Opt, mode: ToTaskMode): ToTaskResult => {
+    const prev = doingLanes[target.key];
+    const have = new Set((prev?.subs || []).map((b) => (b.pin ? `p:${b.pin}` : `t:${b.text.trim().toLowerCase()}`)));
+    const open = l.tasks.filter((t) => !t.habitId && !taskDone(t, ctx) && rowTitle(t));
+    const subs: BeforeStep[] = [];
+    const noteLines: string[] = [];
+    const stamp = Date.now();
+    let already = 0;
+    open.forEach((t, n) => {
+      const text = rowTitle(t);
+      // Copy leaves linked tasks where they count today, so they come over as plain text; Move keeps the link.
+      const pin = mode === "move" && t.pin ? t.pin : undefined;
+      const tag = pin ? `p:${pin}` : `t:${text.toLowerCase()}`;
+      if (have.has(tag)) already++;
+      else {
+        have.add(tag);
+        subs.push({ id: `s-${stamp}-${n}`, text, done: false, ...(pin ? { pin } : {}), ...(t.fin ? { fin: t.fin } : {}) });
+      }
+      if (mode === "move") for (const x of linkedOf(l, t)) if (x.pin && !have.has(`p:${x.pin}`)) { have.add(`p:${x.pin}`); subs.push({ id: `s-${stamp}-${n}-${subs.length}`, text: x.text, done: false, pin: x.pin }); }
+      const details = (t.note || "").split("\n").map((x) => x.trim()).filter(Boolean);
+      const steps = (t.steps || []).filter((x) => x.text.trim());
+      if (details.length || steps.length) {
+        noteLines.push(`- ${text}${details.length ? `: ${details.join(" · ")}` : ""}`);
+        for (const x of steps) noteLines.push(`  ${x.done ? "☑" : "☐"} ${x.text.trim()}`);
+      }
+    });
+    const before = { subs: prev?.subs, note: prev?.note };
+    const note = noteLines.length ? [prev?.note?.trim(), `From ${item.title} › ${l.name || "List"}:`, ...noteLines].filter(Boolean).join("\n") : prev?.note;
+    updatePinDetails(target.key, { subs: [...(prev?.subs || []), ...subs], note });
+    const beforeLists = lists;
+    if (mode === "move") {
+      const gone = new Set(open.map((t) => t.id));
+      const kept = l.tasks.filter((t) => !gone.has(t.id));
+      setLists(lists.map((x) => (x.id === l.id ? { ...x, tasks: kept } : x)));
+    }
+    return {
+      added: subs.length,
+      already,
+      left: l.tasks.length - open.length,
+      notes: noteLines.length > 0,
+      undo: () => {
+        updatePinDetails(target.key, { subs: before.subs, note: before.note });
+        if (mode === "move") setLists(beforeLists);
+      },
+    };
+  };
+  const toTaskPanel = (l: SubList) => (
+    <ListToTask
+      key={`${l.id}-${toTask?.mode}`}
+      list={l}
+      mode={toTask?.mode || "copy"}
+      options={toTaskOpts(l)}
+      rows={l.tasks.filter((t) => !t.habitId && !taskDone(t, ctx) && rowTitle(t)).map(rowTitle)}
+      apply={(target, mode) => listToTask(l, target, mode)}
+      close={() => setToTask(null)}
+      removeList={() => update({ lists: (item.lists || []).filter((x) => x.id !== l.id) })}
+    />
+  );
   const doingKey = ["n", "w", "o"].map((c) => `self:fcard:${c}:${item.id}`).find((k) => doingLanes[k]?.lane);
   // A held Action List list (Items to ship) keeps taking new rows that join it while it's in this project.
   useEffect(() => {
@@ -1617,10 +1801,10 @@ function Detail({
           ) : (
             <section
               key={l.id}
-              className={`sk-fd-box sk-fd-list is-${l.kind || "tasks"}${l.collapsed ? " is-collapsed" : ""}${dragId === l.id ? " is-dragging" : ""}`}
+              className={`sk-fd-box sk-fd-list is-${l.kind || "tasks"}${l.collapsed ? " is-collapsed" : ""}${dragId === l.id ? " is-dragging" : ""}${toTask?.list === l.id ? " is-totask" : ""}`}
               {...dragProps(l.id)}
             >
-              <ListHead l={l} ctx={ctx} progressKey={focusListProgressKey(item.id, l.id)} patch={(q) => patchList(l.id, q)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} move={() => moveListMenu(l)} subsOf={(t) => { const k = t.pin || focusTaskPinKey(item.id, l.id, t.id, pinIds); return k ? doingLanes[k]?.subs : undefined; }}>
+              <ListHead l={l} ctx={ctx} toTask={(mode) => setToTask({ list: l.id, mode })} progressKey={focusListProgressKey(item.id, l.id)} patch={(q) => patchList(l.id, q)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} move={() => moveListMenu(l)} subsOf={(t) => { const k = t.pin || focusTaskPinKey(item.id, l.id, t.id, pinIds); return k ? doingLanes[k]?.subs : undefined; }}>
                 <input
                   className={ip.lineClass(focusListProgressKey(item.id, l.id))}
                   value={l.name}
@@ -1638,6 +1822,7 @@ function Detail({
                   <Icon name="close" size={14} />
                 </button>
               </ListHead>
+              {toTask?.list === l.id ? toTaskPanel(l) : null}
               <ul>
                 {/* Open rows first; done ones stay on, crossed out, below them (order otherwise kept). */}
                 {[...l.tasks].sort((a, b) => Number(taskDone(a, ctx)) - Number(taskDone(b, ctx))).map((t) => (
@@ -2138,10 +2323,19 @@ function Detail({
             </label>
           </section>
           {lists.filter((l) => l.kind === "notes").map((l) => (
-            <details key={l.id} className="sk-fd-box sk-fd-fold" open={lists.filter((x) => x.kind === "notes")[0]?.id === l.id}>
-              <summary>{l.name || "Notes"} <span>{l.tasks.length}</span></summary>
+            <NotesFold
+              key={l.id}
+              l={l}
+              open={lists.filter((x) => x.kind === "notes")[0]?.id === l.id || toTask?.list === l.id}
+              menu={() => [
+                ...toTaskMenu((mode) => setToTask({ list: l.id, mode })),
+                ...KIND_LABELS.filter(([k]) => k !== "notes" && k !== "habits").map(([k, label]) => ({ label: `Make it ${label}`, onSelect: () => patchList(l.id, { kind: k === "tasks" ? undefined : k }) })),
+                { label: "Delete list", danger: true, onSelect: () => setLists(lists.filter((x) => x.id !== l.id)) },
+              ]}
+            >
+              {toTask?.list === l.id ? toTaskPanel(l) : null}
               <KindList l={l} ctx={ctx} patch={(q) => patchList(l.id, q)} remove={() => setLists(lists.filter((x) => x.id !== l.id))} />
-            </details>
+            </NotesFold>
           ))}
           <RefsBox item={item} update={update} mode={item.ongoing ? "files" : "all"} />
           <details className="sk-fd-box sk-fd-fold sk-fd-planfold" ref={planRef}>
@@ -3262,29 +3456,7 @@ function chunksOf(options: Opt[]): Array<[string, Opt[]]> {
  */
 function LinkTaskChunks({ options, onPick }: { options: Opt[]; onPick: (o: Opt) => void }) {
   const [open, setOpen] = useState(false);
-  const [chunk, setChunk] = useState<string | null>(null);
-  const [q, setQ] = useState("");
   const [just, setJust] = useState("");
-  const chunks = useMemo(() => chunksOf(options), [options]);
-  const needle = q.trim().toLowerCase();
-  const hits = needle ? options.filter((o) => `${o.label} ${o.sub || ""}`.toLowerCase().includes(needle)).slice(0, 12) : [];
-  const pick = (o: Opt) => {
-    onPick(o);
-    setJust(o.label);
-    setQ("");
-  };
-  const shut = () => {
-    setOpen(false);
-    setChunk(null);
-    setQ("");
-    setJust("");
-  };
-  const row = (o: Opt, n: number, where?: string) => (
-    <button key={o.key} type="button" className="sk-linkpick-item" style={{ ["--i" as string]: Math.min(n, 12) }} onClick={() => pick(o)} title={`Link “${o.label}” as a subtask`}>
-      <span>{o.label}</span>
-      {where || o.sub ? <small>{where || o.sub}</small> : null}
-    </button>
-  );
   if (!open)
     return (
       <div className="sk-linkpick-closed">
@@ -3295,23 +3467,55 @@ function LinkTaskChunks({ options, onPick }: { options: Opt[]; onPick: (o: Opt) 
       </div>
     );
   return (
+    <ChunkPicker
+      options={options}
+      label="Link an existing task"
+      rowTitle={(o) => `Link “${o.label}” as a subtask`}
+      note={just ? `Linked “${just}”. Pick another, or tap Done.` : ""}
+      onPick={(o) => { onPick(o); setJust(o.label); }}
+      onDone={() => { setOpen(false); setJust(""); }}
+    />
+  );
+}
+
+/**
+ * The open glass picker: search across every task, or open one chunk (where tasks live) at a time, so it never
+ * shows as one long list. Shared by "Link an existing task" and "Copy / Move into a task's subtasks".
+ */
+function ChunkPicker({ options, onPick, onDone, label, rowTitle, note, doneLabel = "Done" }: { options: Opt[]; onPick: (o: Opt) => void; onDone: () => void; label: string; rowTitle: (o: Opt) => string; note?: string; doneLabel?: string }) {
+  const [chunk, setChunk] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const chunks = useMemo(() => chunksOf(options), [options]);
+  const needle = q.trim().toLowerCase();
+  const hits = needle ? options.filter((o) => `${o.label} ${o.sub || ""}`.toLowerCase().includes(needle)).slice(0, 12) : [];
+  const pick = (o: Opt) => {
+    onPick(o);
+    setQ("");
+  };
+  const row = (o: Opt, n: number, where?: string) => (
+    <button key={o.key} type="button" className="sk-linkpick-item" style={{ ["--i" as string]: Math.min(n, 12) }} onClick={() => pick(o)} title={rowTitle(o)}>
+      <span>{o.label}</span>
+      {where || o.sub ? <small>{where || o.sub}</small> : null}
+    </button>
+  );
+  return (
     <div
       className="sk-linkpick"
       role="group"
-      aria-label="Link an existing task"
+      aria-label={label}
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         e.stopPropagation();
         if (q) setQ("");
         else if (chunk) setChunk(null);
-        else shut();
+        else onDone();
       }}
     >
       <div className="sk-linkpick-head">
-        <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search every task…" aria-label="Search tasks to link" />
-        <button type="button" className="plan-panel-action ghost" onClick={shut}>Done</button>
+        <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search every task…" aria-label={`Search tasks: ${label}`} />
+        <button type="button" className="plan-panel-action ghost" onClick={onDone}>{doneLabel}</button>
       </div>
-      {just ? <p className="sk-linkpick-just">Linked “{just}”. Pick another, or tap Done.</p> : null}
+      {note ? <p className="sk-linkpick-just">{note}</p> : null}
       {needle ? (
         hits.length ? (
           <div className="sk-linkpick-items is-hits">{hits.map((o, n) => row(o, n, o.group))}</div>

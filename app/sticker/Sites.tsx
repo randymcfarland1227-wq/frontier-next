@@ -41,7 +41,8 @@ import { tagTone } from "../../lib/tagTone";
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from "../../lib/taskTags";
 import { loadSelfItems } from "../../lib/adapters/self";
 import { moveItem, moveSelfTask, removeItem } from "../../lib/siteMoves";
-import { setRoleActive, setSiteBList, shelfOf } from "../../lib/roleShelves";
+import { setRoleActive, shelfOf } from "../../lib/roleShelves";
+import { bListMove } from "../../lib/bList";
 import { DayMenu, shortDue } from "../components/DayMenu";
 import { MenuRow, useRowGesture, useRowMenu } from "../components/RowMenu";
 import { focusCardProgressKey, useInProgress } from "../../lib/inProgress";
@@ -772,7 +773,16 @@ function SiteShelves({ snapshot }: { snapshot: SourceSnapshot }) {
                 <li key={t.id} className="sk-row">
                   <span className="sk-rlead" />
                   <span className="sk-rmain">
-                    {t.originUrl ? (
+                    {t.siteListId ? (
+                      <button
+                        type="button"
+                        className="sk-rt sk-shelf-link"
+                        onClick={() => openSiteList(t.siteListId!)}
+                        title={`${hint} · open this list`}
+                      >
+                        {t.title}
+                      </button>
+                    ) : t.originUrl ? (
                       <a
                         className="sk-rt sk-shelf-link"
                         href={t.originUrl}
@@ -813,7 +823,7 @@ function SiteShelves({ snapshot }: { snapshot: SourceSnapshot }) {
                       <button
                         type="button"
                         className="sk-btn is-small"
-                        onClick={() => setSiteBList(snapshot.source, t.id, false)}
+                        onClick={() => bListMove(pinKey(snapshot.source as SourceId, t.id))?.(false)}
                         title="Back to this site's main tasks"
                         aria-label={`Move ${t.title} back to the main tasks`}
                       >
@@ -1327,7 +1337,7 @@ function AllTasks({
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
   onCompleteTask: (source: SourceId, task: TaskItem) => void;
-  /** B-list tasks aren't in the task panel: they open the Self page, where the B-list lives. */
+  /** B-list tasks aren't in the task panel: they open their site's page, where its B-list lives. */
   onOpenSite?: (id: SourceId) => void;
 }) {
   const { lanes } = usePriorityPins();
@@ -1337,7 +1347,15 @@ function AllTasks({
   const heldLists = projectListIds(projects);
   const ledger = loadLedger();
   const selfDone = new Set(loadSelfItems().filter((i) => i.done).map((i) => i.id));
-  const [bOpen, setBOpen] = useState(false);
+  // Which sites' B-list folds are open in All (folded to start).
+  const [bOpen, setBOpen] = useState<Set<string>>(() => new Set());
+  const toggleB = (sid: string) =>
+    setBOpen((was) => {
+      const next = new Set(was);
+      if (next.has(sid)) next.delete(sid);
+      else next.add(sid);
+      return next;
+    });
   // The Action List's Ship Items (or a project holding it) already stands for every site's Ship Items list.
   const shipMixLive = Object.entries(lanes).some(
     ([k, e]) => k.startsWith("mix:") && e && !e.gone && e.auto === SHIP_MIX.auto,
@@ -1386,16 +1404,32 @@ function AllTasks({
     }))
     .map((b) => ({
       ...b,
-      blist:
-        b.sid === "self" && show !== "projects"
-          ? bList.filter((x) => !lanes[pinKey("self", x.list ? `list:${x.id}` : x.id)]?.lane)
-          : [],
+      // Each site's B-list, folded under its box: Self's comes from the Self page's B-list, the rest from the site's B-list shelf.
+      blist: (show === "projects"
+        ? []
+        : b.sid === "self"
+          ? bList.map((x) => ({ ...x, key: pinKey("self", x.list ? `list:${x.id}` : x.id) }))
+          : (snapshots[b.sid]?.shelves?.find((x) => x.id === "blist")?.items || []).map((t) => ({
+              id: t.siteListId || t.id,
+              title: t.title,
+              list: Boolean(t.siteListId),
+              key: pinKey(b.sid, t.id),
+            }))
+      ).filter((x) => !lanes[x.key]?.lane),
     }))
     .filter((b) => b.tasks.length || b.projects.length || b.blist.length);
   const total = boxes.reduce(
     (n, b) => n + b.tasks.length + b.projects.length,
     0,
   );
+  const bListItem = (key: string, on: boolean) => {
+    const move = bListMove(key);
+    return {
+      label: on ? "Move to B-list" : "Back to main tasks",
+      hidden: !move,
+      onSelect: () => move?.(on),
+    };
+  };
   const row = (sid: SourceId, t: TaskItem, extra = "") => {
     const key = pinKey(sid, t.id);
     const when = whenOf(t);
@@ -1403,7 +1437,7 @@ function AllTasks({
     const isList = t.kind === "list";
     const open = () => (isList ? openSiteList(t.id.slice(5)) : openTaskPanel(key));
     return (
-      <MenuRow key={key} className={`sk-all-row${extra}`} dragProps={dragFrom(key)} title={t.title} items={() => [ip.menuItem(key)]}>
+      <MenuRow key={key} className={`sk-all-row${extra}`} dragProps={dragFrom(key)} title={t.title} items={() => [ip.menuItem(key), bListItem(key, true)]}>
         {isList ? (
           <span className="sk-all-lead" aria-hidden="true" />
         ) : (
@@ -1472,36 +1506,35 @@ function AllTasks({
                   <button
                     type="button"
                     className="sk-all-subh"
-                    aria-expanded={bOpen}
-                    onClick={() => setBOpen((v) => !v)}
-                    title={bOpen ? "Fold the B-list" : "Show the B-list"}
+                    aria-expanded={bOpen.has(sid)}
+                    onClick={() => toggleB(sid)}
+                    title={bOpen.has(sid) ? "Fold the B-list" : "Show the B-list: not a priority, not counted"}
                   >
-                    <Icon name="chevron" size={9} className={bOpen ? "is-open" : ""} />
+                    <Icon name="chevron" size={9} className={bOpen.has(sid) ? "is-open" : ""} />
                     B-list <span className="sk-all-n">{blist.length}</span>
                   </button>
-                  {bOpen && blist.map((b) =>
-                    b.list ? (
-                      <MenuRow key={`bl-${b.id}`} className="sk-all-row" title={b.title} items={() => [ip.menuItem(pinKey("self", `list:${b.id}`))]}>
+                  {bOpen.has(sid) &&
+                    blist.map((b) => (
+                      <MenuRow
+                        key={`bl-${b.key}`}
+                        className="sk-all-row"
+                        title={b.title}
+                        items={() => [ip.menuItem(b.key), bListItem(b.key, false)]}
+                      >
                         <span className="sk-all-lead" aria-hidden="true" />
-                        <button type="button" className="sk-all-main" onClick={() => openSiteList(b.id)} title={`${b.title} · B-list list`}>
-                          <span className="sk-all-type" aria-label="List" title="List">
-                            <Icon name="steps" size={12} />
+                        <button
+                          type="button"
+                          className="sk-all-main"
+                          onClick={() => (b.list ? openSiteList(b.id) : onOpenSite?.(sid))}
+                          title={`${b.title} · B-list ${b.list ? "list" : `task · opens ${sourceById[sid].shortName}`}`}
+                        >
+                          <span className="sk-all-type" aria-label={b.list ? "List" : "Task"} title={b.list ? "List" : "Task"}>
+                            <Icon name={b.list ? "steps" : "check"} size={12} />
                           </span>
-                          <span className="sk-all-t"><span className={ip.lineClass(pinKey("self", `list:${b.id}`))}>{b.title}</span></span>
+                          <span className="sk-all-t"><span className={ip.lineClass(b.key)}>{b.title}</span></span>
                         </button>
                       </MenuRow>
-                    ) : (
-                      <MenuRow key={`bt-${b.id}`} className="sk-all-row" title={b.title} items={() => [ip.menuItem(pinKey("self", b.id))]}>
-                        <span className="sk-all-lead" aria-hidden="true" />
-                        <button type="button" className="sk-all-main" onClick={() => onOpenSite?.("self")} title={`${b.title} · B-list task · opens Self`}>
-                          <span className="sk-all-type" aria-label="Task" title="Task">
-                            <Icon name="check" size={12} />
-                          </span>
-                          <span className="sk-all-t"><span className={ip.lineClass(pinKey("self", b.id))}>{b.title}</span></span>
-                        </button>
-                      </MenuRow>
-                    ),
-                  )}
+                    ))}
                 </>
               ) : null}
             </section>

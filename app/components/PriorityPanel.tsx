@@ -14,6 +14,7 @@ import { SearchPick } from '../sticker/SearchPick';
 import { habitOptions, todayIso, type Lock, type LockState } from '../../lib/locks';
 import { Icon } from '../sticker/Icon';
 import { MenuRow, useRowMenu } from './RowMenu';
+import { bListMove } from '../../lib/bList';
 import { useInProgress } from '../../lib/inProgress';
 import { useFinLinker } from './FocusCards';
 import { addOwnItem } from '../../lib/finFindings';
@@ -141,6 +142,7 @@ export function PriorityPanel({
   // The plan note's last saved text and what's typed now (saved a moment after typing stops, below).
   const saved = useRef(entry?.note || '');
   const pending = useRef(note);
+  const toBList = bListMove(item.key);
   const tools = useRowMenu([
     { label: 'Critical', on: critical, onSelect: onToggleCritical },
     ip.menuItem(item.key),
@@ -162,6 +164,12 @@ export function PriorityPanel({
         },
       })),
     },
+    // Not a priority: off its site's open count, folded in All under that site's B-list.
+    { label: 'Move to B-list', hidden: !toBList || item.completable === false || /^Skip/.test(onSkip?.label || ''), onSelect: () => {
+      toBList?.(true);
+      if (lane) onRemove();
+      close();
+    } },
     { label: lane === PLAN ? 'Take off Action List' : 'Take off Doing Now', hidden: !lane, onSelect: onRemove },
     { label: 'Delete', hidden: !onDelete, danger: true, onSelect: () => {
       if (window.confirm(`Delete “${item.title}” from Life Hub? It leaves every list, card and count.`)) onDelete?.();

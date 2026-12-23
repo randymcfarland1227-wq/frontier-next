@@ -14,6 +14,7 @@
 }
 .sk-app .sk-dialog.lp-pop.is-body { --lp-acc: #7dd3fc; --lp-acc-2: #a78bfa; background: linear-gradient(160deg, rgba(34, 50, 92, .8), rgba(12, 14, 34, .9)); }
 .sk-app .sk-dialog.lp-pop.is-space { --lp-acc: #c4b5fd; --lp-acc-2: #f0abfc; width: min(440px, calc(100vw - 24px)); background: linear-gradient(160deg, rgba(56, 40, 96, .8), rgba(16, 12, 34, .9)); }
+.sk-app .sk-dialog.lp-pop.is-reflect { --lp-acc: #f9a8d4; --lp-acc-2: #c4b5fd; background: linear-gradient(160deg, rgba(74, 38, 82, .8), rgba(18, 12, 32, .9)); }
 @keyframes lp-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 
 .sk-app .lp-glow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
@@ -87,6 +88,34 @@
 }
 .sk-app .lp-units button.is-on { color: #0b1424; background: var(--lp-acc); }
 
+/* Hit Macros: today's totals + one meal */
+.sk-app .lp-macros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sk-app .lp-macro { position: relative; overflow: hidden; display: grid; gap: 1px; padding: 8px 10px 10px; border-radius: 12px; background: rgba(255, 255, 255, .06); }
+.sk-app .lp-macro small { font: 800 9.5px/1.3 "DM Sans", system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; color: #eef1ffa6; }
+.sk-app .lp-macro b { font: 700 17px/1.2 "DM Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #fff; }
+.sk-app .lp-macro b span { font-size: 11px; font-weight: 600; color: #eef1ff8c; }
+.sk-app .lp-macro i { position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, var(--lp-acc), var(--lp-acc-2)); }
+.sk-app .lp-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sk-app .lp-mini { display: grid; gap: 4px; font: 700 11px/1.3 "DM Sans", system-ui, sans-serif; color: #eef1ffa6; }
+.sk-app .lp-mini input {
+  min-width: 0; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 12px; background: rgba(6, 8, 22, .4);
+  color: #fff; font: 700 17px/1.2 "DM Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+.sk-app .lp-mini input:focus { outline: none; border-color: color-mix(in srgb, var(--lp-acc) 55%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lp-acc) 18%, transparent); }
+
+/* Water bottles */
+.sk-app .lp-bottles { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sk-app .lp-bottles button {
+  display: grid; place-items: end center; width: 34px; height: 52px; padding: 4px; border: 1.5px solid rgba(125, 211, 252, .45); border-radius: 10px 10px 12px 12px;
+  background: rgba(6, 8, 22, .35); cursor: pointer; transition: transform .12s, border-color .12s;
+}
+.sk-app .lp-bottles button i { display: block; width: 100%; height: 0; border-radius: 6px; background: linear-gradient(180deg, #7dd3fc, #38bdf8); transition: height .22s ease; }
+.sk-app .lp-bottles button.is-on i { height: 100%; }
+.sk-app .lp-bottles button:hover { transform: translateY(-2px); border-color: #7dd3fc; }
+.sk-app .lp-bottles b { margin-left: 6px; font: 700 26px/1 "DM Sans", system-ui, sans-serif; color: #fff; }
+
+.sk-app .lp-line.is-title { font: 600 17px/1.3 Fraunces, Georgia, serif; }
+
 /* Buttons */
 .sk-app .lp-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 .sk-app :is(.lp-save, .lp-ghost) {
@@ -98,6 +127,8 @@
 .sk-app .lp-save:disabled { opacity: .35; cursor: default; box-shadow: none; }
 .sk-app .lp-ghost { border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .04); color: #eef1ffd9; }
 .sk-app .lp-ghost:hover { background: rgba(255, 255, 255, .1); }
+.sk-app a.lp-save { text-decoration: none; }
+.sk-app .lp-ghost.is-left { margin-right: auto; }
 .sk-app .lp-ghost.is-danger { margin-right: auto; border-color: #ff8a7066; color: #ffb4a3; }
 .sk-app .lp-fine { margin: -4px 0 0; text-align: right; font-size: 11px; color: #eef1ff73; }
 
@@ -137,6 +168,7 @@
 
 @media (max-width: 640px) {
   .sk-app .lp-nums, .sk-app .lp-nums.is-waist { grid-template-columns: 1fr; }
+  .sk-app .lp-macros, .sk-app .lp-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sk-app .lp-strip { flex-wrap: wrap; }
   .sk-app .lp-spark { order: 5; flex-basis: 100%; height: 34px; margin: 4px 6px; }
 }

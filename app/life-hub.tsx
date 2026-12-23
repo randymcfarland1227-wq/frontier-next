@@ -1225,7 +1225,7 @@ export function LifeHub() {
     if (source === 'ticktick') {
       // A habit or task with its own log (weigh-in, a Why › Logs routine, a Music Hub session) offers it now,
       // dated today. The check-off above is already done; skipping the log saves nothing.
-      offerCompletionLog(id, title);
+      offerCompletionLog(id, title, taskNow?.detail);
       const habit = isTickTickHabit({ id, kind: taskNow?.kind });
       if (habit) {
         checkInTickTickHabit(id);

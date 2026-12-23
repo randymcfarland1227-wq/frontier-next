@@ -534,3 +534,8 @@ closing the pop-out, Not now, or leaving every box empty saves nothing.
   Rows live in the synced `lifehub-being` map as `weigh:<id>` (no Worker change). The Body page shows a strip with the
   latest weight, this week's average against last week's, and a dot per recent weigh-in (tap to edit or remove).
 - **Music sessions / vocal warm-ups → Music page; Venture Sweep → Venture Lab**: a button that opens that page inside Life Hub.
+- **Randy's picks (Dec 23)**: gym sessions → Body page; Hit Macros → add a meal to Dashboard › Nutrition (`lib/mealLog.ts`,
+  skipped when the eating check already answered today); water → today's bottles (skipped when the tracker already hit the goal;
+  Dashboard reloads on `lifehub:day-record`); Journal / Personal Check In → a Being reflection; anything with Marvel → Marvel's Den
+  in its own window; Weekly Finances Review → Money; Goal Review → Why › Goals & Effort; Music Month Review → the Google Doc
+  linked in the task's own notes (Music page if none).

@@ -31,6 +31,9 @@ import {
   type WeightUnit,
 } from '../../lib/weighIns';
 import type { SpaceId } from '../../lib/types';
+import { writeSaved } from '../../lib/storage';
+import { MACRO_TARGETS, addMeal, mealsToday, setWaterToday, waterToday } from '../../lib/mealLog';
+import { blankReflection, hasContent, saveReflection } from '../../lib/reflections';
 import './completion-log.css';
 
 /**
@@ -77,7 +80,8 @@ export function CompletionLog({ enter }: { enter: (id: SpaceId) => void }) {
 
 function LogPop({ offer, onClose, enter }: { offer: LogOffer; onClose: (saved?: string) => void; enter: (id: SpaceId) => void }) {
   const t = offer.target;
-  const tone = t.kind === 'weigh' ? 'is-body' : t.kind === 'space' ? 'is-space' : 'is-guided';
+  const tone =
+    t.kind === 'weigh' || t.kind === 'meal' || t.kind === 'water' ? 'is-body' : t.kind === 'space' || t.kind === 'link' ? 'is-space' : t.kind === 'reflect' ? 'is-reflect' : 'is-guided';
   return (
     <Dialog label={`Log for ${offer.taskTitle}`} onClose={() => onClose()} className={`lp-pop ${tone}`} backClassName="lp-back">
       <div className="lp-glow" aria-hidden="true">
@@ -98,6 +102,14 @@ function LogPop({ offer, onClose, enter }: { offer: LogOffer; onClose: (saved?: 
         <GuidedForm target={t} onClose={onClose} />
       ) : t.kind === 'weigh' ? (
         <WeighForm focus={t.focus} onClose={onClose} />
+      ) : t.kind === 'meal' ? (
+        <MealForm onClose={onClose} />
+      ) : t.kind === 'water' ? (
+        <WaterForm goal={t.goal} onClose={onClose} />
+      ) : t.kind === 'reflect' ? (
+        <ReflectForm onClose={onClose} enter={enter} />
+      ) : t.kind === 'link' ? (
+        <LinkCard target={t} onClose={onClose} />
       ) : (
         <SpaceCard target={t} onClose={onClose} enter={enter} />
       )}
@@ -338,6 +350,7 @@ function SpaceCard({ target, onClose, enter }: { target: Extract<LogTarget, { ki
           className="lp-save"
           data-autofocus=""
           onClick={() => {
+            for (const [key, value] of target.saved || []) writeSaved(key, value);
             onClose();
             enter(target.space);
           }}
@@ -347,6 +360,191 @@ function SpaceCard({ target, onClose, enter }: { target: Extract<LogTarget, { ki
         </button>
       </footer>
       <p className="lp-fine">It’s already checked off either way.</p>
+    </>
+  );
+}
+
+function LinkCard({ target, onClose }: { target: Extract<LogTarget, { kind: 'link' }>; onClose: () => void }) {
+  return (
+    <>
+      <p className="lp-note">Want to note what you did? This lives in {target.name}, which opens in its own window.</p>
+      <footer className="lp-foot">
+        <button type="button" className="lp-ghost" onClick={() => onClose()}>
+          Not now
+        </button>
+        <a className="lp-save" data-autofocus="" href={target.url} target="_blank" rel="noopener noreferrer" onClick={() => onClose()}>
+          <Icon name="external" size={14} />
+          {target.what}
+        </a>
+      </footer>
+      <p className="lp-fine">It’s already checked off either way.</p>
+    </>
+  );
+}
+
+/* ---------- Hit Macros: add a meal to Dashboard › Nutrition ---------- */
+
+function MealForm({ onClose }: { onClose: (saved?: string) => void }) {
+  const today = mealsToday();
+  const sum = (k: 'kcal' | 'p' | 'c' | 'f') => today.reduce((a, m) => a + (m[k] || 0), 0);
+  const [name, setName] = useState('');
+  const [v, setV] = useState({ kcal: '', p: '', c: '', f: '' });
+  const num = (s: string) => {
+    const n = parseFloat(s);
+    return Number.isFinite(n) && n > 0 ? n : undefined;
+  };
+  const any = Object.values(v).some((x) => num(x));
+  const rows: Array<{ k: 'kcal' | 'p' | 'c' | 'f'; label: string }> = [
+    { k: 'kcal', label: 'Calories' },
+    { k: 'p', label: 'Protein g' },
+    { k: 'c', label: 'Carbs g' },
+    { k: 'f', label: 'Fat g' },
+  ];
+  return (
+    <>
+      <div className="lp-meta">
+        <span className="lp-kind">
+          <Icon name="apple" size={13} />
+          Nutrition · Today’s meals
+        </span>
+      </div>
+      <div className="lp-macros">
+        {rows.map((r) => {
+          const have = sum(r.k);
+          const goal = MACRO_TARGETS[r.k];
+          return (
+            <div key={r.k} className="lp-macro">
+              <small>{r.label}</small>
+              <b>
+                {Math.round(have)}
+                <span> / {goal.toLocaleString()}</span>
+              </b>
+              <i style={{ width: `${Math.min(100, (have / goal) * 100)}%` }} />
+            </div>
+          );
+        })}
+      </div>
+      <p className="lp-hint">{today.length ? `${today.length} meal${today.length === 1 ? '' : 's'} logged today.` : 'No meals logged today yet.'} Add one if it’s missing.</p>
+      <input className="lp-line" value={name} data-autofocus="" placeholder="Meal (chicken bowl, Greek yogurt…)" onChange={(e) => setName(e.target.value)} />
+      <div className="lp-four">
+        {rows.map((r) => (
+          <label key={r.k} className="lp-mini">
+            <span>{r.label}</span>
+            <input inputMode="decimal" value={v[r.k]} placeholder="0" onChange={(e) => setV((o) => ({ ...o, [r.k]: e.target.value.replace(/[^\d.]/g, '') }))} />
+          </label>
+        ))}
+      </div>
+      <footer className="lp-foot">
+        <button type="button" className="lp-ghost" onClick={() => onClose()}>
+          Not now
+        </button>
+        <button
+          type="button"
+          className="lp-save"
+          disabled={!any}
+          onClick={() => {
+            const ok = addMeal({ name, kcal: num(v.kcal), p: num(v.p), c: num(v.c), f: num(v.f) });
+            onClose(ok ? 'Meal added to today’s Nutrition' : undefined);
+          }}
+        >
+          Add meal
+        </button>
+      </footer>
+      <p className="lp-fine">Nothing is saved unless you type a number.</p>
+    </>
+  );
+}
+
+/* ---------- Water: today's bottles ---------- */
+
+function WaterForm({ goal, onClose }: { goal: number; onClose: (saved?: string) => void }) {
+  const had = waterToday();
+  const [n, setN] = useState(Math.max(had, goal));
+  const max = Math.max(goal + 3, n);
+  return (
+    <>
+      <div className="lp-meta">
+        <span className="lp-kind">
+          <Icon name="checks" size={13} />
+          Nutrition · Water
+        </span>
+      </div>
+      <p className="lp-note">How many bottles today? The tracker shows {had} so far.</p>
+      <div className="lp-bottles" role="group" aria-label="Bottles of water today">
+        {Array.from({ length: max }, (_, i) => (
+          <button key={i} type="button" className={i < n ? 'is-on' : ''} aria-pressed={i < n} aria-label={`${i + 1} bottle${i ? 's' : ''}`} onClick={() => setN(i + 1 === n ? i : i + 1)}>
+            <i />
+          </button>
+        ))}
+        <b>{n}</b>
+      </div>
+      <footer className="lp-foot">
+        <button type="button" className="lp-ghost" onClick={() => onClose()}>
+          Not now
+        </button>
+        <button
+          type="button"
+          className="lp-save"
+          data-autofocus=""
+          disabled={n === had}
+          onClick={() => {
+            setWaterToday(n);
+            onClose(`Water set to ${n} bottle${n === 1 ? '' : 's'} today`);
+          }}
+        >
+          Save {n} bottle{n === 1 ? '' : 's'}
+        </button>
+      </footer>
+      <p className="lp-fine">Nothing changes unless you press Save.</p>
+    </>
+  );
+}
+
+/* ---------- Journal / check-in: a Being reflection ---------- */
+
+function ReflectForm({ onClose, enter }: { onClose: (saved?: string) => void; enter: (id: SpaceId) => void }) {
+  const [title, setTitle] = useState('');
+  const [text, setText] = useState('');
+  const save = () => {
+    const r = { ...blankReflection(), title: title.trim() || undefined, text: text.trim() };
+    if (!hasContent(r)) return onClose();
+    saveReflection(r);
+    onClose('Saved to Why › Being');
+  };
+  return (
+    <>
+      <div className="lp-meta">
+        <span className="lp-kind">
+          <Icon name="sparkles" size={13} />
+          Why · Being
+        </span>
+        <span className="lp-hint">{prettyDate(todayIso())}</span>
+      </div>
+      <input className="lp-line is-title" value={title} placeholder="Title (optional)" onChange={(e) => setTitle(e.target.value)} />
+      <label className="lp-q">
+        <span>What’s on your mind?</span>
+        <textarea rows={5} value={text} data-autofocus="" placeholder="A few lines is plenty" onChange={(e) => setText(e.target.value)} />
+      </label>
+      <footer className="lp-foot">
+        <button
+          type="button"
+          className="lp-ghost is-left"
+          onClick={() => {
+            writeSaved('lifehub-why-tab', 'being');
+            onClose();
+            enter('why');
+          }}
+        >
+          Write in Being instead
+        </button>
+        <button type="button" className="lp-ghost" onClick={() => onClose()}>
+          Not now
+        </button>
+        <button type="button" className="lp-save" disabled={!text.trim() && !title.trim()} onClick={save}>
+          Save reflection
+        </button>
+      </footer>
+      <p className="lp-fine">Feelings and @ links are on the Being page. Nothing is saved unless you type something.</p>
     </>
   );
 }

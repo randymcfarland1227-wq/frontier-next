@@ -83,6 +83,7 @@ import { WhyPanel } from './components/WhyPanel';
 import { AreaPicker } from './components/AreaPicker';
 import { DECK, loadLanes, openTaskPanel, pinKey, unpin, updatePinDetails } from '../lib/priorityPins';
 import { carryBillFollowUps } from '../lib/billFollowUps';
+import { BillFollowUpPop } from './components/BillFollowUpPop';
 import { checkInTickTickHabit, getHabitSchedule, pullTickTickDone, unmarkTickTickHabit } from '../lib/ticktickDone';
 import {
   bucketSuggestions,
@@ -1598,6 +1599,7 @@ goalsData ? (
       <ResearchHost />
       <HabitReviewHost />
       <MoneyPanelHost model={moneyModel} dues={moneyDues} monthDues={monthDues} paidAt={paidAt} onPaid={payBill} />
+      <BillFollowUpPop />
       <MoneyQuickAddHost model={moneyModel} dues={moneyDues} onSave={sheet.save} />
       <DebtPopHost />
       <FocusDrawer

@@ -8838,3 +8838,8 @@ button.ob-line-name { text-align: left; }
   width: 15px; height: 15px; border-width: 1.5px;
   background: conic-gradient(var(--ring) var(--pc, 0%), color-mix(in srgb, currentColor 22%, transparent) 0);
 }
+
+/* Habit types inside a time of day (Randy 2026-12-23): a small label over each run, e.g. Daytime › Cleaning */
+.sk-app .sk-habits li.sk-habit-type { min-height: 0; margin: 5px 0 1px; padding: 0 2px; font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--sk-ink-2); opacity: .8; grid-column: 1 / -1; break-after: avoid; }
+.sk-app .sk-habits li.sk-habit-type:first-child { margin-top: 0; }
+#sk-rhythm .sk-habits.is-band li.sk-habit-type { color: color-mix(in srgb, var(--tz) 60%, var(--sk-ink-2)); }

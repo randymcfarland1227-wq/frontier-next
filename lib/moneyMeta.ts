@@ -14,6 +14,7 @@
  *   decide:<sub> → { decide, name, hubId, markedOn, decidedOn, stopFrom, was }  Subscriptions › Deciding mark (lib/subDeciding.ts)
  *   refresh:<id> → { refresh }                           one Fetching Refresh entry: a balance check's findings + changes (lib/refreshLog.ts)
  *   refresh-note:<entry id>-<rand> → { refreshNote }    background added to a saved Fetching Refresh entry
+ *   habit-type:<habit id> → { habitType }               a habit's type in Daily Rhythm's Habits band (lib/habitTypes.ts)
  *   asset:<id>   → { value, valueAt, note, links, total, payment, bal, asOf, paymentsLeft, start, billKey }  Balances → Assets (lib/assets.ts)
  * A removed entry keeps `gone: true` so the removal syncs too.
  */
@@ -86,6 +87,8 @@ export type MetaEntry = {
   log?: LoanLogEntry[];
   /** decide:<sub> (lib/subDeciding.ts): the Deciding mark and its answer, the Life Hub sub it's on (if any),
    *  the day it was marked / answered, the month a cancel stops it from, and its status before a cancel */
+  /** habit-type:<habit id> → the type Randy picked for a TickTick habit (lib/habitTypes.ts) */
+  habitType?: string;
   decide?: 'open' | 'kept' | 'cancelled';
   hubId?: string;
   markedOn?: string;

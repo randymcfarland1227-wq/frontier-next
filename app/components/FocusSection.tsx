@@ -34,6 +34,8 @@ import { DECK, PLAN, linkedChildren, pinKey, placePin, unpin, usePriorityPins, t
 import { focusCardId, focusListId, focusTaskId } from "../../lib/focusPins";
 import { EatingCheck } from "./EatingCheck";
 import { MACROS_HABIT_ID } from "../../lib/habitTiming";
+import { HABIT_TYPES, HABIT_TYPE_CHUNKS, habitTypeLabel, habitTypeOf, habitTypeRank, setHabitType, type HabitTypeId } from "../../lib/habitTypes";
+import { useMoneyMeta } from "../../lib/moneyMeta";
 
 type Snaps = Record<SourceId, SourceSnapshot>;
 
@@ -485,6 +487,8 @@ function TickTickHabits({
   const [shutGroups, setShutGroups] = useState<Record<string, boolean>>(band ? {} : { optional: true, night: true });
   const dark = useDarkMode();
   const [msg, setMsg] = useState("");
+  const { meta: typeMeta } = useMoneyMeta();
+  const [keptGroups, setKeptGroups] = useState<{ day: string; ids: string[] }>({ day: "", ids: [] });
   const skippedIds = new Set([...Object.keys(logged), ...dayLog.skippedHabits, ...(dayLog.notDoneHabits || [])]);
   const offLabel = (id: string) => (logged[id] ? logged[id] === 'notdone' : (dayLog.notDoneHabits || []).includes(id) && !dayLog.skippedHabits.includes(id)) ? 'uncompleted' : 'skipped';
   const all = (ticktick?.tasks || []).filter((t) => isHabit(t) && t.status !== "done" && !exclude?.(t.id, t.title));
@@ -528,23 +532,62 @@ function TickTickHabits({
   // Band: a time of day drops out once every habit in it is marked (done, skipped or uncompleted) and comes back
   // with tomorrow's list; Night only shows in dark mode, when it's actually night.
   const leftIn = (id: string) => open.filter((t) => habitGroupOf(t.id, t.title) === id).length;
+  // A time of day Randy marked something in on this page stays put once it's all marked (struck through), so the
+  // band doesn't reflow under his finger; it drops out on the next load, as before.
+  const kept = keptGroups.day === day ? keptGroups.ids : [];
+  const keep = (t: { id: string; title: string }) => {
+    const g = habitGroupOf(t.id, t.title);
+    if (!kept.includes(g)) setKeptGroups({ day, ids: [...kept, g] });
+  };
   const groups = band
-    ? HABIT_GROUPS.filter((g) => (g.id !== "night" || dark) && !(groupCount(g.id) > 0 && leftIn(g.id) === 0))
+    ? HABIT_GROUPS.filter((g) => (g.id !== "night" || dark) && (kept.includes(g.id) || !(groupCount(g.id) > 0 && leftIn(g.id) === 0)))
     : HABIT_GROUPS;
   if (band && !groups.length) return <p className="sk-empty">All habits marked for today.</p>;
   const bandStyle = band
     ? ({ "--band-cols": groups.map((g) => `minmax(0, ${!subCols(g.id) ? 0.55 : subCols(g.id)}fr)`).join(" ") } as CSSProperties)
     : undefined;
+  // One fixed order per time of day: by type (Cleaning, Marvel, …), then name. A habit keeps its spot when it's
+  // checked in, skipped or uncompleted; only its look changes.
+  type Row = { key: string; id: string; title: string; state: "open" | "done" | "off"; task?: TaskItem; type: HabitTypeId };
+  const rowsOf = (gid: string): Row[] =>
+    [
+      ...open.map((t): Omit<Row, "type"> => ({ key: t.id, id: t.id, title: t.title, state: "open", task: t })),
+      ...done.map((t): Omit<Row, "type"> => ({ key: t.key, id: t.id, title: t.title, state: "done" })),
+      ...skipped.map((t): Omit<Row, "type"> => ({ key: t.id, id: t.id, title: t.title, state: "off" })),
+    ]
+      .filter((r) => habitGroupOf(r.id, r.title) === gid)
+      .map((r) => ({ ...r, type: habitTypeOf(r.id, r.title, typeMeta) }))
+      .sort((a, b) => habitTypeRank(a.type) - habitTypeRank(b.type) || a.title.localeCompare(b.title));
+  // Right-click / long-press → Type… → a chunk → the type (never one long list).
+  const typeItem = (r: Row): RowMenuItem => {
+    const picked = Boolean(typeMeta[`habit-type:${baseHabitId(r.id)}`] && !typeMeta[`habit-type:${baseHabitId(r.id)}`].gone);
+    return {
+      label: `Type: ${habitTypeLabel(r.type)}…`,
+      items: [
+        ...HABIT_TYPE_CHUNKS.map((c): RowMenuItem => ({
+          label: `${c.label}…`,
+          items: HABIT_TYPES.filter((ty) => ty.chunk === c.id).map((ty): RowMenuItem => ({
+            label: ty.label,
+            on: r.type === ty.id,
+            onSelect: () => setHabitType(r.id, ty.id),
+          })),
+        })),
+        { label: "Back to its starting type", hidden: !picked, onSelect: () => setHabitType(r.id, null) },
+      ],
+    };
+  };
+  const rowMenu = (r: Row) => () => [...(menu ? menu({ id: r.id, title: r.title, habit: true }) : []), typeItem(r)];
   return (
     <div className={`sk-habits${band ? " is-band" : ""}`} style={bandStyle} aria-label="TickTick habits today">
       {msg ? <p className="sk-cap" role="status">{msg}</p> : null}
       {groups.map((g) => {
-        const mine = open.filter((t) => habitGroupOf(t.id, t.title) === g.id);
-        const fin = done.filter((t) => habitGroupOf(t.id, t.title) === g.id);
-        const off = skipped.filter((t) => habitGroupOf(t.id, t.title) === g.id);
-        const total = mine.length + fin.length + off.length;
+        const rows = rowsOf(g.id);
+        const left = rows.filter((r) => r.state === "open").length;
+        const finCount = rows.filter((r) => r.state === "done").length;
+        const total = rows.length;
         if (!total && !band) return null;
         const shut = shutGroups[g.id] ?? false;
+        const mixed = new Set(rows.map((r) => r.type)).size > 1;
         return (
           <div key={g.id} className={`sk-habit-group is-${g.id}${shut ? " is-shut" : ""}`} style={band ? ({ "--sub": Math.max(1, subCols(g.id)) } as CSSProperties) : undefined}>
             <button
@@ -555,51 +598,68 @@ function TickTickHabits({
             >
               <Icon name={shut ? "chevron" : "chevronDown"} size={12} />
               <strong>{g.label}</strong>
-              <em>{!total ? "none today" : band ? `${fin.length} of ${total}` : mine.length ? `${mine.length} left` : "all logged"}</em>
+              <em>{!total ? "none today" : band ? `${finCount} of ${total}` : left ? `${left} left` : "all logged"}</em>
             </button>
             {band && total ? (
               <span className="sk-habit-bar" aria-hidden="true">
-                <i style={{ width: `${Math.round((fin.length / total) * 100)}%` }} />
+                <i style={{ width: `${Math.round((finCount / total) * 100)}%` }} />
               </span>
             ) : null}
             {shut || !total ? null : (
               <ul className="sk-daytasks">
-                {mine.map((t) => (
-                  <MenuLi key={t.id} label={t.title} items={menu ? () => menu({ id: t.id, title: t.title, habit: true }) : undefined}>
-                    {complete ? <Circle onDone={() => complete(t)} label={`Check in: ${t.title}`} /> : <Icon name="minus" size={12} />}
-                    <span>{t.title}</span>
-                    <button type="button" className="sk-habit-act" onClick={() => void skip(t)} title="Skip today: you're choosing not to do it (TickTick Skip)">
-                      Skip
-                    </button>
-                    <button type="button" className="sk-habit-act" onClick={() => void notDone(t)} title="Uncompleted: you didn't get it done (TickTick Uncompleted)">
-                      Uncompleted
-                    </button>
-                  </MenuLi>
-                ))}
-                {fin.map((t) => (
-                  <li key={t.key} className="is-done">
-                    <button
-                      type="button"
-                      className="sk-circle is-done"
-                      onClick={() => reopen?.("ticktick", t.id)}
-                      aria-label={`Uncheck ${t.title}`}
-                      title="Uncheck (undo today’s check-in)"
-                    >
-                      <Icon name="check" size={12} />
-                    </button>
-                    <span>{t.title}</span>
-                    <em className="sk-habit-tag">done</em>
-                  </li>
-                ))}
-                {off.map((t) => (
-                  <li key={t.id} className="is-skipped">
-                    <Icon name="minus" size={12} />
-                    <span>{t.title}</span>
-                    <em className="sk-habit-tag">{offLabel(t.id)}</em>
-                    <button type="button" className="sk-habit-act" onClick={() => void unskip(t.id)} title="Take back the skip / uncompleted mark">
-                      Undo
-                    </button>
-                  </li>
+                {rows.map((r, i) => (
+                  <Fragment key={r.key}>
+                    {mixed && r.type !== rows[i - 1]?.type ? (
+                      <li className="sk-habit-type" role="presentation">
+                        {habitTypeLabel(r.type)}
+                      </li>
+                    ) : null}
+                    {r.state === "open" && r.task ? (
+                      <MenuLi label={r.title} items={rowMenu(r)}>
+                        {complete ? (
+                          <Circle
+                            onDone={() => {
+                              keep(r);
+                              complete(r.task!);
+                            }}
+                            label={`Check in: ${r.title}`}
+                          />
+                        ) : (
+                          <Icon name="minus" size={12} />
+                        )}
+                        <span>{r.title}</span>
+                        <button type="button" className="sk-habit-act" onClick={() => { keep(r); void skip(r.task!); }} title="Skip today: you're choosing not to do it (TickTick Skip)">
+                          Skip
+                        </button>
+                        <button type="button" className="sk-habit-act" onClick={() => { keep(r); void notDone(r.task!); }} title="Uncompleted: you didn't get it done (TickTick Uncompleted)">
+                          Uncompleted
+                        </button>
+                      </MenuLi>
+                    ) : r.state === "done" ? (
+                      <MenuLi className="is-done" label={r.title} items={rowMenu(r)}>
+                        <button
+                          type="button"
+                          className="sk-circle is-done"
+                          onClick={() => reopen?.("ticktick", r.id)}
+                          aria-label={`Uncheck ${r.title}`}
+                          title="Uncheck (undo today’s check-in)"
+                        >
+                          <Icon name="check" size={12} />
+                        </button>
+                        <span>{r.title}</span>
+                        <em className="sk-habit-tag">done</em>
+                      </MenuLi>
+                    ) : (
+                      <MenuLi className="is-skipped" label={r.title} items={rowMenu(r)}>
+                        <Icon name="minus" size={12} />
+                        <span>{r.title}</span>
+                        <em className="sk-habit-tag">{offLabel(r.id)}</em>
+                        <button type="button" className="sk-habit-act" onClick={() => void unskip(r.id)} title="Take back the skip / uncompleted mark">
+                          Undo
+                        </button>
+                      </MenuLi>
+                    )}
+                  </Fragment>
                 ))}
               </ul>
             )}

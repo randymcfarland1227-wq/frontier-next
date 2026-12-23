@@ -661,10 +661,14 @@ export function HomeView({
         unfinished={unfinished}
         openFocus={openFocus}
         enter={enter}
-        focusCount={shortTerm.open}
+        focus={shortTerm}
         onCompleteTask={onCompleteTask}
         onFocusPress={() => {
           pickTodayTab("focus");
+          reveal("brief");
+        }}
+        onGoalsPress={() => {
+          pickTodayTab("goals");
           reveal("brief");
         }}
       />

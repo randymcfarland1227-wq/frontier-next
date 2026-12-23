@@ -364,6 +364,16 @@ export function linkEventToList(cardId: string, listId: string, ev: { id: string
   return true;
 }
 
+/** Put a new step in a project's list (e.g. a Needs-you finding made into a task). Its details go in the step's pop-out note. */
+export function addStepToList(cardId: string, listId: string, text: string, note?: string): boolean {
+  const hit = findCard(cardId);
+  const list = hit?.card.lists?.find((l) => l.id === listId);
+  if (!hit || !list || !text.trim()) return false;
+  const row: SubTask = { id: uid(), text: text.trim(), done: false, ...(note?.trim() ? { note: note.trim() } : {}) };
+  patchCard(cardId, (c) => ({ ...c, lists: (c.lists || []).map((l) => (l.id === listId ? { ...l, tasks: [...l.tasks, row] } : l)) }));
+  return true;
+}
+
 /** Take a calendar event back out of one list. */
 export function unlinkEventFromList(cardId: string, listId: string, eventId: string) {
   patchCard(cardId, (c) => ({ ...c, lists: (c.lists || []).map((l) => (l.id === listId ? { ...l, tasks: l.tasks.filter((t) => t.cal?.id !== eventId) } : l)) }));

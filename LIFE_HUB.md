@@ -552,6 +552,27 @@ closing the pop-out, Not now, or leaving every box empty saves nothing.
 - **Subscriptions**: "Not sure I'll keep it" puts the PR #192 Deciding mark on at once (on by itself for a free trial);
   "Mark one I have as Deciding" picks an existing sub in A–F / G–M / N–S / T–Z chunks. `addLifeSub` now returns the new id.
 
+## Copy or move a project list into a task's subtasks (2026-12-23)
+
+Randy: "Convert to notes" (Make it Notes) on a project list only changes the list's kind; it stays in the project,
+folded under Scope / Notes in the project sheet, with done states and details kept but hidden. There was no way back
+and no way to turn a list into one task's subtasks.
+
+- **List menu** (right-click / long-press a list header, `ListHead`): **Copy into a task's subtasks…** and **Move into
+  a task's subtasks…** open `ListToTask`, a glass panel inside that list (the list widens to the full row while open):
+  Copy | Move, chips of what comes over (5 + "N more"), then the shared `ChunkPicker` (tasks in chunks by site, or search)
+  to pick the task, then the button. Result line with **Open the task** and **Undo**; Move that empties the list offers
+  **Delete the empty list**.
+- **What comes over**: open rows only (done rows stay). Each becomes a subtask on the task's Doing Now record
+  (`updatePinDetails(key, { subs })`), titled with the row's short action; finance rows keep their `fin` link. Copy turns
+  linked tasks into plain text (they keep counting where they are); Move keeps the link and carries the row's own linked
+  subtasks. A row's details and its own sub-steps go into the task's Notes under "From <project> › <list>:". Rows already
+  on the task (same text or link) are skipped.
+- **Notes lists** (`NotesFold`): right-click / long-press the fold's name, or its •••, for the same Copy / Move plus
+  **Make it Steps / To pay / To buy** and Delete list.
+- `ChunkPicker` is the open body of the old `LinkTaskChunks` picker, now shared; `.sk-linkpick*` styles apply in
+  `.sk-itempop` and `.sk-totask`.
+
 ## Pay task follow-ups (Dec 23)
 - A bill pinned to Doing now is its "Pay …" task, and its pop-out can hold subtasks (e.g. "Send goodwill letter"). When the bill is paid (Paid anywhere, or checked off in Doing now), `payBill` calls `carryBillFollowUps` (`lib/billFollowUps.ts`): each open plain subtask becomes its own Self task, placed on deck in Doing now, with "After paying <bill>." and the pay task's plan note as its details. Done, `fin`-linked and linked-in (`pin`) subtasks stay where they were.
 - At the same moment `BillFollowUpPop` (app/components, mounted in life-hub) pops a dark glass reminder: "<bill> marked paid · Now that it's paid", one card per follow-up with Open it, plus **Copy the draft letter** when the plan note has a line `Draft letter:` (everything under it is the draft). Randy, Dec 23: letters stay drafts; the pop-up reminds him to send them once the overdue bill is marked paid.

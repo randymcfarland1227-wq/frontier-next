@@ -520,3 +520,22 @@ Design critique + WCAG 2.1 AA + copy + design-system audit, then fixes (last blo
 - The recorder is its own repo/site: `randymcfarland1227-wq/voice-memos` → https://randymcfarland1227-wq.github.io/voice-memos/ (not part of this app).
 - It syncs each saved memo here as a Self capture `{ kind: 'voice', focusAreaId: 'self', audio: { fileId, type, seconds, size } }` via `/api/files` + `/api/state` (backup key). Captures merge by id, so no Worker change.
 - Shown as a foldable **Voice memos** list (`VoiceMemoList.tsx`, fold id `self-voice-memos`) on the Self page (SourceView `voiceMemos` prop) and on Home's Self card (CapturesPanel, above the tabs; voice captures are left out of the Inbox/Parked tabs). Grouped by `loggedAt` day; shows subject, `memoType` tag, time, Play (`VoicePlayer.tsx`, fetches with the backup key on tap), notes; Make a task / Archive (= parked). Typed-only memos have no `audio`. Keep the `audio` field shape in sync with voice-memos/index.html.
+
+## Check-off companions (Dec 23)
+
+Checking off a TickTick habit or task on Life Hub can offer the log that goes with it, in a pop-out dated today
+(`lib/completionLogs.ts`, `app/components/CompletionLog.tsx`). The check-off happens first and never waits on it;
+closing the pop-out, Not now, or leaving every box empty saves nothing.
+
+- **Why › Logs routine with the same name** (Next Step Awareness Review → Next Step Awareness, Life Path, any review he
+  adds there): its questions with answer boxes. "Review" / "Weekly" and punctuation are ignored when matching names.
+  A starter routine that isn't in Logs yet gets added on the first save. A day that already has an entry opens it.
+- **Weigh-in and Measure Belly habits**: Body's weight tracker (`lib/weighIns.ts`), one row per day, kg/lb and cm/in.
+  Rows live in the synced `lifehub-being` map as `weigh:<id>` (no Worker change). The Body page shows a strip with the
+  latest weight, this week's average against last week's, and a dot per recent weigh-in (tap to edit or remove).
+- **Music sessions / vocal warm-ups → Music page; Venture Sweep → Venture Lab**: a button that opens that page inside Life Hub.
+- **Randy's picks (Dec 23)**: gym sessions → Body page; Hit Macros → add a meal to Dashboard › Nutrition (`lib/mealLog.ts`,
+  skipped when the eating check already answered today); water → today's bottles (skipped when the tracker already hit the goal;
+  Dashboard reloads on `lifehub:day-record`); Journal / Personal Check In → a Being reflection; anything with Marvel → Marvel's Den
+  in its own window; Weekly Finances Review → Money; Goal Review → Why › Goals & Effort; Music Month Review → the Google Doc
+  linked in the task's own notes (Music page if none).

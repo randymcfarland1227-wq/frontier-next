@@ -144,6 +144,7 @@ import { payPlanDues, usePayPlans } from '../lib/payPlans';
 import { findingPaymentDues, useFindings } from '../lib/finFindings';
 import { linkedChildren, usePriorityPins } from '../lib/priorityPins';
 import { titlesByKey, withLinkedShelves } from '../lib/linkedSubtasks';
+import { focusPinItems } from '../lib/focusPins';
 import { applyBillEdits, useBillEdits } from '../lib/billEdits';
 import { crossOffEdit, loadCachedMoney, moneyBillDues, parseMoney, pullMoneySnapshot, renameEdits, rowChangeEdits, type CellEdit, type MoneySnapshot } from '../lib/money';
 import { useSheetSaves } from '../lib/sheetQueue';
@@ -796,7 +797,9 @@ export function LifeHub() {
   // count through their parent. Keep the source records available to their existing pop-outs.
   const linkedPools = useMemo(() => {
     const titles = titlesByKey(taskPools);
-    const parentTitle = (key: string) => (key.startsWith('project:') ? key.slice(8) : priorityLanes[key]?.title || titles.get(key) || 'another task');
+    // A project list item (`self:ftask:…`) isn't in any site feed: its title is on the project card.
+    const stepTitle = (key: string) => (key.startsWith('self:ftask:') ? focusPinItems().find(f => `self:${f.id}` === key)?.title : undefined);
+    const parentTitle = (key: string) => (key.startsWith('project:') ? key.slice(8) : priorityLanes[key]?.title || titles.get(key) || stepTitle(key) || 'another task');
     return withLinkedShelves(taskPools, subtaskLinks, parentTitle);
   }, [taskPools, subtaskLinks, priorityLanes]);
   const displaySiteLists = useMemo(() => withShippingLists(linkedPools, siteListStore), [linkedPools, siteListStore]);

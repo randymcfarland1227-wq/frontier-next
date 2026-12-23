@@ -13,12 +13,13 @@ import type { SourceId, SourceSnapshot, TaskItem } from './types';
 import { readSaved, writeSaved } from './storage';
 import { metricsAfterLocalComplete } from './actionable';
 import { sourceById } from './sources';
+import { addToBListShelf } from './roleShelves';
 
 export const SITE_LISTS_KEY = 'lifehub-site-lists';
 export const SITE_LISTS_EVENT = 'lifehub:site-lists';
 export const OPEN_SITE_LIST_EVENT = 'lifehub:open-site-list';
 
-export type SiteList = { id: string; site: SourceId; name: string; tasks: string[]; at: string; gone?: boolean; alsoIn?: SourceId[]; auto?: 'shipping'; /** B-list: not a priority; shown in the Self page's B-list, not counted */ blist?: boolean };
+export type SiteList = { id: string; site: SourceId; name: string; tasks: string[]; at: string; gone?: boolean; alsoIn?: SourceId[]; auto?: 'shipping'; /** B-list: not a priority, not counted; shown in the Self page's B-list (Self lists) or the site's B-list shelf */ blist?: boolean };
 export type SiteListStore = Record<string, SiteList>;
 
 const now = () => new Date().toISOString();
@@ -183,6 +184,9 @@ export function applySiteLists<T extends Partial<Record<SourceId, SourceSnapshot
           metrics[k] = Number(metrics[k]) + (snap.metrics[k] - probe[k]);
     }
     out[list.site] = { ...snap, tasks, featured, metrics };
+    // Outside Self (whose page has its own B-list), a B-list list rides the site's B-list shelf.
+    if (open.length && list.blist && list.site !== 'self' && !list.auto)
+      out[list.site] = addToBListShelf(out[list.site], [{ id: `list:${list.id}`, title: list.name, detail: `${open.length} of ${total} left`, status: 'open', kind: 'list', siteListId: list.id }]);
   }
   // Benchmarks: a list from another site, mirrored as a row (not counted again) that finishes when the list does.
   for (const list of live(store)) {

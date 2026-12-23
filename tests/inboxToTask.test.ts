@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { INBOX_KEY, loadInbox, markInboxTasked, openInbox } from '../lib/routineInbox';
+import { INBOX_KEY, inboxHeadline, loadInbox, markInboxTasked, needsYou, newUpdates, openInbox, replyToInbox, setInboxStatus } from '../lib/routineInbox';
 import { addStepToList, eventTargetLists } from '../lib/combineProjects';
 
 const memory = new Map<string, string>();
@@ -31,4 +31,24 @@ test('a step goes into the picked project list with its details in the note', ()
   assert.equal(row.note, 'Advance $100 · Dec 22');
   assert.equal(row.done, false);
   assert.equal(addStepToList('fin', 'missing', 'X'), false);
+});
+
+test('updates are shown but never counted as something to confirm', () => {
+  memory.clear();
+  memory.set(INBOX_KEY, JSON.stringify({
+    a: { id: 'a', group: 'payments', title: 'Pay Toyota', at: 'x' },
+    u: { id: 'u', group: 'payments', kind: 'update', title: 'Four+ added', notes: ['Reminder starts Jan 15'], at: 'x' },
+    v: { id: 'v', group: 'payments', kind: 'update', title: 'Fios fixed', status: 'answered', at: 'x' },
+  }));
+  assert.deepEqual(needsYou(openInbox()).map(i => i.id), ['a']);
+  assert.deepEqual(newUpdates(openInbox()).map(i => i.id), ['u', 'v']);
+  assert.equal(inboxHeadline(openInbox()), 'Needs you · 1 to confirm · 2 updates');
+  setInboxStatus(['a'], 'done');
+  assert.equal(inboxHeadline(openInbox()), 'Updates · 2 new');
+  replyToInbox('v', 'Due the 12th');
+  assert.deepEqual(newUpdates(openInbox()).map(i => i.id), ['u']);
+  assert.equal(openInbox().length, 2);
+  markInboxTasked('u', 'Finances');
+  assert.deepEqual(openInbox().map(i => i.id), ['v']);
+  assert.equal(inboxHeadline(openInbox()), 'Needs you · 1 waiting on the daily check');
 });

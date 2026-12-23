@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { INBOX_GROUPS, markInboxTasked, needsYou, replyToInbox, setInboxStatus, type InboxItem } from '../../lib/routineInbox';
+import { INBOX_GROUPS, inboxHeadline, isUpdate, markInboxTasked, needsYou, newUpdates, replyToInbox, setInboxStatus, type InboxItem } from '../../lib/routineInbox';
 import { addSelfItem } from '../../lib/adapters/self';
 import { SELF_HOMES } from '../../lib/siteMoves';
 import { addStepToList, eventTargetLists } from '../../lib/combineProjects';
@@ -16,12 +16,15 @@ const md = (d?: string) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).
 export function inboxSummary(items: InboxItem[]) {
   const now = needsYou(items);
   const counts = INBOX_GROUPS.map((g) => [g.title.split(' ')[0], now.filter((i) => i.group === g.id).length] as const).filter(([, n]) => n);
-  const waiting = items.length - now.length;
-  return [...counts.map(([t, n]) => `${t} ${n}`), waiting ? `${waiting} waiting on the daily check` : ''].filter(Boolean).join(' · ');
+  const updates = newUpdates(items);
+  const waiting = items.length - now.length - updates.length;
+  // Nothing to confirm: name the updates themselves, so the row says what changed.
+  const names = now.length || !updates.length ? [] : [`${updates.slice(0, 3).map((i) => i.title).join(', ')}${updates.length > 3 ? ` + ${updates.length - 3} more` : ''}`];
+  return [...counts.map(([t, n]) => `${t} ${n}`), ...names, waiting ? `${waiting} waiting on the daily check` : ''].filter(Boolean).join(' · ');
 }
 
 /** What a finding's task carries in its pop-out: the finding's details, where it came from, and its email link. */
-const taskDetail = (r: InboxItem) => [r.detail, `From the daily Life Hub check${r.run ? ` (${md(r.run)})` : ''}`, r.link ? `Email: ${r.link}` : ''].filter(Boolean).join('\n');
+const taskDetail = (r: InboxItem) => [r.detail, ...(r.notes || []), `From the daily Life Hub check${r.run ? ` (${md(r.run)})` : ''}`, r.link ? `Email: ${r.link}` : ''].filter(Boolean).join('\n');
 
 /**
  * Make a finding into a task (Randy, Dec 23): right-click / long-press → Make a task…. The title starts as the
@@ -29,7 +32,7 @@ const taskDetail = (r: InboxItem) => [r.detail, `From the daily Life Hub check${
  * Pick where it goes: Self or a site, or a list inside a project. Projects come in chunks; one opens at a time.
  */
 function MakeTask({ r, onMade, onClose }: { r: InboxItem; onMade: (title: string, where: string) => void; onClose: () => void }) {
-  const [title, setTitle] = useState(r.title);
+  const [title, setTitle] = useState(isUpdate(r) ? r.title.replace(/^(Added|Changed|Paid): /, '') : r.title);
   const [chunk, setChunk] = useState<string | null>(null);
   const projects = useMemo(() => eventTargetLists(), []);
   const t = title.trim();
@@ -98,15 +101,18 @@ function Row({ r, onMade }: { r: InboxItem; onMade: (title: string, where: strin
   const [writing, setWriting] = useState(false);
   const [making, setMaking] = useState(false);
   const [text, setText] = useState(r.reply || '');
+  const update = isUpdate(r);
+  // An answered finding only needs clearing; an update can always be asked about again.
+  const settled = r.status === 'answered' && !update;
   const save = () => { replyToInbox(r.id, text); setWriting(false); };
   const { bind, menu } = useRowMenu(
     () => [
       { label: 'Make a task…', onSelect: () => { setWriting(false); setMaking(true); } },
-      { label: 'Add to Money…', onSelect: () => { setWriting(false); setMaking(false); openMoneyQuickAdd({ title: r.title, note: [r.detail, r.link ? `Email: ${r.link}` : ''].filter(Boolean).join(' · '), inboxId: r.id }); } },
-      { label: r.reply ? 'Edit your answer' : 'Answer it for the daily check', hidden: r.status === 'answered', onSelect: () => { setMaking(false); setWriting(true); } },
+      { label: 'Add to Money…', hidden: update, onSelect: () => { setWriting(false); setMaking(false); openMoneyQuickAdd({ title: r.title, note: [r.detail, r.link ? `Email: ${r.link}` : ''].filter(Boolean).join(' · '), inboxId: r.id }); } },
+      { label: update ? 'Ask for a change…' : r.reply ? 'Edit your answer' : 'Answer it for the daily check', hidden: settled, onSelect: () => { setMaking(false); setWriting(true); } },
       { label: 'Open email', href: r.link, hidden: !r.link },
-      { label: r.status === 'answered' ? 'Looks good, clear it' : 'Handled', onSelect: () => setInboxStatus([r.id], 'done') },
-      { label: 'Dismiss', danger: true, hidden: r.status === 'answered', onSelect: () => setInboxStatus([r.id], 'dismissed') },
+      { label: update ? 'Mark as read' : settled ? 'Looks good, clear it' : 'Handled', onSelect: () => setInboxStatus([r.id], 'done') },
+      { label: 'Dismiss', danger: true, hidden: update || settled, onSelect: () => setInboxStatus([r.id], 'dismissed') },
     ],
     r.title,
   );
@@ -117,13 +123,14 @@ function Row({ r, onMade }: { r: InboxItem; onMade: (title: string, where: strin
       <div className="sk-inbox-text">
         <b>{r.title}</b>
         {r.detail ? <small>{r.detail}</small> : null}
+        {r.notes?.length ? <ul className="sk-inbox-notes">{r.notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
         {r.link ? <a href={r.link} target="_blank" rel="noreferrer" className="sk-inbox-link">Open email <Icon name="external" size={11} /></a> : null}
         {r.reply && !writing ? <p className="sk-inbox-reply"><span>You{r.repliedAt ? ` · ${md(r.repliedAt)}` : ''}</span>{r.reply}</p> : null}
         {r.status === 'replied' && !writing ? <em className="sk-inbox-wait">Waiting for the next daily check</em> : null}
         {r.answer && !writing ? <p className="sk-inbox-answer"><span>Daily check{r.answeredAt ? ` · ${md(r.answeredAt)}` : ''}</span>{r.answer}</p> : null}
         {writing ? (
           <div className="sk-inbox-write">
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} autoFocus placeholder="Tell the daily check what to do, e.g. “Klarna is right, change the sheet to Dec 12, Dec 26, Jan 9.”" aria-label={`Reply about ${r.title}`}
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} autoFocus placeholder={update ? 'What should change? e.g. “Fios is due the 12th, not the 9th.”' : 'Tell the daily check what to do, e.g. “Klarna is right, change the sheet to Dec 12, Dec 26, Jan 9.”'} aria-label={`Reply about ${r.title}`}
               onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save(); }} />
             <div>
               <button type="button" className="sk-btn is-small" onClick={save} disabled={!text.trim() && !r.reply}>{text.trim() ? 'Send to the daily check' : 'Take reply back'}</button>
@@ -134,9 +141,9 @@ function Row({ r, onMade }: { r: InboxItem; onMade: (title: string, where: strin
         {making ? <MakeTask r={r} onClose={() => setMaking(false)} onMade={onMade} /> : null}
         {menu}
       </div>
-      {r.status === 'answered' ? null : <button type="button" className={`sk-inbox-btn is-reply${r.reply ? ' is-on' : ''}`} onClick={() => setWriting((w) => !w)} aria-label={`${r.reply ? 'Edit reply' : 'Reply'}: ${r.title}`} title={r.reply ? 'Edit your reply' : 'Answer it: the next daily check reads this and acts on it'}><Icon name="pencil" size={12} /></button>}
-      <button type="button" className="sk-inbox-btn is-done" onClick={() => setInboxStatus([r.id], 'done')} aria-label={`Done: ${r.title}`} title={r.status === 'answered' ? 'Looks good, clear it' : 'Handled'}><Icon name="check" size={13} /></button>
-      {r.status === 'answered' ? null : <button type="button" className="sk-inbox-btn" onClick={() => setInboxStatus([r.id], 'dismissed')} aria-label={`Dismiss: ${r.title}`} title="Dismiss (won’t come back)"><Icon name="close" size={12} /></button>}
+      {settled ? null : <button type="button" className={`sk-inbox-btn is-reply${r.reply ? ' is-on' : ''}`} onClick={() => setWriting((w) => !w)} aria-label={`${r.reply ? 'Edit reply' : 'Reply'}: ${r.title}`} title={r.reply ? 'Edit your reply' : update ? 'Ask for a change: the next daily check makes it' : 'Answer it: the next daily check reads this and acts on it'}><Icon name="pencil" size={12} /></button>}
+      <button type="button" className="sk-inbox-btn is-done" onClick={() => setInboxStatus([r.id], 'done')} aria-label={`${update ? 'Mark as read' : 'Done'}: ${r.title}`} title={update ? 'Mark as read' : settled ? 'Looks good, clear it' : 'Handled'}><Icon name="check" size={13} /></button>
+      {update || settled ? null : <button type="button" className="sk-inbox-btn" onClick={() => setInboxStatus([r.id], 'dismissed')} aria-label={`Dismiss: ${r.title}`} title="Dismiss (won’t come back)"><Icon name="close" size={12} /></button>}
     </li>
   );
 }
@@ -161,22 +168,24 @@ export function RoutineInboxPop({ items, close }: { items: InboxItem[]; close: (
     const t = window.setTimeout(close, made ? 1600 : 0);
     return () => window.clearTimeout(t);
   }, [items.length, close, made]);
-  const groups = INBOX_GROUPS.map((g) => ({ ...g, rows: items.filter((i) => i.group === g.id) })).filter((g) => g.rows.length);
+  const groups = INBOX_GROUPS.map((g) => ({ ...g, rows: items.filter((i) => !isUpdate(i) && i.group === g.id) })).filter((g) => g.rows.length);
   const runs = [...new Set(items.map((i) => i.run).filter(Boolean))].sort();
   const now = needsYou(items);
+  const updates = items.filter(isUpdate);
+  const unread = newUpdates(items);
   // Rendered at the page root, not inside Daily Brief: the brief's glass panel (backdrop-filter) traps a
   // position:fixed child, so the pop-out used to open where the brief was, under the header and later panels.
   const host = typeof document !== 'undefined' ? document.querySelector('.sk-app') || document.body : null;
   if (!host) return null;
   return createPortal(
     <div className="sk-subpop-back sk-inbox-back" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div className="sk-subpop sk-inbox" role="dialog" aria-modal="true" aria-label="Needs you: findings to confirm">
+      <div className="sk-subpop sk-inbox" role="dialog" aria-modal="true" aria-label="Needs you and updates from the daily check">
         <header className="sk-subpop-head">
           <Icon name="bell" size={15} />
-          <b className="sk-subpop-title">Needs you · {now.length} to confirm</b>
+          <b className="sk-subpop-title">{inboxHeadline(items)}</b>
           <button type="button" className="sk-btn is-small is-icon is-quiet" onClick={close} aria-label="Close"><Icon name="close" size={16} /></button>
         </header>
-        <p className="sk-subpop-from">From the daily Life Hub check{runs.length ? ` (${runs.map(md).join(', ')})` : ''}. ✎ answer it and the next check acts on your answer. ✓ when it’s handled. ✕ to dismiss it so it won’t come back. Right-click or long-press one to make it a task or add it to Money.</p>
+        <p className="sk-subpop-from">From the daily Life Hub check{runs.length ? ` (${runs.map(md).join(', ')})` : ''}. {groups.length ? '✎ answer it and the next check acts on your answer. ✓ when it’s handled. ✕ to dismiss it so it won’t come back. ' : '✎ ask for a change. ✓ mark as read. '}Right-click or long-press one to make it a task{groups.length ? ' or add it to Money' : ''}.</p>
         {made ? <p className="sk-inbox-made" role="status"><Icon name="check" size={13} /> Made “{made.title}” a task in {made.where}.</p> : null}
         <div className="sk-inbox-lists">
           {groups.map((g) => (
@@ -185,9 +194,17 @@ export function RoutineInboxPop({ items, close }: { items: InboxItem[]; close: (
               <ul>{g.rows.map((r) => <Row key={r.id} r={r} onMade={(title, where) => setMade({ title, where })} />)}</ul>
             </section>
           ))}
+          {updates.length ? (
+            <section className="sk-inbox-list is-updates" data-group="updates" aria-label="Updates">
+              <h3>Updates<span>{updates.length}</span><small>Already added from your emails. Nothing to confirm.</small>
+                {unread.length > 1 ? <button type="button" className="sk-link" onClick={() => setInboxStatus(unread.map((i) => i.id), 'done')}>Mark all read</button> : null}
+              </h3>
+              <ul>{updates.map((r) => <Row key={r.id} r={r} onMade={(title, where) => setMade({ title, where })} />)}</ul>
+            </section>
+          ) : null}
         </div>
         <footer className="sk-inbox-foot">
-          {now.some((i) => !i.status) ? <button type="button" className="sk-link" onClick={() => setInboxStatus(now.filter((i) => !i.status).map((i) => i.id), 'dismissed')}>Dismiss the rest</button> : null}
+          {now.some((i) => !i.status) ? <button type="button" className="sk-link" onClick={() => setInboxStatus(now.filter((i) => !i.status).map((i) => i.id), 'dismissed')}>{updates.length ? 'Dismiss the ones to confirm' : 'Dismiss the rest'}</button> : null}
         </footer>
       </div>
     </div>,

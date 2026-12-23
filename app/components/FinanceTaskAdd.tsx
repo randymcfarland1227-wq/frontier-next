@@ -12,11 +12,18 @@ type Status = { kind: 'saving' | 'ok' | 'fail'; text: string };
  * also written as a row in the Radall sheet's Task List. Once the sheet has it, the card shows the
  * sheet's row instead (matched by title), so the task appears once.
  */
-export function FinanceTaskAdd() {
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState('');
+export function FinanceTaskAdd({ startOpen, initial, onAdded, onCancel }: {
+  /** Open the form straight away (Money quick add) */
+  startOpen?: boolean;
+  initial?: { title?: string; note?: string };
+  /** Called once the task is added on Life Hub (the sheet write may still be on its way) */
+  onAdded?: (title: string) => void;
+  onCancel?: () => void;
+} = {}) {
+  const [open, setOpen] = useState(Boolean(startOpen));
+  const [title, setTitle] = useState(initial?.title || '');
   const [due, setDue] = useState('');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(initial?.note || '');
   const [status, setStatus] = useState<Status | null>(null);
   const reset = () => {
     setTitle('');
@@ -69,8 +76,13 @@ export function FinanceTaskAdd() {
         if (!t) return;
         void add(t, due, note.trim());
         reset();
+        onAdded?.(t);
       }}
-      onKeyDown={e => e.key === 'Escape' && reset()}
+      onKeyDown={e => {
+        if (e.key !== 'Escape') return;
+        reset();
+        onCancel?.();
+      }}
     >
       <label className="sub-form-wide">
         <span>Task</span>
@@ -86,7 +98,7 @@ export function FinanceTaskAdd() {
       </label>
       <div className="sub-form-actions">
         <button type="submit" className="sk-btn is-small is-prominent">Add task</button>
-        <button type="button" className="sk-btn is-small" onClick={reset}>Cancel</button>
+        <button type="button" className="sk-btn is-small" onClick={() => { reset(); onCancel?.(); }}>Cancel</button>
       </div>
       <p className="sub-form-wide fin-task-hint">Also written as a row on the Radall sheet’s Task List.</p>
     </form>

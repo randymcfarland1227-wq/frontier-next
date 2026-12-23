@@ -8,6 +8,7 @@ import { SELF_HOMES } from '../../lib/siteMoves';
 import { addStepToList, eventTargetLists } from '../../lib/combineProjects';
 import { useRowMenu } from './RowMenu';
 import { Icon } from '../sticker/Icon';
+import { openMoneyQuickAdd } from '../../lib/moneyQuickAdd';
 
 const md = (d?: string) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '');
 
@@ -101,6 +102,7 @@ function Row({ r, onMade }: { r: InboxItem; onMade: (title: string, where: strin
   const { bind, menu } = useRowMenu(
     () => [
       { label: 'Make a task…', onSelect: () => { setWriting(false); setMaking(true); } },
+      { label: 'Add to Money…', onSelect: () => { setWriting(false); setMaking(false); openMoneyQuickAdd({ title: r.title, note: [r.detail, r.link ? `Email: ${r.link}` : ''].filter(Boolean).join(' · '), inboxId: r.id }); } },
       { label: r.reply ? 'Edit your answer' : 'Answer it for the daily check', hidden: r.status === 'answered', onSelect: () => { setMaking(false); setWriting(true); } },
       { label: 'Open email', href: r.link, hidden: !r.link },
       { label: r.status === 'answered' ? 'Looks good, clear it' : 'Handled', onSelect: () => setInboxStatus([r.id], 'done') },
@@ -174,7 +176,7 @@ export function RoutineInboxPop({ items, close }: { items: InboxItem[]; close: (
           <b className="sk-subpop-title">Needs you · {now.length} to confirm</b>
           <button type="button" className="sk-btn is-small is-icon is-quiet" onClick={close} aria-label="Close"><Icon name="close" size={16} /></button>
         </header>
-        <p className="sk-subpop-from">From the daily Life Hub check{runs.length ? ` (${runs.map(md).join(', ')})` : ''}. ✎ answer it and the next check acts on your answer. ✓ when it’s handled. ✕ to dismiss it so it won’t come back. Right-click or long-press one to make it a task.</p>
+        <p className="sk-subpop-from">From the daily Life Hub check{runs.length ? ` (${runs.map(md).join(', ')})` : ''}. ✎ answer it and the next check acts on your answer. ✓ when it’s handled. ✕ to dismiss it so it won’t come back. Right-click or long-press one to make it a task or add it to Money.</p>
         {made ? <p className="sk-inbox-made" role="status"><Icon name="check" size={13} /> Made “{made.title}” a task in {made.where}.</p> : null}
         <div className="sk-inbox-lists">
           {groups.map((g) => (

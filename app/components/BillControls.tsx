@@ -6,6 +6,8 @@ import { billRuleKey, loadBillDays, loadBillEdits, setBillAmount, setBillDay, se
 import { money } from '../../lib/schedule';
 import { loadLifeSubs, updateLifeSub } from '../../lib/lifeSubs';
 import { pinKey, updatePinDetails, usePriorityPins } from '../../lib/priorityPins';
+import { splitOf, unsplitBill } from '../../lib/moneyQuickAdd';
+import { SplitInline } from './MoneyQuickAdd';
 
 /** Writes a this-month change into the sheet's row (registered by life-hub.tsx, which holds the sheet model). */
 export type SheetChange = { key: string; amount?: number; date?: string; rename?: string };
@@ -146,6 +148,9 @@ export function BillChangeForm({ due, onDone, onGone, hideFlags, onSaved }: { du
   const saved = loadBillEdits()[due.key];
   const original = due.orig || due.due;
   const [mode, setMode] = useState<'usual' | 'skip' | 'move'>(saved?.skip ? 'skip' : saved?.moveTo ? 'move' : 'usual');
+  // Split into a payment plan (Money quick add): the other payments live on the split record.
+  const split = splitOf(due.key);
+  const [splitting, setSplitting] = useState(false);
   const [moveTo, setMoveTo] = useState(saved?.moveTo || original);
   const [amount, setAmount] = useState(saved?.amount !== undefined ? String(saved.amount) : '');
   const [note, setNote] = useState(saved?.note || '');
@@ -194,6 +199,18 @@ export function BillChangeForm({ due, onDone, onGone, hideFlags, onSaved }: { du
     } else onSaved?.(said);
   };
 
+  if (splitting)
+    return (
+      <SplitInline
+        due={due}
+        onBack={() => setSplitting(false)}
+        onDone={said => {
+          onDone();
+          onSaved?.(`${said} Kept on Life Hub; the sheet isn’t changed.`);
+        }}
+      />
+    );
+
   return (
     <form
       className="bill-change"
@@ -222,6 +239,30 @@ export function BillChangeForm({ due, onDone, onGone, hideFlags, onSaved }: { du
           </label>
         ))}
       </div>
+      {split ? (
+        <p className="bill-change-rule">
+          Split into a payment plan on Life Hub: this is payment 1 of {(split.payments?.length || 0) + 1}
+          {split.payments?.length ? ` (then ${split.payments.map(p => `${money(p.amount)} ${shortDay(p.due)}`).join(', ')})` : ''}.{' '}
+          <button
+            type="button"
+            className="row-action ghost"
+            onClick={() => {
+              if (!window.confirm(`Undo the split? ${name} goes back to one payment on its usual day and amount, and the added payments are taken off.`)) return;
+              unsplitBill(due.key);
+              onDone();
+            }}
+          >
+            Undo the split
+          </button>
+        </p>
+      ) : (
+        <p className="bill-change-rule">
+          On a payment plan?{' '}
+          <button type="button" className="row-action ghost" onClick={() => setSplitting(true)}>
+            Split into payments…
+          </button>
+        </p>
+      )}
       {mode !== 'skip' ? (
         <div className="bill-change-modes" role="radiogroup" aria-label="Apply the amount and day to">
           <span className="bill-change-scope">Apply to:</span>

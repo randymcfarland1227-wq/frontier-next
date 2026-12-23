@@ -97,9 +97,12 @@ function save(list: LifeSub[]) {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(LIFE_SUBS_EVENT));
 }
 
-export function addLifeSub(input: Omit<LifeSub, 'id' | 'createdAt' | 'updatedAt'>) {
+/** Returns the new one's id (the Deciding mark keeps it, for a subscription added here). */
+export function addLifeSub(input: Omit<LifeSub, 'id' | 'createdAt' | 'updatedAt'>): string {
   const at = new Date().toISOString();
-  save([{ ...input, name: input.name.trim(), id: `sub-${Date.now()}`, createdAt: at, updatedAt: at }, ...loadLifeSubs()]);
+  const id = `sub-${Date.now()}`;
+  save([{ ...input, name: input.name.trim(), id, createdAt: at, updatedAt: at }, ...loadLifeSubs()]);
+  return id;
 }
 
 export function updateLifeSub(id: string, patch: Partial<Omit<LifeSub, 'id' | 'createdAt'>>) {

@@ -67,6 +67,7 @@ import { WorksheetTab, type MentionOpt } from "./Worksheet";
 import { VintedList } from "./VintedList";
 import { useFinLinker } from "./FocusCards";
 import { openTaskPanel } from "../../lib/priorityPins";
+import { MoneyQuickBar } from "./MoneyQuickAdd";
 
 type TodayTab = "brief" | "rhythm" | "grounding" | "calendar" | "focus" | "goals" | "money" | "sites" | "worksheet";
 const TODAY_TABS: [TodayTab, string][] = [
@@ -557,7 +558,7 @@ export function HomeView({
   const siteExtra = Object.fromEntries(SITE_ROWS.flatMap(r => r.ids).map(id => [id, <div key={id}>
             {id === 'self' ? (
               capturesPanel
-            ) : id === 'radall' ? (bills.length ? financeBills : null) : id === 'ticktick' ? ticktickRings : null}
+            ) : id === 'radall' ? (<><MoneyQuickBar />{bills.length ? financeBills : null}</>) : id === 'ticktick' ? ticktickRings : null}
             {id === 'self' ? null : <AssignedFocus target={id} focus={shortTerm} income={snapshots.income} events={linkItems} bills={bills} openFinance={(debtId, tab) => { requestOpenDebt(debtId, tab); enter("money"); }} />}
             {id === 'resale' ? <VintedList /> : null}
           </div>]));

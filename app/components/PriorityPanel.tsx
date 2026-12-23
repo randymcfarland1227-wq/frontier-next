@@ -371,7 +371,7 @@ export function PriorityPanel({
         <section className="plan-panel-sec plan-panel-property">
           <h3>
             <label htmlFor="plan-due">Day</label>
-            <PlanHelp text={`Puts it on the calendar. It stays in Priority only — ${def.shortName} keeps its own date.`} />
+            <PlanHelp text={`The day it starts. Until then it waits under Later, off All and the open count (unless it's in Doing Now). ${def.shortName} keeps its own date.`} />
           </h3>
           <div className="plan-due-row">
             <input

@@ -1,5 +1,6 @@
 'use client';
 
+import { LATER_SHELF } from '../../lib/scheduled';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../sticker/Icon';
@@ -66,7 +67,14 @@ export function HeadsUp({ mode, ledger, schedule: cal, snapshots, complete }: {
     [cal],
   );
   const tasks = useMemo(
-    () => Object.entries(snapshots || {}).flatMap(([source, snap]) => (snap?.tasks || []).map(task => ({ source, task }))),
+    () => Object.entries(snapshots || {}).flatMap(([source, snap]) => [
+      ...(snap?.tasks || []).map(task => ({ source, task })),
+      // Tasks waiting on the Later shelf until their start day: the night before, that day is tomorrow.
+      ...(snap?.shelves?.find(s => s.id === LATER_SHELF.id)?.items || []).map(task => ({
+        source,
+        task: { ...task, scheduled: task.scheduled?.slice(0, 10) === task.startsOn ? task.scheduled : task.startsOn },
+      })),
+    ]),
     [snapshots],
   );
   const allHandled = habitsAllHandled(schedule, ledger, now, off);

@@ -2,18 +2,24 @@
 
 /**
  * Home › Sites › Jots: the All tab for things that aren't tasks (see lib/jots.ts).
- * Making (Reseamed's three projects) runs across the top as cards with a stitch line of steps;
- * under it one box per place, packed into columns like the All tab, kinds as small sub-headings.
+ * One box per place, packed into columns like the All tab, kinds as small sub-headings. Making (Reseamed's
+ * three projects) is a box of plain rows like the rest (Randy 2026-12-23: no separate card style).
+ * Music Hub's tasks and research show here, not in All, each marked Task or Research; they keep All's row
+ * tools (done circle, drag into Doing Now, task panel, right-click menu).
  * Anything in Doing Now shows there, not here too (same rule as the All tab).
  * Hum clips open a pop-out here (play, dismiss, or go to Hummingbird); dismissing one only hides it
  * in Life Hub, and "N dismissed" under Hum clips brings any back.
  */
 
 import { useState } from "react";
-import type { SourceId, SourceSnapshot, TaskItem } from "../../lib/types";
+import type { SourceId, TaskItem } from "../../lib/types";
 import { CATCH_LISTS, catchListOf, type Capture, type CaptureStatus, type CatchList } from "../../lib/captures";
 import type { FocusArea } from "../../lib/focusAreas";
-import { pinKey, usePriorityPins } from "../../lib/priorityPins";
+import { openTaskPanel, pinDragProps, pinKey } from "../../lib/priorityPins";
+import { openSiteList } from "../../lib/siteLists";
+import { bListMove } from "../../lib/bList";
+import { useInProgress } from "../../lib/inProgress";
+import { MenuRow } from "../components/RowMenu";
 import { MUSIC_HUB_URL } from "../../lib/musicHub";
 import {
   HUMMINGBIRD_URL,
@@ -21,7 +27,7 @@ import {
   MUSIC_JOT_KINDS,
   RESEAMED_URL,
   humAudioUrl,
-  isJotTask,
+  isMusicResearch,
   useMaking,
   useMusicJots,
   visibleMusicJots,
@@ -71,6 +77,21 @@ const shortDay = (iso?: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString([], { month: "short", day: "numeric" });
 };
+/** Due text like the All tab's: "Today", "2 days late" (red) or "Dec 28". */
+function dueOf(t: TaskItem): { text: string; late: boolean } {
+  if (!t.due) return { text: "", late: false };
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const due = t.due.slice(0, 10);
+  if (due === today) return { text: "Today", late: false };
+  const [y, m, dd] = due.split("-").map(Number);
+  const at = new Date(y, m - 1, dd);
+  if (due < today) {
+    const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - at.getTime()) / 86400000);
+    return { text: `${days} ${days === 1 ? "day" : "days"} late`, late: true };
+  }
+  return { text: at.toLocaleDateString([], { month: "short", day: "numeric" }), late: false };
+}
 const clock = (s?: number) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : "");
 
 /** Open Self captures, in the order of Self's catch lists; voice memos still to sort come first. */
@@ -84,18 +105,14 @@ export function selfJots(captures: Capture[]) {
   return groups.filter((g) => g.items.length);
 }
 
-/** Count for the Jots tab: Self captures + Music non-task items + Making projects still going. */
-export function useJotsCount(snapshots: Record<SourceId, SourceSnapshot>, captures: Capture[] = []): number {
-  const { lanes } = usePriorityPins();
+/** Count for the Jots tab: Self captures + Music items, tasks and research + Making projects still going. */
+export function useJotsCount(musicTasks: TaskItem[], captures: Capture[] = []): number {
   const music = visibleMusicJots(useMusicJots(), useHiddenItems());
   const making = useMaking();
-  const research = (snapshots.music?.tasks || []).filter(
-    (t) => t.status !== "done" && isJotTask("music", t) && !lanes[pinKey("music", t.id)]?.lane,
-  ).length;
   return (
     selfJots(captures).reduce((n, g) => n + g.items.length, 0) +
     music.length +
-    research +
+    musicTasks.length +
     making.filter((m) => m.next >= 0).length
   );
 }
@@ -273,44 +290,70 @@ function Row({
   );
 }
 
-/** One Making project: its picture, how far along, the stitch line of steps, and the next step. */
-function MakingCard({ m }: { m: MakingState }) {
-  const steps = m.steps;
-  const pct = Math.round((m.done.size / m.total) * 100);
+/** One Making project as a plain row: its name, and how far along on the right; opens Reseamed on the next step. */
+function MakingRow({ m }: { m: MakingState }) {
   const status = m.next < 0 ? "Finished" : m.done.size ? `Step ${m.next + 1} of ${m.total}` : "Not started";
+  const next = m.next >= 0 ? `Next: ${m.steps[m.next]}` : "Every step done";
   return (
-    <a className={`sk-make${m.next < 0 ? " is-done" : ""}`} href={m.url} target="_blank" rel="noreferrer" title={`Open ${m.project.name} on Reseamed`}>
-      <span className="sk-make-art" aria-hidden="true">{ART[m.project.id]}</span>
-      <span className="sk-make-body">
-        <span className="sk-make-top">
-          <b>{m.project.name}</b>
-          <span className="sk-make-pct">{pct}%</span>
+    <div className={`sk-all-row${m.next < 0 ? " is-done" : ""}`}>
+      <span className="sk-all-lead" aria-hidden="true" />
+      <a className="sk-all-main" href={m.url} target="_blank" rel="noreferrer" title={`${m.project.name} · ${status} · ${next} · opens Reseamed`}>
+        <span className="sk-all-type" aria-label="Making" title="Making">
+          <Icon name="steps" size={12} />
         </span>
-        <span className="sk-make-what">{m.pathLabel || m.project.what}</span>
-        <span className="sk-make-stitch" role="img" aria-label={`${m.done.size} of ${m.total} steps done`}>
-          {steps.map((s, i) => (
-            <i key={i} className={`${m.done.has(i) ? "d" : ""}${i === m.next ? " at" : ""}`} title={`Step ${i + 1}: ${s}`} />
-          ))}
+        <span className="sk-all-t">{m.project.name}</span>
+      </a>
+      <span className="sk-all-when">{status}</span>
+    </div>
+  );
+}
+
+/** A Music Hub task or research item, with All's row tools and a small Task / Research mark. */
+function MusicTaskRow({ t, onDone }: { t: TaskItem; onDone: () => void }) {
+  const ip = useInProgress();
+  const key = pinKey("music", t.id);
+  const research = isMusicResearch(t);
+  const isList = t.kind === "list";
+  const mark = research ? "Research" : isList ? "List" : "Task";
+  const when = dueOf(t);
+  const move = bListMove(key);
+  return (
+    <MenuRow
+      className="sk-all-row"
+      dragProps={pinDragProps(key)}
+      title={t.title}
+      items={() => [ip.menuItem(key), { label: "Move to B-list", hidden: !move, onSelect: () => move?.(true) }]}
+    >
+      {isList ? <span className="sk-all-lead" aria-hidden="true" /> : <Circle onDone={onDone} label={`Done: ${t.title}`} className={ip.checkClass(key)} />}
+      <button
+        type="button"
+        className="sk-all-main"
+        onClick={() => (isList ? openSiteList(t.id.slice(5)) : openTaskPanel(key))}
+        title={[t.title, mark, when.text].filter(Boolean).join(" · ")}
+      >
+        <span className="sk-all-type" aria-label={mark} title={mark}>
+          <Icon name={research ? "search" : isList ? "steps" : "check"} size={12} />
         </span>
-        <span className="sk-make-next">
-          <span className="sk-make-state">{status}</span>
-          {m.next >= 0 ? <span className="sk-make-step">{steps[m.next]}</span> : null}
+        <span className="sk-all-t">
+          <span className={isList ? ip.lineClass(key) : undefined}>{t.title}</span>
         </span>
-      </span>
-    </a>
+        <span className={`sk-jot-mark is-${research ? "research" : "task"}`}>{research ? "Research" : "Task"}</span>
+      </button>
+      {when.text ? <span className={`sk-all-when${when.late ? " is-late" : ""}`}>{when.text}</span> : null}
+    </MenuRow>
   );
 }
 
 export function Jots({
-  snapshots,
+  musicTasks,
   onCompleteTask,
   self,
 }: {
-  snapshots: Record<SourceId, SourceSnapshot>;
+  /** Music Hub's open tasks and research, already filtered like the All tab (Sites.tsx useMusicJotTasks). */
+  musicTasks: TaskItem[];
   onCompleteTask: (source: SourceId, task: TaskItem) => void;
   self?: JotsSelf;
 }) {
-  const { lanes } = usePriorityPins();
   const allMusic = useMusicJots();
   const hidden = useHiddenItems();
   const music = visibleMusicJots(allMusic, hidden);
@@ -321,9 +364,7 @@ export function Jots({
   const hum = humId ? allMusic.find((m) => m.id === humId) : undefined;
 
   const selfGroups = selfJots(self?.captures || []);
-  const research = (snapshots.music?.tasks || []).filter(
-    (t) => t.status !== "done" && isJotTask("music", t) && !lanes[pinKey("music", t.id)]?.lane,
-  );
+  const research = musicTasks;
   const musicGroups = MUSIC_JOT_KINDS.map((k) => ({
     ...k,
     items: k.id === "research" ? [] : music.filter((m) => m.kind === k.id),
@@ -341,24 +382,20 @@ export function Jots({
       icon="sparkles"
       className="sk-dense sk-alltasks sk-jots"
       title="Jots"
-      meta={`${selfN + musicN} kept · thoughts, ideas, memos and notes, not tasks`}
+      meta={`${selfN + musicN} kept · thoughts, ideas, memos, notes and music to-dos`}
     >
-      <section className="sk-jots-making" data-site="making" aria-label="Making">
-        <h4 className="sk-all-boxh">
-          <a href={RESEAMED_URL} target="_blank" rel="noreferrer" title="Open Reseamed">
-            Making <Icon name="external" size={10} />
-          </a>
-          <span className="sk-all-n">{going ? `${going} going` : "all finished"}</span>
-        </h4>
-        <div className="sk-make-row">
-          {making.map((m) => (
-            <MakingCard key={m.project.id} m={m} />
-          ))}
-        </div>
-      </section>
-
-      {selfN || musicN || dismissedHums.length ? (
-        <div className="sk-all-boxes">
+      <div className="sk-all-boxes">
+          <section className="sk-all-box" data-site="making" aria-label="Making">
+            <h4 className="sk-all-boxh">
+              <a href={RESEAMED_URL} target="_blank" rel="noreferrer" title="Open Reseamed">
+                Making <Icon name="external" size={10} />
+              </a>
+              <span className="sk-all-n">{going ? `${going} going` : "all finished"}</span>
+            </h4>
+            {making.map((m) => (
+              <MakingRow key={m.project.id} m={m} />
+            ))}
+          </section>
           {selfN ? (
             <section className="sk-all-box" data-site="self">
               <h4 className="sk-all-boxh">
@@ -410,15 +447,7 @@ export function Jots({
                   {(n) =>
                     g.id === "research"
                       ? g.research.slice(0, n).map((t) => (
-                          <Row
-                            key={t.id}
-                            icon="search"
-                            label="Research · Music Hub"
-                            title={t.title}
-                            when={shortDay(t.due)}
-                            lead={<Circle onDone={() => onCompleteTask("music", t)} label={`Done: ${t.title}`} />}
-                            href={t.originUrl}
-                          />
+                          <MusicTaskRow key={t.id} t={t} onDone={() => onCompleteTask("music", t)} />
                         ))
                       : g.items.slice(0, n).map((m: MusicJot) =>
                           m.kind === "hum" ? (
@@ -457,10 +486,7 @@ export function Jots({
               ))}
             </section>
           ) : null}
-        </div>
-      ) : (
-        <p className="sk-empty">No thoughts, ideas or memos waiting.</p>
-      )}
+      </div>
 
       {hum ? <HumPop key={hum.id} clip={hum} gone={isHidden(hidden, HUM_SOURCE, hum.id)} onClose={() => setHumId(null)} /> : null}
 
@@ -479,33 +505,3 @@ export function Jots({
     </Group>
   );
 }
-
-/** Reseamed's own project pictures (from its app.js), so the cards match the site. */
-const ART: Record<MakingState["project"]["id"], React.ReactNode> = {
-  tote: (
-    <svg viewBox="0 0 64 64">
-      <path d="M14 24h36l-3 30H17z" fill="#dfe6f0" stroke="#23395d" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M24 24c0-12 16-12 16 0" fill="none" stroke="#23395d" strokeWidth="2.5" />
-      <path d="M32 26v26" stroke="#a8740f" strokeWidth="1.5" strokeDasharray="3 2" />
-    </svg>
-  ),
-  hoodie: (
-    <svg viewBox="0 0 64 64">
-      <path d="M22 14c2-6 18-6 20 0l10 8 6 16-7 3-4-9v26H17V32l-4 9-7-3 6-16z" fill="#f6e7c4" stroke="#a8740f" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M24 44h16M32 20v38M17 30h30" stroke="#a8740f" strokeWidth="1.2" opacity=".6" />
-    </svg>
-  ),
-  quilt: (
-    <svg viewBox="0 0 64 64">
-      <rect x="8" y="8" width="48" height="48" rx="3" fill="#fbf8f2" stroke="#23395d" strokeWidth="2.5" />
-      <g fill="#dfe6f0" stroke="#23395d" strokeWidth="1">
-        <rect x="13" y="13" width="17" height="17" />
-        <rect x="34" y="13" width="17" height="17" />
-        <rect x="13" y="34" width="17" height="17" />
-        <rect x="34" y="34" width="17" height="17" />
-      </g>
-      <circle cx="21.5" cy="21.5" r="4" fill="#a8740f" />
-      <rect x="38" y="38" width="9" height="9" fill="#a8740f" />
-    </svg>
-  ),
-};

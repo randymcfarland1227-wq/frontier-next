@@ -1355,6 +1355,25 @@ function lockedOut(
   });
 }
 
+/** Music Hub's open tasks and research: they show in Jots (marked Task or Research), not All (Randy 2026-12-23).
+ * Same rules as the All tab: not habits, not in Doing Now, not held by a project, not locked. Soonest first. */
+function useMusicJotTasks(snapshots: Record<SourceId, SourceSnapshot>): TaskItem[] {
+  const { lanes } = usePriorityPins();
+  const heldLists = projectListIds(useOpenProjects());
+  const ledger = loadLedger();
+  const selfDone = new Set(loadSelfItems().filter((i) => i.done).map((i) => i.id));
+  return (snapshots.music?.tasks || [])
+    .filter(
+      (t) =>
+        t.status !== "done" &&
+        !isHabit(t) &&
+        !lanes[pinKey("music", t.id)]?.lane &&
+        !(t.kind === "list" && heldLists.has(t.id.slice(5))) &&
+        !lockedOut(pinKey("music", t.id), lanes, snapshots, ledger, selfDone),
+    )
+    .sort((a, b) => (a.due ? a.due.slice(0, 10) : "9999").localeCompare(b.due ? b.due.slice(0, 10) : "9999"));
+}
+
 /** The "All" tab: every open task from every site in one list, soonest first; drag any row into Doing Now.
  * One box per site (in site order), small one-line rows inside, boxes packed into columns. */
 function AllTasks({
@@ -1419,7 +1438,7 @@ function AllTasks({
                 (t) =>
                   t.status !== "done" &&
                   !isHabit(t) &&
-                  !isJotTask(sid, t) &&
+                  !isJotTask(sid) &&
                   !lanes[pinKey(sid, t.id)]?.lane &&
                   !(shipMixLive && t.id.startsWith("list:shipping:")) &&
                   !(t.kind === "list" && heldLists.has(t.id.slice(5))) &&
@@ -1660,11 +1679,12 @@ export function SitesTabs({
       ({ sid, t }) =>
         t.status !== "done" &&
         !isHabit(t) &&
-        !isJotTask(sid, t) &&
+        !isJotTask(sid) &&
         !lanes[pinKey(sid, t.id)]?.lane &&
         !inFocusPlan(focusLinks, pinKey(sid, t.id), t.title),
     ).length;
-  const jotsCount = useJotsCount(snapshots, jots?.captures);
+  const musicTasks = useMusicJotTasks(snapshots);
+  const jotsCount = useJotsCount(musicTasks, jots?.captures);
   // Fold just the open site away (Doing Now above stays); picking a tab opens it again.
   const [shut, setShut] = useState(() => readSaved<boolean>("sk-sites-shut", false));
   const setShutSaved = (v: boolean) => {
@@ -1684,8 +1704,9 @@ export function SitesTabs({
         value={id}
         onPick={pick}
         items={[
-          { id: "all", label: "All", count: allCount },
-          { id: "jots", label: "Jots", count: jotsCount },
+          // All and Jots read as a pair: each its own glowing text colour, set apart from the site tabs.
+          { id: "all", label: "All", count: allCount, className: "sk-tab-all" },
+          { id: "jots", label: "Jots", count: jotsCount, className: "sk-tab-jots" },
           ...all.map((sid) => ({
             id: sid as SourceId | "all" | "jots",
             label: sourceById[sid].shortName,
@@ -1708,7 +1729,7 @@ export function SitesTabs({
         {id === "all" ? (
           <AllTasks snapshots={snapshots} onCompleteTask={onCompleteTask} onOpenSite={openSource} />
         ) : id === "jots" ? (
-          <Jots snapshots={snapshots} onCompleteTask={onCompleteTask} self={jots} />
+          <Jots musicTasks={musicTasks} onCompleteTask={onCompleteTask} self={jots} />
         ) : (
           <SiteBlock
             tabbed
@@ -1767,6 +1788,7 @@ export function SitePicker({
   const showDoing = Boolean(doingNow) && saved === DOING_NOW;
   const showAll = saved === ALL_SITES;
   const showJots = saved === JOTS;
+  const musicTasks = useMusicJotTasks(snapshots);
   const pick = (next: string) => {
     setSaved(next);
     writeSaved(storeKey, next);
@@ -1810,7 +1832,7 @@ export function SitePicker({
         </div>
       ) : showJots ? (
         <div className="sk-pane" key={JOTS}>
-          <Jots snapshots={snapshots} onCompleteTask={onCompleteTask} self={jots} />
+          <Jots musicTasks={musicTasks} onCompleteTask={onCompleteTask} self={jots} />
         </div>
       ) : id ? (
         <div className="sk-pane" key={id}>

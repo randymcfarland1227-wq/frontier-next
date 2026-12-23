@@ -2,13 +2,14 @@
  * Jots (2026-12-16): the "All" tab for things that aren't tasks. Three places feed it:
  *  - Self: captures (voice memos, thoughts, ideas, inspiration, reminders, research, look into, learn).
  *    Read straight from `lifehub-captures`; promoted captures are tasks now, so they stay in All.
- *  - Music Hub: research items (already in the Music snapshot, so Done works there), plus open
+ *  - Music Hub: its open tasks and research items (already in the Music snapshot, so Done works there;
+ *    each marked Task or Research, Randy 2026-12-23), plus open
  *    questions, notes and references from /api/entries, lyric and rhythm ideas from /api/ideas, and
  *    Hummingbird hum clips from /api/hum-clips. Read-only here; each row opens Music Hub, except hum clips,
  *    which open a pop-out in Life Hub where they can be played and dismissed (Randy 2026-12-17).
  *    A dismissal is Life Hub only: it's a `hum::<clip id>` mark in the cloud-synced hidden list
  *    (lib/siteMoves.ts), so the clip stays in Hummingbird and Music Hub and new clips still show.
- *  - Making: the Reseamed sewing site's three projects. Reseamed runs on the same github.io origin,
+ *  - Making: the Reseamed sewing site's three projects, as plain rows like the rest (Randy 2026-12-23). Reseamed runs on the same github.io origin,
  *    so its step progress (`reseamed:done2:<id>[:<path>]`) is readable from this browser's storage.
  */
 
@@ -18,9 +19,15 @@ import { MUSIC_HUB_URL, musicApi } from './musicHub';
 import { readSaved, writeSaved } from './storage';
 import { isHidden, type HiddenItems } from './siteMoves';
 
-/** Music research items are things to look up, not to do: they live in Jots, not the All tab. */
-export function isJotTask(sid: SourceId, t: Pick<TaskItem, 'tag'>): boolean {
-  return sid === 'music' && /^Research\b/.test(t.tag || '');
+/** Music Hub's tasks and research live in Jots, not the All tab (Randy 2026-12-23; research alone moved 2026-12-16).
+ * Jots marks each one Task or Research (`isMusicResearch`). */
+export function isJotTask(sid: SourceId): boolean {
+  return sid === 'music';
+}
+
+/** A Music Hub item that's something to look up (its tag starts with Research), not something to do. */
+export function isMusicResearch(t: Pick<TaskItem, 'tag'>): boolean {
+  return /^Research\b/.test(t.tag || '');
 }
 
 // ---------- Music Hub (non-task items) ----------
@@ -40,7 +47,7 @@ export type MusicJot = {
 };
 
 export const MUSIC_JOT_KINDS: Array<{ id: MusicJotKind | 'research'; label: string }> = [
-  { id: 'research', label: 'Research' },
+  { id: 'research', label: 'To do & research' },
   { id: 'question', label: 'Questions' },
   { id: 'lyric', label: 'Lyric ideas' },
   { id: 'rhythm', label: 'Rhythm ideas' },

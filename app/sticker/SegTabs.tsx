@@ -10,7 +10,7 @@ export function SegTabs<T extends string>({
   label,
   className = "",
 }: {
-  items: Array<{ id: T; label: ReactNode; count?: number }>;
+  items: Array<{ id: T; label: ReactNode; count?: number; className?: string }>;
   value: T;
   onPick: (id: T) => void;
   label: string;
@@ -19,7 +19,7 @@ export function SegTabs<T extends string>({
   return (
     <div className={`sk-seg sk-today-tabs ${className}`.trim()} role="group" aria-label={label}>
       {items.map((it) => (
-        <button key={it.id} type="button" aria-pressed={value === it.id} onClick={() => onPick(it.id)}>
+        <button key={it.id} type="button" className={it.className} aria-pressed={value === it.id} onClick={() => onPick(it.id)}>
           {it.label}
           {it.count ? <span className="sk-tabn">{it.count}</span> : null}
         </button>

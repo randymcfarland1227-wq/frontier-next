@@ -4162,6 +4162,27 @@
 .sk-app #sk-priority .sk-seg.sk-today-tabs .sk-tabn, .sk-app .sk-chips.sk-captabs .sk-chipcount { margin-left: 4px; padding: 0 5px; border-radius: 99px; font: 800 9.5px/1.5 "DM Sans", system-ui, sans-serif; background: color-mix(in srgb, var(--sk-ink) 14%, transparent); color: inherit; }
 .sk-app #sk-priority .sk-seg.sk-today-tabs button[aria-pressed="true"] .sk-tabn, .sk-app .sk-chips.sk-captabs > button[aria-selected="true"] .sk-chipcount { background: color-mix(in srgb, var(--sk-ink) 24%, transparent); color: inherit; }
 
+/* All and Jots read as a pair (Randy 2026-12-23): each its own glowing text colour on a soft tinted halo,
+   and a thin divider after Jots sets the pair apart from the site tabs. The open one glows brighter. */
+.sk-app #sk-priority .sk-seg.sk-today-tabs { --tab-all: #0d8c82; --tab-jots: #9a3cd0; }
+.frontier-shell[data-color-mode="dark"] .sk-app #sk-priority .sk-seg.sk-today-tabs { --tab-all: #5eefda; --tab-jots: #dba4ff; }
+.sk-app[data-page] #sk-priority .sk-seg.sk-today-tabs button:is(.sk-tab-all, .sk-tab-jots) {
+  --tab: var(--tab-all); position: relative; padding: 2px 8px; border-radius: 99px; color: var(--tab);
+  background: color-mix(in srgb, var(--tab) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tab) 22%, transparent);
+  text-shadow: 0 0 7px color-mix(in srgb, var(--tab) 45%, transparent);
+  transition: background-color .25s cubic-bezier(.22, 1, .36, 1), box-shadow .25s cubic-bezier(.22, 1, .36, 1), text-shadow .25s ease;
+}
+.sk-app[data-page] #sk-priority .sk-seg.sk-today-tabs button.sk-tab-jots { --tab: var(--tab-jots); margin-right: 10px; }
+.sk-app #sk-priority .sk-seg.sk-today-tabs button.sk-tab-jots::after { content: ""; position: absolute; top: 3px; bottom: 3px; right: -12px; width: 1px; background: color-mix(in srgb, var(--sk-ink) 22%, transparent); pointer-events: none; }
+.sk-app[data-page] #sk-priority .sk-seg.sk-today-tabs button:is(.sk-tab-all, .sk-tab-jots):hover:not([aria-pressed="true"]) { color: var(--tab); background: color-mix(in srgb, var(--tab) 16%, transparent); }
+.sk-app[data-page] #sk-priority .sk-seg.sk-today-tabs button:is(.sk-tab-all, .sk-tab-jots)[aria-pressed="true"] {
+  color: var(--tab); background: color-mix(in srgb, var(--tab) 18%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tab) 60%, transparent), 0 0 12px color-mix(in srgb, var(--tab) 32%, transparent);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--tab) 70%, transparent);
+}
+@media (prefers-reduced-motion: reduce) { .sk-app #sk-priority .sk-seg.sk-today-tabs button:is(.sk-tab-all, .sk-tab-jots) { transition: none; } }
+
 /* Task pop-out: finance-linked subtasks */
 .plan-subs-list li.is-fin label span { font-weight: 700; }
 .plan-fin-tag { margin-left: auto; padding-left: 8px; font-size: 11px; opacity: .7; white-space: nowrap; }
@@ -6370,7 +6391,7 @@ button.ob-line-name { text-align: left; }
 .sk-app button.sk-all-subh .sk-icon { transition: transform .15s; }
 .sk-app button.sk-all-subh .sk-icon.is-open { transform: rotate(90deg); }
 
-/* ── Home › Sites › Jots: the All tab for what isn't a task. Making cards on top, then one box per place. ── */
+/* ── Home › Sites › Jots: the All tab for what isn't a task, plus Music Hub's to-dos. One box per place (Making first). ── */
 .sk-app .sk-jots [data-site="music"] { --site: #6b8cff; }
 .sk-app .sk-jots [data-site="making"] { --site: #a8740f; }
 .sk-app .sk-jots-kind + .sk-jots-kind { margin-top: 2px; }
@@ -6379,37 +6400,14 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-all-boxh a { display: inline-flex; align-items: center; gap: 4px; color: inherit; text-decoration: none; }
 .sk-app .sk-all-boxh a:hover { text-decoration: underline; }
 .sk-app a.sk-all-main { text-decoration: none; }
-.sk-app .sk-jots-making { margin: 0 0 10px; }
-.sk-app .sk-make-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 6px; }
-.sk-app .sk-make {
-  display: flex; gap: 10px; align-items: center; padding: 9px 11px; border-radius: 14px; text-decoration: none; color: var(--sk-ink);
-  border: 1.5px solid color-mix(in srgb, #a8740f 40%, var(--sk-line));
-  background: linear-gradient(135deg, color-mix(in srgb, #f6e7c4 70%, var(--sk-paper)), color-mix(in srgb, #dfe6f0 55%, var(--sk-paper)));
-  transition: transform .18s ease, box-shadow .18s ease;
-}
-.sk-app .sk-make:hover { transform: translateY(-2px); box-shadow: 0 6px 16px color-mix(in srgb, #23395d 18%, transparent); }
-.frontier-shell[data-color-mode="dark"] .sk-app .sk-make { background: linear-gradient(135deg, color-mix(in srgb, #a8740f 18%, #1c1925), color-mix(in srgb, #23395d 30%, #1c1925)); }
-.sk-app .sk-make-art { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, #fbf8f2 85%, transparent); }
-.sk-app .sk-make-art svg { width: 44px; height: 44px; }
-.sk-app .sk-make:hover .sk-make-art svg { animation: sk-make-sway .6s ease; }
-@keyframes sk-make-sway { 30% { transform: rotate(-6deg); } 65% { transform: rotate(4deg); } }
-.sk-app .sk-make-body { flex: 1 1 auto; min-width: 0; display: grid; gap: 3px; }
-.sk-app .sk-make-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font: 700 13px/1.2 "DM Sans", system-ui, sans-serif; }
-.sk-app .sk-make-pct { font: 700 11px/1 "DM Sans", system-ui, sans-serif; color: #a8740f; }
-.sk-app .sk-make-what { font: 500 11px/1.25 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The stitch line: one dash per step, sewn ones solid, the next one pulsing. */
-.sk-app .sk-make-stitch { display: flex; gap: 3px; height: 6px; margin: 2px 0; }
-.sk-app .sk-make-stitch i { flex: 1 1 0; border-radius: 3px; border: 1px dashed color-mix(in srgb, #a8740f 55%, transparent); }
-.sk-app .sk-make-stitch i.d { border: 0; background: #a8740f; }
-.sk-app .sk-make-stitch i.at { border: 1.5px solid #23395d; animation: sk-make-pulse 1.6s ease-in-out infinite; }
-.frontier-shell[data-color-mode="dark"] .sk-app .sk-make-stitch i.at { border-color: #dfe6f0; }
-@keyframes sk-make-pulse { 50% { opacity: .35; } }
-.sk-app .sk-make-next { display: flex; gap: 6px; align-items: baseline; min-width: 0; font: 500 11px/1.25 "DM Sans", system-ui, sans-serif; }
-.sk-app .sk-make-state { flex: none; font-weight: 700; color: #23395d; }
-.frontier-shell[data-color-mode="dark"] .sk-app .sk-make-state { color: #dfe6f0; }
-.sk-app .sk-make-step { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sk-ink-2); }
-.sk-app .sk-make.is-done .sk-make-state { color: #2f7d4f; }
-@media (prefers-reduced-motion: reduce) { .sk-app .sk-make, .sk-app .sk-make-stitch i.at, .sk-app .sk-make:hover .sk-make-art svg { animation: none; transition: none; } }
+/* Making rows (Randy 2026-12-23: same list style as the rest); a finished project sits back. */
+.sk-app .sk-jots [data-site="making"] .sk-all-row.is-done { opacity: .6; }
+/* Music Hub's tasks and research in Jots: a small mark tells a task from something to look up. */
+.sk-app .sk-jot-mark { flex: none; margin-left: auto; padding: 0 6px; border-radius: 99px; font: 700 9px/1.65 "DM Sans", system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--mark); background: color-mix(in srgb, var(--mark) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mark) 28%, transparent); }
+.sk-app .sk-jot-mark.is-task { --mark: #2f6fd6; }
+.sk-app .sk-jot-mark.is-research { --mark: #b0700a; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-jot-mark.is-task { --mark: #8fb4ff; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-jot-mark.is-research { --mark: #f2c46b; }
 /* Outstanding › MD tickets: one renew list (2 columns), how-to-pay paragraph, divider before what isn't needed */
 .sk-app .ob-renew .ob-r { grid-template-columns: minmax(0, 1fr) 64px 96px; }
 .sk-app .ob-renew .ob-line { padding-left: 32px; }

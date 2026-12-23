@@ -1,0 +1,104 @@
+/* Habits marked for the weekly review (lib/habitReview.ts, Randy 2026-12-23). */
+
+/* The only sign on the habit itself: a small yellow dot on its title line. */
+.lh-review-dot, .sk-app .lh-review-dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 0 1px 6px;
+  border-radius: 50%;
+  background: #f2c12e;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #f2c12e 22%, transparent);
+  vertical-align: middle;
+  font-style: normal;
+}
+
+/* The note pop-out: glass, with a warm yellow edge. */
+.sk-app .sk-dialog.hr-dialog {
+  width: min(520px, 100%);
+  display: grid;
+  gap: var(--sk-s3);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, #f2c12e 16%, transparent), transparent 60%),
+    color-mix(in srgb, var(--sk-paper) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  border: 1px solid color-mix(in srgb, #f2c12e 38%, var(--sk-edge));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  animation: hr-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sk-app .sk-dialog.hr-dialog .sk-dialog-head { margin-bottom: 0; }
+.sk-app .hr-dialog-dot { width: 12px; height: 12px; margin: 0 4px 0 2px; animation: hr-pulse 2.4s ease-in-out infinite; }
+.sk-app .hr-dialog-title { display: grid; min-width: 0; flex: 1; }
+.sk-app .hr-dialog-title b { font: var(--sk-headline, 700 16px/1.2 inherit); overflow-wrap: anywhere; }
+.sk-app .hr-dialog-title small { font: var(--sk-caption); color: var(--sk-ink-2); }
+.sk-app .hr-note {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 84px;
+  padding: 10px 12px;
+  resize: vertical;
+  font: var(--sk-body);
+  color: var(--sk-ink);
+  background: color-mix(in srgb, var(--sk-paper) 70%, transparent);
+  border: 1.5px solid var(--sk-edge);
+  border-radius: 12px;
+  outline-offset: 2px;
+}
+.sk-app .hr-note:focus { border-color: #f2c12e; }
+.sk-app .hr-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-app .hr-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #f2c12e 45%, var(--sk-edge));
+  background: color-mix(in srgb, #f2c12e 10%, transparent);
+  color: var(--sk-ink);
+  font: var(--sk-caption);
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.sk-app .hr-chip:hover { background: color-mix(in srgb, #f2c12e 24%, transparent); transform: translateY(-1px); }
+.sk-app .hr-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--sk-s2); }
+.sk-app .hr-clear { margin-right: auto; }
+
+/* Why › Logs: the list waiting for the weekly review. */
+.sk-app .mr-page.lg-page .hr-group .lg-group-head h3 { color: #f5cf55; display: inline-flex; align-items: center; gap: 10px; }
+.sk-app .hr-count {
+  min-width: 22px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font: 700 12px/1.4 system-ui, sans-serif;
+  font-style: normal;
+  text-align: center;
+  color: #2b2203;
+  background: #f2c12e;
+}
+.sk-app .hr-group.is-compact { padding: 18px clamp(20px, 2.8vw, 38px) 4px; }
+.sk-app .hr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
+.sk-app .hr-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--mr-edge, rgba(255, 255, 255, 0.11));
+  border-left: 3px solid #f2c12e;
+  background: linear-gradient(90deg, rgba(242, 193, 46, 0.1), rgba(255, 255, 255, 0.03) 65%);
+  animation: hr-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.sk-app .hr-card.is-leaving { opacity: 0; transform: translateX(14px) scale(0.98); }
+.sk-app .hr-card-dot { margin: 0 2px 0 0; align-self: flex-start; margin-top: 7px; }
+.sk-app .hr-card-main { flex: 1; min-width: 0; }
+.sk-app .hr-card-note { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--mr-ink-2, inherit); overflow-wrap: anywhere; }
+.sk-app .hr-card-note.is-empty { font-style: italic; color: var(--mr-ink-3, inherit); }
+.sk-app .hr-done { white-space: nowrap; }
+.sk-app .hr-done:hover { border-color: #f2c12e; }
+
+@keyframes hr-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes hr-rise { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes hr-pulse { 0%, 100% { box-shadow: 0 0 0 2px rgba(242, 193, 46, 0.25); } 50% { box-shadow: 0 0 0 6px rgba(242, 193, 46, 0.08); } }
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .hr-card, .sk-app .sk-dialog.hr-dialog, .sk-app .hr-dialog-dot { animation: none; }
+}

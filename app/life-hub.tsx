@@ -123,6 +123,7 @@ import { DailyGrounding } from './components/DailyGrounding';
 import { isHidden, loadHidden, moveSelfTask, restoreItem, useHiddenItems } from '../lib/siteMoves';
 import { SiteListHost } from './components/SiteListDialog';
 import { ResearchHost } from './components/ResearchPanel';
+import { HabitReviewHost } from './components/HabitReview';
 import { DebtPopHost } from './components/DebtPop';
 import { applySiteLists, siteListForTask, withShippingLists, openSiteList, SiteListsContext, useSiteListStore } from '../lib/siteLists';
 import { FOCUS_LIST_EVENT, moveFitnessToOngoing, ONGOING_KEY, readOngoingIds, seedOngoingGoals } from '../lib/ongoingGoals';
@@ -1554,6 +1555,7 @@ goalsData ? (
       <SiteListHost />
       <PayLaterGroupHost bills={moneyDues} paidAt={paidAt} />
       <ResearchHost />
+      <HabitReviewHost />
       <MoneyPanelHost model={moneyModel} dues={moneyDues} monthDues={monthDues} paidAt={paidAt} onPaid={payBill} />
       <DebtPopHost />
       <FocusDrawer

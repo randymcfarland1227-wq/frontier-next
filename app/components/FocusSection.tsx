@@ -8,6 +8,8 @@ import { Circle, Group, ListHead, PaneHeadContext, Section } from "../sticker/ki
 import { useFold } from "./Collapsible";
 import { useRowMenu, type RowMenuItem } from "./RowMenu";
 import { useInProgress } from "../../lib/inProgress";
+import { useHabitReview } from "../../lib/habitReview";
+import { ReviewDot } from "./HabitReview";
 import { goalGroupOf } from "../../lib/goalTypes";
 import { habitOptions } from "../../lib/locks";
 import { FocusCards, FocusEntryDialog, useFinSummary, type LinkItem, type OpenFinance } from "./FocusCards";
@@ -349,7 +351,10 @@ function DayTasks({ tasks, complete, reopen, menu, here }: { tasks: DayTask[]; c
           ) : (
             <Icon name={t.done ? "check" : "minus"} size={13} />
           )}
-          <span className={t.id && !t.habit ? ip.lineClass(`ticktick:${t.id}`, t.done || Boolean(t.off)) : undefined}>{t.title}</span>
+          <span className={t.id && !t.habit ? ip.lineClass(`ticktick:${t.id}`, t.done || Boolean(t.off)) : undefined}>
+            {t.title}
+            {t.habit ? <ReviewDot id={t.id} title={t.title} /> : null}
+          </span>
           {t.off ? <em className="sk-habit-tag">{LOG_LABEL[t.off]}</em> : null}
         </MenuLi>
       ))}
@@ -567,7 +572,10 @@ function TickTickHabits({
                 {mine.map((t) => (
                   <MenuLi key={t.id} label={t.title} items={menu ? () => menu({ id: t.id, title: t.title, habit: true }) : undefined}>
                     {complete ? <Circle onDone={() => complete(t)} label={`Check in: ${t.title}`} /> : <Icon name="minus" size={12} />}
-                    <span>{t.title}</span>
+                    <span>
+                      {t.title}
+                      <ReviewDot id={t.id} title={t.title} />
+                    </span>
                     <button type="button" className="sk-habit-act" onClick={() => void skip(t)} title="Skip today: you're choosing not to do it (TickTick Skip)">
                       Skip
                     </button>
@@ -587,14 +595,20 @@ function TickTickHabits({
                     >
                       <Icon name="check" size={12} />
                     </button>
-                    <span>{t.title}</span>
+                    <span>
+                      {t.title}
+                      <ReviewDot id={t.id} title={t.title} />
+                    </span>
                     <em className="sk-habit-tag">done</em>
                   </li>
                 ))}
                 {off.map((t) => (
                   <li key={t.id} className="is-skipped">
                     <Icon name="minus" size={12} />
-                    <span>{t.title}</span>
+                    <span>
+                      {t.title}
+                      <ReviewDot id={t.id} title={t.title} />
+                    </span>
                     <em className="sk-habit-tag">{offLabel(t.id)}</em>
                     <button type="button" className="sk-habit-act" onClick={() => void unskip(t.id)} title="Take back the skip / uncompleted mark">
                       Undo
@@ -846,6 +860,7 @@ function useRhythm({ snapshots, ledger, completeHabit, focus }: { snapshots?: Sn
   const off = useTickTickOff();
   const habitName = habitTitle;
   const rl = useRhythmLists();
+  const habitReview = useHabitReview();
   const { reopen } = useSiteLists();
   const BASE: Record<FocusSectionId, (title: string) => boolean> = {
     nutrition: (t) => NUTRITION_RE.test(t) && !/marvel|plant/i.test(t),
@@ -890,6 +905,8 @@ function useRhythm({ snapshots, ledger, completeHabit, focus }: { snapshots?: Sn
       }),
     );
   const tickMenu: TickMenu = (t) => [
+    // Habits: mark for the weekly review with a note (a yellow dot shows on the title until it's reviewed).
+    ...(t.habit ? habitReview.menuItems(t.id, t.title) : []),
     ...(["nutrition", "fitness", "marvel"] as FocusSectionId[]).map((sec): RowMenuItem => {
       const on = inList(sec)(t.id, t.title);
       return { label: `${on ? "Remove from" : "Add to"} ${SECTION_NAME[sec]} today`, on, onSelect: () => (on ? rl.remove(t.id, sec) : rl.add(t.id, sec)) };

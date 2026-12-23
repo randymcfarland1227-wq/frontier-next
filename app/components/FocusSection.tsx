@@ -21,6 +21,7 @@ import { FOCUS_LIST_EVENT, ONGOING_KEY } from "../../lib/ongoingGoals";
 import type { HabitGoal } from "../../lib/locks";
 import { mondayScope, stampChanges } from "../../lib/focusSync";
 import { dayRecord, localDayKey, useDayKey } from "../../lib/dayKey";
+import { DAY_RECORD_EVENT } from "../../lib/mealLog";
 import { isReopened, type CompletionLedger } from "../../lib/completions";
 import { tickTickToday } from "../../lib/tickTickToday";
 import { LOG_LABEL, clearTickTickLog, logTickTick, useLoggedToday, useTickTickOff, type LogOutcome } from "../../lib/ticktickLog";
@@ -61,6 +62,12 @@ function useDayState<T>(key: string, fallback: T) {
     day,
     v: dayRecord(key, day, fallback),
   }));
+  // Written elsewhere (the water pop-out after a check-off, lib/mealLog.ts): read it again.
+  useEffect(() => {
+    const on = (e: Event) => (e as CustomEvent<string>).detail === key && setState({ day: localDayKey(), v: dayRecord(key, localDayKey(), fallback) });
+    window.addEventListener(DAY_RECORD_EVENT, on);
+    return () => window.removeEventListener(DAY_RECORD_EVENT, on);
+  }, [key, fallback]);
   // A new day shows the empty fallback until something is logged.
   const value = state.day === day ? state.v : fallback;
   const set = useCallback(

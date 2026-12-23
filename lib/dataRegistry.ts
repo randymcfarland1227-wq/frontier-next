@@ -73,6 +73,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-heads-up-popped', backup: 'device', note: 'Daily Brief › Night-before heads-up: the day it last popped up on its own (once a day)' },
   { key: 'lifehub-habit-timing', backup: 'device', note: 'Daily Brief › Heads-up: when each timed habit should happen (by time + how), edits on this device' },
   { key: 'lifehub-eating-check', backup: 'device', note: 'How eating went each day (close enough / over / under / not sure); Close enough also checks in the macros habit on TickTick' },
+  { key: 'lifehub-weigh-units', backup: 'device', note: 'Body › Weigh-ins: the units last typed (kg or lb, cm or in) on this device. The weigh-ins themselves sync inside lifehub-being as weigh:<id>' },
   { key: 'lifehub-meal-log', backup: 'cloud', note: 'Dashboard › Nutrition: today’s meals (name + P / C / F / kcal) that add up into macros so far — cloud-synced' },
   { key: 'lifehub-focus-weeks2', backup: 'cloud' },
   { key: 'lifehub-goal-links', backup: 'cloud' },

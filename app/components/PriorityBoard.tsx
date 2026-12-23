@@ -1,4 +1,5 @@
 "use client";
+import { LATER_SHELF } from "../../lib/scheduled";
 import { healHeldMixes } from "../../lib/combineProjects";
 import { addSelfProject, openProject } from "../../lib/selfProjects";
 
@@ -274,7 +275,8 @@ export function PriorityBoard({
     // Tasks linked into another task as subtasks sit on a shelf, but keep their panel and can be checked off.
     for (const id of Object.keys(withMembers) as SourceId[]) {
       const cur = withMembers[id];
-      const linked = cur?.shelves?.find((x) => x.id === LINKED_SHELF)?.items || [];
+      // …and so do tasks waiting on the Later shelf for their start day (the pop-out is where the day changes).
+      const linked = (cur?.shelves || []).filter((x) => x.id === LINKED_SHELF || x.id === LATER_SHELF.id).flatMap((x) => x.items);
       if (cur && linked.length) withMembers[id] = { ...cur, tasks: [...cur.tasks, ...linked] };
     }
     return buildCatalog(withMembers, bills);

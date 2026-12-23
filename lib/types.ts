@@ -55,6 +55,8 @@ export type TaskItem = {
   due?: string;
   /** The day it's planned for (Role Hub "Do on", YYYY-MM-DD): kept out of the Daily Brief until then */
   scheduled?: string;
+  /** On the Later shelf: the day it comes back to the open list (lib/scheduled.ts) */
+  startsOn?: string;
   starred?: boolean;
   originUrl?: string;
   /** Optional badge: habit vs task vs mail */

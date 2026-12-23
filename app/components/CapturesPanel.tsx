@@ -21,7 +21,9 @@ import { Circle, ListHead, Row, Tag } from '../sticker/kit';
 import { Icon } from '../sticker/Icon';
 import { VoiceMemoList } from './VoiceMemoList';
 import { CatchLists, catchPatch } from './CatchLists';
-import { DECK, loadLanes, openParentPicker, openTaskPanel, pinDragProps, pinKey, saveLanes, usePriorityPins } from '../../lib/priorityPins';
+import { DECK, loadLanes, openParentPicker, openTaskPanel, pinDragProps, pinKey, saveLanes, updatePinDetails, usePriorityPins } from '../../lib/priorityPins';
+import { shortDay as shortStartDay, startDayOf } from '../../lib/scheduled';
+import { useDayKey } from '../../lib/dayKey';
 import { isHidden, useHiddenItems } from '../../lib/siteMoves';
 import { convertSelfItems, setSelfBList } from '../../lib/adapters/self';
 import { addOngoingGoal } from '../../lib/ongoingGoals';
@@ -108,6 +110,7 @@ export function CapturesPanel({
   onTaskDone,
   onTaskUndo,
   onTaskStar,
+  onTaskDue,
   onTaskMove,
 }: {
   full?: boolean;
@@ -131,7 +134,8 @@ export function CapturesPanel({
   /** Move a task to another site's card */
   onTaskMove?: (id: string, home: string) => void;
 }) {
-  const { isPinned, addPin, removePin } = usePriorityPins();
+  const { isPinned, addPin, removePin, lanes } = usePriorityPins();
+  const today = useDayKey();
   const [kind, setKind] = useState<Kind>('task');
   const [bulk, setBulk] = useState(false);
   const [title, setTitle] = useState('');
@@ -250,8 +254,20 @@ export function CapturesPanel({
   const bList = selfItems
     .filter(i => i.blist && !i.done && !i.home?.startsWith('project:') && !isHidden(hidden, 'self', i.id))
     .sort((a, b) => (a.due && b.due ? a.due.localeCompare(b.due) : a.due ? -1 : b.due ? 1 : a.createdAt.localeCompare(b.createdAt)));
+  // Later (lib/scheduled.ts): a task whose day is still ahead waits folded under Later until that day,
+  // off the main list and the Self count. One already in Doing Now stays here, marked "In Doing now".
+  const selfDue = new Map<string, string>(selfItems.filter(i => i.due && !i.done).map(i => [i.id, i.due!] as [string, string]));
+  const laterDay = (t: SelfItem) => {
+    if (t.done || isPinned('self', t.id)) return undefined;
+    const day = startDayOf('self', t, lanes, selfDue);
+    return day && day > today ? day : undefined;
+  };
+  const laterTasks = mine
+    .filter(i => laterDay(i) && !listOfTask(listStore, 'self', i.id) && !linkedPins.has(`self:${i.id}`))
+    .map(t => ({ t, day: laterDay(t)! }))
+    .sort((a, b) => a.day.localeCompare(b.day));
   const allOpen = mine
-    .filter(i => !i.done && !listOfTask(listStore, 'self', i.id) && !linkedPins.has(`self:${i.id}`))
+    .filter(i => !i.done && !laterDay(i) && !listOfTask(listStore, 'self', i.id) && !linkedPins.has(`self:${i.id}`))
     .map((t, i) => ({ t, i }))
     .sort((a, b) => Number(isPinned('self', a.t.id)) - Number(isPinned('self', b.t.id)) || (a.t.due && b.t.due ? a.t.due.localeCompare(b.t.due) : a.t.due ? -1 : b.t.due ? 1 : a.i - b.i))
     .map(x => x.t);
@@ -596,6 +612,38 @@ export function CapturesPanel({
           )}
         </div>
       )}
+      {laterTasks.length ? (
+        <details className="sk-shelf sk-blist" aria-label="Later">
+          <summary className="sk-listh">
+            <span className="sk-hl">Later</span>
+            <span className="sk-sec">{laterTasks.length}</span>
+            <Icon name="chevronDown" className="sk-fchev" size={14} />
+          </summary>
+          <p className="task-split-label">
+            <span className="task-split-note">has a day still ahead · back on the list that day · not counted until then</span>
+          </p>
+          <div className="sk-list">
+            {laterTasks.map(({ t, day }) => (
+              <SelfTaskRow
+                key={t.id}
+                t={t}
+                items={() => [
+                  ...taskMenu(t),
+                  { label: 'Show it now (clear its day)', onSelect: () => { if (lanes[pinKey('self', t.id)]?.due) updatePinDetails(pinKey('self', t.id), { due: undefined }); if (t.due) onTaskDue(t.id, undefined); } },
+                ]}
+                onDone={() => onTaskDone(t.id)}
+                onUndo={() => onTaskUndo(t.id)}
+                sub={
+                  <span className="sk-facts">
+                    <span className="sk-later-day">Shows {shortStartDay(day)}</span>
+                    {areaName(t.focusAreaId) ? <span>{areaName(t.focusAreaId)}</span> : null}
+                  </span>
+                }
+              />
+            ))}
+          </div>
+        </details>
+      ) : null}
       {full || bList.length || bLists.length ? (
         <section className="sk-blist" aria-label="B-list">
           <p className="task-split-label">

@@ -8,6 +8,7 @@ import { openTaskPanel, pinKey, usePriorityPins } from '../../lib/priorityPins';
 import { DayMenu, shortDue } from './DayMenu';
 import { GestureRow } from './RowMenu';
 import { useInProgress } from '../../lib/inProgress';
+import { ReviewDot } from './HabitReview';
 import { TickLogMenu } from './TickLogMenu';
 import { LOG_LABEL, useTickTickOff } from '../../lib/ticktickLog';
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from '../../lib/taskTags';
@@ -128,6 +129,7 @@ export function TaskList({
                     <button type="button" className="origin-link task-open" onClick={() => openTaskPanel(key)} title="Open details, subtasks and plan">
                       <strong className={onComplete && task.status !== 'done' && !logged[task.id] ? undefined : ip.lineClass(key, task.status === 'done')}>{task.title}</strong>
                     </button>
+                    {sourceId === 'ticktick' && isHabit(task) ? <ReviewDot id={task.id} title={task.title} /> : null}
                     {isMusicTask(task.title) ? (
                       <a className="row-music" href={MUSIC_HUB_URL} target="_blank" rel="noopener noreferrer" title="Open Music Hub" aria-label="Open Music Hub">
                         ♪

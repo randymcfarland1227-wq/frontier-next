@@ -45,6 +45,7 @@ import { setRoleActive, setSiteBList, shelfOf } from "../../lib/roleShelves";
 import { DayMenu, shortDue } from "../components/DayMenu";
 import { MenuRow, useRowGesture, useRowMenu } from "../components/RowMenu";
 import { focusCardProgressKey, useInProgress } from "../../lib/inProgress";
+import { ReviewDot } from "../components/HabitReview";
 import { SiteIcon } from "../components/SiteIcon";
 import { Circle, FoldGroup, Group, ListHead, PaneToolSlotContext, Section, type Tone } from "./kit";
 import { createPortal } from "react-dom";
@@ -256,6 +257,7 @@ function TaskRow({
         <span className="sk-rt">
           {/* In progress: a yellow highlight on the circle; the yellow line only where there's no circle. */}
           <span className={select || isList || !onComplete ? ip.lineClass(key, task.status === "done") : undefined}>{task.title}</span>
+          {sourceId === "ticktick" && isHabit(task) ? <ReviewDot id={task.id} title={task.title} /> : null}
           {starred ? (
             <span className="sk-fact sk-starred sk-rt-star" title="Starred" aria-label="Starred">
               <Icon name="star" size={12} />

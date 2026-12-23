@@ -27,6 +27,7 @@ import {
 } from '../../lib/being';
 import { Icon } from './BeingView';
 import { useRowMenu } from './RowMenu';
+import { WeeklyReviewHabits } from './HabitReview';
 import './being.css';
 import './logs.css';
 
@@ -154,6 +155,7 @@ function Home({
   return (
     <article className="mr-journal lg-journal">
       <span className="mr-shine" aria-hidden="true" />
+      <WeeklyReviewHabits />
       <section className="lg-group is-guided">
         <div className="lg-group-head">
           <h3>Guided</h3>
@@ -242,6 +244,7 @@ function GuidedPage({ entry, item, onDone }: { entry: BeingEntry; item?: BeingIt
         </div>
         {item?.note ? <p className="lg-note">{item.note}</p> : null}
       </div>
+      {item?.every === 'weekly' ? <WeeklyReviewHabits compact /> : null}
       <div className="lg-qs">
         {draft.questions.map((q, i) =>
           isHeading(q) ? (

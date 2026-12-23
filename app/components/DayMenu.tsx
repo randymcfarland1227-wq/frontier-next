@@ -10,6 +10,7 @@ import { openResearch } from '../../lib/research';
 import { isHabitTask, logTickTick, type LogOutcome } from '../../lib/ticktickLog';
 import { readSaved, STORAGE_KEYS } from '../../lib/storage';
 import { useInProgress } from '../../lib/inProgress';
+import { useHabitReview } from '../../lib/habitReview';
 import { REFRESH_EVENT } from '../../lib/syncNow';
 import type { SourceId, SourceSnapshot } from '../../lib/types';
 
@@ -70,6 +71,7 @@ export function DayMenu({
   const { lanes } = usePriorityPins();
   const due = lanes[itemKey]?.lane ? lanes[itemKey]?.due : undefined;
   const progress = useInProgress().menuItem(itemKey);
+  const habitReview = useHabitReview();
   const ref = useRef<HTMLDivElement>(null);
   // A TickTick row: TickTick's own Won't do (tasks) / Skip and Uncompleted (habits), written to TickTick.
   const [tickMsg, setTickMsg] = useState('');
@@ -218,6 +220,11 @@ export function DayMenu({
       {tickTask ? (
         isHabitTask(tickTask) ? (
           <>
+            {habitReview.menuItems(tickTask.id, tickTask.title).map(m => (
+              <button key={m.label} type="button" className="day-menu-btn" title="For your weekly review (Why › Logs): a small yellow dot shows on it until it's reviewed" onClick={() => { m.onSelect(); onClose(); }}>
+                {m.label}
+              </button>
+            ))}
             <button type="button" className="day-menu-btn" title="TickTick Skip: today is off for this habit, no streak change" onClick={() => tickLog('skipped')}>Skip today</button>
             <button type="button" className="day-menu-btn" title="TickTick Uncompleted: logged as not done today" onClick={() => tickLog('notdone')}>Uncompleted</button>
           </>

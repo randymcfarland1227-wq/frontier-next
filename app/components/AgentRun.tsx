@@ -10,6 +10,7 @@ import { loadCachedMoney, type MoneySnapshot } from '../../lib/money';
 import { setMeta, useMoneyMeta } from '../../lib/moneyMeta';
 import { LOCAL_WRITE_EVENT } from '../../lib/storage';
 import { copyText } from '../../lib/copyText';
+import { copyRunToRefresh } from '../../lib/agentRefresh';
 
 /** The money sheet as Life Hub last read it; follows each new read. */
 function useCachedMoney(): MoneySnapshot | null {
@@ -90,14 +91,15 @@ export function AgentRun({ itemKey, accounts }: { itemKey: string; accounts: str
     const parsed = parsePasted(pasteText);
     if (!parsed) return say('I couldn’t find any rows in that. Paste the lines under LIFE HUB RESULTS.');
     setMeta(metaKey, { agentRun: { ...meta, pasted: parsed } });
+    copyRunToRefresh(task.id, parsed);
     setPasteText('');
     setPasting(false);
-    say(`Saved ${parsed.rows.length} account${parsed.rows.length === 1 ? '' : 's'} to this week’s task.`);
+    say(`Saved ${parsed.rows.length} account${parsed.rows.length === 1 ? '' : 's'} to this week’s task and the Fetching Refresh log.`);
   };
 
   const what = task.kind === 'card-verify' ? 'each card' : 'each pay later plan';
   const status = result
-    ? `Findings from ${result.ran || 'the last run'}${result.via === 'paste' ? ' · pasted' : ''}`
+    ? `Findings from ${result.ran || 'the last run'}${result.via === 'paste' ? ' · pasted' : ''} · also in Fetching Refresh`
     : meta?.started
       ? `Started ${when(meta.started)}. Findings show up here once the run saves them.`
       : `Claude checks ${what}: balance, next payment, due date and status. The findings land here.`;

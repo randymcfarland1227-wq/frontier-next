@@ -674,7 +674,7 @@ function SelfTaskRow({
   const ip = useInProgress();
   const ipKey = pinKey('self', t.id);
   const { bind, menu } = useRowMenu(() => [ip.menuItem(ipKey, t.done), ...items()], t.title);
-  const name = <span className={ip.lineClass(ipKey, t.done)}>{t.title}</span>;
+  const name = <span>{t.title}</span>;
   const { isPinned } = usePriorityPins();
   const inMotion = isPinned('self', t.id);
   const late = Boolean(t.due && !t.done && t.due < localDay());
@@ -683,7 +683,7 @@ function SelfTaskRow({
       <Row
         bind={t.done ? bind : { ...bind, ...pinDragProps(pinKey('self', t.id)) }}
         className={t.done ? 'is-done' : inMotion ? 'self-in-motion' : undefined}
-        lead={t.done ? null : <Circle onDone={onDone} label={`Done: ${t.title}`} />}
+        lead={t.done ? null : <Circle onDone={onDone} label={`Done: ${t.title}`} className={ip.checkClass(ipKey)} />}
         title={t.done ? t.title : <><CountDot />{name}</>}
         sub={<>{sub}{inMotion ? <span className="sk-facts">↗ In Doing now</span> : null}</>}
         value={t.due ? dueLabel(t.due) : undefined}

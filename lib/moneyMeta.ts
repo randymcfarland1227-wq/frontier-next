@@ -15,6 +15,7 @@
  *   refresh:<id> → { refresh }                           one Fetching Refresh entry: a balance check's findings + changes (lib/refreshLog.ts)
  *   refresh-note:<entry id>-<rand> → { refreshNote }    background added to a saved Fetching Refresh entry
  *   habit-type:<habit id> → { habitType }               a habit's type in Daily Rhythm's Habits band (lib/habitTypes.ts)
+ *   review:habit:<habit id> → { habitReview, name, note, markedOn }  a habit marked for the weekly review (lib/habitReview.ts)
  *   asset:<id>   → { value, valueAt, note, links, total, payment, bal, asOf, paymentsLeft, start, billKey }  Balances → Assets (lib/assets.ts)
  * A removed entry keeps `gone: true` so the removal syncs too.
  */
@@ -95,6 +96,8 @@ export type MetaEntry = {
   decidedOn?: string;
   stopFrom?: string;
   was?: 'active' | 'trial' | 'paused' | 'cancelled';
+  /** review:habit:<habit id> (lib/habitReview.ts): marked for the weekly review; `name` = habit title, `note` = what to change */
+  habitReview?: boolean;
 };
 
 /** One change to a loan's balance logged on Life Hub: a payment marked Paid, or a credit / adjustment typed in the loan pop-out. */

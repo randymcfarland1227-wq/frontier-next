@@ -396,8 +396,8 @@ function CatchRow({
       <Row
         bind={bind}
         className="sk-catch-row"
-        lead={<Circle onDone={complete} label={`Complete: ${c.title}`} />}
-        title={<span className={ip.lineClass(ipKey, c.done)}>{c.title}</span>}
+        lead={<Circle onDone={complete} label={`Complete: ${c.title}`} className={ip.checkClass(ipKey, c.done)} />}
+        title={<span>{c.title}</span>}
         onOpen={onOpen}
         hint="Click for details, links & next steps · right-click or long-press for actions"
         value={c.status === 'promoted' ? <Tag tone="done">Task</Tag> : undefined}

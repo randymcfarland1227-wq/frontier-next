@@ -545,7 +545,8 @@ export function PriorityBoard({
           ) : (
             <span className="sk-rt">
               {level ? <Dot tone={level} hint={`Level: ${level}`} /> : null}
-              <span className={ip.lineClass(item.key)}>{item.title}</span>
+              {/* In progress: a yellow highlight on the circle; the yellow line only where there's no circle. */}
+              <span className={onComplete && item.completable !== false ? undefined : ip.lineClass(item.key)}>{item.title}</span>
               {showSite ? <span className="sk-rt-site"> · {sourceById[item.source].shortName}</span> : null}
             </span>
           )}
@@ -616,7 +617,7 @@ export function PriorityBoard({
 
   const check = (item: PriorityItem) =>
     onComplete && item.completable !== false ? (
-      <Circle onDone={() => finish(item)} label={`Done: ${item.title}`} />
+      <Circle onDone={() => finish(item)} label={`Done: ${item.title}`} className={ip.checkClass(item.key)} />
     ) : (
       <span />
     );
@@ -759,6 +760,7 @@ export function PriorityBoard({
                           <Circle
                             onDone={() => finishMix(step.id, step.items)}
                             label={`Done: ${step.name} (all ${step.items.length})`}
+                            className={ip.checkClass(`mix:${step.id}`)}
                           />
                         ) : (
                           <span />
@@ -772,7 +774,7 @@ export function PriorityBoard({
                         title={step.items.map((x) => x.title).join(" · ")}
                       >
                         <span className="sk-rt">
-                          <Icon name="steps" size={13} /> <span className={ip.lineClass(`mix:${step.id}`)}>{step.name}</span>
+                          <Icon name="steps" size={13} /> <span className={onComplete && step.items.every(item => item.completable !== false) ? undefined : ip.lineClass(`mix:${step.id}`)}>{step.name}</span>
                         </span>
                         <span className="sk-rs">
                           {step.done.length
@@ -824,6 +826,7 @@ export function PriorityBoard({
                                   <Circle
                                     onDone={() => finishMember(step.id, item, step.items.length)}
                                     label={`Done: ${item.title}`}
+                                    className={ip.checkClass(item.key)}
                                   />
                                 ) : (
                                   <span />
@@ -1078,12 +1081,12 @@ export function PriorityBoard({
               {st.items.map((item) => (
                 <li key={item.key}>
                   {onComplete && item.completable !== false ? (
-                    <Circle onDone={() => finishMember(st.id, item, st.items.length)} label={`Done: ${item.title}`} />
+                    <Circle onDone={() => finishMember(st.id, item, st.items.length)} label={`Done: ${item.title}`} className={ip.checkClass(item.key)} />
                   ) : (
                     <span />
                   )}
                   <button type="button" className="sk-fd-taskopen" title="Open its details" onClick={() => setOpenKey(item.key)}>
-                    <span className={ip.lineClass(item.key)}>{item.title}</span>
+                    <span className={onComplete && item.completable !== false ? undefined : ip.lineClass(item.key)}>{item.title}</span>
                     <small> · {sourceById[item.source].shortName}</small>
                   </button>
                   <span />

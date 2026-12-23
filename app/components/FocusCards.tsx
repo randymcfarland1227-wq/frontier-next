@@ -1645,7 +1645,7 @@ function Detail({
                     {t.fin && t.fin.key.startsWith("bill:") && !taskDone(t, ctx) ? (
                       <button
                         type="button"
-                        className="sk-circle"
+                        className={["sk-circle", ip.checkClass(stepProgressKey(t))].filter(Boolean).join(" ")}
                         aria-pressed={false}
                         aria-label={`Mark ${t.text} paid`}
                         title="Marks it paid in Money too (crosses it off the sheet)"
@@ -1661,7 +1661,7 @@ function Detail({
                     ) : t.fin && settable(t.fin.key) ? (
                       <button
                         type="button"
-                        className={`sk-circle${taskDone(t, ctx) ? " is-on" : ""}`}
+                        className={`sk-circle${taskDone(t, ctx) ? " is-on" : ""} ${ip.checkClass(stepProgressKey(t), taskDone(t, ctx)) || ""}`.trim()}
                         aria-pressed={taskDone(t, ctx)}
                         aria-label={`Mark ${t.text} ${taskDone(t, ctx) ? "not paid" : "paid"}`}
                         title={t.fin.key.startsWith("owed:") ? "Marks it paid in Money › Liabilities too" : "Marks it bought / paid in Money too"}
@@ -1674,7 +1674,7 @@ function Detail({
                     ) : t.pin ? (
                       <button
                         type="button"
-                        className={`sk-circle${taskDone(t, ctx) ? " is-on" : ""}`}
+                        className={`sk-circle${taskDone(t, ctx) ? " is-on" : ""} ${ip.checkClass(stepProgressKey(t), taskDone(t, ctx)) || ""}`.trim()}
                         aria-pressed={taskDone(t, ctx)}
                         aria-label={`Mark ${t.text} ${taskDone(t, ctx) ? "not done" : "done"}`}
                         title="Checks it off on its site too"
@@ -1690,7 +1690,7 @@ function Detail({
                       </button>
                     ) : <button
                       type="button"
-                      className={`sk-circle${t.done ? " is-on" : ""}`}
+                      className={`sk-circle${t.done ? " is-on" : ""} ${ip.checkClass(stepProgressKey(t), taskDone(t, ctx)) || ""}`.trim()}
                       aria-pressed={t.done}
                       aria-label={`Mark ${t.text} ${t.done ? "not done" : "done"}`}
                       title={t.fills && !t.done ? `Check off — then type what you found for ${t.fills.label}` : undefined}
@@ -1724,11 +1724,11 @@ function Detail({
                               : openDebtPop(t.fin!.key, t.text)
                         }
                       >
-                        <span className={ip.lineClass(stepProgressKey(t), taskDone(t, ctx))}>{splitFinText(t.text)[0]}</span>
+                        <span className={(t.fin.key.startsWith("bill:") && !taskDone(t, ctx)) || settable(t.fin.key) ? undefined : ip.lineClass(stepProgressKey(t), taskDone(t, ctx))}>{splitFinText(t.text)[0]}</span>
                       </button>
                     ) : t.pin ? (
                       <button type="button" className="sk-fd-taskopen" title="Open its notes, questions and findings" onClick={() => openTaskPanel(t.pin!)}>
-                        <span className={ip.lineClass(t.pin, taskDone(t, ctx))}>{linkedTask(t.pin, ctx)?.task.title || t.text}</span>
+                        <span>{linkedTask(t.pin, ctx)?.task.title || t.text}</span>
                         <small className="sk-fd-pinsite">{sourceById[t.pin.slice(0, t.pin.indexOf(":")) as SourceId]?.shortName}</small>
                       </button>
                     ) : (
@@ -1738,7 +1738,7 @@ function Detail({
                         title="Open its details, subtasks and due day"
                         onClick={() => setSubOpen({ list: l.id, task: t.id })}
                       >
-                        <span className={ip.lineClass(stepProgressKey(t), taskDone(t, ctx))}>{t.text}</span>
+                        <span>{t.text}</span>
                         {t.note ? <Icon name="pencil" size={12} className="sk-fd-hasnote" /> : null}
                         {(() => {
                           // Its own subtasks plus tasks linked into it.
@@ -2954,6 +2954,8 @@ function SubTaskPop({
   };
 }) {
   const ip = useInProgress();
+  // The ••• menu (same "Mark as in progress" as the row's right-click).
+  const tools = useRowMenu(() => [ip.menuItem(progressKey, task.done)], task.text);
   const [name, setName] = useState(task.text);
   const [shownName, setShownName] = useState(task.text);
   if (shownName !== task.text) {
@@ -3060,16 +3062,20 @@ function SubTaskPop({
               <button type="button" className="plan-panel-tools" onClick={() => openResearch(researchKey, task.fin?.label || task.text, `${cardTitle} · ${listName}`)} title="Research notes, links and prices (same notes as the row's 🔍)" aria-label="Research">
                 <Icon name="search" />
               </button>
+              <button type="button" className="plan-panel-tools" onClick={(e) => tools.open(e.currentTarget)} aria-label="Task tools" aria-haspopup="menu">
+                <Icon name="more" />
+              </button>
               <button ref={closeRef} type="button" className="plan-panel-close" onClick={close} aria-label="Close details">
                 <Icon name="close" />
               </button>
             </div>
+            {tools.menu}
           </div>
           <h2 id="item-pop-title" className="plan-panel-titlebox">
             <textarea
               ref={nameRef}
               rows={1}
-              className={["plan-panel-name", ip.lineClass(progressKey, task.done)].filter(Boolean).join(" ")}
+              className={["plan-panel-name", onToggleDone ? undefined : ip.lineClass(progressKey, task.done)].filter(Boolean).join(" ")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               onBlur={saveName}
@@ -3228,7 +3234,7 @@ function SubTaskPop({
         <div className="plan-panel-actions">
           <button type="button" className="plan-panel-action ghost" onClick={close}>Close</button>
           {onToggleDone ? (
-            <button type="button" className="plan-panel-action plan-panel-done" onClick={onToggleDone} title={doneLabel}>
+            <button type="button" className={["plan-panel-action plan-panel-done", ip.checkClass(progressKey, task.done)].filter(Boolean).join(" ")} onClick={onToggleDone} title={doneLabel}>
               {task.done ? "Not done yet" : "Done"}
             </button>
           ) : null}

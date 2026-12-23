@@ -347,11 +347,12 @@ function DayTasks({ tasks, complete, reopen, menu, here }: { tasks: DayTask[]; c
               <Icon name="check" size={12} />
             </button>
           ) : !t.done && !t.off && t.id && complete ? (
-            <Circle onDone={() => complete(t.id!)} label={`${t.habit ? "Check in" : "Complete"}: ${t.title}`} />
+            <Circle onDone={() => complete(t.id!)} label={`${t.habit ? "Check in" : "Complete"}: ${t.title}`} className={t.habit ? undefined : ip.checkClass(`ticktick:${t.id}`)} />
           ) : (
             <Icon name={t.done ? "check" : "minus"} size={13} />
           )}
-          <span className={t.id && !t.habit ? ip.lineClass(`ticktick:${t.id}`, t.done || Boolean(t.off)) : undefined}>{t.title}</span>
+          {/* In progress: a yellow highlight on the circle; the yellow line only where there's no circle. */}
+          <span className={t.id && !t.habit && !complete ? ip.lineClass(`ticktick:${t.id}`, t.done || Boolean(t.off)) : undefined}>{t.title}</span>
           {t.habit ? <ReviewDot id={t.id} title={t.title} /> : null}
           {t.off ? <em className="sk-habit-tag">{LOG_LABEL[t.off]}</em> : null}
         </MenuLi>

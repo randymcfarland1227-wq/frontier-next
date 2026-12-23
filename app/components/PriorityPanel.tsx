@@ -303,7 +303,7 @@ export function PriorityPanel({
             <textarea
               ref={nameRef}
               rows={1}
-              className={['plan-panel-name', ip.lineClass(item.key)].filter(Boolean).join(' ')}
+              className={['plan-panel-name', onDone ? undefined : ip.lineClass(item.key)].filter(Boolean).join(' ')}
               value={name}
               onChange={e => setName(e.target.value)}
               onBlur={saveName}
@@ -320,7 +320,7 @@ export function PriorityPanel({
             />
           </h2>
         ) : (
-          <h2 id="plan-panel-title"><span className={ip.lineClass(item.key)}>{item.title}</span></h2>
+          <h2 id="plan-panel-title"><span className={onDone ? undefined : ip.lineClass(item.key)}>{item.title}</span></h2>
         )}
         <div className="plan-panel-marks">
           {lane ? <span className="plan-panel-where">{lane === PLAN ? 'In Doing Now · action list' : 'In Doing Now · on deck'}</span> : <button type="button" className="plan-panel-action plan-panel-add" onClick={() => onMove(PLAN)}>＋ Add to Doing Now</button>}
@@ -391,10 +391,11 @@ export function PriorityPanel({
                   <label>
                     <input
                       type="checkbox"
+                      className={ip.checkClass(subKey('before', step), step.done)}
                       checked={step.done}
                       onChange={() => setBefore(before.map(b => (b.id === step.id ? { ...b, done: !b.done } : b)))}
                     />
-                    <span className={ip.lineClass(subKey('before', step), step.done)}>{step.text}</span>
+                    <span>{step.text}</span>
                   </label>
                 </MenuRow>
               ))}
@@ -479,8 +480,8 @@ export function PriorityPanel({
                         { label: 'Unlink (back to its own site)', danger: true, onSelect: () => unlinkSubtask(pin) },
                       ]}>
                       <label title={done ? 'Done on its site' : `Check off on ${ls?.site || 'its site'}`}>
-                        <input type="checkbox" checked={done} disabled={done || !links} onChange={() => links?.finish(pin)} />
-                        <span className={ip.lineClass(pin, done)}>{ls?.title || step.text}</span>
+                        <input type="checkbox" className={ip.checkClass(pin, done)} checked={done} disabled={done || !links} onChange={() => links?.finish(pin)} />
+                        <span>{ls?.title || step.text}</span>
                       </label>
                       <small className="plan-fin-tag">↳ linked · {ls?.site || 'site'}{step.locks && !done ? ' · 🔒 locks this task' : ''}</small>
                     </MenuRow>
@@ -501,6 +502,7 @@ export function PriorityPanel({
                   <label title={step.fin && !settable ? 'Clears when the bill is paid in Money' : undefined}>
                     <input
                       type="checkbox"
+                      className={ip.checkClass(subKey('sub', step), done)}
                       checked={done}
                       disabled={!settable}
                       onChange={() =>
@@ -509,7 +511,7 @@ export function PriorityPanel({
                           : setSubs(subs.map(b => (b.id === step.id ? { ...b, done: !b.done } : b)))
                       }
                     />
-                    <span className={ip.lineClass(subKey('sub', step), done)}>{step.text}</span>
+                    <span>{step.text}</span>
                   </label>
                   {step.locks && !done ? <small className="plan-fin-tag" title="This task stays out of the All tab until this step is done">🔒 locks</small> : null}
                   {st ? (
@@ -598,7 +600,7 @@ export function PriorityPanel({
             </button>
           ) : null}
           {onDone ? (
-            <button type="button" className="plan-panel-action plan-panel-done" onClick={onDone} disabled={lock?.open === false} title={lock?.open === false ? lock.text : undefined}>
+            <button type="button" className={['plan-panel-action plan-panel-done', ip.checkClass(item.key)].filter(Boolean).join(' ')} onClick={onDone} disabled={lock?.open === false} title={lock?.open === false ? lock.text : undefined}>
               {lock?.open === false ? 'Locked' : 'Done'}
             </button>
           ) : null}

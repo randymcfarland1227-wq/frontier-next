@@ -127,7 +127,7 @@ export function TaskList({
                     {isHabit(task) ? <span className="task-badge">Habit</span> : null}
                     {task.tag ? <span className={`task-tag tone-${tagTone(task.tag)}`}>{task.tag}</span> : null}
                     <button type="button" className="origin-link task-open" onClick={() => openTaskPanel(key)} title="Open details, subtasks and plan">
-                      <strong className={ip.lineClass(key, task.status === 'done')}>{task.title}</strong>
+                      <strong className={onComplete && task.status !== 'done' && !logged[task.id] ? undefined : ip.lineClass(key, task.status === 'done')}>{task.title}</strong>
                     </button>
                     {sourceId === 'ticktick' && isHabit(task) ? <ReviewDot id={task.id} title={task.title} /> : null}
                     {isMusicTask(task.title) ? (
@@ -161,7 +161,7 @@ export function TaskList({
                     {onComplete && task.status !== 'done' && !logged[task.id] ? (
                       <button
                         type="button"
-                        className={checkDone ? 'row-check' : 'row-action'}
+                        className={[checkDone ? 'row-check' : 'row-action', ip.checkClass(key)].filter(Boolean).join(' ')}
                         onClick={() => onComplete(task)}
                         aria-label={`Complete ${task.title}`}
                         title={checkDone ? 'Done' : undefined}

@@ -230,6 +230,7 @@ function TaskRow({
           <Circle
             onDone={() => onComplete(task)}
             label={`Done: ${task.title}`}
+            className={ip.checkClass(key)}
           />
         ) : null}
       </span>
@@ -254,7 +255,8 @@ function TaskRow({
       >
         {/* The star rides on the title line (right of the name), not on a line of its own. */}
         <span className="sk-rt">
-          <span className={ip.lineClass(key, task.status === "done")}>{task.title}</span>
+          {/* In progress: a yellow highlight on the circle; the yellow line only where there's no circle. */}
+          <span className={select || isList || !onComplete ? ip.lineClass(key, task.status === "done") : undefined}>{task.title}</span>
           {sourceId === "ticktick" && isHabit(task) ? <ReviewDot id={task.id} title={task.title} /> : null}
           {starred ? (
             <span className="sk-fact sk-starred sk-rt-star" title="Starred" aria-label="Starred">
@@ -545,6 +547,7 @@ function StarredRow({
           <Circle
             onDone={() => onComplete(item)}
             label={`Done: ${item.title}`}
+            className={ip.checkClass(key)}
           />
         ) : null}
       </span>
@@ -561,7 +564,7 @@ function StarredRow({
           .filter(Boolean)
           .join(" — ")}
       >
-        <span className="sk-rt"><span className={ip.lineClass(key)}>{item.title}</span></span>
+        <span className="sk-rt"><span className={onComplete ? undefined : ip.lineClass(key)}>{item.title}</span></span>
         {item.tag || due || meta || pinned ? (
           <span className="sk-rs sk-facts">
             {pinned ? (
@@ -1404,7 +1407,7 @@ function AllTasks({
         {isList ? (
           <span className="sk-all-lead" aria-hidden="true" />
         ) : (
-          <Circle onDone={() => onCompleteTask(sid, t)} label={`Done: ${t.title}`} />
+          <Circle onDone={() => onCompleteTask(sid, t)} label={`Done: ${t.title}`} className={ip.checkClass(key)} />
         )}
         <button
           type="button"
@@ -1415,7 +1418,7 @@ function AllTasks({
           <span className="sk-all-type" aria-label={type.label} title={type.label}>
             <Icon name={type.icon} size={12} />
           </span>
-          <span className="sk-all-t"><span className={ip.lineClass(key)}>{t.title}</span></span>
+          <span className="sk-all-t"><span className={isList ? ip.lineClass(key) : undefined}>{t.title}</span></span>
         </button>
         {when.text ? <span className={`sk-all-when${when.late ? " is-late" : ""}`}>{when.text}</span> : null}
       </MenuRow>

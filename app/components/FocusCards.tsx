@@ -3,7 +3,7 @@
 import { confirmedProjectBillPayment } from "../../lib/projectFinance";
 
 import { projectContinuation, saveProjectContinuation } from "../../lib/projectContinuation";
-import { focusCardPinKey, focusPinItems, focusTaskPinKey } from "../../lib/focusPins";
+import { completeFocusPin, FOCUS_PIN_LISTS, focusCardPinKey, focusPinItems, focusTaskId, focusTaskPinKey } from "../../lib/focusPins";
 import { isProject, openProject } from "../../lib/selfProjects";
 import { goalGroupOf, readGoalTypes } from "../../lib/goalTypes";
 import {
@@ -27,7 +27,7 @@ import { useFold } from "./Collapsible";
 import { Icon } from "../sticker/Icon";
 import { copyText } from "../../lib/copyText";
 import { deleteRemote, docTag, downloadRef, fetchRefBlob, formatSize, linkLabel, normalizeUrl, openRef, sortRefs, uploadRef, type FocusRef } from "../../lib/focusRefs";
-import { DECK, PLAN, mixKey, retireFromMix, openTaskPanel, pinKey, placePin, unpin, usePriorityPins, type BeforeStep } from "../../lib/priorityPins";
+import { DECK, PLAN, mixKey, retireFromMix, linkedChildren, linkSubtask, openTaskPanel, pinKey, placePin, unlinkSubtask, unpin, usePriorityPins, type BeforeStep } from "../../lib/priorityPins";
 import { combineIntoProject, dissolveProject, findCard, openProjects, sendListToProject, mixIntoProject, moveListIntoProject, projectLists, releaseMixes, takeOffActionList, type CombinePick } from "../../lib/combineProjects";
 import { openDebtPop } from "./DebtPop";
 import { FindingPop, type FindingTarget } from "./FindingPop";
@@ -1338,6 +1338,48 @@ function Detail({
   // One open step on this card → its own Doing Now item (On Deck or the Action List).
   const pinIds = new Set(focusPinItems().map((x) => x.id));
   const stepPin = (l: SubList, t: SubTask) => (t.fin || t.done ? undefined : focusTaskPinKey(item.id, l.id, t.id, pinIds));
+  // Tasks linked into a list item as its subtasks (2026-12-23) live on the item's Doing Now record, the same
+  // way a single task keeps them: they show in both pop-outs, and the linked task counts only through this item.
+  // A done item has no open pin any more, so look for the record that already holds its links.
+  const linkKeyOf = (l: SubList, t: SubTask) =>
+    t.fin || t.pin
+      ? undefined
+      : stepPin(l, t) || FOCUS_PIN_LISTS.map(({ code }) => `self:${focusTaskId(code, item.id, l.id, t.id)}`).find((k) => doingLanes[k]?.subs?.some((s) => s.pin));
+  const linkedOf = (l: SubList, t: SubTask) => {
+    const k = linkKeyOf(l, t);
+    return k ? (doingLanes[k]?.subs || []).filter((s) => s.pin) : [];
+  };
+  const linkStatusOf = (key: string): LinkState => {
+    if (key.startsWith("self:ftask:")) {
+      const f = focusPinItems().find((x) => `self:${x.id}` === key);
+      return { title: f?.title, site: "Project", done: !f };
+    }
+    const hit = linkedTask(key, ctx);
+    return { title: hit?.task.title, site: hit ? sourceById[hit.site]?.shortName : undefined, done: hit ? hit.task.status === "done" : false };
+  };
+  const toggleLinked = (key: string) => {
+    const done = linkStatusOf(key).done;
+    if (key.startsWith("self:ftask:")) return void completeFocusPin(key.slice(5), !done);
+    const at = key.indexOf(":");
+    const site = key.slice(0, at) as SourceId;
+    const id = key.slice(at + 1);
+    if (done) ctx.sl?.reopen?.(site, id);
+    else ctx.sl?.complete(site, id);
+  };
+  // What can be linked: any open site task (Self, mail, TickTick…) and steps in projects, minus anything
+  // already linked under a task or moved into this project.
+  const linkPickOpts = (skip: string): Opt[] => {
+    const taken = new Set([...linkedChildren(doingLanes).keys(), ...pinned, skip]);
+    const site = Object.entries(ctx.sl?.snapshots || {}).flatMap(([id, snap]) =>
+      (snap?.tasks || [])
+        .filter((t) => t.status !== "done" && t.kind !== "list" && t.kind !== "habit" && !t.id.startsWith("habit-"))
+        .map((t) => ({ key: pinKey(id as SourceId, t.id), label: t.title, group: sourceById[id as SourceId]?.name || id })),
+    );
+    const steps = focusPinItems()
+      .filter((f) => f.id.startsWith("ftask:"))
+      .map((f) => ({ key: `self:${f.id}`, label: f.title, sub: f.detail.split(" — ")[0], group: "Steps in projects" }));
+    return [...site, ...steps].filter((o) => !taken.has(o.key));
+  };
   const doingKey = ["n", "w", "o"].map((c) => `self:fcard:${c}:${item.id}`).find((k) => doingLanes[k]?.lane);
   // A held Action List list (Items to ship) keeps taking new rows that join it while it's in this project.
   useEffect(() => {
@@ -1698,11 +1740,18 @@ function Detail({
                       >
                         <span className={ip.lineClass(stepProgressKey(t), taskDone(t, ctx))}>{t.text}</span>
                         {t.note ? <Icon name="pencil" size={12} className="sk-fd-hasnote" /> : null}
-                        {t.steps?.length ? (
-                          <small className="sk-fd-stepcount" title={`${t.steps.filter((x) => x.done).length} of ${t.steps.length} subtasks done`}>
-                            <Icon name="check" size={10} /> {t.steps.filter((x) => x.done).length}/{t.steps.length}
-                          </small>
-                        ) : null}
+                        {(() => {
+                          // Its own subtasks plus tasks linked into it.
+                          const linked = linkedOf(l, t);
+                          const all = (t.steps?.length || 0) + linked.length;
+                          if (!all) return null;
+                          const done = (t.steps || []).filter((x) => x.done).length + linked.filter((x) => linkStatusOf(x.pin!).done).length;
+                          return (
+                            <small className="sk-fd-stepcount" title={`${done} of ${all} subtasks done${linked.length ? ` (${linked.length} linked)` : ""}`}>
+                              <Icon name="check" size={10} /> {done}/{all}
+                            </small>
+                          );
+                        })()}
                       </button>
                     )}
                     {t.fin && splitFinText(t.text)[1] ? <small className="sk-fd-rowsub">{splitFinText(t.text)[1]}</small> : null}
@@ -2356,6 +2405,17 @@ function Detail({
             progressKey={stepProgressKey(st)}
             pin={stepPin(sl, st)}
             lanes={doingLanes}
+            links={(() => {
+              const key = linkKeyOf(sl, st);
+              if (!key) return undefined;
+              return {
+                linked: linkedOf(sl, st).map((x) => ({ key: x.pin!, text: x.text })),
+                options: linkPickOpts(key),
+                status: linkStatusOf,
+                toggle: toggleLinked,
+                link: (o: Opt) => linkSubtask(key, o.key, o.label),
+              };
+            })()}
           />
         );
       })()}
@@ -2853,6 +2913,8 @@ export function FocusCards({
  * (PriorityPanel's look and layout), saved on the list item itself so the card stays the only record.
  * Name, Done, Day, Research for, Details, Subtasks, Worksheets, research notes and Doing Now.
  */
+type LinkState = { title?: string; site?: string; done: boolean };
+
 function SubTaskPop({
   task,
   listName,
@@ -2866,6 +2928,7 @@ function SubTaskPop({
   progressKey,
   pin,
   lanes,
+  links,
 }: {
   task: SubTask;
   listName: string;
@@ -2881,6 +2944,14 @@ function SubTaskPop({
   /** Its Doing Now pin key, when it can go to Doing Now */
   pin?: string;
   lanes: Record<string, { lane?: string | null } | undefined>;
+  /** Tasks from anywhere linked into it as subtasks (same as a single task's links); none for Finance rows */
+  links?: {
+    linked: Array<{ key: string; text: string }>;
+    options: Opt[];
+    status: (key: string) => LinkState;
+    toggle: (key: string) => void;
+    link: (o: Opt) => void;
+  };
 }) {
   const ip = useInProgress();
   const [name, setName] = useState(task.text);
@@ -2896,7 +2967,10 @@ function SubTaskPop({
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const steps = task.steps || [];
-  const stepsDone = steps.filter((x) => x.done).length;
+  const linked = links?.linked || [];
+  const linkedDone = linked.filter((x) => links!.status(x.key).done).length;
+  const subsAll = steps.length + linked.length;
+  const stepsDone = steps.filter((x) => x.done).length + linkedDone;
   const setSteps = (next: SubStep[]) => patch({ steps: next.length ? next : undefined });
   const saveName = () => {
     const next = name.trim();
@@ -2942,7 +3016,8 @@ function SubTaskPop({
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (document.querySelector(".row-menu")) return;
+      // A right-click menu or the open link picker takes Escape first.
+      if (document.querySelector(".row-menu, .sk-linkpick")) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         closeNow.current();
@@ -3018,10 +3093,10 @@ function SubTaskPop({
                 </>
               )
             ) : null}
-            {steps.length ? (
+            {subsAll ? (
               <span className="plan-subs-count sk-itempop-count">
-                <span className="plan-subs-meter" aria-hidden="true"><span style={{ width: `${(stepsDone / steps.length) * 100}%` }} /></span>
-                {stepsDone}/{steps.length} subtasks
+                <span className="plan-subs-meter" aria-hidden="true"><span style={{ width: `${(stepsDone / subsAll) * 100}%` }} /></span>
+                {stepsDone}/{subsAll} subtasks
               </span>
             ) : null}
           </div>
@@ -3076,10 +3151,10 @@ function SubTaskPop({
           <section className="plan-panel-sec plan-panel-subtasks" aria-labelledby="item-pop-steps">
             <h3 id="item-pop-steps">
               Subtasks
-              {steps.length ? (
+              {subsAll ? (
                 <span className="plan-subs-count">
-                  <span className="plan-subs-meter" role="progressbar" aria-label="Subtasks done" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={stepsDone}><span style={{ width: `${(stepsDone / steps.length) * 100}%` }} /></span>
-                  {stepsDone}/{steps.length} done
+                  <span className="plan-subs-meter" role="progressbar" aria-label="Subtasks done" aria-valuemin={0} aria-valuemax={subsAll} aria-valuenow={stepsDone}><span style={{ width: `${(stepsDone / subsAll) * 100}%` }} /></span>
+                  {stepsDone}/{subsAll} done
                 </span>
               ) : null}
             </h3>
@@ -3109,10 +3184,39 @@ function SubTaskPop({
                 ))}
               </ul>
             ) : null}
+            {linked.length ? (
+              <ul className="plan-before-list plan-subs-list">
+                {linked.map((x) => {
+                  const ls = links!.status(x.key);
+                  return (
+                    <MenuRow
+                      key={x.key}
+                      className={`${ls.done ? "is-done" : ""} is-linked`}
+                      title={ls.title || x.text}
+                      items={[
+                        { label: "Open its details", onSelect: () => openTaskPanel(x.key) },
+                        ip.menuItem(x.key, ls.done),
+                        { label: "Unlink (back to its own site)", danger: true, onSelect: () => unlinkSubtask(x.key) },
+                      ]}
+                    >
+                      <label title={ls.done ? "Done · uncheck to reopen it" : `Checks it off on ${ls.site || "its site"} too`}>
+                        <input type="checkbox" checked={ls.done} onChange={() => links!.toggle(x.key)} />
+                        <span className={ip.lineClass(x.key, ls.done)}>{ls.title || x.text}</span>
+                      </label>
+                      <small className="plan-fin-tag">↳ linked · {ls.site || "site"}</small>
+                      <button type="button" className="sk-itempop-x" onClick={() => unlinkSubtask(x.key)} aria-label={`Unlink ${ls.title || x.text}`} title="Unlink (it goes back to its own site)">
+                        <Icon name="close" size={12} />
+                      </button>
+                    </MenuRow>
+                  );
+                })}
+              </ul>
+            ) : null}
             <form className="plan-before-add" onSubmit={addStep}>
               <input value={newStep} onChange={(e) => setNewStep(e.target.value)} placeholder="Add a subtask…" aria-label="Add a subtask" maxLength={160} />
               <button type="submit" className="plan-panel-action">+ Add</button>
             </form>
+            {links ? <LinkTaskChunks options={links.options} onPick={links.link} /> : null}
           </section>
 
           <section className="plan-panel-sec plan-panel-worksheet">
@@ -3132,6 +3236,96 @@ function SubTaskPop({
       </aside>
     </div>,
     host,
+  );
+}
+
+/** Where a linkable task lives, as the chunk it shows in: Self first, project steps last, the rest by size. */
+function chunksOf(options: Opt[]): Array<[string, Opt[]]> {
+  const by = new Map<string, Opt[]>();
+  for (const o of options) {
+    const g = o.group || "Other";
+    by.set(g, [...(by.get(g) || []), o]);
+  }
+  const rank = (g: string) => (g === "Self" ? 0 : g === "Steps in projects" ? 2 : 1);
+  return [...by].sort((a, b) => rank(a[0]) - rank(b[0]) || b[1].length - a[1].length || a[0].localeCompare(b[0]));
+}
+
+/**
+ * Link an existing task into a list item (2026-12-23). Tasks come in chunks by where they live; one chunk opens
+ * at a time, so it never shows as one long list. Search looks across all of them.
+ */
+function LinkTaskChunks({ options, onPick }: { options: Opt[]; onPick: (o: Opt) => void }) {
+  const [open, setOpen] = useState(false);
+  const [chunk, setChunk] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [just, setJust] = useState("");
+  const chunks = useMemo(() => chunksOf(options), [options]);
+  const needle = q.trim().toLowerCase();
+  const hits = needle ? options.filter((o) => `${o.label} ${o.sub || ""}`.toLowerCase().includes(needle)).slice(0, 12) : [];
+  const pick = (o: Opt) => {
+    onPick(o);
+    setJust(o.label);
+    setQ("");
+  };
+  const shut = () => {
+    setOpen(false);
+    setChunk(null);
+    setQ("");
+    setJust("");
+  };
+  const row = (o: Opt, n: number, where?: string) => (
+    <button key={o.key} type="button" className="sk-linkpick-item" style={{ ["--i" as string]: Math.min(n, 12) }} onClick={() => pick(o)} title={`Link “${o.label}” as a subtask`}>
+      <span>{o.label}</span>
+      {where || o.sub ? <small>{where || o.sub}</small> : null}
+    </button>
+  );
+  if (!open)
+    return (
+      <div className="sk-linkpick-closed">
+        <button type="button" className="plan-panel-action ghost sk-linkpick-open" onClick={() => setOpen(true)} disabled={!options.length}>
+          ↳ Link an existing task
+        </button>
+        <small>{options.length ? "It stays on its own site, marked “Linked to”, and only this item counts." : "No open tasks to link right now."}</small>
+      </div>
+    );
+  return (
+    <div
+      className="sk-linkpick"
+      role="group"
+      aria-label="Link an existing task"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.stopPropagation();
+        if (q) setQ("");
+        else if (chunk) setChunk(null);
+        else shut();
+      }}
+    >
+      <div className="sk-linkpick-head">
+        <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search every task…" aria-label="Search tasks to link" />
+        <button type="button" className="plan-panel-action ghost" onClick={shut}>Done</button>
+      </div>
+      {just ? <p className="sk-linkpick-just">Linked “{just}”. Pick another, or tap Done.</p> : null}
+      {needle ? (
+        hits.length ? (
+          <div className="sk-linkpick-items is-hits">{hits.map((o, n) => row(o, n, o.group))}</div>
+        ) : (
+          <p className="plan-panel-hint">No open task matches “{q.trim()}”.</p>
+        )
+      ) : (
+        <div className="sk-linkpick-chunks">
+          {chunks.map(([g, opts], n) => (
+            <div key={g} className={`sk-linkpick-chunk${chunk === g ? " is-open" : ""}${chunk && chunk !== g ? " is-dim" : ""}`} style={{ ["--h" as string]: (n * 47) % 360 }}>
+              <button type="button" className="sk-linkpick-face" aria-expanded={chunk === g} onClick={() => setChunk(chunk === g ? null : g)}>
+                <strong>{g}</strong>
+                <span>{opts.length} open</span>
+              </button>
+              {chunk === g ? <div className="sk-linkpick-items">{opts.map((o, i) => row(o, i))}</div> : null}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

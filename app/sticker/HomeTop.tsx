@@ -17,6 +17,8 @@ import { Icon, type IconName } from "./Icon";
 import { DayLine } from "./DayLine";
 import { useFold } from "../components/Collapsible";
 import { MotivateButton } from "./Motivate";
+import { DirectionReadout } from "./Direction";
+import type { useShortTermFocus } from "../components/FocusSection";
 
 const time = (d: Date) =>
   d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -244,8 +246,9 @@ export function HomeTop({
   openTotal,
   openSites,
   enter,
-  focusCount,
+  focus,
   onFocusPress,
+  onGoalsPress,
   onCompleteTask,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
@@ -259,9 +262,12 @@ export function HomeTop({
   unfinished?: number;
   openFocus?: () => void;
   enter: (id: SpaceId) => void;
-  /** Open items in Today's Short-term focus tab */
-  focusCount: number;
+  /** Short-term focus, goals and projects (one shared record) for the Direction readout */
+  focus: ReturnType<typeof useShortTermFocus>;
+  /** Opens Today's Short-term focus tab */
   onFocusPress: () => void;
+  /** Opens Today's Goals tab */
+  onGoalsPress: () => void;
   /** Completes a task or checks in a habit (same path as Home's other TickTick checks). */
   onCompleteTask?: (source: SourceId, task: TaskItem) => void;
 }) {
@@ -422,15 +428,7 @@ export function HomeTop({
           onPress={() => reveal("priority")}
           hint={`Open to-dos across every site (each card's number)${overdue ? `; ${overdue} of them overdue in TickTick` : ""} — opens the site rows`}
         />
-        <Readout
-          tone="focus"
-          icon="target"
-          label="Short-term Focus"
-          figure={focusCount}
-          note={focusCount ? "things to focus on now" : "nothing typed in yet"}
-          onPress={onFocusPress}
-          hint="What needs real attention now and in the next few weeks — opens the Short-term focus tab"
-        />
+        <DirectionReadout focus={focus} openFocus={onFocusPress} openGoals={onGoalsPress} />
         <SplitReadout
           icon="repeat"
           onPress={() => enter("ticktick")}

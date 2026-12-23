@@ -1,0 +1,67 @@
+/* Header Direction readout (same box as the other readouts; only the figure is split) and its glass pop-out. */
+.sk-app .sk-dir-split { display: inline-flex; align-items: baseline; gap: 0; white-space: nowrap; }
+.sk-app .sk-dir-split > span { display: inline-flex; align-items: baseline; }
+/* Zero-height, invisible: only lends the old box's width (margin cancels the readout's row gap). */
+.sk-app .sk-dir-ghost { display: grid; height: 0; margin-top: -1px; overflow: hidden; visibility: hidden; pointer-events: none; }
+.sk-app .sk-dir-split i { font-style: normal; font-weight: 500; opacity: .45; margin: 0 .28em; font-size: .82em; }
+
+/* Pop-out: dark glass, full usable width, four title-only columns. Portalled into .sk-app by Dialog. */
+.sk-app .sk-dialog-back.sk-dir-back { padding: 12px; background: rgba(10, 12, 28, .42); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.sk-app .sk-dialog.sk-dir-pop {
+  width: min(1180px, calc(100vw - 24px)); max-height: 82vh; padding: 14px 16px 16px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px;
+  overflow: hidden; color: #eef1ff; color-scheme: dark;
+  background: linear-gradient(160deg, rgba(34, 44, 88, .8), rgba(14, 16, 34, .88));
+  border: 1px solid rgba(160, 180, 255, .26); border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(8, 10, 30, .5), inset 0 1px 0 rgba(255, 255, 255, .12);
+  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  animation: sk-dir-in .24s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes sk-dir-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
+.sk-app .sk-dir-head { display: flex; align-items: center; gap: 10px; }
+.sk-app .sk-dir-title { display: inline-flex; align-items: center; gap: 6px; font: 700 14px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .01em; }
+.sk-app .sk-dir-title .sk-icon { color: #b8c6ff; }
+.sk-app .sk-dir-sum { flex: 1; font: 500 11px/1.2 "DM Sans", system-ui, sans-serif; opacity: .62; }
+.sk-app .sk-dir-x {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .06); color: inherit; cursor: pointer;
+}
+.sk-app .sk-dir-x:hover { background: rgba(255, 255, 255, .14); }
+
+.sk-app .sk-dir-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; min-height: 0; }
+.sk-app .sk-dir-col {
+  --tone: #9fb2ff; min-height: 0; max-height: 100%; overflow: auto; padding: 9px 10px 10px; border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 13%, transparent), rgba(255, 255, 255, .03));
+  border: 1px solid color-mix(in srgb, var(--tone) 26%, transparent);
+  animation: sk-dir-col .3s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i) * 45ms + 40ms);
+  scrollbar-width: thin;
+}
+@keyframes sk-dir-col { from { opacity: 0; transform: translateY(6px); } }
+.sk-app .sk-dir-col.is-focus { --tone: #ffb86b; }
+.sk-app .sk-dir-col.is-goals { --tone: #7de3b5; }
+.sk-app .sk-dir-col.is-plain { --tone: #a9a2ff; }
+.sk-app .sk-dir-col.is-sites { --tone: #6fc9ff; }
+.sk-app .sk-dir-colhead {
+  display: flex; align-items: center; gap: 6px; width: 100%; margin: 0 0 6px; padding: 0 0 6px; border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--tone) 30%, transparent); background: none; color: var(--tone);
+  font: 700 11px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; text-align: left;
+}
+button.sk-dir-colhead { cursor: pointer; }
+.sk-app button.sk-dir-colhead:hover { filter: brightness(1.15); }
+.sk-app .sk-dir-colhead b { margin-left: auto; padding: 0 6px; border-radius: 99px; background: color-mix(in srgb, var(--tone) 22%, transparent); color: #fff; font-size: 10px; letter-spacing: 0; }
+.sk-app .sk-dir-colhead .sk-icon { opacity: .6; }
+.sk-app .sk-dir-group + .sk-dir-group { margin-top: 7px; }
+.sk-app .sk-dir-sub { margin: 0 0 2px; font: 600 9.5px/1.3 "DM Sans", system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; opacity: .55; }
+.sk-app .sk-dir-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.sk-app .sk-dir-col li {
+  position: relative; padding: 1px 0 1px 11px; font: 500 12px/1.35 "DM Sans", system-ui, sans-serif; color: #e6eaff;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sk-app .sk-dir-col li::before {
+  content: ""; position: absolute; left: 1px; top: .62em; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--tone); box-shadow: 0 0 6px var(--tone);
+}
+.sk-app .sk-dir-empty { margin: 2px 0 0; font: italic 500 11px/1.3 "DM Sans", system-ui, sans-serif; opacity: .5; }
+
+@media (max-width: 900px) { .sk-app .sk-dir-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sk-app .sk-dialog.sk-dir-pop { overflow: auto; } .sk-app .sk-dir-col { max-height: none; } }
+@media (max-width: 480px) { .sk-app .sk-dir-cols { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .sk-app .sk-dialog.sk-dir-pop, .sk-app .sk-dir-col { animation: none; } }

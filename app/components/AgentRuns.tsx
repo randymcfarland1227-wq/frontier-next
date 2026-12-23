@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { AGENTS, CHECKED_ON, SYNC, clockText, daysText, etClock, nextRun, runsOn, untilText, type Agent, type Run } from "../../lib/agentRuns";
+import { AGENTS, CHECKED_ON, SYNC, clockText, daysText, etClock, etDay, nextRun, runsOn, untilText, weekDays, type Agent, type Run } from "../../lib/agentRuns";
 import { Dialog } from "../sticker/Dialog";
 import { Icon } from "../sticker/Icon";
 import "./agent-runs.css";
@@ -9,7 +9,8 @@ import "./agent-runs.css";
 /**
  * Map › Agent runs (Randy, Dec 23): a 24-hour dial with noon at the top and night at the bottom,
  * a dot for every run today, a hand at "now", and what runs next in the middle. Beside it, today's
- * runs in order and one card per agent; a card opens the full story in a pop-out.
+ * runs in order and one card per agent; a card opens the full story in a pop-out. Under it, the
+ * week (Monday to Sunday): one glass column per day, night at the top and bottom, a dot per run.
  */
 
 const C = 150; // dial centre
@@ -122,8 +123,7 @@ function AgentPop({ agent, now, onClose }: { agent: Agent; now: Date; onClose: (
       <dl className="ar-pop-facts">
         <dt>How often</dt>
         <dd>{daysText(agent)}{today.length > 1 ? `, ${today.length} times` : ""}</dd>
-        <dt>What it reads</dt>
-        <dd>{agent.reads}</dd>
+        {agent.reads ? <><dt>What it reads</dt><dd>{agent.reads}</dd></> : null}
         <dt>Where you see it</dt>
         <dd>{agent.lands}</dd>
         <dt>Runs as</dt>
@@ -131,6 +131,75 @@ function AgentPop({ agent, now, onClose }: { agent: Agent; now: Date; onClose: (
       </dl>
       <p className="ar-pop-note">Times show on your clock and follow daylight saving the way the routine does.</p>
     </Dialog>
+  );
+}
+
+/** Spread runs that sit close together into side-by-side lanes, so dots never stack. */
+function lanes(runs: Run[]): number[] {
+  const last: number[] = [];
+  return runs.map((r) => {
+    let lane = last.findIndex((m) => r.min - m >= 60);
+    if (lane < 0) lane = last.length < 3 ? last.length : 0;
+    last[lane] = r.min;
+    return lane;
+  });
+}
+const LANE_X = ["50%", "24%", "76%"];
+
+function Week({ now, open }: { now: Date; open: (a: Agent) => void }) {
+  const today = etDay(now);
+  const nowMin = etClock(now).min;
+  const days = weekDays(now).map((d) => ({ d, key: etDay(d), runs: runsOn(d) }));
+  const total = days.reduce((n, x) => n + x.runs.length, 0);
+  return (
+    <section className="ar-week" aria-label="This week">
+      <header className="ar-week-head">
+        <h3 className="ar-h">This week</h3>
+        <span className="ar-week-sum">{total} runs · Monday to Sunday</span>
+      </header>
+      <div className="ar-week-grid">
+        <div className="ar-week-axis" aria-hidden="true">
+          {["12 AM", "6 AM", "Noon", "6 PM", "12 AM"].map((t, i) => (
+            <span key={i} style={{ top: `${i * 25}%` }}>{t}</span>
+          ))}
+        </div>
+        {days.map(({ d, key, runs }) => {
+          const isToday = key === today;
+          const past = key < today;
+          const lane = lanes(runs);
+          return (
+            <div key={key} className={`ar-col${isToday ? " is-today" : ""}${past ? " is-past" : ""}`}>
+              <span className="ar-col-name">
+                {d.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" })}
+                <b>{d.toLocaleDateString("en-US", { timeZone: "America/New_York", day: "numeric" })}</b>
+              </span>
+              <div className="ar-col-track">
+                {isToday ? <span className="ar-col-now" style={{ top: `${(nowMin / 1440) * 100}%` }} aria-hidden="true" /> : null}
+                {runs.map((r, i) => {
+                  const done = r.at.getTime() <= now.getTime();
+                  return (
+                    <button
+                      key={`${r.agent.id}-${r.at.getTime()}`}
+                      type="button"
+                      className={`ar-col-run${done ? " is-done" : ""}`}
+                      style={{ top: `${(r.min / 1440) * 100}%`, left: LANE_X[lane[i]], "--ar-c": r.agent.color } as CSSProperties}
+                      title={`${r.agent.name} · ${clockText(r.at)}`}
+                      aria-label={`${r.agent.name} at ${clockText(r.at)}`}
+                      onClick={() => open(r.agent)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="ar-week-key">
+        {AGENTS.map((a) => (
+          <span key={a.id} style={{ "--ar-c": a.color } as CSSProperties}><i aria-hidden="true" />{a.name}</span>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -185,6 +254,8 @@ export function AgentRuns() {
           </div>
         </div>
       </section>
+
+      <Week now={now} open={setOpen} />
 
       <footer className="ar-foot">
         <span className="ar-sync"><i aria-hidden="true" />Life Hub’s own sync, not an agent: {SYNC.what.toLowerCase()}, every {SYNC.every} minutes</span>

@@ -19,16 +19,18 @@ export type Agent = {
   name: string;
   kind: AgentKind;
   color: string;
-  /** Run times in UTC, as the routine's own schedule has them */
-  utc: Array<{ h: number; m: number }>;
+  /** Run times in UTC, as the routine's own schedule has them (these shift an hour with daylight saving) */
+  utc?: Array<{ h: number; m: number }>;
+  /** Or run times on Randy's own clock, for a routine that keeps local time all year */
+  et?: Array<{ h: number; m: number }>;
   /** Only on these days of Randy's week (0 = Sunday). Leave out for every day. */
   days?: number[];
   /** What it does, in plain words */
   what: string;
   /** Where its result shows up */
   lands: string;
-  /** What it looks at */
-  reads: string;
+  /** What it looks at, when known */
+  reads?: string;
 };
 
 export const AGENTS: Agent[] = [
@@ -52,6 +54,15 @@ export const AGENTS: Agent[] = [
     lands: 'Your main channel in Claude Duet, only when something needs you',
     reads: 'Mail, calendar and Tasks page',
   },
+  {
+    id: 'muse',
+    name: 'Muse',
+    kind: 'email',
+    color: '#2fb3c6',
+    et: [{ h: 9, m: 0 }],
+    what: 'Your Muse email routine, sent once a day.',
+    lands: 'Your email',
+  },
 ];
 
 /** Life Hub's own Google script: not an agent, but it's what keeps mail, packages, calendar and bills fresh here. */
@@ -74,6 +85,27 @@ export function etClock(d: Date): { h: number; m: number; wd: number; min: numbe
   return { h, m, wd: WEEK.indexOf(p.weekday), min: h * 60 + m };
 }
 
+/** The moment Randy's clock reads h:m on the day YYYY-MM-DD. */
+export function etAt(dayKey: string, h: number, m: number): Date {
+  const [y, mo, d] = dayKey.split('-').map(Number);
+  let at = new Date(Date.UTC(y, mo - 1, d, h + 5, m)); // EST guess, then correct for EDT
+  for (let i = 0; i < 2; i++) {
+    const c = etClock(at);
+    const drift = (c.min - (h * 60 + m) + 1440 + 720) % 1440 - 720;
+    if (!drift) break;
+    at = new Date(at.getTime() - drift * 60000);
+  }
+  return at;
+}
+
+/** Noon on Randy's clock for each day of the week that holds `now`, Monday first. */
+export function weekDays(now: Date): Date[] {
+  const c = etClock(now);
+  const noon = new Date(now.getTime() - (c.min - 720) * 60000);
+  const back = (c.wd + 6) % 7; // days since Monday
+  return Array.from({ length: 7 }, (_, i) => new Date(noon.getTime() + (i - back) * 86400000));
+}
+
 /** Every run that falls on the same day (Randy's clock) as `day`, earliest first. */
 export function runsOn(day: Date, agents: Agent[] = AGENTS): Run[] {
   const key = etDay(day);
@@ -81,8 +113,11 @@ export function runsOn(day: Date, agents: Agent[] = AGENTS): Run[] {
   for (const agent of agents) {
     for (const off of [-1, 0, 1]) {
       const base = new Date(day.getTime() + off * 86400000);
-      for (const t of agent.utc) {
-        const at = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), t.h, t.m));
+      const slots = [
+        ...(agent.utc || []).map((t) => new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), t.h, t.m))),
+        ...(off === 0 ? (agent.et || []).map((t) => etAt(key, t.h, t.m)) : []),
+      ];
+      for (const at of slots) {
         if (etDay(at) !== key) continue;
         const c = etClock(at);
         if (agent.days && !agent.days.includes(c.wd)) continue;

@@ -128,7 +128,7 @@ import { DebtPopHost } from './components/DebtPop';
 import { applySiteLists, siteListForTask, withShippingLists, openSiteList, SiteListsContext, useSiteListStore } from '../lib/siteLists';
 import { FOCUS_LIST_EVENT, moveFitnessToOngoing, ONGOING_KEY, readOngoingIds, seedOngoingGoals } from '../lib/ongoingGoals';
 import { debtDues, useDebtFile } from '../lib/debtFile';
-import { useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
+import { addToBListShelf, useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
 import { LogsView } from './components/LogsView';
 import { CompletionLog } from './components/CompletionLog';
 import { offerCompletionLog } from '../lib/completionLogs';
@@ -746,13 +746,19 @@ export function LifeHub() {
     if (out.role) out.role = withRoleShelves(out.role, roleActive);
     // Resale: Item prep decisions and price cuts waiting on an offer don't count as open.
     if (out.resale) out.resale = withTaggedShelves(out.resale);
-    // Venture Lab: reminders and B-listed items sit on their own shelves, off the open count.
-    if (out.income) out.income = withSiteBList(withTaggedShelves(out.income), 'income', roleActive);
+    // Venture Lab: Overview reminders sit on their own shelf, off the open count.
+    if (out.income) out.income = withTaggedShelves(out.income);
+    // Every site: B-listed items sit on the site's B-list shelf, off its open count.
+    for (const id of Object.keys(out) as SourceId[]) if (out[id]) out[id] = withSiteBList(out[id]!, id, roleActive);
+    const homedBList: Partial<Record<SourceId, TaskItem[]>> = {};
     for (const item of selfItems) {
       const home = item.home as SourceId | undefined;
       if (!home || home === 'self' || !out[home]) continue;
-      // B-list tasks live in the Self page's B-list, whatever site they were filed under.
-      if (item.blist && !item.done) continue;
+      // A B-listed Self task filed under a site joins that site's B-list shelf (and stays on the Self page's B-list).
+      if (item.blist && !item.done) {
+        if (hiddenItems[`self::${item.id}`]?.mark !== 'hide') (homedBList[home] ||= []).push({ id: `self:${item.id}`, title: item.title, detail: item.detail, status: 'open' });
+        continue;
+      }
       if (hiddenItems[`self::${item.id}`]?.mark === 'hide') continue;
       // A finance task written to the Radall Task List shows once: as the sheet's row when the
       // Radall sync has it (matched by title), and on its own only until that sync arrives.
@@ -780,6 +786,7 @@ export function LifeHub() {
       const metrics = !item.done && Number.isFinite(snap.metrics?.open) ? { ...snap.metrics, open: Number(snap.metrics.open) + 1 } : snap.metrics;
       out[home] = { ...snap, tasks: [...snap.tasks, task], featured, metrics };
     }
+    for (const [home, items] of Object.entries(homedBList) as Array<[SourceId, TaskItem[]]>) out[home] = addToBListShelf(out[home]!, items);
     for (const id of Object.keys(out) as SourceId[]) {
       const snap = out[id];
       if (!snap) continue;

@@ -32,7 +32,7 @@ import {
 import './money-quick-add.css';
 
 type Tile = { kind: QuickKind; label: string; sub: string; icon: IconName };
-const CHUNKS: Array<{ id: string; title: string; hue: number; tiles: Tile[] }> = [
+export const CHUNKS: Array<{ id: string; title: string; hue: number; tiles: Tile[] }> = [
   {
     id: 'owe', title: 'Owe & pay', hue: 265, tiles: [
       { kind: 'bill', label: 'Bill', sub: 'Every month, once, or a few months', icon: 'file' },

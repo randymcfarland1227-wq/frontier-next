@@ -1,0 +1,22 @@
+/* Daily Brief › Action List: a grip on each row to drag it into a new spot (Randy, Dec 23). The grip sits in the
+   row's left edge, out of the row's grid, so the row keeps its layout. */
+.sk-app .sk-al-list .sk-al-row { position: relative; padding-left: 14px; }
+.sk-app .sk-al-grip {
+  position: absolute; left: 1px; top: 50%; width: 13px; height: 26px; margin-top: -13px; padding: 0;
+  display: grid; place-items: center; border: 0; border-radius: 5px; background: none; color: inherit;
+  opacity: .28; cursor: grab; touch-action: none; transition: opacity .15s ease, background .15s ease;
+}
+.sk-app .sk-al-grip svg { width: 7px; height: 12px; fill: currentColor; }
+.sk-app .sk-al-row:hover .sk-al-grip, .sk-app .sk-al-grip:focus-visible { opacity: .75; }
+.sk-app .sk-al-grip:hover { background: color-mix(in srgb, var(--sk-ink, #fff) 10%, transparent); }
+.sk-app .sk-al-grip:focus-visible { outline: 2px solid var(--sk-needs, #ffb86b); outline-offset: 1px; }
+.sk-app .sk-al-list.is-dragging { user-select: none; -webkit-user-select: none; }
+.sk-app .sk-al-list.is-dragging .sk-al-row { transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.sk-app .sk-al-list.is-dragging .sk-al-row.is-held {
+  z-index: 3; transition: none; cursor: grabbing;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .38), 0 0 0 1px color-mix(in srgb, var(--sk-needs, #ffb86b) 55%, transparent);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.sk-app .sk-al-list.is-dragging .sk-al-row.is-held .sk-al-grip { opacity: 1; cursor: grabbing; }
+@media (hover: none) { .sk-app .sk-al-grip { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .sk-app .sk-al-list.is-dragging .sk-al-row { transition: none; } }

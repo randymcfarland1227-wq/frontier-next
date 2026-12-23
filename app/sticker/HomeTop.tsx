@@ -18,6 +18,7 @@ import { DayLine } from "./DayLine";
 import { useFold } from "../components/Collapsible";
 import { MotivateButton } from "./Motivate";
 import { DirectionReadout } from "./Direction";
+import { DoneTodayPop, NeedsYouPop, OpenPop, type OpenSite } from "./HeaderPops";
 import type { useShortTermFocus } from "../components/FocusSection";
 
 const time = (d: Date) =>
@@ -245,6 +246,7 @@ export function HomeTop({
   schedule,
   openTotal,
   openSites,
+  openLists,
   enter,
   focus,
   onFocusPress,
@@ -258,6 +260,8 @@ export function HomeTop({
   schedule: ScheduleSnapshot | null;
   openTotal: number;
   openSites: number;
+  /** Each site's open to-dos (count = the site card's number), for the Open pop-out */
+  openLists: OpenSite[];
   /** Today's List count and opener: no longer shown here (Motivate took the button's spot). */
   unfinished?: number;
   openFocus?: () => void;
@@ -273,6 +277,9 @@ export function HomeTop({
 }) {
   const [collapsed, toggle] = useFold("hero");
   const now = useNow();
+  // Needs You / Done Today / Open open a pop-out (like Direction) instead of scrolling the page.
+  const [pop, setPop] = useState<"needs" | "done" | "open" | null>(null);
+  const closePop = () => setPop(null);
   const brief = useBrief(snapshots, bills);
   const needs = brief.reduce((n, s) => n + s.rows.length, 0);
   const tt = snapshots.ticktick;
@@ -402,8 +409,8 @@ export function HomeTop({
           label="Needs You"
           figure={needs}
           note={briefParts(brief).slice(0, 2).join(" · ") || "All clear"}
-          onPress={() => reveal("brief")}
-          hint="Mail, role replies, sales and money waiting on you — opens the Daily Brief"
+          onPress={() => setPop("needs")}
+          hint="Mail, role replies, sales and money waiting on you — opens a quick view of each one"
         />
         <Readout
           tone="done"
@@ -411,8 +418,8 @@ export function HomeTop({
           label="Done Today"
           figure={stats.today}
           note={`${stats.last7} in 7 days · about ${Math.round(stats.last7 / 7)} a day`}
-          onPress={() => reveal("review")}
-          hint="Real completions recorded today, across every site — opens Review"
+          onPress={() => setPop("done")}
+          hint="Real completions recorded today, across every site — opens a quick view of what you finished"
         />
         <Readout
           tone="open"
@@ -425,8 +432,8 @@ export function HomeTop({
           ]
             .filter(Boolean)
             .join(" · ")}
-          onPress={() => reveal("priority")}
-          hint={`Open to-dos across every site (each card's number)${overdue ? `; ${overdue} of them overdue in TickTick` : ""} — opens the site rows`}
+          onPress={() => setPop("open")}
+          hint={`Open to-dos across every site (each card's number)${overdue ? `; ${overdue} of them overdue in TickTick` : ""} — opens a quick view by site`}
         />
         <DirectionReadout focus={focus} openFocus={onFocusPress} openGoals={onGoalsPress} />
         <SplitReadout
@@ -440,6 +447,9 @@ export function HomeTop({
           ]}
         />
       </section>
+      {pop === "needs" ? <NeedsYouPop brief={brief} enter={enter} openBrief={() => reveal("brief")} onClose={closePop} /> : null}
+      {pop === "done" ? <DoneTodayPop ledger={ledger} enter={enter} openReview={() => reveal("review")} onClose={closePop} /> : null}
+      {pop === "open" ? <OpenPop sites={openLists} enter={enter} openSites={() => reveal("priority")} onClose={closePop} /> : null}
     </div>
   );
 }

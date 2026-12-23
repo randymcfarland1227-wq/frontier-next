@@ -24,6 +24,7 @@ import { GroundingSummary } from "./DailyGrounding";
 import { ReviewPanel } from "./ReviewPanel";
 import { DailyBrief, BriefSummary } from "./DailyBrief";
 import { HeadsUp } from "./HeadsUp";
+import { DecidingReminder } from "./Deciding";
 import { useBriefPush } from "../../lib/dailyBrief";
 import { shownMetric } from "../../lib/actionable";
 import { PLAN, groupSteps, usePriorityPins } from "../../lib/priorityPins";
@@ -61,10 +62,12 @@ import { Icon } from "../sticker/Icon";
 import { AssignedFocus } from "./AssignedFocus";
 import { GoalsView } from "./GoalsView";
 import { SITE_ROWS, SitesTabs, SitePicker } from "../sticker/Sites";
+import type { JotsSelf } from "../sticker/Jots";
 import { WorksheetTab, type MentionOpt } from "./Worksheet";
 import { VintedList } from "./VintedList";
 import { useFinLinker } from "./FocusCards";
 import { openTaskPanel } from "../../lib/priorityPins";
+import { MoneyQuickBar } from "./MoneyQuickAdd";
 
 type TodayTab = "brief" | "rhythm" | "grounding" | "calendar" | "focus" | "goals" | "money" | "sites" | "worksheet";
 const TODAY_TABS: [TodayTab, string][] = [
@@ -157,6 +160,7 @@ export function HomeView({
   renderCenter,
   renderSorting,
   capturesPanel,
+  jots,
   schedule,
   moneyDues,
   onBillPaid,
@@ -185,6 +189,8 @@ export function HomeView({
   renderCenter?: (overdue: BillDue[], bills: BillDue[]) => ReactNode;
   renderSorting?: (entries: CompletionEntry[]) => ReactNode;
   capturesPanel: ReactNode;
+  /** Self captures for the Jots tab under Doing Now (thoughts, ideas, voice memos). */
+  jots?: JotsSelf;
   schedule: ScheduleSnapshot | null;
   /** Money from the Radall sheet + planned payments (already minus what's marked paid) */
   moneyDues: BillDue[];
@@ -552,7 +558,7 @@ export function HomeView({
   const siteExtra = Object.fromEntries(SITE_ROWS.flatMap(r => r.ids).map(id => [id, <div key={id}>
             {id === 'self' ? (
               capturesPanel
-            ) : id === 'radall' ? (bills.length ? financeBills : null) : id === 'ticktick' ? ticktickRings : null}
+            ) : id === 'radall' ? (<><MoneyQuickBar />{bills.length ? financeBills : null}</>) : id === 'ticktick' ? ticktickRings : null}
             {id === 'self' ? null : <AssignedFocus target={id} focus={shortTerm} income={snapshots.income} events={linkItems} bills={bills} openFinance={(debtId, tab) => { requestOpenDebt(debtId, tab); enter("money"); }} />}
             {id === 'resale' ? <VintedList /> : null}
           </div>]));
@@ -575,6 +581,7 @@ export function HomeView({
             extra={siteExtra}
             storeKey={pane === 2 ? "sk-today-site-2" : "sk-today-site"}
             doingNow={<PriorityBoard snapshots={noHabits} enter={(id) => enter(id)} onComplete={payFromPriority} bills={bills.filter((b) => !b.skipped)} />}
+            jots={jots}
           />
         ) : t === "money" ? (
           <div className="sk-money-tab">{money}</div>
@@ -643,6 +650,7 @@ export function HomeView({
   return (
     <>
       <HeadsUp mode="popup" ledger={ledger} schedule={schedule} snapshots={snapshots} />
+      <DecidingReminder dues={moneyDues} />
       <HomeTop
         snapshots={snapshots}
         bills={bills}
@@ -654,10 +662,14 @@ export function HomeView({
         unfinished={unfinished}
         openFocus={openFocus}
         enter={enter}
-        focusCount={shortTerm.open}
+        focus={shortTerm}
         onCompleteTask={onCompleteTask}
         onFocusPress={() => {
           pickTodayTab("focus");
+          reveal("brief");
+        }}
+        onGoalsPress={() => {
+          pickTodayTab("goals");
           reveal("brief");
         }}
       />
@@ -836,6 +848,7 @@ export function HomeView({
           onCompleteTask={onCompleteTask}
           onStarTask={onStarTask}
           extra={siteExtra}
+          jots={jots}
         />
         </PriorityBoard>
       </Section>

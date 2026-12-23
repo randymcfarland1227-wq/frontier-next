@@ -4,11 +4,12 @@ import { useEffect, useRef } from 'react';
 import { useId, useState } from 'react';
 import { DECK, linkedChildren, openParentPicker, placePin, unlinkSubtask, unpin, updatePinDetails, usePriorityPins } from '../../lib/priorityPins';
 import { MOVE_TARGETS } from '../../lib/siteMoves';
-import { setSelfBList } from '../../lib/adapters/self';
-import { BLIST_SITES, setSiteBList } from '../../lib/roleShelves';
+import { bListMove } from '../../lib/bList';
 import { openResearch } from '../../lib/research';
 import { isHabitTask, logTickTick, type LogOutcome } from '../../lib/ticktickLog';
 import { readSaved, STORAGE_KEYS } from '../../lib/storage';
+import { useInProgress } from '../../lib/inProgress';
+import { useHabitReview } from '../../lib/habitReview';
 import { REFRESH_EVENT } from '../../lib/syncNow';
 import type { SourceId, SourceSnapshot } from '../../lib/types';
 
@@ -68,12 +69,16 @@ export function DayMenu({
   const [tagDraft, setTagDraft] = useState(tag?.value || '');
   const { lanes } = usePriorityPins();
   const due = lanes[itemKey]?.lane ? lanes[itemKey]?.due : undefined;
+  const progress = useInProgress().menuItem(itemKey);
+  const habitReview = useHabitReview();
   const ref = useRef<HTMLDivElement>(null);
   // A TickTick row: TickTick's own Won't do (tasks) / Skip and Uncompleted (habits), written to TickTick.
   const [tickMsg, setTickMsg] = useState('');
   const tickTask = itemKey.startsWith('ticktick:')
     ? readSaved<Partial<Record<SourceId, SourceSnapshot>>>(STORAGE_KEYS.snapshots, {}).ticktick?.tasks.find(t => t.id === itemKey.slice(9))
     : undefined;
+  // Habits stay in Daily Rhythm, so they get no B-list.
+  const toBList = tickTask && isHabitTask(tickTask) ? undefined : bListMove(itemKey);
   const tickLog = (o: LogOutcome) => {
     if (!tickTask) return;
     setTickMsg('Saving to TickTick…');
@@ -123,6 +128,9 @@ export function DayMenu({
           {critical.on ? 'Critical ✓' : 'Critical'}
         </button>
       ) : null}
+      <button type="button" className="day-menu-btn" title="Shows a thin yellow line under it while you're working on it" onClick={() => { progress.onSelect(); onClose(); }}>
+        {progress.label}
+      </button>
       <button type="button" className="day-menu-btn" title="Research notes, links and prices (same notes wherever this shows)" onClick={() => { openResearch(itemKey, title); onClose(); }}>
         🔎 Research
       </button>
@@ -180,13 +188,12 @@ export function DayMenu({
           ↩ Back to Self
         </button>
       ) : null}
-      {BLIST_SITES.includes(itemKey.slice(0, itemKey.indexOf(':'))) && !itemKey.includes(':self:') ? (<button type="button" className="day-menu-btn" onClick={() => { const at = itemKey.indexOf(':'); setSiteBList(itemKey.slice(0, at), itemKey.slice(at + 1), true); unpin(itemKey); onClose(); }} title="Not a priority: keep it on this site's B-list, off its count">↓ Move to B-list</button>) : null}
-      {backToSelf && itemKey.includes(':self:') ? (
+      {toBList ? (
         <button
           type="button"
           className="day-menu-btn"
-          onClick={() => { setSelfBList(itemKey.slice(itemKey.indexOf(':self:') + 6), true); onClose(); }}
-          title="Not a priority: keep it on the Self page's B-list to do eventually"
+          onClick={() => { toBList(true); unpin(itemKey); onClose(); }}
+          title="Not a priority: keep it on this site's B-list, off its count and folded in All"
         >
           ↓ Move to B-list
         </button>
@@ -213,6 +220,11 @@ export function DayMenu({
       {tickTask ? (
         isHabitTask(tickTask) ? (
           <>
+            {habitReview.menuItems(tickTask.id, tickTask.title).map(m => (
+              <button key={m.label} type="button" className="day-menu-btn" title="For your weekly review (Why › Logs): a small yellow dot shows on it until it's reviewed" onClick={() => { m.onSelect(); onClose(); }}>
+                {m.label}
+              </button>
+            ))}
             <button type="button" className="day-menu-btn" title="TickTick Skip: today is off for this habit, no streak change" onClick={() => tickLog('skipped')}>Skip today</button>
             <button type="button" className="day-menu-btn" title="TickTick Uncompleted: logged as not done today" onClick={() => tickLog('notdone')}>Uncompleted</button>
           </>

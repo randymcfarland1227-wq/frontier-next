@@ -17,7 +17,10 @@ import { Dialog } from '../sticker/Dialog';
 import { Icon } from '../sticker/Icon';
 import { Circle, Row, Tag } from '../sticker/kit';
 import { useRowMenu, type RowMenuItem } from './RowMenu';
+import { useInProgress } from '../../lib/inProgress';
 import { VoicePlayer } from './VoicePlayer';
+import { openReflection } from '../../lib/reflections';
+import { prettyDate } from '../../lib/being';
 
 const SITE_TARGETS: Array<[string, string]> = [
   ['', 'Self'],
@@ -50,9 +53,10 @@ export function catchPatch(c: Capture, to: CatchList): Partial<Capture> {
   return c.kind === 'voice' ? { memoType: CATCH_LISTS.find(l => l.id === to)!.memo } : { kind: to };
 }
 
-type PromoteFn = (capture: Capture, opts?: { home?: string; blist?: boolean; openPanel?: boolean }) => void;
+export type PromoteFn = (capture: Capture, opts?: { home?: string; blist?: boolean; openPanel?: boolean }) => void;
 
-function CapturePop({
+/** A capture's pop-out: details, links, steps, category, promote. Also used by Home's Jots tab. */
+export function CapturePop({
   capture,
   listId,
   areas,
@@ -62,7 +66,8 @@ function CapturePop({
   onClose,
 }: {
   capture: Capture;
-  listId: CatchList;
+  /** Unset = a voice memo not sorted into a list yet */
+  listId?: CatchList;
   areas: FocusArea[];
   onPatch: (id: string, patch: Partial<Capture>) => void;
   onStatus: (id: string, status: Exclude<CaptureStatus, 'promoted'>) => void;
@@ -158,9 +163,10 @@ function CapturePop({
     <Dialog label={capture.title} onClose={onClose} className="sk-cap-pop">
       <header className="sk-cap-pop-head">
         <div className="sk-cap-pop-meta">
-          <Tag tone="needs">{CATCH_LISTS.find(l => l.id === listId)?.label || listId}</Tag>
+          <Tag tone="needs">{CATCH_LISTS.find(l => l.id === listId)?.label || listId || 'To sort'}</Tag>
           <span>{whenOf(capture)}</span>
           {capture.kind === 'voice' ? <span>Voice memo</span> : null}
+          {capture.fromReflection ? <FromReflection from={capture.fromReflection} onGo={onClose} /> : null}
           {capture.status === 'promoted' ? <Tag tone="done">Task created</Tag> : null}
         </div>
         <button type="button" className="sk-btn is-small is-icon" onClick={onClose} aria-label="Close">
@@ -266,7 +272,8 @@ function CapturePop({
       <div className="sk-cap-pop-props">
         <label>
           <span>Category</span>
-          <select value={listId} onChange={e => onPatch(capture.id, catchPatch(capture, e.target.value as CatchList))}>
+          <select value={listId || ''} onChange={e => e.target.value && onPatch(capture.id, catchPatch(capture, e.target.value as CatchList))}>
+            {listId ? null : <option value="">To sort</option>}
             {CATCH_LISTS.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
           </select>
         </label>
@@ -312,6 +319,24 @@ function CapturePop({
         </button>
       </footer>
     </Dialog>
+  );
+}
+
+/** A catch made from a Why › Being reflection: says so, and opens that reflection. */
+function FromReflection({ from, onGo }: { from: NonNullable<Capture['fromReflection']>; onGo?: () => void }) {
+  return (
+    <button
+      type="button"
+      className="sk-link sk-from-reflection"
+      onClick={(e) => {
+        e.stopPropagation();
+        onGo?.();
+        openReflection(from.id);
+      }}
+      title="Open the reflection this came from"
+    >
+      From a reflection · {prettyDate(from.date)}
+    </button>
   );
 }
 
@@ -362,15 +387,17 @@ function CatchRow({
     { label: 'Drop', danger: true, onSelect: () => onStatus(c.id, 'dropped') },
   ];
 
-  const { bind, menu } = useRowMenu(items, c.title);
+  const ip = useInProgress();
+  const ipKey = `catch:${c.id}`;
+  const { bind, menu } = useRowMenu(() => [ip.menuItem(ipKey, c.done), ...items()], c.title);
 
   return (
     <>
       <Row
         bind={bind}
         className="sk-catch-row"
-        lead={<Circle onDone={complete} label={`Complete: ${c.title}`} />}
-        title={c.title}
+        lead={<Circle onDone={complete} label={`Complete: ${c.title}`} className={ip.checkClass(ipKey, c.done)} />}
+        title={<span>{c.title}</span>}
         onOpen={onOpen}
         hint="Click for details, links & next steps · right-click or long-press for actions"
         value={c.status === 'promoted' ? <Tag tone="done">Task</Tag> : undefined}
@@ -379,6 +406,7 @@ function CatchRow({
             <span className="sk-facts">
               <span>{whenOf(c)}</span>
               {c.kind === 'voice' ? <span>Voice memo</span> : null}
+              {c.fromReflection ? <FromReflection from={c.fromReflection} /> : null}
               {links.length ? <span>{links.length === 1 ? hostOf(links[0].url) : `${links.length} links`}</span> : null}
               {steps.length ? <span>{doneSteps}/{steps.length} steps</span> : null}
             </span>

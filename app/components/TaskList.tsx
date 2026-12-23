@@ -7,11 +7,12 @@ import type { SourceId, SourceSnapshot, TaskItem } from '../../lib/types';
 import { openTaskPanel, pinKey, usePriorityPins } from '../../lib/priorityPins';
 import { DayMenu, shortDue } from './DayMenu';
 import { GestureRow } from './RowMenu';
+import { useInProgress } from '../../lib/inProgress';
+import { ReviewDot } from './HabitReview';
 import { TickLogMenu } from './TickLogMenu';
 import { LOG_LABEL, useTickTickOff } from '../../lib/ticktickLog';
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from '../../lib/taskTags';
-import { setSelfHome } from '../../lib/adapters/self';
-import { moveItem, removeItem } from '../../lib/siteMoves';
+import { moveItem, moveSelfTask, removeItem } from '../../lib/siteMoves';
 import { setRoleActive, shelfOf } from '../../lib/roleShelves';
 
 /** Rows per column in the side-by-side view before "Show more". */
@@ -68,6 +69,7 @@ export function TaskList({
   // Row whose ☆ menu (star / give it a day) is open
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const { lanes } = usePriorityPins();
+  const ip = useInProgress();
   // Self keeps its own day box; everywhere else ☆ opens the star + day line.
   const dayMenus = sourceId !== 'self';
   // TickTick: a small ✓ instead of a Done button, so the names get the room.
@@ -125,8 +127,9 @@ export function TaskList({
                     {isHabit(task) ? <span className="task-badge">Habit</span> : null}
                     {task.tag ? <span className={`task-tag tone-${tagTone(task.tag)}`}>{task.tag}</span> : null}
                     <button type="button" className="origin-link task-open" onClick={() => openTaskPanel(key)} title="Open details, subtasks and plan">
-                      <strong>{task.title}</strong>
+                      <strong className={onComplete && task.status !== 'done' && !logged[task.id] ? undefined : ip.lineClass(key, task.status === 'done')}>{task.title}</strong>
                     </button>
+                    {sourceId === 'ticktick' && isHabit(task) ? <ReviewDot id={task.id} title={task.title} /> : null}
                     {isMusicTask(task.title) ? (
                       <a className="row-music" href={MUSIC_HUB_URL} target="_blank" rel="noopener noreferrer" title="Open Music Hub" aria-label="Open Music Hub">
                         ♪
@@ -158,7 +161,7 @@ export function TaskList({
                     {onComplete && task.status !== 'done' && !logged[task.id] ? (
                       <button
                         type="button"
-                        className={checkDone ? 'row-check' : 'row-action'}
+                        className={[checkDone ? 'row-check' : 'row-action', ip.checkClass(key)].filter(Boolean).join(' ')}
                         onClick={() => onComplete(task)}
                         aria-label={`Complete ${task.title}`}
                         title={checkDone ? 'Done' : undefined}
@@ -177,7 +180,7 @@ export function TaskList({
                           ? { value: task.tag || '', suggestions: TAG_SUGGESTIONS[sourceId] || [], onChange: t => setTaskTag(sourceId, task.id, t) }
                           : undefined
                       }
-                      backToSelf={task.id.startsWith('self:') ? () => setSelfHome(task.id.slice(5), undefined) : undefined}
+                      backToSelf={task.id.startsWith('self:') ? () => moveSelfTask(task.id.slice(5), sourceId, 'self') : undefined}
                     move={sourceId !== 'self' ? { from: sourceId, onMove: to => moveItem(sourceId, task, to) } : undefined}
                     onRemove={sourceId !== 'self' ? () => removeItem(sourceId, task.id) : undefined}
                     shelf={shelfOf(task.id) ? { label: shelfOf(task.id)!.one, onClick: () => setRoleActive(task.id, false) } : undefined}

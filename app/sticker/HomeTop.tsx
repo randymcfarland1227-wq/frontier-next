@@ -5,32 +5,23 @@ import { useEffect, useState } from "react";
 import type { SourceId, SourceSnapshot, SpaceId, TaskItem } from "../../lib/types";
 import type { CompletionLedger, CompletionStats } from "../../lib/completions";
 import {
-  eventEnd,
   eventStart,
   onDay,
   type BillDue,
-  type CalEvent,
   type ScheduleSnapshot,
 } from "../../lib/schedule";
 import { briefParts, useBrief } from "../components/DailyBrief";
 import { useTickTickDay } from "../components/TickTickRings";
 import { reveal } from "./kit";
 import { Icon, type IconName } from "./Icon";
-import { sunTimes, towsonHours, towsonTime } from "../../lib/sun";
+import { DayLine } from "./DayLine";
 import { useFold } from "../components/Collapsible";
+import { MotivateButton } from "./Motivate";
+import { DirectionReadout } from "./Direction";
+import type { useShortTermFocus } from "../components/FocusSection";
 
-const DAY_START = 6;
-const DAY_HOURS = 18;
 const time = (d: Date) =>
   d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-const pct = (d: Date) =>
-  Math.min(
-    100,
-    Math.max(
-      0,
-      ((d.getHours() + d.getMinutes() / 60 - DAY_START) / DAY_HOURS) * 100,
-    ),
-  );
 /** 6 AM–noon morning, noon–6:30 PM afternoon, the rest night. */
 const greeting = (d: Date) => {
   const h = d.getHours() + d.getMinutes() / 60;
@@ -203,121 +194,6 @@ function Readout({
   );
 }
 
-/** The day as a strip from 6 AM to midnight: what's past, where now is, and today's events. */
-function DayRibbon({ events, now }: { events: CalEvent[]; now: Date }) {
-  const timed = events
-    .filter((e) => !e.allDay && e.start.length > 10)
-    .sort((a, b) => a.start.localeCompare(b.start));
-  const allDay = events.filter((e) => e.allDay || e.start.length <= 10);
-  const next = timed.find((e) => eventStart(e) > now);
-  const mins = next
-    ? Math.round((eventStart(next).getTime() - now.getTime()) / 60000)
-    : 0;
-  const lastEnd = timed.length
-    ? timed
-        .map(eventEnd)
-        .sort((a, b) => a.getTime() - b.getTime())
-        .at(-1)!
-    : null;
-  const headline = next
-    ? `Next: ${next.title} ${mins <= 60 ? `in ${mins} min` : `at ${time(eventStart(next))}`}`
-    : "Nothing else on the calendar today";
-  const side = [
-    timed.length ? plural(timed.length, "event", "events") : "No timed events",
-    lastEnd && lastEnd > now ? `free after ${time(lastEnd)}` : null,
-    allDay.length ? `all day: ${allDay.map((e) => e.title).join(", ")}` : null,
-  ].filter(Boolean);
-  const nowPct = pct(now);
-  const sun = sunTimes(now);
-  const riseAt = Math.min(
-    100,
-    Math.max(0, ((towsonHours(sun.rise) - DAY_START) / DAY_HOURS) * 100),
-  );
-  const setAt = Math.min(
-    100,
-    Math.max(0, ((towsonHours(sun.set) - DAY_START) / DAY_HOURS) * 100),
-  );
-  return (
-    <section
-      className="sk-ribbon is-compact"
-      aria-label="Today's timeline"
-      title={side.join(" · ")}
-    >
-      <div className="sk-rib-top">
-        <span className="sk-hl">{headline}</span>
-        <span className="sk-sec">{side.join(" · ")}</span>
-      </div>
-      <div className="sk-track">
-        <div
-          className="sk-track-day"
-          style={{
-            left: `${riseAt}%`,
-            width: `${Math.max(0, setAt - riseAt)}%`,
-          }}
-          aria-hidden="true"
-        />
-        <div className="sk-track-line" />
-        <div className="sk-track-past" style={{ width: `${nowPct}%` }} />
-        {timed.map((e) => (
-          <div
-            key={e.id}
-            className={`sk-ev${eventEnd(e) < now ? " is-past" : ""}`}
-            style={
-              {
-                left: `${pct(eventStart(e))}%`,
-                "--sk-ev": e.color || "var(--sk-sched)",
-              } as React.CSSProperties
-            }
-            title={`${time(eventStart(e))} ${e.title}`}
-          >
-            <i />
-            <span>
-              <time>{time(eventStart(e)).replace(/:00(?= )/, "")}</time>
-              <span className="sk-ev-name">{e.title}</span>
-            </span>
-          </div>
-        ))}
-        <div
-          className={`sk-now${nowPct < 8 ? " is-start" : nowPct > 92 ? " is-end" : ""}`}
-          style={{ left: `${nowPct}%` }}
-        >
-          <span>Now {time(now)}</span>
-        </div>
-      </div>
-      <div
-        className="sk-sky"
-        aria-label={`Towson sunrise ${towsonTime(sun.rise)}, sunset ${towsonTime(sun.set)}`}
-      >
-        <span
-          className="sk-sun"
-          style={{ left: `${riseAt}%` }}
-          title="Sunrise in Towson, MD"
-        >
-          <Icon name="sun" />
-          <small>{towsonTime(sun.rise)}</small>
-        </span>
-        <span
-          className="sk-moon"
-          style={{ left: `${setAt}%` }}
-          title="Sunset in Towson, MD"
-        >
-          <Icon name="moon" />
-          <small>{towsonTime(sun.set)}</small>
-        </span>
-      </div>
-      <div className="sk-hours sk-cap" aria-hidden="true">
-        <span>6 AM</span>
-        <span>9</span>
-        <span>Noon</span>
-        <span>3 PM</span>
-        <span>6</span>
-        <span>9</span>
-        <span>12 AM</span>
-      </div>
-    </section>
-  );
-}
-
 /**
  * Home's top: the day as a Large Title with a one-sentence status, the one prominent action
  * (Update Today), four readout stickers that jump to where each number lives, and the day ribbon.
@@ -369,11 +245,10 @@ export function HomeTop({
   schedule,
   openTotal,
   openSites,
-  unfinished,
-  openFocus,
   enter,
-  focusCount,
+  focus,
   onFocusPress,
+  onGoalsPress,
   onCompleteTask,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
@@ -383,12 +258,16 @@ export function HomeTop({
   schedule: ScheduleSnapshot | null;
   openTotal: number;
   openSites: number;
-  unfinished: number;
-  openFocus: () => void;
+  /** Today's List count and opener: no longer shown here (Motivate took the button's spot). */
+  unfinished?: number;
+  openFocus?: () => void;
   enter: (id: SpaceId) => void;
-  /** Open items in Today's Short-term focus tab */
-  focusCount: number;
+  /** Short-term focus, goals and projects (one shared record) for the Direction readout */
+  focus: ReturnType<typeof useShortTermFocus>;
+  /** Opens Today's Short-term focus tab */
   onFocusPress: () => void;
+  /** Opens Today's Goals tab */
+  onGoalsPress: () => void;
   /** Completes a task or checks in a habit (same path as Home's other TickTick checks). */
   onCompleteTask?: (source: SourceId, task: TaskItem) => void;
 }) {
@@ -455,19 +334,32 @@ export function HomeTop({
             <span className="sk-hero-time">{time(now)}</span>
           </button>
           <WeatherChip compact />
+          <button
+            type="button"
+            className="sk-hero-rings tone-habit"
+            onClick={() => enter("ticktick")}
+            title={`TickTick today — habits ${habitsLogged}/${habitsTotal} · tasks ${tasksLogged}/${tasksTotal} — opens TickTick`}
+          >
+            {[
+              { label: "Habits", done: habitsLogged, total: habitsTotal },
+              { label: "Tasks", done: tasksLogged, total: tasksTotal },
+            ].map((p) => {
+              const pc = p.total ? Math.round((p.done / p.total) * 100) : 0;
+              return (
+                <span key={p.label} className="sk-hero-ring" title={`${p.label} · ${p.done}/${p.total}`}>
+                  <span
+                    className="sk-pie"
+                    role="img"
+                    aria-label={`${pc}% of ${p.label.toLowerCase()} done`}
+                    style={{ "--pc": `${pc}%` } as React.CSSProperties}
+                  />
+                  <b>{pc}%</b>
+                </span>
+              );
+            })}
+          </button>
           <div className="sk-hero-bar-right">
-            <button
-              type="button"
-              className="sk-btn is-prominent sk-hero-today"
-              onClick={openFocus}
-              title="Today: what you said you'd do today"
-            >
-              <Icon name="sparkles" />
-              Today&apos;s List
-              {unfinished ? (
-                <span className="sk-btn-count">{unfinished}</span>
-              ) : null}
-            </button>
+            <MotivateButton className="sk-hero-today" />
           </div>
         </header>
       </div>
@@ -487,20 +379,9 @@ export function HomeTop({
           </div>
           <p className="sk-status">{status}</p>
         </div>
-        <DayRibbon events={events} now={now} />
+        <DayLine now={now} />
         <div className="sk-hero-actions">
-          <button
-            type="button"
-            className="sk-btn is-prominent"
-            onClick={openFocus}
-            title="Today: what you said you'd do today"
-          >
-            <Icon name="sparkles" />
-            Today&apos;s List
-            {unfinished ? (
-              <span className="sk-btn-count">{unfinished}</span>
-            ) : null}
-          </button>
+          <MotivateButton />
           <button
             type="button"
             className="sk-hero-fold"
@@ -547,15 +428,7 @@ export function HomeTop({
           onPress={() => reveal("priority")}
           hint={`Open to-dos across every site (each card's number)${overdue ? `; ${overdue} of them overdue in TickTick` : ""} — opens the site rows`}
         />
-        <Readout
-          tone="focus"
-          icon="target"
-          label="Short-term Focus"
-          figure={focusCount}
-          note={focusCount ? "things to focus on now" : "nothing typed in yet"}
-          onPress={onFocusPress}
-          hint="What needs real attention now and in the next few weeks — opens the Short-term focus tab"
-        />
+        <DirectionReadout focus={focus} openFocus={onFocusPress} openGoals={onGoalsPress} />
         <SplitReadout
           icon="repeat"
           onPress={() => enter("ticktick")}

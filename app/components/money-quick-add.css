@@ -1,0 +1,202 @@
+/* Money quick add (MoneyQuickAdd.tsx): the bar in Home › Doing Now & Sites › Finances, and its dark glass pop-out.
+   The pop-out is portalled into .sk-app by Dialog, above the "Needs you" pop-out it can open from. */
+
+/* ── Bar ── */
+.sk-app .mqa-bar { margin: 0 0 10px; }
+.sk-app .mqa-open {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 14px; cursor: pointer; text-align: left;
+  color: var(--sk-ink); font: var(--sk-secondary);
+  border: 1px solid color-mix(in srgb, #8f7bff 40%, transparent);
+  background: linear-gradient(115deg, color-mix(in srgb, #8f7bff 20%, transparent), color-mix(in srgb, #3fd3a8 12%, transparent) 60%, color-mix(in srgb, #ffb25c 12%, transparent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 6px 18px rgba(0, 0, 0, .12);
+  backdrop-filter: blur(8px) saturate(1.2); -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  transition: transform .18s ease, box-shadow .2s ease, filter .2s ease;
+}
+.sk-app .mqa-open:hover, .sk-app .mqa-open:focus-visible { transform: translateY(-1px); filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 10px 24px rgba(0, 0, 0, .18); }
+.sk-app .mqa-plus {
+  display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; color: #fff;
+  background: linear-gradient(140deg, #8f7bff, #5c8dff); box-shadow: 0 0 0 3px color-mix(in srgb, #8f7bff 22%, transparent);
+}
+.sk-app .mqa-open-text { display: grid; gap: 1px; min-width: 0; }
+.sk-app .mqa-open-text b { font: var(--sk-label); font-size: 14px; }
+.sk-app .mqa-open-text small { font-size: 12px; opacity: .72; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Pop-out ── */
+.sk-app .sk-dialog-back.mqa-back { z-index: 80; padding: 12px; background: rgba(10, 12, 28, .45); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.sk-app .sk-dialog.mqa-pop {
+  width: min(980px, calc(100vw - 24px)); max-height: 86vh; overflow: auto; padding: 14px 16px 16px; display: grid; gap: 12px; align-content: start;
+  color: #eef1ff; color-scheme: dark; scrollbar-width: thin;
+  background: linear-gradient(160deg, rgba(36, 40, 86, .84), rgba(13, 15, 33, .9));
+  border: 1px solid rgba(170, 180, 255, .26); border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(8, 10, 30, .5), inset 0 1px 0 rgba(255, 255, 255, .12);
+  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  animation: mqa-in .24s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes mqa-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
+.sk-app .mqa-head { display: flex; align-items: center; gap: 10px; }
+.sk-app .mqa-title { display: inline-flex; align-items: center; gap: 6px; font: 700 14px/1.2 "DM Sans", system-ui, sans-serif; }
+.sk-app .mqa-title .sk-icon { color: #b8c6ff; }
+.sk-app .mqa-sum { flex: 1; font: 500 12px/1.25 "DM Sans", system-ui, sans-serif; opacity: .66; }
+.sk-app .mqa-x, .sk-app .mqa-back-btn {
+  display: inline-flex; align-items: center; gap: 4px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .06); color: inherit; cursor: pointer; font: 600 12px/1 "DM Sans", system-ui, sans-serif;
+}
+.sk-app .mqa-x { justify-content: center; width: 28px; height: 28px; }
+.sk-app .mqa-back-btn { padding: 7px 11px 7px 8px; }
+.sk-app .mqa-x:hover, .sk-app .mqa-back-btn:hover { background: rgba(255, 255, 255, .14); }
+.sk-app .mqa-flip { transform: rotate(180deg); }
+
+.sk-app .mqa-from {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; padding: 8px 12px; border-radius: 12px;
+  background: rgba(255, 214, 92, .1); border: 1px solid rgba(255, 214, 92, .3); font: 500 13px/1.35 "DM Sans", system-ui, sans-serif;
+}
+.sk-app .mqa-from span { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #ffd65c; }
+.sk-app .mqa-from small { opacity: .62; font-size: 11.5px; }
+.sk-app .mqa-added { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.sk-app .mqa-added li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 7px 12px; border-radius: 12px; font: 500 13px/1.35 "DM Sans", system-ui, sans-serif;
+  color: #a9f5d0; background: rgba(14, 159, 110, .14); border: 1px solid rgba(14, 159, 110, .34); animation: mqa-in .22s ease-out;
+}
+.sk-app .mqa-added li small { color: #dfe6ff; opacity: .6; font-size: 11.5px; }
+
+/* Types: three chunks, each a glass panel of tiles */
+.sk-app .mqa-chunks { display: grid; grid-template-columns: 5fr 4fr 2.6fr; gap: 10px; }
+.sk-app .mqa-chunk {
+  --c: hsl(var(--h) 80% 70%);
+  display: grid; align-content: start; gap: 8px; padding: 10px; border-radius: 16px;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c) 15%, transparent), rgba(255, 255, 255, .025));
+  border: 1px solid color-mix(in srgb, var(--c) 28%, transparent);
+  animation: mqa-up .3s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i) * 50ms + 30ms);
+}
+@keyframes mqa-up { from { opacity: 0; transform: translateY(6px); } }
+.sk-app .mqa-chunk h3 { margin: 0; color: var(--c); font: 700 11px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; }
+.sk-app .mqa-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 7px; }
+.sk-app .mqa-tile {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 7px; row-gap: 2px; align-items: center;
+  padding: 9px 10px; border-radius: 13px; cursor: pointer; text-align: left; color: #f1f3ff;
+  border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--c) 16%, transparent), rgba(255, 255, 255, .04));
+  animation: mqa-up .26s ease-out backwards; animation-delay: calc(var(--i) * 28ms + 80ms);
+  transition: transform .15s ease, background .15s ease, box-shadow .2s ease;
+}
+.sk-app .mqa-tile .sk-icon { grid-row: 1 / 3; color: var(--c); }
+.sk-app .mqa-tile b { font: 700 13px/1.2 "DM Sans", system-ui, sans-serif; }
+.sk-app .mqa-tile small { font: 500 11px/1.25 "DM Sans", system-ui, sans-serif; opacity: .62; }
+.sk-app .mqa-tile:hover, .sk-app .mqa-tile:focus-visible { transform: translateY(-2px); background: linear-gradient(140deg, color-mix(in srgb, var(--c) 28%, transparent), rgba(255, 255, 255, .06)); box-shadow: 0 8px 20px rgba(0, 0, 0, .25); }
+.sk-app .mqa-tile.is-suggested { box-shadow: 0 0 0 2px #ffd65c, 0 0 18px rgba(255, 214, 92, .35); }
+.sk-app .mqa-tile.is-suggested small { color: #ffd65c; opacity: 1; }
+
+/* A form (in the pop-out, or inline in a payment's Change form as a dark glass card) */
+.sk-app .mqa-inline {
+  --c: hsl(var(--h) 80% 70%);
+  margin: 6px 0; padding: 12px; border-radius: 16px; color: #eef1ff; color-scheme: dark; animation: mqa-up .22s ease-out;
+  background: linear-gradient(160deg, rgba(36, 40, 86, .92), rgba(13, 15, 33, .94)); border: 1px solid rgba(170, 180, 255, .3);
+  box-shadow: 0 12px 30px rgba(8, 10, 30, .3), inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+.sk-app .mqa-form {
+  --c: hsl(var(--h) 80% 70%);
+  padding: 12px; border-radius: 16px; animation: mqa-up .22s ease-out;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--c) 13%, transparent), rgba(255, 255, 255, .025));
+  border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
+}
+.sk-app .mqa-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 12px; align-items: end; }
+.sk-app .mqa-fields .is-wide { grid-column: 1 / -1; }
+.sk-app .mqa-fields label { display: grid; gap: 4px; }
+.sk-app .mqa-fields label > span, .sk-app .mqa-seg-label { font: 700 10.5px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 70%, #fff); }
+.sk-app :is(.mqa-pop, .mqa-inline) input, .sk-app :is(.mqa-pop, .mqa-inline) select {
+  width: 100%; box-sizing: border-box; height: 36px; padding: 0 10px; border-radius: 10px; color: #f3f5ff; font: 500 14px/1 "DM Sans", system-ui, sans-serif;
+  border: 1px solid rgba(255, 255, 255, .16); background: rgba(8, 10, 26, .42); color-scheme: dark;
+}
+.sk-app :is(.mqa-pop, .mqa-inline) input:focus, .sk-app :is(.mqa-pop, .mqa-inline) select:focus { outline: none; border-color: color-mix(in srgb, var(--c, #9fb2ff) 80%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, #9fb2ff) 24%, transparent); }
+.sk-app .mqa-seg { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.sk-app .mqa-seg .mqa-seg-label { margin-right: 3px; }
+.sk-app .mqa-seg button {
+  padding: 7px 12px; border-radius: 99px; cursor: pointer; color: #e8ecff; font: 600 12.5px/1 "DM Sans", system-ui, sans-serif;
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); transition: background .15s, border-color .15s;
+}
+.sk-app .mqa-seg button.is-on { color: #0e1022; border-color: transparent; background: var(--c); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent); }
+.sk-app .mqa-switch {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 13px; cursor: pointer; text-align: left; color: inherit;
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); transition: background .2s, border-color .2s;
+}
+.sk-app .mqa-switch span:last-child { display: grid; gap: 1px; }
+.sk-app .mqa-switch b { font: 700 13px/1.2 "DM Sans", system-ui, sans-serif; }
+.sk-app .mqa-switch small { font: 500 11.5px/1.3 "DM Sans", system-ui, sans-serif; opacity: .65; }
+.sk-app .mqa-switch-knob { position: relative; flex: none; width: 34px; height: 20px; border-radius: 99px; background: rgba(255, 255, 255, .16); transition: background .2s; }
+.sk-app .mqa-switch-knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.sk-app .mqa-switch.is-on { border-color: rgba(255, 214, 92, .5); background: rgba(255, 214, 92, .1); }
+.sk-app .mqa-switch.is-on .mqa-switch-knob { background: #ffc93c; }
+.sk-app .mqa-switch.is-on .mqa-switch-knob::after { transform: translateX(14px); }
+
+.sk-app .mqa-lands { grid-column: 1 / -1; display: flex; gap: 6px; align-items: baseline; margin: 0; font: 500 11.5px/1.4 "DM Sans", system-ui, sans-serif; opacity: .7; }
+.sk-app .mqa-lands .sk-icon { flex: none; transform: translateY(1px); }
+.sk-app .mqa-err { grid-column: 1 / -1; margin: 0; padding: 7px 10px; border-radius: 10px; font: 500 12.5px/1.35 "DM Sans", system-ui, sans-serif; color: #ffd0d0; background: rgba(255, 90, 90, .14); border: 1px solid rgba(255, 90, 90, .34); }
+.sk-app .mqa-empty { margin: 0; font: italic 500 12.5px/1.4 "DM Sans", system-ui, sans-serif; opacity: .65; }
+.sk-app .mqa-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+.sk-app .mqa-go {
+  padding: 9px 18px; border-radius: 99px; border: 0; cursor: pointer; color: #0e1022; font: 700 13.5px/1 "DM Sans", system-ui, sans-serif;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--c) 100%, #fff 10%), color-mix(in srgb, var(--c) 80%, #5c8dff));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--c) 35%, transparent); transition: transform .15s, filter .15s;
+}
+.sk-app .mqa-go:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.sk-app .mqa-go:disabled { opacity: .55; cursor: wait; transform: none; }
+.sk-app .mqa-go.is-soft { color: #f1f3ff; background: rgba(255, 255, 255, .1); box-shadow: none; border: 1px solid rgba(255, 255, 255, .2); }
+.sk-app .mqa-link { justify-self: start; padding: 2px 0; border: 0; background: none; cursor: pointer; color: color-mix(in srgb, var(--c, #9fb2ff) 80%, #fff); font: 600 12.5px/1.3 "DM Sans", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+
+/* Picked item line */
+.sk-app .mqa-chosen {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 12px; border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); background: color-mix(in srgb, var(--c) 14%, rgba(8, 10, 26, .3));
+}
+.sk-app .mqa-chosen b { font: 700 14px/1.2 "DM Sans", system-ui, sans-serif; }
+.sk-app .mqa-chosen > span { font: 500 12.5px/1.2 "DM Sans", system-ui, sans-serif; opacity: .7; }
+.sk-app .mqa-chosen .mqa-link, .sk-app .mqa-chosen-acts { margin-left: auto; }
+.sk-app .mqa-chosen-acts { display: flex; gap: 6px; }
+
+/* Chunked picker: closed chunks show name + count, one opens at a time */
+.sk-app .mqa-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; }
+.sk-app .mqa-pick-chunk {
+  --q: hsl(calc(var(--k, 0) + var(--h, 265)) 75% 70%);
+  display: grid; align-content: start; border-radius: 13px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--q) 30%, transparent); background: linear-gradient(120deg, color-mix(in srgb, var(--q) 14%, transparent), rgba(255, 255, 255, .03));
+  transition: opacity .25s ease, transform .2s ease;
+}
+.sk-app .mqa-pick-chunk:hover { transform: translateY(-1px); }
+.sk-app .mqa-pick-chunk.is-open { grid-column: 1 / -1; transform: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--q) 16%, transparent); }
+.sk-app .mqa-pick-chunk.is-dim { opacity: .5; }
+.sk-app .mqa-pick-face { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 11px; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+.sk-app .mqa-pick-face b { flex: 1; font: 700 13px/1.2 "DM Sans", system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .mqa-pick-face span { padding: 1px 7px; border-radius: 99px; font: 700 10.5px/1.5 "DM Sans", system-ui, sans-serif; background: color-mix(in srgb, var(--q) 25%, transparent); }
+.sk-app .mqa-pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 9px 10px; }
+.sk-app .mqa-source .mqa-pills { padding: 6px 0 0; }
+.sk-app .mqa-pill {
+  --p: var(--q, var(--c));
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 12px; border-radius: 99px; cursor: pointer; color: #f1f3ff; font: 600 13px/1.2 "DM Sans", system-ui, sans-serif;
+  border: 1px solid color-mix(in srgb, var(--p) 40%, transparent); background: color-mix(in srgb, var(--p) 13%, rgba(255, 255, 255, .04));
+  animation: mqa-up .2s ease-out backwards; animation-delay: calc(var(--i, 0) * 18ms); transition: background .15s, transform .15s;
+}
+.sk-app .mqa-pill small { font-weight: 500; font-size: 11.5px; opacity: .68; }
+.sk-app .mqa-pill:hover, .sk-app .mqa-pill:focus-visible { background: color-mix(in srgb, var(--p) 28%, transparent); transform: translateY(-1px); }
+.sk-app .mqa-pill.is-on { color: #0e1022; background: var(--p); border-color: transparent; }
+.sk-app .mqa-pill.is-on small { opacity: .8; }
+.sk-app .mqa-pill.is-late small { color: #ff9e9e; opacity: 1; }
+.sk-app .mqa-pill.is-low small { color: #ffd65c; opacity: 1; }
+.sk-app .mqa-pill.is-quiet { opacity: .5; cursor: default; }
+.sk-app .mqa-pill.is-add { border-style: dashed; }
+
+/* Split plan rows */
+.sk-app .mqa-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sk-app .mqa-parts li { display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(0, 140px); gap: 8px; align-items: center; animation: mqa-up .2s ease-out backwards; animation-delay: calc(var(--i) * 30ms); }
+.sk-app .mqa-part-n { font: 700 11px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .04em; color: color-mix(in srgb, var(--c) 75%, #fff); }
+.sk-app .mqa-total { margin: 0; font: 600 12.5px/1.3 "DM Sans", system-ui, sans-serif; color: #a9f5d0; }
+.sk-app .mqa-total.is-off { color: #ffd65c; }
+
+/* Pay later and Finance task reuse Money's own forms; give them the pop-out's glass. */
+.sk-app .mqa-pop .sub-form { --t: var(--c); --surface: rgba(8, 10, 26, .3); --line: rgba(255, 255, 255, .14); --muted: #c9d0f5; --ink: #f3f5ff; background: transparent; border: 0; padding: 0; }
+.sk-app .mqa-pop .sub-form label span { font: 700 10.5px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 70%, #fff); }
+.sk-app .mqa-pop .sub-form .mb-dim, .sk-app .mqa-pop .fin-task-hint { color: #c9d0f5; opacity: .75; }
+.sk-app .mqa-pop .fin-task-add .mb-saved { color: #a9f5d0; }
+
+@media (max-width: 860px) { .sk-app .mqa-chunks { grid-template-columns: 1fr; } }
+@media (pointer: coarse) { .sk-app .mqa-pill, .sk-app .mqa-seg button { padding: 10px 14px; } }
+@media (prefers-reduced-motion: reduce) { .sk-app .mqa-pop, .sk-app .mqa-chunk, .sk-app .mqa-tile, .sk-app .mqa-pill, .sk-app .mqa-form, .sk-app .mqa-parts li, .sk-app .mqa-added li { animation: none; } }

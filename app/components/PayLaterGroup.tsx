@@ -5,7 +5,7 @@ import { Dialog } from "../sticker/Dialog";
 import { Icon } from "../sticker/Icon";
 import { OPEN_PL_GROUP_EVENT, openBillPop, requestPayBill } from "../../lib/finLinks";
 import type { BillDue } from "../../lib/schedule";
-import { isRent } from "../../lib/dailyBrief";
+import { BILL_FOLDS } from "../../lib/dailyBrief";
 
 const usd = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 type View = { keys: string[]; title: string; back?: View };
@@ -38,9 +38,10 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
   const left = rows.filter((r) => !r.paid);
   const total = left.reduce((t, r) => t + (r.due?.bill.amount || 0), 0);
   type Row = (typeof rows)[number];
-  // Pay laters and rent each stay one row (with its own total) that opens their own list (rent: Randy 12-10).
-  const folds = ([["Pay laters", (r: Row) => r.due?.bill.kind === "paylater"], ["Rent", (r: Row) => Boolean(r.due && isRent(r.due))]] as const)
-    .map(([title, test]) => ({ title, test, list: view.title === title ? [] : rows.filter(test) }))
+  // Pay laters, rent, credit cards, cash advances and subscriptions each stay one row (with its own total) that opens their own list
+  // (rent: Randy 12-10; the rest: Randy 12-17).
+  const folds = BILL_FOLDS
+    .map(([, title, test]) => ({ title, test: (r: Row) => Boolean(r.due && test(r.due)), list: view.title === title ? [] : rows.filter((r) => Boolean(r.due && test(r.due))) }))
     .filter((g) => g.list.length >= 2)
     .map((g) => {
       const open = g.list.filter((r) => !r.paid);
@@ -105,6 +106,8 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
             </button>
             <button type="button" className="sk-fd-taskopen" title="Open it in Money" onClick={() => openBillPop(k)}>
               {due?.bill.name || "Paid"}
+              {/* Tiny source tag (Klarna, Affirm …) so a pay later shows where it's from; none when the sheet has no provider (Randy 12-17). */}
+              {due?.bill.provider ? <span className="sk-pl-src" title={`Pay later through ${due.bill.provider}`}>{due.bill.provider}</span> : null}
               {due && !paid ? <small className="sk-pl-when"> · {when(due)}</small> : null}
             </button>
             <span className="sk-pl-amt">{paid ? "Paid" : due?.bill.amount != null ? usd(due.bill.amount) : ""}</span>

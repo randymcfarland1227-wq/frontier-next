@@ -1,0 +1,172 @@
+/* Bedtime: the storybook goodnight in the Night-before heads-up. Every class starts with bt-.
+   The overlay is portaled to <body>, outside .sk-app, so it carries its own night palette. */
+
+/* The button: solid moonlight on the purple heads-up card. No glow, no shimmer. */
+.bt-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 42px; padding: 9px 20px; border-radius: 999px; border: 0; cursor: pointer;
+  background: #ffe7a3; color: #2a1f63; font: 700 15px/1.1 "DM Sans", system-ui, sans-serif;
+  transition: background .2s, transform .2s;
+}
+.bt-btn:hover { background: #fff0c4; transform: translateY(-1px); }
+.bt-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.bt-root {
+  position: fixed; inset: 0; z-index: 2147483000;
+  display: grid; grid-template-rows: auto auto 1fr auto;
+  justify-items: center;
+  padding: clamp(14px, 2.5vw, 28px) clamp(14px, 3vw, 40px);
+  gap: clamp(10px, 1.8vh, 20px);
+  color: #fbf6ff; font-family: "DM Sans", system-ui, sans-serif;
+  overflow: hidden; cursor: pointer;
+  animation: bt-in 1.2s ease-out both;
+}
+@keyframes bt-in { from { opacity: 0; } }
+
+.bt-sky {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(60% 45% at 18% 12%, #6b5bd633, transparent 70%),
+    radial-gradient(70% 50% at 85% 100%, #ff9fb02e, transparent 70%),
+    linear-gradient(180deg, #070b24 0%, #141245 38%, #2c1f63 70%, #4a2f72 100%);
+}
+.bt-canvas { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+
+/* The sleepy moon, gently rocking. */
+.bt-moon {
+  position: absolute; top: clamp(14px, 4vh, 40px); left: clamp(10px, 4vw, 60px); z-index: 1; pointer-events: none;
+  width: clamp(110px, 15vw, 210px); height: auto;
+  filter: drop-shadow(0 0 40px #ffe7a366) drop-shadow(0 0 90px #ffe7a333);
+  transform-origin: 50% 60%; animation: bt-rock 9s ease-in-out infinite alternate;
+}
+@keyframes bt-rock { from { transform: rotate(-5deg) translateY(0); } to { transform: rotate(5deg) translateY(8px); } }
+
+/* Sleepy z's drifting up from the moon. */
+.bt-z { position: absolute; top: clamp(20px, 5vh, 50px); left: calc(clamp(10px, 4vw, 60px) + clamp(110px, 15vw, 210px)); z-index: 1; pointer-events: none; }
+.bt-z span { position: absolute; font: 600 22px/1 "Fraunces", Georgia, serif; color: #ffe7a3; opacity: 0; animation: bt-zz 6s ease-in infinite; }
+.bt-z span:nth-child(2) { animation-delay: 2s; font-size: 17px; }
+.bt-z span:nth-child(3) { animation-delay: 4s; font-size: 13px; }
+@keyframes bt-zz { 0% { opacity: 0; transform: translate(0, 30px) rotate(-10deg); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(40px, -40px) rotate(12deg); } }
+
+/* Puffy clouds drifting slowly across. */
+.bt-clouds { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.bt-cloud { position: absolute; fill: #ffffff; opacity: .1; filter: blur(1px); animation: bt-drift linear infinite; }
+.bt-cloud-0 { top: 16%; width: 220px; animation-duration: 120s; animation-delay: -30s; }
+.bt-cloud-1 { top: 30%; width: 160px; animation-duration: 160s; animation-delay: -90s; opacity: .07; }
+.bt-cloud-2 { top: 8%; width: 280px; animation-duration: 200s; animation-delay: -140s; opacity: .06; }
+@keyframes bt-drift { from { transform: translateX(-320px); } to { transform: translateX(110vw); } }
+
+/* Rolling hills, a cottage with a warm window and a pup, along the bottom. */
+.bt-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34vh; z-index: 1; pointer-events: none; }
+.bt-hill-far { fill: #2a2160; }
+.bt-hill-mid { fill: #1f1a4d; }
+.bt-hill-near { fill: #15123a; }
+.bt-window { fill: #ffd27a; animation: bt-flicker 5s ease-in-out infinite; }
+@keyframes bt-flicker { 0%, 100% { fill: #ffd27a; } 40% { fill: #ffc45c; } 70% { fill: #ffe09a; } }
+.bt-pup { fill: #7a4a2a; }
+.bt-smoke circle { fill: #ffffff; opacity: .12; animation: bt-smoke 6s ease-in-out infinite; }
+.bt-smoke circle:nth-child(2) { animation-delay: 1s; }
+.bt-smoke circle:nth-child(3) { animation-delay: 2s; }
+@keyframes bt-smoke { 50% { opacity: .22; transform: translateY(-6px); } }
+
+/* Controls. */
+.bt-bar { position: relative; z-index: 3; justify-self: end; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.bt-ctl {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px;
+  border-radius: 999px; border: 1px solid #ffffff2e; background: #ffffff14; color: #fbf6ff;
+  font: 600 14px/1.2 "DM Sans", system-ui, sans-serif; cursor: pointer;
+  backdrop-filter: blur(8px); transition: background .2s, transform .2s;
+}
+.bt-ctl:hover { background: #ffffff26; transform: translateY(-1px); }
+.bt-ctl:focus-visible, .bt-turn:focus-visible, .bt-read:focus-visible { outline: 3px solid #ffe7a3; outline-offset: 2px; }
+.bt-again { background: #ffe7a3; color: #2a1f63; border-color: transparent; }
+.bt-again:hover { background: #fff0c4; }
+.bt-x { width: 40px; padding: 0; justify-content: center; font-size: 16px; }
+
+/* The big slow affirmation. */
+.bt-stage { position: relative; z-index: 3; text-align: center; }
+.bt-kicker { margin: 0 0 8px; font: 600 clamp(12px, 1.2vw, 15px)/1.3 "DM Sans", system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #ffffffa6; }
+.bt-line {
+  margin: 0 auto; max-width: 22ch;
+  font: 600 clamp(32px, 5.4vw, 78px)/1.08 "Fraunces", Georgia, serif; font-style: italic; letter-spacing: -.01em; text-wrap: balance;
+  background: linear-gradient(100deg, #fff8e6 10%, #ffe7a3 45%, #d8c8ff 80%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 6px 30px #8a6bff55);
+  animation: bt-dream 1.8s ease-out both;
+}
+@keyframes bt-dream { from { opacity: 0; transform: translateY(14px); filter: blur(8px) drop-shadow(0 6px 30px #8a6bff55); } }
+
+/* The open storybook. */
+.bt-book {
+  position: relative; z-index: 3; align-self: center; width: min(100%, 1400px); cursor: default;
+  display: grid; gap: 10px; perspective: 1800px;
+}
+.bt-spine { position: absolute; top: 0; bottom: 46px; left: 50%; width: 30px; transform: translateX(-50%); z-index: 2; pointer-events: none; background: linear-gradient(90deg, transparent, #00000038 45%, #00000038 55%, transparent); }
+.bt-spread { display: grid; grid-template-columns: 1fr 1fr; min-height: clamp(220px, 34vh, 360px); filter: drop-shadow(0 24px 50px #0008); }
+.bt-pg {
+  position: relative; display: grid; padding: clamp(18px, 2.6vw, 40px); color: #3a2a52;
+  background:
+    radial-gradient(120% 90% at 50% 0%, #ffffffb0, transparent 60%),
+    linear-gradient(160deg, #fff9ea, #f4e5c3);
+}
+.bt-pg-l { border-radius: 26px 6px 6px 26px; place-items: center; text-align: center; gap: 10px; box-shadow: inset -18px 0 30px -18px #6b4a2a55; }
+.bt-pg-r { border-radius: 6px 26px 26px 6px; align-content: center; box-shadow: inset 18px 0 30px -18px #6b4a2a55; }
+.bt-pg-art { font-size: clamp(64px, 9vw, 130px); line-height: 1; filter: drop-shadow(0 10px 14px #6b4a2a40); animation: bt-float 5s ease-in-out infinite alternate; }
+@keyframes bt-float { to { transform: translateY(-8px) rotate(3deg); } }
+.bt-pg-title { font: 600 italic clamp(13px, 1.2vw, 16px)/1.3 "Fraunces", Georgia, serif; color: #8a6a9e; letter-spacing: .02em; }
+.bt-text { margin: 0; font: 500 clamp(18px, 1.9vw, 27px)/1.5 "Fraunces", Georgia, serif; color: #3a2a52; text-wrap: pretty; }
+.bt-text::first-letter { float: left; margin: 4px 10px 0 0; font: 700 clamp(44px, 4.4vw, 66px)/.82 "Fraunces", Georgia, serif; color: #6c4fd6; }
+.bt-num { position: absolute; bottom: 12px; right: 20px; font: 500 italic 13px/1 "Fraunces", Georgia, serif; color: #a08ab0; }
+.bt-end { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.bt-end-big { margin: 0; font: 700 italic clamp(36px, 4vw, 58px)/1 "Fraunces", Georgia, serif; color: #6c4fd6; }
+.bt-end-sub { margin: 0; font: 500 clamp(16px, 1.5vw, 20px)/1.4 "Fraunces", Georgia, serif; color: #3a2a52; }
+.bt-read { margin-top: 6px; min-height: 40px; padding: 8px 20px; border-radius: 999px; border: 0; cursor: pointer; background: #2a1f63; color: #fff8e6; font: 700 14px/1 "DM Sans", system-ui, sans-serif; }
+.bt-read:hover { background: #3a2c85; }
+
+/* Page turns: the new page swings in from the spine. */
+.bt-spread.is-next .bt-pg-r { transform-origin: 0 50%; animation: bt-turn-next 1s cubic-bezier(.3, .8, .3, 1) both; }
+.bt-spread.is-prev .bt-pg-l { transform-origin: 100% 50%; animation: bt-turn-prev 1s cubic-bezier(.3, .8, .3, 1) both; }
+.bt-spread .bt-pg-l, .bt-spread.is-prev .bt-pg-r { animation: bt-fade .9s ease-out both; }
+.bt-spread.is-prev .bt-pg-l { animation: bt-turn-prev 1s cubic-bezier(.3, .8, .3, 1) both; }
+@keyframes bt-turn-next { from { transform: rotateY(-100deg); filter: brightness(.7); } }
+@keyframes bt-turn-prev { from { transform: rotateY(100deg); filter: brightness(.7); } }
+@keyframes bt-fade { from { opacity: 0; } }
+
+.bt-nav { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.bt-turn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #ffffff33; background: #ffffff14; color: #fff; font: 600 24px/1 "DM Sans", system-ui, sans-serif; cursor: pointer; backdrop-filter: blur(8px); }
+.bt-turn:hover:not(:disabled) { background: #ffffff2a; }
+.bt-turn:disabled { opacity: .3; cursor: default; }
+.bt-dots { display: inline-flex; gap: 8px; }
+.bt-dots i { width: 8px; height: 8px; border-radius: 50%; background: #ffffff40; transition: background .3s, transform .3s; }
+.bt-dots i.is-on { background: #ffe7a3; transform: scale(1.3); }
+
+/* Tuck-in with a slow breathing moon-dot. */
+.bt-tuck {
+  position: relative; z-index: 3; margin: 0; display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center;
+  padding: 10px 20px; border-radius: 999px; background: #0d0a2a99; border: 1px solid #ffffff22; backdrop-filter: blur(10px);
+  font: 600 clamp(14px, 1.4vw, 18px)/1.35 "DM Sans", system-ui, sans-serif; color: #fff;
+  animation: bt-fade 1.2s ease-out both;
+}
+.bt-tuck-tag { font: 700 11px/1 "DM Sans", system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #ffe7a3; }
+.bt-breath { width: 14px; height: 14px; border-radius: 50%; background: #ffe7a3; animation: bt-breathe 10s ease-in-out infinite; }
+@keyframes bt-breathe { 0%, 100% { transform: scale(.65); opacity: .55; } 40% { transform: scale(1.4); opacity: 1; } }
+
+@media (max-width: 760px) {
+  .bt-spread { grid-template-columns: 1fr; min-height: 0; }
+  .bt-spine { display: none; }
+  .bt-pg-l { border-radius: 22px 22px 6px 6px; padding: 14px; flex-direction: row; box-shadow: inset 0 -18px 30px -18px #6b4a2a55; }
+  .bt-pg-art { font-size: 56px; }
+  .bt-pg-r { border-radius: 6px 6px 22px 22px; min-height: 170px; box-shadow: none; }
+  .bt-spread.is-next .bt-pg-r { transform-origin: 50% 0; }
+  .bt-moon { width: 84px; }
+  .bt-z { display: none; }
+  .bt-ctl { min-height: 36px; padding: 6px 12px; }
+  .bt-hills { height: 22vh; }
+}
+
+/* Reduced motion: no stars moving (the script skips them), nothing swinging; words just fade. */
+@media (prefers-reduced-motion: reduce) {
+  .bt-moon, .bt-cloud, .bt-z span, .bt-window, .bt-smoke circle, .bt-pg-art, .bt-breath { animation: none; }
+  .bt-z span { opacity: .6; }
+  .bt-line, .bt-spread .bt-pg { animation: bt-fade .6s ease-out both !important; }
+}

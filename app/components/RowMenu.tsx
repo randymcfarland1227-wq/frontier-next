@@ -121,7 +121,7 @@ export function useRowMenu(items: RowMenuItem[] | (() => RowMenuItem[]), title?:
   const tapBind = { ...bind, onClick };
   const list = at ? (typeof items === 'function' ? items() : items).filter(i => !i.hidden) : [];
   const menu = at && list.length ? <RowMenuPop at={at} items={list} title={title} onClose={() => setAt(null)} /> : null;
-  return { bind: tapBind, menu, open: (el: HTMLElement) => {
+  return { bind: tapBind, menu, openAt: open, open: (el: HTMLElement) => {
     const r = el.getBoundingClientRect();
     const z = pageZoom();
     open(r.left * z, r.bottom * z);

@@ -11,6 +11,12 @@
  *   from:<src>   → { acct }                           which account or card pays a bill / sub / pay later
  *   note:<src>   → { note }                           Randy's note on a bill / sub / pay later (other saved cards, balance left)
  *   last4:<name> → { last4 }                          last 4 digits of a card or bank account (lib/moneyMethods.ts)
+ *   decide:<sub> → { decide, name, hubId, markedOn, decidedOn, stopFrom, was }  Subscriptions › Deciding mark (lib/subDeciding.ts)
+ *   agent:<task id> → { agentRun }                      Run agent on a repeating money check: when it was started, a pasted result (lib/agentTasks.ts)
+ *   refresh:<id> → { refresh }                           one Fetching Refresh entry: a balance check's findings + changes (lib/refreshLog.ts)
+ *   refresh-note:<entry id>-<rand> → { refreshNote }    background added to a saved Fetching Refresh entry
+ *   habit-type:<habit id> → { habitType }               a habit's type in Daily Rhythm's Habits band (lib/habitTypes.ts)
+ *   review:habit:<habit id> → { habitReview, name, note, markedOn }  a habit marked for the weekly review (lib/habitReview.ts)
  *   asset:<id>   → { value, valueAt, note, links, total, payment, bal, asOf, paymentsLeft, start, billKey }  Balances → Assets (lib/assets.ts)
  * A removed entry keeps `gone: true` so the removal syncs too.
  */
@@ -59,6 +65,12 @@ export type MetaEntry = {
   cats?: string[];
   /** shop:want-groups → Wants grouped on Life Hub (e.g. Handycam cords); items are metaName(item title) */
   wantGroups?: WantGroup[];
+  /** agent:<occurrence id> → Run agent on a repeating money check (lib/agentTasks.ts) */
+  agentRun?: import('./agentTasks').AgentRunMeta;
+  /** refresh:<id> → one Fetching Refresh log entry (lib/refreshLog.ts); append-only, one key per check */
+  refresh?: import('./refreshLog').RefreshEntry;
+  /** refresh-note:<entry id>-<rand> → background added to a saved Fetching Refresh entry (append-only) */
+  refreshNote?: { entry: string; background: string };
   /** shop:restock-subs → Restock sub-labels, one per item (metaName(item)), e.g. Self Care › Haircare; they set the order inside a category */
   subs?: Record<string, string>;
   /** figs:<card> → the card's figures signature and the sheet read that first showed them (lib/cardFresh.ts) */
@@ -77,6 +89,18 @@ export type MetaEntry = {
   billKey?: string;
   /** loanlog:<loan> (lib/loanLog.ts): payments and credits that moved a loan's balance, newest last */
   log?: LoanLogEntry[];
+  /** decide:<sub> (lib/subDeciding.ts): the Deciding mark and its answer, the Life Hub sub it's on (if any),
+   *  the day it was marked / answered, the month a cancel stops it from, and its status before a cancel */
+  /** habit-type:<habit id> → the type Randy picked for a TickTick habit (lib/habitTypes.ts) */
+  habitType?: string;
+  decide?: 'open' | 'kept' | 'cancelled';
+  hubId?: string;
+  markedOn?: string;
+  decidedOn?: string;
+  stopFrom?: string;
+  was?: 'active' | 'trial' | 'paused' | 'cancelled';
+  /** review:habit:<habit id> (lib/habitReview.ts): marked for the weekly review; `name` = habit title, `note` = what to change */
+  habitReview?: boolean;
 };
 
 /** One change to a loan's balance logged on Life Hub: a payment marked Paid, or a credit / adjustment typed in the loan pop-out. */

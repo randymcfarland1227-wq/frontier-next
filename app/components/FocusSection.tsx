@@ -7,6 +7,9 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties
 import { Circle, Group, ListHead, PaneHeadContext, Section } from "../sticker/kit";
 import { useFold } from "./Collapsible";
 import { useRowMenu, type RowMenuItem } from "./RowMenu";
+import { useInProgress } from "../../lib/inProgress";
+import { useHabitReview } from "../../lib/habitReview";
+import { ReviewDot } from "./HabitReview";
 import { goalGroupOf } from "../../lib/goalTypes";
 import { habitOptions } from "../../lib/locks";
 import { FocusCards, FocusEntryDialog, useFinSummary, type LinkItem, type OpenFinance } from "./FocusCards";
@@ -18,6 +21,7 @@ import { FOCUS_LIST_EVENT, ONGOING_KEY } from "../../lib/ongoingGoals";
 import type { HabitGoal } from "../../lib/locks";
 import { mondayScope, stampChanges } from "../../lib/focusSync";
 import { dayRecord, localDayKey, useDayKey } from "../../lib/dayKey";
+import { DAY_RECORD_EVENT } from "../../lib/mealLog";
 import { isReopened, type CompletionLedger } from "../../lib/completions";
 import { tickTickToday } from "../../lib/tickTickToday";
 import { LOG_LABEL, clearTickTickLog, logTickTick, useLoggedToday, useTickTickOff, type LogOutcome } from "../../lib/ticktickLog";
@@ -33,6 +37,8 @@ import { DECK, PLAN, linkedChildren, pinKey, placePin, unpin, usePriorityPins, t
 import { focusCardId, focusListId, focusTaskId } from "../../lib/focusPins";
 import { EatingCheck } from "./EatingCheck";
 import { MACROS_HABIT_ID } from "../../lib/habitTiming";
+import { HABIT_TYPES, HABIT_TYPE_CHUNKS, habitTypeLabel, habitTypeOf, habitTypeRank, setHabitType, type HabitTypeId } from "../../lib/habitTypes";
+import { useMoneyMeta } from "../../lib/moneyMeta";
 
 type Snaps = Record<SourceId, SourceSnapshot>;
 
@@ -56,6 +62,12 @@ function useDayState<T>(key: string, fallback: T) {
     day,
     v: dayRecord(key, day, fallback),
   }));
+  // Written elsewhere (the water pop-out after a check-off, lib/mealLog.ts): read it again.
+  useEffect(() => {
+    const on = (e: Event) => (e as CustomEvent<string>).detail === key && setState({ day: localDayKey(), v: dayRecord(key, localDayKey(), fallback) });
+    window.addEventListener(DAY_RECORD_EVENT, on);
+    return () => window.removeEventListener(DAY_RECORD_EVENT, on);
+  }, [key, fallback]);
   // A new day shows the empty fallback until something is logged.
   const value = state.day === day ? state.v : fallback;
   const set = useCallback(
@@ -68,6 +80,8 @@ function useDayState<T>(key: string, fallback: T) {
   return [value, set] as const;
 }
 
+/** One subtask inside a list item. */
+export type SubStep = { id: string; text: string; done: boolean };
 export type SubTask = {
   id: string;
   text: string;
@@ -76,6 +90,10 @@ export type SubTask = {
   note?: string;
   /** Optional due day (YYYY-MM-DD) */
   due?: string;
+  /** Its own subtasks, added in its pop-out (same as a single task's Subtasks). Never counted in the card's %. */
+  steps?: SubStep[];
+  /** Worksheets linked inside it (ids in Home › Worksheet) */
+  worksheets?: string[];
   /** A read-only Finance reference, rendered as one row in this list. */
   fin?: { key: string; label: string };
   /** A task from any site linked into this list (pin key `site:id`); it stays on its site, and checking it here checks it there */
@@ -315,10 +333,10 @@ const dayRowClass = (t: DayTask) => (t.done ? "is-done" : t.off ? "is-off" : "")
 export type TickMenu = (t: { id: string; title: string; habit?: boolean }, here?: FocusSectionId) => RowMenuItem[];
 
 /** A list row with a right-click / long-press menu (falls back to a plain row without one). */
-function MenuLi({ items, label, className, children }: { items?: () => RowMenuItem[]; label: string; className?: string; children: ReactNode }) {
+function MenuLi({ items, label, className, title, children }: { items?: () => RowMenuItem[]; label: string; className?: string; title?: string; children: ReactNode }) {
   const { bind, menu } = useRowMenu(items || [], label);
   return (
-    <li className={className} {...(items ? bind : {})}>
+    <li className={className} title={title} {...(items ? bind : {})}>
       {children}
       {menu}
     </li>
@@ -327,21 +345,24 @@ function MenuLi({ items, label, className, children }: { items?: () => RowMenuIt
 
 /** Today's tasks and habits for an area (from TickTick), struck through once done, skipped or uncompleted. */
 function DayTasks({ tasks, complete, reopen, menu, here }: { tasks: DayTask[]; complete?: (id: string) => void; reopen?: (id: string) => void; menu?: TickMenu; here?: FocusSectionId }) {
+  const ip = useInProgress();
   if (!tasks.length) return <p className="sk-empty">Nothing today</p>;
   return (
     <ul className="sk-daytasks" aria-label="Today's tasks and habits">
       {tasks.map((t) => (
-        <MenuLi key={t.title} className={dayRowClass(t)} label={t.title} items={menu && t.id ? () => menu({ id: t.id!, title: t.title, habit: t.habit }, here) : undefined}>
+        <MenuLi key={t.title} className={dayRowClass(t)} label={t.title} items={menu && t.id ? () => [...(t.habit ? [] : [ip.menuItem(`ticktick:${t.id}`, t.done)]), ...menu({ id: t.id!, title: t.title, habit: t.habit }, here)] : undefined}>
           {t.done && t.id && reopen ? (
             <button type="button" className="sk-circle is-done" onClick={() => reopen(t.id!)} aria-label={`Uncheck ${t.title}`} title="Uncheck (undo today’s check-off)">
               <Icon name="check" size={12} />
             </button>
           ) : !t.done && !t.off && t.id && complete ? (
-            <Circle onDone={() => complete(t.id!)} label={`${t.habit ? "Check in" : "Complete"}: ${t.title}`} />
+            <Circle onDone={() => complete(t.id!)} label={`${t.habit ? "Check in" : "Complete"}: ${t.title}`} className={t.habit ? undefined : ip.checkClass(`ticktick:${t.id}`)} />
           ) : (
             <Icon name={t.done ? "check" : "minus"} size={13} />
           )}
-          <span>{t.title}</span>
+          {/* In progress: a yellow highlight on the circle; the yellow line only where there's no circle. */}
+          <span className={t.id && !t.habit && !complete ? ip.lineClass(`ticktick:${t.id}`, t.done || Boolean(t.off)) : undefined}>{t.title}</span>
+          {t.habit ? <ReviewDot id={t.id} title={t.title} /> : null}
           {t.off ? <em className="sk-habit-tag">{LOG_LABEL[t.off]}</em> : null}
         </MenuLi>
       ))}
@@ -477,6 +498,8 @@ function TickTickHabits({
   const [shutGroups, setShutGroups] = useState<Record<string, boolean>>(band ? {} : { optional: true, night: true });
   const dark = useDarkMode();
   const [msg, setMsg] = useState("");
+  const { meta: typeMeta } = useMoneyMeta();
+  const [keptGroups, setKeptGroups] = useState<{ day: string; ids: string[] }>({ day: "", ids: [] });
   const skippedIds = new Set([...Object.keys(logged), ...dayLog.skippedHabits, ...(dayLog.notDoneHabits || [])]);
   const offLabel = (id: string) => (logged[id] ? logged[id] === 'notdone' : (dayLog.notDoneHabits || []).includes(id) && !dayLog.skippedHabits.includes(id)) ? 'uncompleted' : 'skipped';
   const all = (ticktick?.tasks || []).filter((t) => isHabit(t) && t.status !== "done" && !exclude?.(t.id, t.title));
@@ -520,21 +543,61 @@ function TickTickHabits({
   // Band: a time of day drops out once every habit in it is marked (done, skipped or uncompleted) and comes back
   // with tomorrow's list; Night only shows in dark mode, when it's actually night.
   const leftIn = (id: string) => open.filter((t) => habitGroupOf(t.id, t.title) === id).length;
+  // A time of day Randy marked something in on this page stays put once it's all marked (struck through), so the
+  // band doesn't reflow under his finger; it drops out on the next load, as before.
+  const kept = keptGroups.day === day ? keptGroups.ids : [];
+  const keep = (t: { id: string; title: string }) => {
+    const g = habitGroupOf(t.id, t.title);
+    if (!kept.includes(g)) setKeptGroups({ day, ids: [...kept, g] });
+  };
   const groups = band
-    ? HABIT_GROUPS.filter((g) => (g.id !== "night" || dark) && !(groupCount(g.id) > 0 && leftIn(g.id) === 0))
+    ? HABIT_GROUPS.filter((g) => (g.id !== "night" || dark) && (kept.includes(g.id) || !(groupCount(g.id) > 0 && leftIn(g.id) === 0)))
     : HABIT_GROUPS;
   if (band && !groups.length) return <p className="sk-empty">All habits marked for today.</p>;
   const bandStyle = band
     ? ({ "--band-cols": groups.map((g) => `minmax(0, ${!subCols(g.id) ? 0.55 : subCols(g.id)}fr)`).join(" ") } as CSSProperties)
     : undefined;
+  // One fixed order per time of day: by type (Cleaning, Marvel, …), then name. A habit keeps its spot when it's
+  // checked in, skipped or uncompleted; only its look changes.
+  type Row = { key: string; id: string; title: string; state: "open" | "done" | "off"; task?: TaskItem; type: HabitTypeId };
+  const rowsOf = (gid: string): Row[] =>
+    [
+      ...open.map((t): Omit<Row, "type"> => ({ key: t.id, id: t.id, title: t.title, state: "open", task: t })),
+      ...done.map((t): Omit<Row, "type"> => ({ key: t.key, id: t.id, title: t.title, state: "done" })),
+      ...skipped.map((t): Omit<Row, "type"> => ({ key: t.id, id: t.id, title: t.title, state: "off" })),
+    ]
+      .filter((r) => habitGroupOf(r.id, r.title) === gid)
+      .map((r) => ({ ...r, type: habitTypeOf(r.id, r.title, typeMeta) }))
+      .sort((a, b) => habitTypeRank(a.type) - habitTypeRank(b.type) || a.title.localeCompare(b.title));
+  // Right-click / long-press → Type… → a chunk → the type (never one long list).
+  const typeItem = (r: Row): RowMenuItem => {
+    const picked = Boolean(typeMeta[`habit-type:${baseHabitId(r.id)}`] && !typeMeta[`habit-type:${baseHabitId(r.id)}`].gone);
+    return {
+      label: `Type: ${habitTypeLabel(r.type)}…`,
+      items: [
+        ...HABIT_TYPE_CHUNKS.map((c): RowMenuItem => ({
+          label: `${c.label}…`,
+          items: HABIT_TYPES.filter((ty) => ty.chunk === c.id).map((ty): RowMenuItem => ({
+            label: ty.label,
+            on: r.type === ty.id,
+            onSelect: () => setHabitType(r.id, ty.id),
+          })),
+        })),
+        { label: "Back to its starting type", hidden: !picked, onSelect: () => setHabitType(r.id, null) },
+      ],
+    };
+  };
+  // Each type shows as a thin color on the row's left edge (Randy: no extra header lines); hover names it.
+  const tyClass = (r: Row) => `sk-ht sk-ht-${r.type}`;
+  const rowMenu = (r: Row) => () => [...(menu ? menu({ id: r.id, title: r.title, habit: true }) : []), typeItem(r)];
   return (
     <div className={`sk-habits${band ? " is-band" : ""}`} style={bandStyle} aria-label="TickTick habits today">
       {msg ? <p className="sk-cap" role="status">{msg}</p> : null}
       {groups.map((g) => {
-        const mine = open.filter((t) => habitGroupOf(t.id, t.title) === g.id);
-        const fin = done.filter((t) => habitGroupOf(t.id, t.title) === g.id);
-        const off = skipped.filter((t) => habitGroupOf(t.id, t.title) === g.id);
-        const total = mine.length + fin.length + off.length;
+        const rows = rowsOf(g.id);
+        const left = rows.filter((r) => r.state === "open").length;
+        const finCount = rows.filter((r) => r.state === "done").length;
+        const total = rows.length;
         if (!total && !band) return null;
         const shut = shutGroups[g.id] ?? false;
         return (
@@ -547,51 +610,66 @@ function TickTickHabits({
             >
               <Icon name={shut ? "chevron" : "chevronDown"} size={12} />
               <strong>{g.label}</strong>
-              <em>{!total ? "none today" : band ? `${fin.length} of ${total}` : mine.length ? `${mine.length} left` : "all logged"}</em>
+              <em>{!total ? "none today" : band ? `${finCount} of ${total}` : left ? `${left} left` : "all logged"}</em>
             </button>
             {band && total ? (
               <span className="sk-habit-bar" aria-hidden="true">
-                <i style={{ width: `${Math.round((fin.length / total) * 100)}%` }} />
+                <i style={{ width: `${Math.round((finCount / total) * 100)}%` }} />
               </span>
             ) : null}
             {shut || !total ? null : (
               <ul className="sk-daytasks">
-                {mine.map((t) => (
-                  <MenuLi key={t.id} label={t.title} items={menu ? () => menu({ id: t.id, title: t.title, habit: true }) : undefined}>
-                    {complete ? <Circle onDone={() => complete(t)} label={`Check in: ${t.title}`} /> : <Icon name="minus" size={12} />}
-                    <span>{t.title}</span>
-                    <button type="button" className="sk-habit-act" onClick={() => void skip(t)} title="Skip today: you're choosing not to do it (TickTick Skip)">
-                      Skip
-                    </button>
-                    <button type="button" className="sk-habit-act" onClick={() => void notDone(t)} title="Uncompleted: you didn't get it done (TickTick Uncompleted)">
-                      Uncompleted
-                    </button>
-                  </MenuLi>
-                ))}
-                {fin.map((t) => (
-                  <li key={t.key} className="is-done">
-                    <button
-                      type="button"
-                      className="sk-circle is-done"
-                      onClick={() => reopen?.("ticktick", t.id)}
-                      aria-label={`Uncheck ${t.title}`}
-                      title="Uncheck (undo today’s check-in)"
-                    >
-                      <Icon name="check" size={12} />
-                    </button>
-                    <span>{t.title}</span>
-                    <em className="sk-habit-tag">done</em>
-                  </li>
-                ))}
-                {off.map((t) => (
-                  <li key={t.id} className="is-skipped">
-                    <Icon name="minus" size={12} />
-                    <span>{t.title}</span>
-                    <em className="sk-habit-tag">{offLabel(t.id)}</em>
-                    <button type="button" className="sk-habit-act" onClick={() => void unskip(t.id)} title="Take back the skip / uncompleted mark">
-                      Undo
-                    </button>
-                  </li>
+                {rows.map((r) => (
+                  <Fragment key={r.key}>
+                    {r.state === "open" && r.task ? (
+                      <MenuLi className={tyClass(r)} title={habitTypeLabel(r.type)} label={r.title} items={rowMenu(r)}>
+                        {complete ? (
+                          <Circle
+                            onDone={() => {
+                              keep(r);
+                              complete(r.task!);
+                            }}
+                            label={`Check in: ${r.title}`}
+                          />
+                        ) : (
+                          <Icon name="minus" size={12} />
+                        )}
+                        <span>{r.title}</span>
+                        <ReviewDot id={r.id} title={r.title} />
+                        <button type="button" className="sk-habit-act" onClick={() => { keep(r); void skip(r.task!); }} title="Skip today: you're choosing not to do it (TickTick Skip)">
+                          Skip
+                        </button>
+                        <button type="button" className="sk-habit-act" onClick={() => { keep(r); void notDone(r.task!); }} title="Uncompleted: you didn't get it done (TickTick Uncompleted)">
+                          Uncompleted
+                        </button>
+                      </MenuLi>
+                    ) : r.state === "done" ? (
+                      <MenuLi className={`is-done ${tyClass(r)}`} title={habitTypeLabel(r.type)} label={r.title} items={rowMenu(r)}>
+                        <button
+                          type="button"
+                          className="sk-circle is-done"
+                          onClick={() => reopen?.("ticktick", r.id)}
+                          aria-label={`Uncheck ${r.title}`}
+                          title="Uncheck (undo today’s check-in)"
+                        >
+                          <Icon name="check" size={12} />
+                        </button>
+                        <span>{r.title}</span>
+                        <ReviewDot id={r.id} title={r.title} />
+                        <em className="sk-habit-tag">done</em>
+                      </MenuLi>
+                    ) : (
+                      <MenuLi className={`is-skipped ${tyClass(r)}`} title={habitTypeLabel(r.type)} label={r.title} items={rowMenu(r)}>
+                        <Icon name="minus" size={12} />
+                        <span>{r.title}</span>
+                        <ReviewDot id={r.id} title={r.title} />
+                        <em className="sk-habit-tag">{offLabel(r.id)}</em>
+                        <button type="button" className="sk-habit-act" onClick={() => void unskip(r.id)} title="Take back the skip / uncompleted mark">
+                          Undo
+                        </button>
+                      </MenuLi>
+                    )}
+                  </Fragment>
                 ))}
               </ul>
             )}
@@ -838,6 +916,7 @@ function useRhythm({ snapshots, ledger, completeHabit, focus }: { snapshots?: Sn
   const off = useTickTickOff();
   const habitName = habitTitle;
   const rl = useRhythmLists();
+  const habitReview = useHabitReview();
   const { reopen } = useSiteLists();
   const BASE: Record<FocusSectionId, (title: string) => boolean> = {
     nutrition: (t) => NUTRITION_RE.test(t) && !/marvel|plant/i.test(t),
@@ -882,6 +961,8 @@ function useRhythm({ snapshots, ledger, completeHabit, focus }: { snapshots?: Sn
       }),
     );
   const tickMenu: TickMenu = (t) => [
+    // Habits: mark for the weekly review with a note (a yellow dot shows on the title until it's reviewed).
+    ...(t.habit ? habitReview.menuItems(t.id, t.title) : []),
     ...(["nutrition", "fitness", "marvel"] as FocusSectionId[]).map((sec): RowMenuItem => {
       const on = inList(sec)(t.id, t.title);
       return { label: `${on ? "Remove from" : "Add to"} ${SECTION_NAME[sec]} today`, on, onSelect: () => (on ? rl.remove(t.id, sec) : rl.add(t.id, sec)) };

@@ -12,7 +12,7 @@ import type { FeaturedItem } from './types';
 import { isProject } from './selfProjects';
 import { cachedHabitCount } from './locks';
 
-type Task = { id: string; text: string; done: boolean; fin?: unknown; note?: string; due?: string; unlock?: { habitId: string; count: number; from: string } };
+type Task = { id: string; text: string; done: boolean; fin?: unknown; note?: string; due?: string; steps?: Array<{ id: string; text: string; done: boolean }>; unlock?: { habitId: string; count: number; from: string } };
 type List = { id: string; name: string; tasks: Task[]; kind?: string };
 type Card = { id: string; title: string; site?: string; done?: boolean; inFocus?: boolean; lists?: List[]; at?: string };
 type Saved = { scope: string; items: Card[] };
@@ -28,6 +28,11 @@ export const focusCardId = (code: string, cardId: string) => `fcard:${code}:${ca
 export const focusListId = (code: string, cardId: string, listId: string) => `flist:${code}:${cardId}:${listId}`;
 export const focusTaskId = (code: string, cardId: string, listId: string, taskId: string) =>
   `ftask:${code}:${cardId}:${listId}:${taskId}`;
+/** A project (focus card) sits in Doing Now (On Deck or the Action List, in a list there too) under any
+ *  of its list codes: it pins as `self:fcard:<code>:<card id>`, and the card may have moved lists since. */
+export function cardInDoingNow(lanes: Record<string, { lane?: string | null } | undefined>, cardId: string): boolean {
+  return FOCUS_PIN_LISTS.some(({ code }) => Boolean(lanes[`self:${focusCardId(code, cardId)}`]?.lane));
+}
 export const isFocusPinId = (id: string) => id.startsWith('fcard:') || id.startsWith('flist:') || id.startsWith('ftask:') || id.startsWith('brief:');
 /** Daily Brief rows with no site item (calendar appointments) pin as `self:brief:<id>`; the title lives on the pin itself. */
 function briefPinItems(): Array<FeaturedItem & { id: string }> {
@@ -90,6 +95,8 @@ export function focusPinItems(): Array<FeaturedItem & { id: string }> {
             meta: 'Focus task',
             completable: true,
             tag: tag,
+            // Its own subtasks (added in the project's pop-out) show in its Doing Now pop-out too; they tick off on the project.
+            steps: t.steps?.length ? t.steps.map((x) => ({ id: x.id, text: x.text, done: x.done })) : undefined,
           } as FeaturedItem & { id: string });
         }
       }

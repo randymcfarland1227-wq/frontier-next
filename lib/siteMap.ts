@@ -43,6 +43,7 @@ export const SITES: MapSite[] = [
   { id: 'vocal-glow', name: 'Vocal Glow', what: 'Daily vocal warm-ups', cluster: 'music', url: CF('vocal-glow'), repo: 'vocal-glow', inside: 'My Music Hub' },
   { id: 'trackform', name: 'Trackform', what: 'Ableton session tool', cluster: 'music', url: CF('trackform'), repo: 'trackform' },
   { id: 'vocanote', name: 'Vocanote', what: 'Lyric workspace', cluster: 'music', url: `${GH}/vocanote/`, repo: 'vocanote' },
+  { id: 'hummingbird', name: 'Hummingbird', what: 'Hum it: note, key, chords, tempo', cluster: 'music', url: `${GH}/hummingbird/`, repo: 'hummingbird', inside: 'My Music Hub' },
 
   { id: 'storefront', name: 'peculiarcandle.com', what: 'The shop customers see', cluster: 'candle', url: 'https://peculiarcandle.com', repo: 'peculiar-candle' },
   { id: 'floor', name: 'Peculiar Floor', what: 'Owner backend: stock, pours, ledger', cluster: 'candle', url: CF('peculiar-floor'), repo: 'peculiar-storefront-backend' },
@@ -62,12 +63,15 @@ export const SITES: MapSite[] = [
   { id: 'flow', name: 'Flow', what: 'Goals + routines', cluster: 'life', url: `${GH}/flow-hub/`, repo: 'flow-hub' },
   { id: 'fulfillment', name: 'Fulfillment', what: 'Meaning + identity', cluster: 'life', url: `${GH}/fulfillment-hub/`, repo: 'fulfillment-hub' },
   { id: 'voice', name: 'Voice Memos', what: 'Phone recorder → Self inbox', cluster: 'life', url: `${GH}/voice-memos/`, repo: 'voice-memos' },
+  { id: 'chart', name: 'Birth Chart', what: 'Natal chart reading', cluster: 'life', url: `${GH}/natal-chart/`, repo: 'natal-chart' },
+  { id: 'reseamed', name: 'Reseamed', what: 'Sewing: tote, hoodie, quilt', cluster: 'life', url: `${GH}/reseamed/`, repo: 'reseamed' },
   { id: 'repair', name: 'Site Repair Log', what: 'Fixes + ideas for every site', cluster: 'life', url: `${GH}/site-repair-log/#/board`, repo: 'site-repair-log', source: 'repair' },
 ];
 
 /** Data that really moves between sites (and into Life Hub, id 'hub'). */
 export const FLOWS: MapFlow[] = [
   { from: 'vocal-glow', to: 'music-hub', label: 'embedded' },
+  { from: 'hummingbird', to: 'music-hub', label: 'embedded + clips' },
   { from: 'floor', to: 'storefront', label: 'orders + stock' },
   { from: 'voice', to: 'hub', label: 'Self inbox' },
   { from: 'role', to: 'hub', label: 'tasks' },
@@ -76,6 +80,7 @@ export const FLOWS: MapFlow[] = [
   { from: 'venture', to: 'hub', label: 'tasks' },
   { from: 'move', to: 'hub', label: 'tasks' },
   { from: 'repair', to: 'hub', label: 'fixes' },
+  { from: 'reseamed', to: 'hub', label: 'Making in Jots' },
   { from: 'flow', to: 'hub', label: 'Why page' },
 ];
 

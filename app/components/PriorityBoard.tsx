@@ -4,6 +4,7 @@ import { addSelfProject, openProject } from "../../lib/selfProjects";
 
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { Dialog } from "../sticker/Dialog";
+import { readSaved, writeSaved } from "../../lib/storage";
 import { tagTone } from "../../lib/tagTone";
 import type { FeaturedItem, SourceId, SourceSnapshot } from "../../lib/types";
 import { SOURCE_IDS, sourceById } from "../../lib/sources";
@@ -33,6 +34,8 @@ import {
   doneInMix,
   renameMix,
   endMix,
+  orderMix,
+  moveWithin,
   usePriorityPins,
   type Lane,
   PIN_DRAG_TYPE,
@@ -57,12 +60,13 @@ import { countdown, fromDayKey, money, type BillDue } from "../../lib/schedule";
 import { Circle, Dot, ListHead, Tag } from "../sticker/kit";
 import { Icon } from "../sticker/Icon";
 import { siteListForTask, openSiteList, useSiteLists } from "../../lib/siteLists";
-import { removeItem } from "../../lib/siteMoves";
+import { moveSelfTask, removeItem, SELF_HOMES } from "../../lib/siteMoves";
 import { loadSelfItems, renameSelfItem } from "../../lib/adapters/self";
 import { completeFocusPin, focusCardId, focusPinItems, isFocusPinId } from "../../lib/focusPins";
 import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { LOG_LABEL, useTickTickOff } from "../../lib/ticktickLog";
 import { linkedWorksheetIds, worksheetLinkPatch } from "../../lib/worksheets";
+import { useInProgress } from "../../lib/inProgress";
 
 /** Self's stand-in detail for starred items with no note — not worth a subtext line. */
 const FILLER_DETAIL = "Captured in Self inbox";
@@ -139,6 +143,8 @@ export function buildCatalog(
 }
 
 const DRAG_TYPE = PIN_DRAG_TYPE;
+/** A row dragged inside an Action List list: only that list takes it. */
+const MIX_MEMBER_DRAG = "text/lifehub-mix-member";
 const hasPin = (e: DragEvent) => Array.from(e.dataTransfer.types).includes(DRAG_TYPE);
 
 /** "Sat, Oct 10" / "Today" / "Tomorrow" for a Priority day. */
@@ -184,7 +190,14 @@ export function PriorityBoard({
   const sl = useSiteLists();
   const { levels, levelOf, cycle, setLevel, isCritical, toggleCritical } =
     useFeaturedLevels();
+  const ip = useInProgress();
   const [query, setQuery] = useState("");
+  // Action List + On Deck (the planning part) fold away together; the site tabs below stay open (Randy 12-16).
+  const [planShut, setPlanShut] = useState(() => readSaved<boolean>("sk-doing-plan-shut", false));
+  const togglePlan = () => {
+    writeSaved("sk-doing-plan-shut", !planShut);
+    setPlanShut(!planShut);
+  };
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   // A row dragged in from a site tab hovers the whole box until it drops or is let go.
@@ -293,6 +306,45 @@ export function PriorityBoard({
     autoShipMix(plan, lanes);
   }, [plan, lanes, catalog]);
   const [openMix, setOpenMix] = useState<string | null>(null);
+  // Reordering inside an open list: drag a row onto another (Mac), or Move up / down in its menu (phone too).
+  const [mixDrag, setMixDrag] = useState<{ mix: string; key: string } | null>(null);
+  const [mixOver, setMixOver] = useState<string | null>(null);
+  const moveMember = (id: string, keys: string[], key: string, to: number) => orderMix(id, moveWithin(keys, key, to));
+  const memberDrag = (id: string, keys: string[], key: string) => {
+    const end = () => {
+      setMixDrag(null);
+      setMixOver(null);
+    };
+    const mine = () => mixDrag?.mix === id && mixDrag.key !== key;
+    return {
+      draggable: true,
+      onDragStart: (e: DragEvent) => {
+        // Stays inside this list: the Action List row around it must not pick the drag up.
+        e.stopPropagation();
+        e.dataTransfer.setData(MIX_MEMBER_DRAG, key);
+        e.dataTransfer.effectAllowed = "move" as const;
+        setMixDrag({ mix: id, key });
+      },
+      onDragEnd: (e: DragEvent) => {
+        e.stopPropagation();
+        end();
+      },
+      onDragOver: (e: DragEvent) => {
+        if (mixDrag?.mix !== id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setMixOver(key);
+      },
+      onDrop: (e: DragEvent) => {
+        if (mixDrag?.mix !== id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        // The dragged row takes the spot of the row it's dropped on.
+        if (mine()) moveMember(id, keys, mixDrag.key, keys.indexOf(key));
+        end();
+      },
+    };
+  };
   // The Daily Brief opens a mix in a pop-out: its items, tick them off, open each one's details.
   const [dlgMix, setDlgMix] = useState<string | null>(null);
   useEffect(() => {
@@ -493,7 +545,8 @@ export function PriorityBoard({
           ) : (
             <span className="sk-rt">
               {level ? <Dot tone={level} hint={`Level: ${level}`} /> : null}
-              {item.title}
+              {/* In progress: a yellow highlight on the circle; the yellow line only where there's no circle. */}
+              <span className={onComplete && item.completable !== false ? undefined : ip.lineClass(item.key)}>{item.title}</span>
               {showSite ? <span className="sk-rt-site"> · {sourceById[item.source].shortName}</span> : null}
             </span>
           )}
@@ -564,7 +617,7 @@ export function PriorityBoard({
 
   const check = (item: PriorityItem) =>
     onComplete && item.completable !== false ? (
-      <Circle onDone={() => finish(item)} label={`Done: ${item.title}`} />
+      <Circle onDone={() => finish(item)} label={`Done: ${item.title}`} className={ip.checkClass(item.key)} />
     ) : (
       <span />
     );
@@ -608,6 +661,15 @@ export function PriorityBoard({
       }}
     >
       <div className="sk-gbody">
+        <div className={`sk-plan-fold${planShut ? " is-shut" : ""}`}>
+          <ListHead
+            title="Action List & On Deck"
+            meta={`${steps.length} in the Action List · ${deckCount} waiting on deck`}
+            shut={planShut}
+            onToggle={togglePlan}
+          />
+        </div>
+        {planShut ? null : (<>
         <div className="sk-search">
           <Icon name="search" />
           <input
@@ -680,7 +742,8 @@ export function PriorityBoard({
                       as="li"
                       key={`mix:${step.id}`}
                       title={step.name}
-                      items={[
+                      items={() => [
+                        ip.menuItem(`mix:${step.id}`),
                         { label: "Rename list…", onSelect: () => nameMix(step.id, step.name) },
                         { label: "Split back into single items", onSelect: () => endMix(step.id) },
                         { label: "Back on deck (all)", onSelect: () => endMix(step.id, DECK) },
@@ -697,6 +760,7 @@ export function PriorityBoard({
                           <Circle
                             onDone={() => finishMix(step.id, step.items)}
                             label={`Done: ${step.name} (all ${step.items.length})`}
+                            className={ip.checkClass(`mix:${step.id}`)}
                           />
                         ) : (
                           <span />
@@ -710,7 +774,7 @@ export function PriorityBoard({
                         title={step.items.map((x) => x.title).join(" · ")}
                       >
                         <span className="sk-rt">
-                          <Icon name="steps" size={13} /> {step.name}
+                          <Icon name="steps" size={13} /> <span className={onComplete && step.items.every(item => item.completable !== false) ? undefined : ip.lineClass(`mix:${step.id}`)}>{step.name}</span>
                         </span>
                         <span className="sk-rs">
                           {step.done.length
@@ -735,23 +799,34 @@ export function PriorityBoard({
                       </button>
                       {openMix === step.id ? (
                         <ul className="sk-list sk-mix-items">
-                          {step.items.map((item) => (
+                          {step.items.map((item, at, all) => {
+                            const keys = all.map((x) => x.key);
+                            const from = mixDrag?.mix === step.id ? keys.indexOf(mixDrag.key) : -1;
+                            const overHere = mixOver === item.key && from >= 0 && from !== at;
+                            return (
                             <MenuRow
                               as="li"
                               key={item.key}
                               title={item.title}
-                              items={[
+                              items={() => [
                                 { label: "Open", onSelect: () => setOpenKey(item.key) },
+                                ip.menuItem(item.key),
+                                { label: "Move to top", hidden: at === 0, onSelect: () => moveMember(step.id, keys, item.key, 0) },
+                                { label: "Move up", hidden: at < 2, onSelect: () => moveMember(step.id, keys, item.key, at - 1) },
+                                { label: "Move down", hidden: at >= keys.length - 2, onSelect: () => moveMember(step.id, keys, item.key, at + 1) },
+                                { label: "Move to bottom", hidden: at === keys.length - 1, onSelect: () => moveMember(step.id, keys, item.key, keys.length - 1) },
                                 { label: "Remove from this list", onSelect: () => leaveMix(item.key) },
                                 { label: "Take off the plan", onSelect: () => { leaveMix(item.key); remove(item); }, danger: true },
                               ]}
-                              className="sk-row"
+                              className={`sk-row${mixDrag?.key === item.key ? " is-dragging" : ""}${overHere ? (from < at ? " is-over-below" : " is-over") : ""}`}
+                              dragProps={keys.length > 1 ? memberDrag(step.id, keys, item.key) : undefined}
                             >
                               <span className="sk-rlead">
                                 {onComplete && item.completable !== false ? (
                                   <Circle
                                     onDone={() => finishMember(step.id, item, step.items.length)}
                                     label={`Done: ${item.title}`}
+                                    className={ip.checkClass(item.key)}
                                   />
                                 ) : (
                                   <span />
@@ -759,7 +834,8 @@ export function PriorityBoard({
                               </span>
                               {rowBody(item, true)}
                             </MenuRow>
-                          ))}
+                            );
+                          })}
                           {step.done.map((d) => (
                             <li key={d.key} className="sk-row is-done">
                               <span className="sk-rlead">
@@ -787,7 +863,8 @@ export function PriorityBoard({
                     as="li"
                     key={step.item.key}
                     title={step.item.title}
-                    items={[
+                    items={() => [
+                      ip.menuItem(step.item.key),
                       {
                         label: lanes[step.item.key]?.due
                           ? "Change day…"
@@ -927,11 +1004,12 @@ export function PriorityBoard({
                             as="li"
                             key={item.key}
                             title={item.title}
-                            items={[
+                            items={() => [
                               {
                                 label: "Add to action list",
                                 onSelect: () => move(item, PLAN),
                               },
+                              ip.menuItem(item.key),
                               {
                                 label: lanes[item.key]?.due
                                   ? "Change day…"
@@ -970,6 +1048,7 @@ export function PriorityBoard({
             )}
           </div>
         </div>
+        </>)}
         {children}
       </div>
 
@@ -1002,12 +1081,12 @@ export function PriorityBoard({
               {st.items.map((item) => (
                 <li key={item.key}>
                   {onComplete && item.completable !== false ? (
-                    <Circle onDone={() => finishMember(st.id, item, st.items.length)} label={`Done: ${item.title}`} />
+                    <Circle onDone={() => finishMember(st.id, item, st.items.length)} label={`Done: ${item.title}`} className={ip.checkClass(item.key)} />
                   ) : (
                     <span />
                   )}
                   <button type="button" className="sk-fd-taskopen" title="Open its details" onClick={() => setOpenKey(item.key)}>
-                    {item.title}
+                    <span className={onComplete && item.completable !== false ? undefined : ip.lineClass(item.key)}>{item.title}</span>
                     <small> · {sourceById[item.source].shortName}</small>
                   </button>
                   <span />
@@ -1121,6 +1200,19 @@ export function PriorityBoard({
                   setOpenKey(null);
                 }
           }
+          onMoveSite={(() => {
+            // Only Self tasks (on Self, or filed under another site) can change site: their home is Life Hub's own.
+            // Focus card pins, Action List lists and other sites' own rows (Gmail, TickTick, a sheet row…) can't.
+            const from = openItem.source === "self" ? "self" : openItem.id.startsWith("self:") ? openItem.source : null;
+            const selfId = openItem.source === "self" ? openItem.id : openItem.id.slice(5);
+            if (!from || isFocusPinId(selfId) || selfId.startsWith("mix:")) return undefined;
+            const it = loadSelfItems().find((i) => i.id === selfId);
+            if (!it || it.done || it.home?.startsWith("project:")) return undefined;
+            return {
+              sites: SELF_HOMES.filter(([id]) => id !== from),
+              run: (to: string) => setOpenKey(moveSelfTask(selfId, from, to)),
+            };
+          })()}
           onRemove={() => {
             remove(openItem);
             setOpenKey(null);

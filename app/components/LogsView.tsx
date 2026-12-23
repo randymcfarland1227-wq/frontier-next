@@ -1,6 +1,7 @@
 'use client';
 
 import type { LogSpaceId } from '../../lib/types';
+import { WeighStrip } from './CompletionLog';
 
 type LogSite = {
   id: LogSpaceId;
@@ -40,6 +41,7 @@ export function LogsView({ id }: { id: LogSpaceId }) {
           Open {site.name} ↗
         </a>
       </div>
+      {id === 'body' ? <WeighStrip /> : null}
       {site.embed ? (
         <iframe key={site.id} className="why-flow-frame" src={site.url} title={site.name} loading="lazy" allow="clipboard-write; microphone" />
       ) : (

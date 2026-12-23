@@ -10,6 +10,7 @@
  *
  * The site does the reading (it finds each block by its heading), so this file only ships what
  * the tabs show: display values, which cells are crossed out, which hold formulas, and merges.
+ * 'Agent results' holds rows a Claude money check writes (Run agent, lib/agentTasks.ts); a missing tab is skipped.
  * Edits are guarded: the tab must be on the list, the cell must still show what Life Hub showed
  * (`expect`), and formula cells are never written. Every change is logged on a "Life Hub edits" tab.
  */
@@ -17,7 +18,7 @@
 var LH_MONEY = {
   WORKER_URL: 'https://frontier-work-room.randymcfarland1227.workers.dev/api/money/snapshot',
   SHEET_ID: '19rw8MAYTZ70Qy2GFAi0DaCGdsp7hQc67l8nkvw17jQk',
-  TABS: ['Randy', 'Paylater', 'Restock/Purchases', 'Credit Matrix', 'Non-Credit', '🌟 CC/Savings Planner', 'Move Sav /COG Estimate'],
+  TABS: ['Randy', 'Paylater', 'Restock/Purchases', 'Credit Matrix', 'Non-Credit', '🌟 CC/Savings Planner', 'Move Sav /COG Estimate', 'Agent results'],
   LOG_TAB: 'Life Hub edits',
 };
 

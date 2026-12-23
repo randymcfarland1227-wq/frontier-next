@@ -7,6 +7,9 @@
  * Reply: Randy writes an answer (status 'replied'); the next run reads it, does what it asks and writes back
  * `answer` with status 'answered' so he can see what changed and clear it.
  *
+ * Updates (`kind: 'update'`, Randy 2026-12-23): things the check already added or changed from an email. Nothing to
+ * confirm; they show in their own Updates list until he marks them read, makes one a task, or asks for a change.
+ *
  * Ids are stable (the routine builds them from the email / item), and the routine never re-adds an id that
  * already exists, so anything Randy marks Done or Dismissed stays gone on later days.
  */
@@ -20,8 +23,12 @@ export type InboxGroup = 'payments' | 'debts' | 'packages' | 'sales' | 'sheet' |
 export type InboxItem = {
   id: string;
   group: InboxGroup;
+  /** 'update' = already added or changed by the check: shown so Randy knows, nothing to confirm */
+  kind?: 'update';
   title: string;
   detail?: string;
+  /** Updates: what else came with it, e.g. "Keep-or-cancel reminder starts Jan 15" */
+  notes?: string[];
   /** The run that found it (YYYY-MM-DD) */
   run?: string;
   /** Email or page to open */
@@ -34,6 +41,8 @@ export type InboxItem = {
   /** What the run did with the reply */
   answer?: string;
   answeredAt?: string;
+  /** Made into a task from its right-click menu: where it went ("Finances", "Finance › Confirmations"). Cleared from the list as handled. */
+  task?: { where: string; at: string };
   at: string;
 };
 export type InboxStore = Record<string, InboxItem>;
@@ -50,8 +59,21 @@ export const INBOX_GROUPS: { id: InboxGroup; title: string }[] = [
 export const loadInbox = (): InboxStore => readSaved<InboxStore>(INBOX_KEY, {});
 /** Everything still showing: open, waiting on the next run, or answered and not yet cleared. */
 export const openInbox = (s: InboxStore = loadInbox()) => Object.values(s).filter((i) => i && i.title && i.status !== 'done' && i.status !== 'dismissed');
-/** Needs Randy now (open or answered); replied ones wait on the daily check. */
-export const needsYou = (items: InboxItem[]) => items.filter((i) => i.status !== 'replied');
+export const isUpdate = (i: InboxItem) => i.kind === 'update';
+/** Needs Randy now (open or answered); replied ones wait on the daily check, updates need nothing. */
+export const needsYou = (items: InboxItem[]) => items.filter((i) => !isUpdate(i) && i.status !== 'replied');
+/** Updates not read yet (ones he asked to change wait on the daily check). */
+export const newUpdates = (items: InboxItem[]) => items.filter((i) => isUpdate(i) && i.status !== 'replied');
+
+/** "Needs you · 2 to confirm · 7 updates"; only the parts that apply. */
+export function inboxHeadline(items: InboxItem[]): string {
+  const need = needsYou(items).length;
+  const upd = newUpdates(items).length;
+  const updates = `${upd} ${upd === 1 ? 'update' : 'updates'}`;
+  if (need) return `Needs you · ${need} to confirm${upd ? ` · ${updates}` : ''}`;
+  if (upd) return `Updates · ${upd} new`;
+  return `Needs you · ${items.length} waiting on the daily check`;
+}
 
 function put(next: InboxStore) {
   writeSaved(INBOX_KEY, next);
@@ -75,7 +97,32 @@ export function setInboxStatus(ids: string[], status: InboxItem['status']) {
   put(next);
 }
 
-export function useInbox(): InboxItem[] {
+/** A finding made into a task: it leaves the list as handled (status done) and remembers where the task went. */
+export function markInboxTasked(id: string, where: string) {
+  const s = loadInbox();
+  if (!s[id]) return;
+  const at = new Date().toISOString();
+  put({ ...s, [id]: { ...s[id], status: 'done', task: { where, at }, at } });
+}
+
+/** Every update by the day it was made, newest day first; read ones and ones made into tasks stay (Daily Updates log). */
+export function updateDays(s: InboxStore): { day: string; items: InboxItem[] }[] {
+  const days = new Map<string, InboxItem[]>();
+  for (const i of Object.values(s)) {
+    if (!i?.title || !isUpdate(i)) continue;
+    const day = i.run || '';
+    days.set(day, [...(days.get(day) || []), i]);
+  }
+  return [...days].sort(([a], [b]) => b.localeCompare(a)).map(([day, items]) => ({ day, items }));
+}
+
+/** "Added: Four+ subscription" → { verb: 'Added', name: 'Four+ subscription' } */
+export function splitUpdateTitle(title: string): { verb?: string; name: string } {
+  const m = /^(Added|Changed|Paid): (.+)$/.exec(title);
+  return m ? { verb: m[1], name: m[2] } : { name: title };
+}
+
+export function useInboxStore(): InboxStore {
   const [s, setS] = useState<InboxStore>(() => loadInbox());
   useEffect(() => {
     const on = () => setS(loadInbox());
@@ -88,5 +135,7 @@ export function useInbox(): InboxItem[] {
       window.removeEventListener('lifehub:synced', on);
     };
   }, []);
-  return openInbox(s);
+  return s;
 }
+
+export const useInbox = (): InboxItem[] => openInbox(useInboxStore());

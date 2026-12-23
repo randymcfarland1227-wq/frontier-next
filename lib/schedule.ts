@@ -61,6 +61,8 @@ export type Bill = {
   ruleDay?: string;
   /** Set for items from the Radall money tabs (bill, card min, subscription, pay later) */
   kind?: 'bill' | 'card' | 'sub' | 'paylater' | 'cash' | 'plan';
+  /** Pay later company (Klarna, Affirm, Afterpay, Zip …) from the Full Ledger's provider column; unset when the sheet doesn't say */
+  provider?: string;
   /** Non Critical: still overdue after its day, but shown orange, not red (sheet "Item Flags" or Life Hub) */
   nonCritical?: boolean;
   /** Priority: pay this one first — overdue shows red and sorts to the top (set on Life Hub) */

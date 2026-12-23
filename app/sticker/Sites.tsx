@@ -35,14 +35,18 @@ import { lockNow, taskDone } from "../../lib/locks";
 import { byLevel, useFeaturedLevels } from "../../lib/featuredLevels";
 import { readSaved, writeSaved, STORAGE_KEYS } from "../../lib/storage";
 import { isProject, openProject } from "../../lib/selfProjects";
+import { cardInDoingNow } from "../../lib/focusPins";
 import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { tagTone } from "../../lib/tagTone";
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from "../../lib/taskTags";
-import { loadSelfItems, setSelfHome } from "../../lib/adapters/self";
-import { moveItem, removeItem } from "../../lib/siteMoves";
-import { setRoleActive, setSiteBList, shelfOf } from "../../lib/roleShelves";
+import { loadSelfItems } from "../../lib/adapters/self";
+import { moveItem, moveSelfTask, removeItem } from "../../lib/siteMoves";
+import { setRoleActive, shelfOf } from "../../lib/roleShelves";
+import { bListMove } from "../../lib/bList";
 import { DayMenu, shortDue } from "../components/DayMenu";
-import { useRowGesture } from "../components/RowMenu";
+import { MenuRow, useRowGesture, useRowMenu } from "../components/RowMenu";
+import { focusCardProgressKey, useInProgress } from "../../lib/inProgress";
+import { ReviewDot } from "../components/HabitReview";
 import { SiteIcon } from "../components/SiteIcon";
 import { Circle, FoldGroup, Group, ListHead, PaneToolSlotContext, Section, type Tone } from "./kit";
 import { createPortal } from "react-dom";
@@ -54,6 +58,8 @@ import {
   useSiteListStore,
 } from "../../lib/siteLists";
 import { Icon, type IconName } from "./Icon";
+import { Jots, useJotsCount, type JotsSelf } from "./Jots";
+import { isJotTask } from "../../lib/jots";
 
 /** The three site rows. Their fold keys (`section:row-…`) are the ones the classic rows saved. */
 export const SITE_ROWS: {
@@ -181,8 +187,11 @@ function TaskRow({
   const key = pinKey(sourceId, task.id);
   // Self keeps a star button; everywhere else right-click / long-press opens the star + day menu.
   const dayMenus = sourceId !== "self";
-  const bind = useRowGesture(() =>
-    dayMenus && onStar ? setMenu(task.id) : undefined,
+  const ip = useInProgress();
+  // Rows with no star + day menu (Self) still get a small menu: Mark as in progress.
+  const plainMenu = useRowMenu(() => [ip.menuItem(key, task.status === "done")], task.title);
+  const bind = useRowGesture((x, y) =>
+    dayMenus && onStar ? setMenu(task.id) : plainMenu.openAt(x, y),
   );
   const when = whenOf(task);
   const habit = showHabit && isHabit(task);
@@ -222,6 +231,7 @@ function TaskRow({
           <Circle
             onDone={() => onComplete(task)}
             label={`Done: ${task.title}`}
+            className={ip.checkClass(key)}
           />
         ) : null}
       </span>
@@ -246,7 +256,9 @@ function TaskRow({
       >
         {/* The star rides on the title line (right of the name), not on a line of its own. */}
         <span className="sk-rt">
-          {task.title}
+          {/* In progress: a yellow highlight on the circle; the yellow line only where there's no circle. */}
+          <span className={select || isList || !onComplete ? ip.lineClass(key, task.status === "done") : undefined}>{task.title}</span>
+          {sourceId === "ticktick" && isHabit(task) ? <ReviewDot id={task.id} title={task.title} /> : null}
           {starred ? (
             <span className="sk-fact sk-starred sk-rt-star" title="Starred" aria-label="Starred">
               <Icon name="star" size={12} />
@@ -301,6 +313,7 @@ function TaskRow({
         {narrow ? null : when.text}
       </span>
       <Icon name="chevron" className="sk-rchev" size={14} />
+      {plainMenu.menu}
       {menuOpen && onStar ? (
         <DayMenu
           itemKey={key}
@@ -321,7 +334,7 @@ function TaskRow({
           }
           backToSelf={
             task.id.startsWith("self:")
-              ? () => setSelfHome(task.id.slice(5), undefined)
+              ? () => moveSelfTask(task.id.slice(5), sourceId, "self")
               : undefined
           }
           move={
@@ -514,6 +527,7 @@ function StarredRow({
   const { addPin, removePin, isPinned, lanes } = usePriorityPins();
   const bind = useRowGesture(() => setMenu(true));
   const key = pinKey(sourceId, item.id);
+  const ip = useInProgress();
   const pinned = isPinned(sourceId, item.id);
   const critical = isCritical(sourceId, item.id);
   const level = levelOf(sourceId, item.id);
@@ -534,6 +548,7 @@ function StarredRow({
           <Circle
             onDone={() => onComplete(item)}
             label={`Done: ${item.title}`}
+            className={ip.checkClass(key)}
           />
         ) : null}
       </span>
@@ -550,7 +565,7 @@ function StarredRow({
           .filter(Boolean)
           .join(" — ")}
       >
-        <span className="sk-rt">{item.title}</span>
+        <span className="sk-rt"><span className={onComplete ? undefined : ip.lineClass(key)}>{item.title}</span></span>
         {item.tag || due || meta || pinned ? (
           <span className="sk-rs sk-facts">
             {pinned ? (
@@ -619,7 +634,7 @@ function StarredRow({
           }
           backToSelf={
             item.id.startsWith("self:")
-              ? () => setSelfHome(item.id.slice(5), undefined)
+              ? () => moveSelfTask(item.id.slice(5), sourceId, "self")
               : undefined
           }
           critical={{
@@ -758,7 +773,16 @@ function SiteShelves({ snapshot }: { snapshot: SourceSnapshot }) {
                 <li key={t.id} className="sk-row">
                   <span className="sk-rlead" />
                   <span className="sk-rmain">
-                    {t.originUrl ? (
+                    {t.siteListId ? (
+                      <button
+                        type="button"
+                        className="sk-rt sk-shelf-link"
+                        onClick={() => openSiteList(t.siteListId!)}
+                        title={`${hint} · open this list`}
+                      >
+                        {t.title}
+                      </button>
+                    ) : t.originUrl ? (
                       <a
                         className="sk-rt sk-shelf-link"
                         href={t.originUrl}
@@ -799,7 +823,7 @@ function SiteShelves({ snapshot }: { snapshot: SourceSnapshot }) {
                       <button
                         type="button"
                         className="sk-btn is-small"
-                        onClick={() => setSiteBList(snapshot.source, t.id, false)}
+                        onClick={() => bListMove(pinKey(snapshot.source as SourceId, t.id))?.(false)}
                         title="Back to this site's main tasks"
                         aria-label={`Move ${t.title} back to the main tasks`}
                       >
@@ -1313,16 +1337,25 @@ function AllTasks({
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
   onCompleteTask: (source: SourceId, task: TaskItem) => void;
-  /** B-list tasks aren't in the task panel: they open the Self page, where the B-list lives. */
+  /** B-list tasks aren't in the task panel: they open their site's page, where its B-list lives. */
   onOpenSite?: (id: SourceId) => void;
 }) {
   const { lanes } = usePriorityPins();
   const projects = useOpenProjects();
   const bList = useSelfBList();
+  const ip = useInProgress();
   const heldLists = projectListIds(projects);
   const ledger = loadLedger();
   const selfDone = new Set(loadSelfItems().filter((i) => i.done).map((i) => i.id));
-  const [bOpen, setBOpen] = useState(false);
+  // Which sites' B-list folds are open in All (folded to start).
+  const [bOpen, setBOpen] = useState<Set<string>>(() => new Set());
+  const toggleB = (sid: string) =>
+    setBOpen((was) => {
+      const next = new Set(was);
+      if (next.has(sid)) next.delete(sid);
+      else next.add(sid);
+      return next;
+    });
   // The Action List's Ship Items (or a project holding it) already stands for every site's Ship Items list.
   const shipMixLive = Object.entries(lanes).some(
     ([k, e]) => k.startsWith("mix:") && e && !e.gone && e.auto === SHIP_MIX.auto,
@@ -1359,20 +1392,44 @@ function AllTasks({
                 (t) =>
                   t.status !== "done" &&
                   !isHabit(t) &&
+                  !isJotTask(sid, t) &&
                   !lanes[pinKey(sid, t.id)]?.lane &&
                   !(shipMixLive && t.id.startsWith("list:shipping:")) &&
                   !(t.kind === "list" && heldLists.has(t.id.slice(5))) &&
                   !lockedOut(pinKey(sid, t.id), lanes, snapshots, ledger, selfDone),
               )
               .sort(byDue),
-      projects: show === "tasks" ? [] : projects[sid] || [],
+      // A project in Doing Now (on its own or inside an Action List list) shows there, not here too.
+      projects: show === "tasks" ? [] : (projects[sid] || []).filter((p) => !cardInDoingNow(lanes, p.id)),
     }))
-    .map((b) => ({ ...b, blist: b.sid === "self" && show !== "projects" ? bList : [] }))
+    .map((b) => ({
+      ...b,
+      // Each site's B-list, folded under its box: Self's comes from the Self page's B-list, the rest from the site's B-list shelf.
+      blist: (show === "projects"
+        ? []
+        : b.sid === "self"
+          ? bList.map((x) => ({ ...x, key: pinKey("self", x.list ? `list:${x.id}` : x.id) }))
+          : (snapshots[b.sid]?.shelves?.find((x) => x.id === "blist")?.items || []).map((t) => ({
+              id: t.siteListId || t.id,
+              title: t.title,
+              list: Boolean(t.siteListId),
+              key: pinKey(b.sid, t.id),
+            }))
+      ).filter((x) => !lanes[x.key]?.lane),
+    }))
     .filter((b) => b.tasks.length || b.projects.length || b.blist.length);
   const total = boxes.reduce(
     (n, b) => n + b.tasks.length + b.projects.length,
     0,
   );
+  const bListItem = (key: string, on: boolean) => {
+    const move = bListMove(key);
+    return {
+      label: on ? "Move to B-list" : "Back to main tasks",
+      hidden: !move,
+      onSelect: () => move?.(on),
+    };
+  };
   const row = (sid: SourceId, t: TaskItem, extra = "") => {
     const key = pinKey(sid, t.id);
     const when = whenOf(t);
@@ -1380,11 +1437,11 @@ function AllTasks({
     const isList = t.kind === "list";
     const open = () => (isList ? openSiteList(t.id.slice(5)) : openTaskPanel(key));
     return (
-      <div key={key} className={`sk-all-row${extra}`} {...dragFrom(key)}>
+      <MenuRow key={key} className={`sk-all-row${extra}`} dragProps={dragFrom(key)} title={t.title} items={() => [ip.menuItem(key), bListItem(key, true)]}>
         {isList ? (
           <span className="sk-all-lead" aria-hidden="true" />
         ) : (
-          <Circle onDone={() => onCompleteTask(sid, t)} label={`Done: ${t.title}`} />
+          <Circle onDone={() => onCompleteTask(sid, t)} label={`Done: ${t.title}`} className={ip.checkClass(key)} />
         )}
         <button
           type="button"
@@ -1395,10 +1452,10 @@ function AllTasks({
           <span className="sk-all-type" aria-label={type.label} title={type.label}>
             <Icon name={type.icon} size={12} />
           </span>
-          <span className="sk-all-t">{t.title}</span>
+          <span className="sk-all-t"><span className={isList ? ip.lineClass(key) : undefined}>{t.title}</span></span>
         </button>
         {when.text ? <span className={`sk-all-when${when.late ? " is-late" : ""}`}>{when.text}</span> : null}
-      </div>
+      </MenuRow>
     );
   };
   return (
@@ -1433,15 +1490,15 @@ function AllTasks({
                 <span className="sk-all-n">{tasks.length + projs.length}</span>
               </h4>
               {projs.map((p) => (
-                <div key={`p-${p.id}`} className="sk-all-row is-project">
+                <MenuRow key={`p-${p.id}`} className="sk-all-row is-project" title={p.title} items={() => [ip.menuItem(focusCardProgressKey(p.id))]}>
                   <span className="sk-all-lead" aria-hidden="true" />
                   <button type="button" className="sk-all-main" onClick={() => openProject(p.id)} title={`${p.title} · Project`}>
                     <span className="sk-all-type" aria-label="Project" title="Project">
                       <Icon name="folder" size={12} />
                     </span>
-                    <span className="sk-all-t">{p.title}</span>
+                    <span className="sk-all-t"><span className={ip.lineClass(focusCardProgressKey(p.id))}>{p.title}</span></span>
                   </button>
-                </div>
+                </MenuRow>
               ))}
               {tasks.map((t) => row(sid, t))}
               {blist.length ? (
@@ -1449,36 +1506,35 @@ function AllTasks({
                   <button
                     type="button"
                     className="sk-all-subh"
-                    aria-expanded={bOpen}
-                    onClick={() => setBOpen((v) => !v)}
-                    title={bOpen ? "Fold the B-list" : "Show the B-list"}
+                    aria-expanded={bOpen.has(sid)}
+                    onClick={() => toggleB(sid)}
+                    title={bOpen.has(sid) ? "Fold the B-list" : "Show the B-list: not a priority, not counted"}
                   >
-                    <Icon name="chevron" size={9} className={bOpen ? "is-open" : ""} />
+                    <Icon name="chevron" size={9} className={bOpen.has(sid) ? "is-open" : ""} />
                     B-list <span className="sk-all-n">{blist.length}</span>
                   </button>
-                  {bOpen && blist.map((b) =>
-                    b.list ? (
-                      <div key={`bl-${b.id}`} className="sk-all-row">
+                  {bOpen.has(sid) &&
+                    blist.map((b) => (
+                      <MenuRow
+                        key={`bl-${b.key}`}
+                        className="sk-all-row"
+                        title={b.title}
+                        items={() => [ip.menuItem(b.key), bListItem(b.key, false)]}
+                      >
                         <span className="sk-all-lead" aria-hidden="true" />
-                        <button type="button" className="sk-all-main" onClick={() => openSiteList(b.id)} title={`${b.title} · B-list list`}>
-                          <span className="sk-all-type" aria-label="List" title="List">
-                            <Icon name="steps" size={12} />
+                        <button
+                          type="button"
+                          className="sk-all-main"
+                          onClick={() => (b.list ? openSiteList(b.id) : onOpenSite?.(sid))}
+                          title={`${b.title} · B-list ${b.list ? "list" : `task · opens ${sourceById[sid].shortName}`}`}
+                        >
+                          <span className="sk-all-type" aria-label={b.list ? "List" : "Task"} title={b.list ? "List" : "Task"}>
+                            <Icon name={b.list ? "steps" : "check"} size={12} />
                           </span>
-                          <span className="sk-all-t">{b.title}</span>
+                          <span className="sk-all-t"><span className={ip.lineClass(b.key)}>{b.title}</span></span>
                         </button>
-                      </div>
-                    ) : (
-                      <div key={`bt-${b.id}`} className="sk-all-row">
-                        <span className="sk-all-lead" aria-hidden="true" />
-                        <button type="button" className="sk-all-main" onClick={() => onOpenSite?.("self")} title={`${b.title} · B-list task · opens Self`}>
-                          <span className="sk-all-type" aria-label="Task" title="Task">
-                            <Icon name="check" size={12} />
-                          </span>
-                          <span className="sk-all-t">{b.title}</span>
-                        </button>
-                      </div>
-                    ),
-                  )}
+                      </MenuRow>
+                    ))}
                 </>
               ) : null}
             </section>
@@ -1503,6 +1559,7 @@ export function SitesTabs({
   onCompleteTask,
   onStarTask,
   extra,
+  jots,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
   enter: (id: SpaceId) => void;
@@ -1511,6 +1568,8 @@ export function SitesTabs({
   onCompleteTask: (source: SourceId, task: TaskItem) => void;
   onStarTask: (source: SourceId, task: TaskItem) => void;
   extra?: Partial<Record<SourceId, ReactNode>>;
+  /** Self captures for the Jots tab (thoughts, ideas, voice memos). */
+  jots?: JotsSelf;
 }) {
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
@@ -1518,9 +1577,11 @@ export function SitesTabs({
   const [saved, setSaved] = useState(() =>
     readSaved<string>("sk-sites-tab", "all"),
   );
-  const id: SourceId | "all" = (all as string[]).includes(saved)
-    ? (saved as SourceId)
-    : "all";
+  const id: SourceId | "all" | "jots" = saved === "jots"
+    ? "jots"
+    : (all as string[]).includes(saved)
+      ? (saved as SourceId)
+      : "all";
   // Same rule as each site's count: what's in Doing Now or organized into a focus isn't counted again.
   const allCount = all
     .flatMap((sid) => (snapshots[sid]?.tasks || []).map((t) => ({ sid, t })))
@@ -1528,16 +1589,18 @@ export function SitesTabs({
       ({ sid, t }) =>
         t.status !== "done" &&
         !isHabit(t) &&
+        !isJotTask(sid, t) &&
         !lanes[pinKey(sid, t.id)]?.lane &&
         !inFocusPlan(focusLinks, pinKey(sid, t.id), t.title),
     ).length;
+  const jotsCount = useJotsCount(snapshots, jots?.captures);
   // Fold just the open site away (Doing Now above stays); picking a tab opens it again.
   const [shut, setShut] = useState(() => readSaved<boolean>("sk-sites-shut", false));
   const setShutSaved = (v: boolean) => {
     setShut(v);
     writeSaved("sk-sites-shut", v);
   };
-  const pick = (next: SourceId | "all") => {
+  const pick = (next: SourceId | "all" | "jots") => {
     setSaved(next);
     writeSaved("sk-sites-tab", next);
     if (shut) setShutSaved(false);
@@ -1545,14 +1608,15 @@ export function SitesTabs({
   return (
     <div className="sk-sitetabs">
       <div className="sk-sitetabs-bar">
-      <SegTabs<SourceId | "all">
+      <SegTabs<SourceId | "all" | "jots">
         label="Sites"
         value={id}
         onPick={pick}
         items={[
           { id: "all", label: "All", count: allCount },
+          { id: "jots", label: "Jots", count: jotsCount },
           ...all.map((sid) => ({
-            id: sid as SourceId | "all",
+            id: sid as SourceId | "all" | "jots",
             label: sourceById[sid].shortName,
             count: shownMetric(sid, snapshots[sid], lanes, (k, t) => inFocusPlan(focusLinks, k, t)).value || 0,
           })),
@@ -1572,6 +1636,8 @@ export function SitesTabs({
       {shut ? null : <div className="sk-pane" key={id}>
         {id === "all" ? (
           <AllTasks snapshots={snapshots} onCompleteTask={onCompleteTask} onOpenSite={openSource} />
+        ) : id === "jots" ? (
+          <Jots snapshots={snapshots} onCompleteTask={onCompleteTask} self={jots} />
         ) : (
           <SiteBlock
             tabbed
@@ -1593,6 +1659,7 @@ export function SitesTabs({
 /** Today › Sites: a list of every site grouped like the sidebar; picking one opens that site right here. */
 const DOING_NOW = "doing-now";
 const ALL_SITES = "all";
+const JOTS = "jots";
 
 export function SitePicker({
   snapshots,
@@ -1604,6 +1671,7 @@ export function SitePicker({
   extra,
   storeKey = "sk-today-site",
   doingNow,
+  jots,
 }: {
   snapshots: Record<SourceId, SourceSnapshot>;
   enter: (id: SpaceId) => void;
@@ -1617,6 +1685,8 @@ export function SitePicker({
   storeKey?: string;
   /** The Doing Now board (Action List + On Deck): first choice in the dropdown. */
   doingNow?: ReactNode;
+  /** Self captures for the Jots choice. */
+  jots?: JotsSelf;
 }) {
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
@@ -1625,6 +1695,7 @@ export function SitePicker({
   const id = all.includes(saved) ? (saved as SourceId) : null;
   const showDoing = Boolean(doingNow) && saved === DOING_NOW;
   const showAll = saved === ALL_SITES;
+  const showJots = saved === JOTS;
   const pick = (next: string) => {
     setSaved(next);
     writeSaved(storeKey, next);
@@ -1635,17 +1706,18 @@ export function SitePicker({
   const paneHead = useContext(PaneToolSlotContext);
   const bar = (
       <div className={`sk-sitepick-bar${paneHead ? " is-inbar" : ""}`}>
-        {id || showDoing || showAll ? (
+        {id || showDoing || showAll || showJots ? (
           <button type="button" className="sk-sitepick-back" onClick={() => pick("")} aria-label="Back to all sites" title="Back to all sites">
             <Icon name="chevron" size={12} />
             <span>All sites</span>
           </button>
         ) : null}
         <span>Site</span>
-        <select value={showDoing ? DOING_NOW : showAll ? ALL_SITES : id || ""} onChange={(e) => pick(e.target.value)} aria-label="Pick a site">
+        <select value={showDoing ? DOING_NOW : showAll ? ALL_SITES : showJots ? JOTS : id || ""} onChange={(e) => pick(e.target.value)} aria-label="Pick a site">
           <option value="">Choose a site…</option>
           {doingNow ? <option value={DOING_NOW}>Doing Now</option> : null}
           <option value={ALL_SITES}>All (every open item)</option>
+          <option value={JOTS}>Jots (thoughts, ideas, memos, Making)</option>
           {SITE_ROWS.map((r) => (
             <optgroup key={r.title} label={r.title}>
               {r.ids.map((sid) => (
@@ -1664,6 +1736,10 @@ export function SitePicker({
       ) : showAll ? (
         <div className="sk-pane" key={ALL_SITES}>
           <AllTasks snapshots={snapshots} onCompleteTask={onCompleteTask} onOpenSite={openSource} />
+        </div>
+      ) : showJots ? (
+        <div className="sk-pane" key={JOTS}>
+          <Jots snapshots={snapshots} onCompleteTask={onCompleteTask} self={jots} />
         </div>
       ) : id ? (
         <div className="sk-pane" key={id}>

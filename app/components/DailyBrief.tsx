@@ -23,7 +23,7 @@ import type { Entry, useShortTermFocus } from './FocusSection';
 import { sourceById } from '../../lib/sources';
 import { focusCollections } from '../../lib/focusRouting';
 import { LOG_LABEL, useTickTickOff } from '../../lib/ticktickLog';
-import { needsYou, setInboxStatus, useInbox } from '../../lib/routineInbox';
+import { inboxHeadline, needsYou, newUpdates, setInboxStatus, useInbox } from '../../lib/routineInbox';
 import { inboxSummary, RoutineInboxPop } from './RoutineInbox';
 
 const SEEN_KEY = 'lifehub-brief-seen';
@@ -201,11 +201,11 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
   const inboxRow = inbox.length ? <li key="inbox" className="sk-brow is-today is-inbox">
     <div className="sk-brow-line">
       <span className="sk-btag" data-tag="you">you</span>
-      <button type="button" className="sk-brow-main" onClick={() => setInboxOpen(true)} aria-haspopup="dialog" title="Findings from the daily Life Hub check that need you">
-        <span className="sk-brow-title"><span className="sk-brow-text">{needsYou(inbox).length ? `Needs you · ${needsYou(inbox).length} to confirm` : `Needs you · ${inbox.length} waiting on the daily check`}</span></span>
+      <button type="button" className="sk-brow-main" onClick={() => setInboxOpen(true)} aria-haspopup="dialog" title="From the daily Life Hub check: what needs you, and what it added">
+        <span className="sk-brow-title"><span className="sk-brow-text">{inboxHeadline(inbox)}</span></span>
         <small>{inboxSummary(inbox)}</small>
       </button>
-      <button type="button" className="sk-brow-clear" aria-label="Dismiss open findings" title="Dismiss the open ones (they won’t come back); replies stay" onClick={() => setInboxStatus(inbox.filter(i => !i.status).map(i => i.id), 'dismissed')}><Icon name="close" size={11} /></button>
+      <button type="button" className="sk-brow-clear" aria-label={needsYou(inbox).length ? 'Dismiss open findings' : 'Mark updates as read'} title={needsYou(inbox).length ? 'Dismiss the open ones (they won’t come back); replies and updates stay' : 'Mark the updates as read'} onClick={() => (needsYou(inbox).length ? setInboxStatus(needsYou(inbox).filter(i => !i.status).map(i => i.id), 'dismissed') : setInboxStatus(newUpdates(inbox).map(i => i.id), 'done'))}><Icon name="close" size={11} /></button>
     </div>
   </li> : null;
   const sendToList = (r: BucketRow) => {
@@ -237,7 +237,8 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
           {r.note || r.off ? <small>{[r.off, r.note].filter(Boolean).join(' · ')}</small> : null}
         </button>
         {r.pins.length ? <button type="button" className={`sk-brow-pin${pinned ? ' is-on' : ''}`} aria-pressed={pinned} aria-label={pinned ? `Take ${r.title} off the Action List` : `Send ${r.title} to the Action List`} title={pinned ? 'On your Action List (tap to take it off)' : kids ? 'Send all of these to the Action List as one list' : 'Send to the Action List'} onClick={() => sendToList(r)}><Icon name="pin" size={12} /></button> : null}
-        {depth ? null : <button type="button" className="sk-brow-clear" aria-label={`Clear ${r.title} from today’s brief`} title="Clear from today’s brief (it can come back tomorrow)" onClick={() => dismissIds(r.ids)}><Icon name="close" size={11} /></button>}
+        {/* TickTick tasks inside the folded list clear one at a time too (Randy, Dec 17). Only hides them here; TickTick itself is untouched. */}
+        {depth && r.go !== 'ticktick' ? null : <button type="button" className="sk-brow-clear" aria-label={`Clear ${r.title} from today’s brief`} title="Clear from today’s brief (it can come back tomorrow)" onClick={() => dismissIds(r.ids)}><Icon name="close" size={11} /></button>}
       </div>
       {kids && isOpen ? <ul className="sk-brow-kids">{kids.map(k => bucketRow(k, depth + 1))}</ul> : null}
     </li>;

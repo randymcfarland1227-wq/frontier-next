@@ -7,11 +7,11 @@ import { sourceById, isMusicTask, MUSIC_HUB_URL } from '../../lib/sources';
 import { PLAN, openTaskPanel, pinKey, usePriorityPins } from '../../lib/priorityPins';
 import { DayMenu, shortDue } from './DayMenu';
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from '../../lib/taskTags';
-import { setSelfHome } from '../../lib/adapters/self';
-import { moveItem, removeItem } from '../../lib/siteMoves';
+import { moveItem, moveSelfTask, removeItem } from '../../lib/siteMoves';
 import { setRoleActive, shelfOf } from '../../lib/roleShelves';
 import { byLevel, useFeaturedLevels } from '../../lib/featuredLevels';
 import { GestureRow } from './RowMenu';
+import { useInProgress } from '../../lib/inProgress';
 import { LevelDot } from './LevelDot';
 import { CriticalFlag } from './CriticalFlag';
 import { readSaved, writeSaved, STORAGE_KEYS } from '../../lib/storage';
@@ -29,6 +29,7 @@ export function FeaturedList({
 }) {
   const copy = sourceById[sourceId];
   const { levelOf, cycle, isCritical, toggleCritical } = useFeaturedLevels();
+  const ip = useInProgress();
   // Critical first, then red, yellow, green, then the rest.
   const sorted = byLevel(snapshot.featured, f => levelOf(sourceId, f.id), f => isCritical(sourceId, f.id));
   const [showAll, setShowAll] = useState(false);
@@ -94,7 +95,7 @@ export function FeaturedList({
               <div className="featured-main">
                 {item.tag ? <span className={`task-tag tone-${tagTone(item.tag)}`}>{item.tag}</span> : null}
                 <button type="button" className="origin-link task-open" onClick={() => openTaskPanel(pinKey(sourceId, item.id))} title="Open details, subtasks and plan">
-                  <strong>{item.title}</strong>
+                  <strong className={onComplete ? undefined : ip.lineClass(pinKey(sourceId, item.id))}>{item.title}</strong>
                 </button>
                 {isMusicTask(item.title) ? (
                   <a className="row-music" href={MUSIC_HUB_URL} target="_blank" rel="noopener noreferrer" title="Open Music Hub" aria-label="Open Music Hub">
@@ -109,7 +110,7 @@ export function FeaturedList({
                 {onComplete ? (
                   <button
                     type="button"
-                    className="row-action"
+                    className={['row-action', ip.checkClass(pinKey(sourceId, item.id))].filter(Boolean).join(' ')}
                     onClick={() => onComplete(item)}
                     aria-label={`Complete ${item.title}`}
                   >
@@ -131,7 +132,7 @@ export function FeaturedList({
                       ? { value: item.tag || '', suggestions: TAG_SUGGESTIONS[sourceId] || [], onChange: t => setTaskTag(sourceId, item.id, t) }
                       : undefined
                   }
-                  backToSelf={item.id.startsWith('self:') ? () => setSelfHome(item.id.slice(5), undefined) : undefined}
+                  backToSelf={item.id.startsWith('self:') ? () => moveSelfTask(item.id.slice(5), sourceId, 'self') : undefined}
                   critical={{ on: isCritical(sourceId, item.id), onClick: () => toggleCritical(sourceId, item.id) }}
                   move={sourceId !== 'self' ? { from: sourceId, onMove: to => moveItem(sourceId, item, to) } : undefined}
                   onRemove={sourceId !== 'self' ? () => removeItem(sourceId, item.id) : undefined}

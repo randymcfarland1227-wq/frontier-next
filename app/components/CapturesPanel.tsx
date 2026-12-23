@@ -16,6 +16,7 @@ import {
 import type { FocusArea } from '../../lib/focusAreas';
 import type { SelfItem } from '../../lib/adapters/self';
 import { useRowMenu, type RowMenuItem } from './RowMenu';
+import { useInProgress } from '../../lib/inProgress';
 import { Circle, ListHead, Row, Tag } from '../sticker/kit';
 import { Icon } from '../sticker/Icon';
 import { VoiceMemoList } from './VoiceMemoList';
@@ -635,12 +636,15 @@ export function CapturesPanel({
 
 /** A Self task in the kit row: circle to finish, the day as its value, everything else in the right-click / long-press menu. */
 function SelfListRow({ l, open, items, inMotion }: { l: SiteList; open: number; items: () => RowMenuItem[]; inMotion?: boolean }) {
-  const { bind, menu } = useRowMenu(items, l.name);
+  const ip = useInProgress();
+  const ipKey = pinKey('self', `list:${l.id}`);
+  const { bind, menu } = useRowMenu(() => [ip.menuItem(ipKey), ...items()], l.name);
+  const name = <span className={ip.lineClass(ipKey)}>{l.name}</span>;
   return (
     <>
       <Row
         bind={bind}
-        title={open ? <><CountDot />{l.name}</> : l.name}
+        title={open ? <><CountDot />{name}</> : name}
         className={inMotion ? 'self-in-motion' : undefined}
         value={inMotion ? 'In Doing now' : undefined}
         sub={<span className="sk-facts"><span className="sk-fact"><Icon name="steps" size={14} />List · {open} open</span></span>}
@@ -667,7 +671,10 @@ function SelfTaskRow({
   onUndo: () => void;
   children?: ReactNode;
 }) {
-  const { bind, menu } = useRowMenu(items, t.title);
+  const ip = useInProgress();
+  const ipKey = pinKey('self', t.id);
+  const { bind, menu } = useRowMenu(() => [ip.menuItem(ipKey, t.done), ...items()], t.title);
+  const name = <span>{t.title}</span>;
   const { isPinned } = usePriorityPins();
   const inMotion = isPinned('self', t.id);
   const late = Boolean(t.due && !t.done && t.due < localDay());
@@ -676,8 +683,8 @@ function SelfTaskRow({
       <Row
         bind={t.done ? bind : { ...bind, ...pinDragProps(pinKey('self', t.id)) }}
         className={t.done ? 'is-done' : inMotion ? 'self-in-motion' : undefined}
-        lead={t.done ? null : <Circle onDone={onDone} label={`Done: ${t.title}`} />}
-        title={t.done ? t.title : <><CountDot />{t.title}</>}
+        lead={t.done ? null : <Circle onDone={onDone} label={`Done: ${t.title}`} className={ip.checkClass(ipKey)} />}
+        title={t.done ? t.title : <><CountDot />{name}</>}
         sub={<>{sub}{inMotion ? <span className="sk-facts">↗ In Doing now</span> : null}</>}
         value={t.due ? dueLabel(t.due) : undefined}
         valueTone={late ? 'late' : undefined}

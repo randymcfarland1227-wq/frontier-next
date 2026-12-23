@@ -15,6 +15,8 @@ import { readSaved, writeSaved, STORAGE_KEYS } from './storage';
 import { addSelfItem, setSelfHome, SELF_ITEMS_EVENT } from './adapters/self';
 import type { SourceId } from './types';
 import { addMusicTasks } from './musicHub';
+import { loadLanes, saveLanes, type BeforeStep } from './priorityPins';
+import { loadLevels, levelKey, LEVELS_EVENT } from './featuredLevels';
 
 export const HIDDEN_EVENT = 'lifehub:hidden-items';
 export type HiddenItems = Record<string, { mark: string | null; at: string }>;
@@ -31,6 +33,72 @@ export const MOVE_TARGETS: Array<[string, string]> = [
   ['candle', 'Peculiar Candle'],
   ['music', 'Music Hub'],
 ];
+
+/** Sites a Self task can live on (Music Hub keeps its own tasks, so it's a copy-and-leave move, not one of these). */
+export const SELF_HOMES: Array<[string, string]> = MOVE_TARGETS.filter(([id]) => id !== 'music');
+
+/** A Self task's id on a site: its own id on Self, `self:<id>` anywhere else. */
+const selfIdOn = (site: string, selfId: string) => (site === 'self' ? selfId : `self:${selfId}`);
+
+/**
+ * Move a Self task to another site (or back to Self), keeping everything Life Hub holds on it.
+ * Its pin key changes with its site (`self:<id>` ↔ `<site>:self:<id>`), so its Doing Now place, plan note,
+ * subtasks, steps, lock, day, worksheets, priority color, Critical and in-progress marks are carried to the
+ * new key, and any task that links it as a subtask or waits on it points at the new key. Its Self record
+ * (title, details, day, star) and research notes don't depend on the site. Returns the new key.
+ */
+export function moveSelfTask(selfId: string, from: string, to: string): string {
+  const oldKey = `${from}:${selfIdOn(from, selfId)}`;
+  const newKey = `${to}:${selfIdOn(to, selfId)}`;
+  if (from === to) return oldKey;
+  const at = new Date().toISOString();
+
+  const lanes = loadLanes();
+  let lanesChanged = false;
+  if (lanes[oldKey]) {
+    lanes[newKey] = { ...lanes[oldKey], at };
+    lanes[oldKey] = { lane: null, order: 0, at };
+    lanesChanged = true;
+  }
+  const repoint = (steps?: BeforeStep[]) => steps?.map(s => (s.pin === oldKey ? { ...s, pin: newKey } : s));
+  for (const [k, e] of Object.entries(lanes)) {
+    if (!e) continue;
+    const hits = [...(e.subs || []), ...(e.before || [])].some(s => s.pin === oldKey) || (e.lock?.kind === 'task' && e.lock.key === oldKey);
+    if (!hits) continue;
+    lanes[k] = {
+      ...e,
+      ...(e.subs ? { subs: repoint(e.subs) } : {}),
+      ...(e.before ? { before: repoint(e.before) } : {}),
+      ...(e.lock?.kind === 'task' && e.lock.key === oldKey ? { lock: { ...e.lock, key: newKey } } : {}),
+      at,
+    };
+    lanesChanged = true;
+  }
+
+  // Color, Critical and in-progress marks (its own and its subtasks') live in the levels map.
+  const levels = loadLevels();
+  const oldLevel = levelKey(from as SourceId, selfIdOn(from, selfId));
+  const newLevel = levelKey(to as SourceId, selfIdOn(to, selfId));
+  const renames: Array<[string, string]> = [[oldLevel, newLevel], [`${oldLevel}::critical`, `${newLevel}::critical`]];
+  for (const k of Object.keys(levels)) {
+    if (k === `progress::${oldKey}` || k.startsWith(`progress::${oldKey}#`)) renames.push([k, `progress::${newKey}${k.slice(`progress::${oldKey}`.length)}`]);
+  }
+  let levelsChanged = false;
+  for (const [a, b] of renames) {
+    if (!levels[a]?.level) continue;
+    levels[b] = { ...levels[a], at };
+    levels[a] = { level: null, at };
+    levelsChanged = true;
+  }
+
+  setSelfHome(selfId, to === 'self' ? undefined : to);
+  if (lanesChanged) saveLanes(lanes);
+  if (levelsChanged) {
+    writeSaved(STORAGE_KEYS.featuredLevels, levels);
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(LEVELS_EVENT));
+  }
+  return newKey;
+}
 
 /** Key for the hidden list: a moved Self task is keyed by its Self id wherever it lives. */
 export function hiddenKey(source: string, id: string): string {
@@ -91,7 +159,7 @@ export function moveItem(
   }
   const home = to === 'self' ? undefined : to;
   if (item.id.startsWith('self:')) {
-    setSelfHome(item.id.slice(5), home);
+    moveSelfTask(item.id.slice(5), source, home || 'self');
     return;
   }
   const [created] = addSelfItem(item.title, item.detail || '', {

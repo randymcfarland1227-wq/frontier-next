@@ -28,7 +28,6 @@ import {
   setSelfDue,
   toggleSelfComplete,
   toggleSelfStar,
-  setSelfHome,
   SELF_ITEMS_EVENT,
   type SelfItem,
 } from '../lib/adapters/self';
@@ -74,7 +73,7 @@ import {
   reopenCompletion,
   type CompletionStats,
 } from '../lib/completions';
-import { addCapture, captureLinksOf, loadCaptures, markPromoted, setCaptureStatus, updateCapture, catchListOf, type Capture } from '../lib/captures';
+import { addCapture, CAPTURES_EVENT, captureLinksOf, loadCaptures, markPromoted, setCaptureStatus, updateCapture, catchListOf, type Capture } from '../lib/captures';
 import { CatchLists, catchPatch } from './components/CatchLists';
 import { CapturesPanel } from './components/CapturesPanel';
 import { REFRESH_EVENT, syncGoogleNow } from '../lib/syncNow';
@@ -120,16 +119,20 @@ import {
 import { ruleFor, saveTaskRule, sourceRuleKey, taskRuleKey, useTaskRules } from '../lib/taskRules';
 import { FlowSyncReview } from './components/FlowSyncReview';
 import { WhyView } from './components/WhyView';
+import { OPEN_REFLECTION_EVENT } from '../lib/reflections';
 import { DailyGrounding } from './components/DailyGrounding';
-import { isHidden, loadHidden, restoreItem, useHiddenItems } from '../lib/siteMoves';
+import { isHidden, loadHidden, moveSelfTask, restoreItem, useHiddenItems } from '../lib/siteMoves';
 import { SiteListHost } from './components/SiteListDialog';
 import { ResearchHost } from './components/ResearchPanel';
+import { HabitReviewHost } from './components/HabitReview';
 import { DebtPopHost } from './components/DebtPop';
 import { applySiteLists, siteListForTask, withShippingLists, openSiteList, SiteListsContext, useSiteListStore } from '../lib/siteLists';
 import { FOCUS_LIST_EVENT, moveFitnessToOngoing, ONGOING_KEY, readOngoingIds, seedOngoingGoals } from '../lib/ongoingGoals';
-import { debtDues, useDebtFile } from '../lib/debtFile';
-import { useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
+import { debtDues, owedOf, useDebtFile } from '../lib/debtFile';
+import { addToBListShelf, useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
 import { LogsView } from './components/LogsView';
+import { CompletionLog } from './components/CompletionLog';
+import { offerCompletionLog } from '../lib/completionLogs';
 import { UpdateNotice } from './components/UpdateNotice';
 import { BackupGuard } from './components/BackupGuard';
 import { TaskSorting } from './components/TaskSorting';
@@ -140,17 +143,20 @@ import { billDues, fromDayKey, loadCachedSchedule, paidBillKeys, pullScheduleSna
 import { lifeSubDues, useLifeSubs, withoutSheetTwins } from '../lib/lifeSubs';
 import { hubCardDues, useExtraCards } from '../lib/extraCards';
 import { FinanceTaskAdd } from './components/FinanceTaskAdd';
+import { MoneyQuickAddHost } from './components/MoneyQuickAdd';
 import { metaName, useMoneyMeta } from '../lib/moneyMeta';
 import { payPlanDues, usePayPlans } from '../lib/payPlans';
 import { findingPaymentDues, useFindings } from '../lib/finFindings';
 import { linkedChildren, usePriorityPins } from '../lib/priorityPins';
 import { titlesByKey, withLinkedShelves } from '../lib/linkedSubtasks';
+import { focusPinItems } from '../lib/focusPins';
 import { applyBillEdits, useBillEdits } from '../lib/billEdits';
-import { crossOffEdit, loadCachedMoney, moneyBillDues, parseMoney, pullMoneySnapshot, renameEdits, rowChangeEdits, type CellEdit, type MoneySnapshot } from '../lib/money';
+import { cardUtilization, crossOffEdit, loadCachedMoney, moneyBillDues, parseMoney, pullMoneySnapshot, renameEdits, rowChangeEdits, type CellEdit, type MoneySnapshot } from '../lib/money';
 import { useSheetSaves } from '../lib/sheetQueue';
 import { lockNow } from '../lib/locks';
 import { setSheetWriter } from './components/BillControls';
 import { setMeta as setMoneyMetaEntry } from '../lib/moneyMeta';
+import { copySheetRunsToRefresh } from '../lib/agentRefresh';
 import { MoneyPage, MoneyPanelHost } from './components/MoneyPage';
 
 const starterFocus: FocusItem[] = [
@@ -238,6 +244,10 @@ export function LifeHub() {
   const sheet = useSheetSaves(cachedMoney);
   const moneySnap = sheet.snap;
   const moneyModel = useMemo(() => (moneySnap ? parseMoney(moneySnap) : null), [moneySnap]);
+  // Run agent results in the money sheet also land in Money › Summary › Fetching Refresh (lib/agentRefresh.ts).
+  useEffect(() => {
+    copySheetRunsToRefresh(moneySnap);
+  }, [moneySnap]);
   // Paid on Life Hub: logged here (synced), and a sheet row is crossed off in the sheet too.
   // Focus-card bill rows (and anything else) can ask to mark a bill paid: lib/finLinks requestPayBill.
   const payBillRef = useRef<(key: string) => void>(() => {});
@@ -589,6 +599,18 @@ export function LifeHub() {
     return () => window.removeEventListener(SYNCED_EVENT, reload);
   }, [setLedger, syncSelf, setSnapshots]);
 
+  // Why › Being caught a line to a Self list, or a Self catch asked to open the reflection it came from.
+  useEffect(() => {
+    const reloadCaptures = () => setCaptures(loadCaptures());
+    const openWhy = () => setActive('why');
+    window.addEventListener(CAPTURES_EVENT, reloadCaptures);
+    window.addEventListener(OPEN_REFLECTION_EVENT, openWhy);
+    return () => {
+      window.removeEventListener(CAPTURES_EVENT, reloadCaptures);
+      window.removeEventListener(OPEN_REFLECTION_EVENT, openWhy);
+    };
+  }, []);
+
   // Tag untagged history once areas are known; re-runs as snapshots arrive with project/kind info.
   const taggedLedger = useMemo(() => {
     if (!focusConfig) return ledger;
@@ -730,13 +752,19 @@ export function LifeHub() {
     if (out.role) out.role = withRoleShelves(out.role, roleActive);
     // Resale: Item prep decisions and price cuts waiting on an offer don't count as open.
     if (out.resale) out.resale = withTaggedShelves(out.resale);
-    // Venture Lab: reminders and B-listed items sit on their own shelves, off the open count.
-    if (out.income) out.income = withSiteBList(withTaggedShelves(out.income), 'income', roleActive);
+    // Venture Lab: Overview reminders sit on their own shelf, off the open count.
+    if (out.income) out.income = withTaggedShelves(out.income);
+    // Every site: B-listed items sit on the site's B-list shelf, off its open count.
+    for (const id of Object.keys(out) as SourceId[]) if (out[id]) out[id] = withSiteBList(out[id]!, id, roleActive);
+    const homedBList: Partial<Record<SourceId, TaskItem[]>> = {};
     for (const item of selfItems) {
       const home = item.home as SourceId | undefined;
       if (!home || home === 'self' || !out[home]) continue;
-      // B-list tasks live in the Self page's B-list, whatever site they were filed under.
-      if (item.blist && !item.done) continue;
+      // A B-listed Self task filed under a site joins that site's B-list shelf (and stays on the Self page's B-list).
+      if (item.blist && !item.done) {
+        if (hiddenItems[`self::${item.id}`]?.mark !== 'hide') (homedBList[home] ||= []).push({ id: `self:${item.id}`, title: item.title, detail: item.detail, status: 'open' });
+        continue;
+      }
       if (hiddenItems[`self::${item.id}`]?.mark === 'hide') continue;
       // A finance task written to the Radall Task List shows once: as the sheet's row when the
       // Radall sync has it (matched by title), and on its own only until that sync arrives.
@@ -764,6 +792,7 @@ export function LifeHub() {
       const metrics = !item.done && Number.isFinite(snap.metrics?.open) ? { ...snap.metrics, open: Number(snap.metrics.open) + 1 } : snap.metrics;
       out[home] = { ...snap, tasks: [...snap.tasks, task], featured, metrics };
     }
+    for (const [home, items] of Object.entries(homedBList) as Array<[SourceId, TaskItem[]]>) out[home] = addToBListShelf(out[home]!, items);
     for (const id of Object.keys(out) as SourceId[]) {
       const snap = out[id];
       if (!snap) continue;
@@ -785,7 +814,9 @@ export function LifeHub() {
   // count through their parent. Keep the source records available to their existing pop-outs.
   const linkedPools = useMemo(() => {
     const titles = titlesByKey(taskPools);
-    const parentTitle = (key: string) => (key.startsWith('project:') ? key.slice(8) : priorityLanes[key]?.title || titles.get(key) || 'another task');
+    // A project list item (`self:ftask:…`) isn't in any site feed: its title is on the project card.
+    const stepTitle = (key: string) => (key.startsWith('self:ftask:') ? focusPinItems().find(f => `self:${f.id}` === key)?.title : undefined);
+    const parentTitle = (key: string) => (key.startsWith('project:') ? key.slice(8) : priorityLanes[key]?.title || titles.get(key) || stepTitle(key) || 'another task');
     return withLinkedShelves(taskPools, subtaskLinks, parentTitle);
   }, [taskPools, subtaskLinks, priorityLanes]);
   const displaySiteLists = useMemo(() => withShippingLists(linkedPools, siteListStore), [linkedPools, siteListStore]);
@@ -1042,6 +1073,24 @@ export function LifeHub() {
       .filter(d => (seen.has(d.key) ? false : (seen.add(d.key), true)))
       .map(d => ({ ...d, days: Math.round((fromDayKey(d.due).getTime() - t0) / 86_400_000) }));
   }, [moneyModel, payPlans, lifeSubs, schedule, billEdits, extraCards, moneyMeta, findings]);
+  // Center › Root: the month at a glance (bills and subscriptions paid so far), card use and what's owed.
+  const centerMoney = useMemo(() => {
+    const now = new Date();
+    const month = duesForMonth(now).filter(d => !d.skipped);
+    const subKeys = new Set(lifeSubDues(lifeSubs, new Set<string>(), now, 45, 120, true).map(d => d.key));
+    const count = (list: BillDue[]) => ({ paid: list.filter(d => paidKeys.has(d.key)).length, total: list.length });
+    const util = cardUtilization(moneyModel);
+    const items = debts.file?.items || [];
+    const behind = owedOf(items.filter(i => i.group === 'behind'), debts.marks);
+    const liability = owedOf(items.filter(i => i.group !== 'behind' && i.group !== 'credit'), debts.marks);
+    return {
+      month: month.length ? { bills: count(month.filter(d => !subKeys.has(d.key))), subs: count(month.filter(d => subKeys.has(d.key))) } : null,
+      cards: util.limit ? [{ name: 'Cards', owed: util.limitOwed, limit: util.limit }] : [],
+      debts: debts.file ? { behind, liability, items: [] } : null,
+      savings: [],
+      incoming: [],
+    };
+  }, [duesForMonth, lifeSubs, paidKeys, moneyModel, debts.file, debts.marks]);
   const monthDues = useMemo(() => duesForMonth(new Date()), [duesForMonth]);
 
   // Dated tasks for the calendar: Self tasks with a day, and Priority items given a day there
@@ -1206,6 +1255,9 @@ export function LifeHub() {
     if (source === 'gmail') unstarGmail(id);
 
     if (source === 'ticktick') {
+      // A habit or task with its own log (weigh-in, a Why › Logs routine, a Music Hub session) offers it now,
+      // dated today. The check-off above is already done; skipping the log saves nothing.
+      offerCompletionLog(id, title, taskNow?.detail);
       const habit = isTickTickHabit({ id, kind: taskNow?.kind });
       if (habit) {
         checkInTickTickHabit(id);
@@ -1384,7 +1436,7 @@ goalsData ? (
               onTaskUndo={id => syncSelf(toggleSelfComplete(id))}
               // Star = the Self card's Starred list; Pin (there) is what sends it to Priority.
               onTaskStar={id => syncSelf(toggleSelfStar(id))}
-              onTaskMove={(id, home) => syncSelf(setSelfHome(id, home))}
+              onTaskMove={(id, home) => { moveSelfTask(id, 'self', home); syncSelf(loadSelfItems()); }}
               onStatus={(id, status) => setCaptures(setCaptureStatus(id, status))}
               onPatch={(id, patch) => setCaptures(updateCapture(id, patch))}
               onPromote={promoteCapture}
@@ -1459,6 +1511,7 @@ goalsData ? (
               overdue={overdue}
               bills={bills}
               pursuits={activePursuits(snapshots.income)}
+              money={centerMoney}
             />
           )}
           renderBalance={period =>
@@ -1475,6 +1528,13 @@ goalsData ? (
             ) : null
           }
           capturesPanel={capturesPanelEl}
+          jots={{
+            captures,
+            areas: focusConfig?.areas || [],
+            onStatus: (id, status) => setCaptures(setCaptureStatus(id, status)),
+            onPatch: (id, patch) => setCaptures(updateCapture(id, patch)),
+            onPromote: promoteCapture,
+          }}
         />
       ) : active === 'money' ? (
         moneyPage
@@ -1483,7 +1543,7 @@ goalsData ? (
       ) : active === 'body' || active === 'marvel' || active === 'musichub' ? (
         <LogsView id={active} />
       ) : active === 'why' ? (
-        <WhyView goalsPanel={whyPanel} goals={goalsData} />
+        <WhyView goalsPanel={whyPanel} goals={goalsData} snapshots={visibleSnapshots} bills={moneyDues} enter={enter} />
       ) : active === 'settings' ? (
         <div className="settings-view">
           <SiteIconSettings />
@@ -1532,7 +1592,9 @@ goalsData ? (
       <SiteListHost />
       <PayLaterGroupHost bills={moneyDues} paidAt={paidAt} />
       <ResearchHost />
+      <HabitReviewHost />
       <MoneyPanelHost model={moneyModel} dues={moneyDues} monthDues={monthDues} paidAt={paidAt} onPaid={payBill} />
+      <MoneyQuickAddHost model={moneyModel} dues={moneyDues} onSave={sheet.save} />
       <DebtPopHost />
       <FocusDrawer
         open={focusOpen}
@@ -1574,6 +1636,7 @@ goalsData ? (
           onCancel={() => setPendingArea(null)}
         />
       ) : null}
+      <CompletionLog enter={enter} />
     </main>
     </SiteListsContext.Provider>
   );

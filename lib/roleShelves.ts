@@ -7,7 +7,8 @@
 
 import { useEffect, useState } from 'react';
 import { readSaved, writeSaved, STORAGE_KEYS } from './storage';
-import type { SourceSnapshot, TaskItem } from './types';
+import type { SourceId, SourceSnapshot, TaskItem } from './types';
+import { metricsAfterLocalComplete } from './actionable';
 
 export const ROLE_ACTIVE_EVENT = 'lifehub:role-active';
 export type RoleActive = Record<string, { mark: string | null; at: string }>;
@@ -100,10 +101,12 @@ export function withTaggedShelves(snap: SourceSnapshot): SourceSnapshot {
 }
 
 /**
- * B-list for site items (2026-12-04, Venture Lab first): not a priority, kept on the site's "B-list"
- * shelf and off its open count. Rides the same cloud-synced map as roleActive, under `bl:<site>:<id>`.
+ * B-list for site items (2026-12-04 Venture Lab, 2026-12-23 every site): not a priority, kept on the
+ * site's "B-list" shelf and off its open count (and off All, where it shows as that site's folded B-list).
+ * Rides the same cloud-synced map as roleActive, under `bl:<site>:<id>`. Self keeps its own B-list
+ * (`blist` on the Self item); a Self task filed under a site joins that site's B-list shelf (addToBListShelf).
  */
-export const BLIST_SITES: readonly string[] = ['income'];
+export const isBListSite = (source: string) => Boolean(source) && source !== 'self';
 const blKey = (source: string, id: string) => `bl:${source}:${id}`;
 
 export function setSiteBList(source: string, id: string, on: boolean) {
@@ -113,16 +116,39 @@ export function setSiteBList(source: string, id: string, on: boolean) {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(ROLE_ACTIVE_EVENT));
 }
 
+const BLIST_SHELF = { id: 'blist', label: 'B-list' } as const;
+
+/** Add rows to the site's B-list shelf (made if missing). Rows passed here never counted, so counts stay. */
+export function addToBListShelf(snap: SourceSnapshot, items: TaskItem[]): SourceSnapshot {
+  if (!items.length) return snap;
+  const shelves = [...(snap.shelves || [])];
+  const at = shelves.findIndex(s => s.id === BLIST_SHELF.id);
+  const have = at >= 0 ? shelves[at].items : [];
+  const merged = [...have, ...items.filter(t => !have.some(h => h.id === t.id))];
+  if (at >= 0) shelves[at] = { ...shelves[at], items: merged };
+  else shelves.push({ ...BLIST_SHELF, items: merged });
+  return { ...snap, shelves, metrics: { ...snap.metrics, bList: merged.length } };
+}
+
 export function withSiteBList(snap: SourceSnapshot, source: string, marks: RoleActive): SourceSnapshot {
+  if (!isBListSite(source)) return snap;
   const on = (id: string) => marks[blKey(source, id)]?.mark === 'blist';
-  const items = snap.tasks.filter(t => on(t.id) && t.status !== 'done');
+  const items = snap.tasks.filter(t => on(t.id) && t.status !== 'done' && t.kind !== 'habit' && !t.id.startsWith('habit-'));
   if (!items.length) return snap;
   const ids = new Set(items.map(t => t.id));
-  return {
+  // Counts drop the way they do when the item is finished on Life Hub (sites that send their own count,
+  // like Radall's or Outlook's), but the done counters stay: a B-listed item isn't done.
+  let metrics = snap.metrics;
+  for (const t of items) metrics = metricsAfterLocalComplete(source as SourceId, { ...snap, metrics }, t.id);
+  metrics = { ...metrics };
+  for (const k of ['done', 'completedTasks']) {
+    if (k in (snap.metrics || {})) metrics[k] = snap.metrics[k];
+    else delete metrics[k];
+  }
+  return addToBListShelf({
     ...snap,
     tasks: snap.tasks.filter(t => !ids.has(t.id)),
     featured: snap.featured.filter(f => !ids.has(f.id)),
-    metrics: { ...snap.metrics, bList: items.length },
-    shelves: [...(snap.shelves || []), { id: 'blist', label: 'B-list', items }],
-  };
+    metrics,
+  }, items);
 }

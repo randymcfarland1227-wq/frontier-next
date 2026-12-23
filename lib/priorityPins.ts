@@ -172,10 +172,23 @@ export function savePriorityPins(pins: string[]) {
   saveLanes(map);
 }
 
+/**
+ * A repeating task (TickTick series, routine) keeps one id, so every occurrence shares one entry here.
+ * When it was checked off inside an Action List list (struck through there, off the plan), adding it
+ * again is a new occurrence: it starts as its own row instead of pulling that finished list back up
+ * (Randy, Dec 22: Daily Work & Income Flow re-added on Monday brought back Friday's "Friyay" list).
+ * The old list itself is left as it was. Reopening a crossed-off row in its list doesn't come through here.
+ */
+function freshCopy(prev: LaneEntry): LaneEntry {
+  if (prev.lane || !prev.doneTitle) return prev;
+  return { ...prev, mix: undefined, doneTitle: undefined, joined: undefined };
+}
+
 /** Put a task in a lane; `before` = key to land in front of (end of lane if omitted). */
 export function placePin(key: string, lane: Lane, before?: string) {
   const map = loadLanes();
   const at = new Date().toISOString();
+  if (map[key]) map[key] = freshCopy(map[key]);
   const inLane = Object.entries(map)
     .filter(([k, e]) => e.lane === lane && k !== key)
     .sort(([, a], [, b]) => a.order - b.order)
@@ -362,7 +375,7 @@ export function createMix(name: string, keys: string[]): string {
   const at = new Date().toISOString();
   const map = loadLanes();
   map[mixKey(id)] = { lane: null, order: 0, at, name };
-  for (const k of keys) map[k] = { ...(map[k] || { lane: PLAN, order: 9999, at }), mix: id, at, joined: at };
+  for (const k of keys) map[k] = { ...(map[k] || { lane: PLAN, order: 9999, at }), mix: id, at, joined: at, doneTitle: undefined };
   saveLanes(map);
   for (const k of keys) if (map[k].lane !== PLAN) placePin(k, PLAN);
   return id;
@@ -388,8 +401,47 @@ export function doneInMix(key: string, title: string) {
 export function addToMix(id: string, key: string) {
   const map = loadLanes();
   const at = new Date().toISOString();
-  map[key] = { ...(map[key] || { lane: PLAN, order: 9999, at }), mix: id, at };
+  // A crossed-off copy from an earlier list joins as a new, open row (not struck through).
+  const fresh = Boolean(map[key]?.doneTitle && !map[key]?.lane);
+  map[key] = { ...(map[key] || { lane: PLAN, order: 9999, at }), mix: id, at, ...(fresh ? { doneTitle: undefined, joined: at } : {}) };
   saveLanes(map);
+}
+
+/**
+ * Reorder the items inside a mix (Randy, Dec 16: "Wednesday" list, Daily Work & Income Flow first).
+ * `keys` is the order you want; they swap among the Action List spots the mix already holds, so the
+ * list itself keeps its place and nothing else moves. Members left out of `keys` keep their spots.
+ */
+export function orderMix(id: string, keys: string[]) {
+  const map = loadLanes();
+  const all = Object.entries(map)
+    .filter(([, e]) => e?.lane === PLAN)
+    .sort(([, a], [, b]) => a.order - b.order)
+    .map(([k]) => k);
+  const wanted = [...new Set(keys)].filter((k) => map[k]?.mix === id && map[k]?.lane === PLAN);
+  const set = new Set(wanted);
+  const slots = all.flatMap((k, i) => (set.has(k) ? [i] : []));
+  if (slots.length < 2) return;
+  slots.forEach((s, j) => (all[s] = wanted[j]));
+  const at = new Date().toISOString();
+  let changed = false;
+  all.forEach((k, i) => {
+    const prev = map[k];
+    if (prev.order === i) return;
+    // Bump the stamp on everything that moved, so the new order wins when devices sync.
+    map[k] = { ...prev, order: i, at };
+    changed = true;
+  });
+  if (changed) saveLanes(map);
+}
+
+/** Move `key` within a mix's shown order to index `to` (clamped). Returns the new order. */
+export function moveWithin(keys: string[], key: string, to: number): string[] {
+  const from = keys.indexOf(key);
+  if (from < 0) return keys;
+  const out = keys.filter((k) => k !== key);
+  out.splice(Math.max(0, Math.min(to, out.length)), 0, key);
+  return out;
 }
 
 /** Take one item out of its mix; it stays where it is on the Action List. */

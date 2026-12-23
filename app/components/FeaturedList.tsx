@@ -95,7 +95,7 @@ export function FeaturedList({
               <div className="featured-main">
                 {item.tag ? <span className={`task-tag tone-${tagTone(item.tag)}`}>{item.tag}</span> : null}
                 <button type="button" className="origin-link task-open" onClick={() => openTaskPanel(pinKey(sourceId, item.id))} title="Open details, subtasks and plan">
-                  <strong className={ip.lineClass(pinKey(sourceId, item.id))}>{item.title}</strong>
+                  <strong className={onComplete ? undefined : ip.lineClass(pinKey(sourceId, item.id))}>{item.title}</strong>
                 </button>
                 {isMusicTask(item.title) ? (
                   <a className="row-music" href={MUSIC_HUB_URL} target="_blank" rel="noopener noreferrer" title="Open Music Hub" aria-label="Open Music Hub">
@@ -110,7 +110,7 @@ export function FeaturedList({
                 {onComplete ? (
                   <button
                     type="button"
-                    className="row-action"
+                    className={['row-action', ip.checkClass(pinKey(sourceId, item.id))].filter(Boolean).join(' ')}
                     onClick={() => onComplete(item)}
                     aria-label={`Complete ${item.title}`}
                   >

@@ -5306,4 +5306,24 @@ button.bal-led-row:hover { background: color-mix(in srgb, var(--ev, #0f8a7e) 8%,
   text-underline-offset: 2px;
   text-decoration-skip-ink: none;
 }
+/* In progress on an item with a completion button (Randy 2026-12-22): a soft yellow glow on that button instead
+   of the line. Hover still shows the usual done colour, so it's clear the button finishes the item. */
+.sk-app .sk-circle.lh-inprog-check {
+  border-color: #f2c12e;
+  background: color-mix(in srgb, #f2c12e 24%, var(--sk-paper));
+  box-shadow: 0 0 0 3px color-mix(in srgb, #f2c12e 22%, transparent), 0 0 10px -2px color-mix(in srgb, #f2c12e 55%, transparent);
+}
+.sk-app .sk-circle.lh-inprog-check:hover { background: var(--sk-done); }
+.sk-app .plan-panel-compact .plan-before-list input[type=checkbox].lh-inprog-check:not(:checked) {
+  border-color: #f2c12e;
+  background: color-mix(in srgb, #f2c12e 24%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, #f2c12e 20%, transparent);
+}
+.sk-app .plan-panel-compact .plan-panel-done.lh-inprog-check,
+.sk-app .plan-panel-compact .plan-panel-done.lh-inprog-check:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #f2c12e 80%, transparent), 0 6px 18px -6px color-mix(in srgb, #f2c12e 65%, transparent);
+}
+.row-action.lh-inprog-check, .row-check.lh-inprog-check {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #f2c12e 80%, transparent), 0 0 10px -2px color-mix(in srgb, #f2c12e 55%, transparent);
+}
 .why-pane-pick { display: flex; align-items: center; gap: 8px; margin-left: auto; }

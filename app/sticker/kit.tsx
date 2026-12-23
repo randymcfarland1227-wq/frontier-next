@@ -279,11 +279,11 @@ export function Dot({ tone, hint }: { tone: Tone | 'red' | 'yellow' | 'green'; h
 }
 
 /** Reminders-style circle check. */
-export function Circle({ onDone, label }: { onDone: () => void; label: string }) {
+export function Circle({ onDone, label, className }: { onDone: () => void; label: string; className?: string }) {
   return (
     <button
       type="button"
-      className="sk-circle"
+      className={className ? `sk-circle ${className}` : 'sk-circle'}
       onClick={(e) => {
         e.stopPropagation();
         onDone();

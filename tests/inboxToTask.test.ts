@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { INBOX_KEY, inboxHeadline, loadInbox, markInboxTasked, needsYou, newUpdates, openInbox, replyToInbox, setInboxStatus } from '../lib/routineInbox';
+import { INBOX_KEY, inboxHeadline, loadInbox, markInboxTasked, needsYou, newUpdates, openInbox, replyToInbox, setInboxStatus, splitUpdateTitle, updateDays } from '../lib/routineInbox';
 import { addStepToList, eventTargetLists } from '../lib/combineProjects';
 
 const memory = new Map<string, string>();
@@ -51,4 +51,19 @@ test('updates are shown but never counted as something to confirm', () => {
   markInboxTasked('u', 'Finances');
   assert.deepEqual(openInbox().map(i => i.id), ['v']);
   assert.equal(inboxHeadline(openInbox()), 'Needs you · 1 waiting on the daily check');
+});
+
+test('the updates log keeps read and tasked updates, by day, newest first', () => {
+  memory.clear();
+  memory.set(INBOX_KEY, JSON.stringify({
+    a: { id: 'a', group: 'payments', title: 'Pay Toyota', run: '2026-12-23', at: 'x' },
+    u: { id: 'u', group: 'payments', kind: 'update', title: 'Added: Four+', run: '2026-12-22', at: 'x' },
+    v: { id: 'v', group: 'payments', kind: 'update', title: 'Changed: Fios', run: '2026-12-23', at: 'x' },
+    w: { id: 'w', group: 'payments', kind: 'update', title: 'Added: Dave', run: '2026-12-22', at: 'x' },
+  }));
+  setInboxStatus(['u'], 'done');
+  markInboxTasked('w', 'Finances');
+  assert.deepEqual(updateDays(loadInbox()).map(d => [d.day, d.items.map(i => i.id)]), [['2026-12-23', ['v']], ['2026-12-22', ['u', 'w']]]);
+  assert.deepEqual(splitUpdateTitle('Added: Four+'), { verb: 'Added', name: 'Four+' });
+  assert.deepEqual(splitUpdateTitle('Something else'), { name: 'Something else' });
 });

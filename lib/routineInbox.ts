@@ -105,7 +105,24 @@ export function markInboxTasked(id: string, where: string) {
   put({ ...s, [id]: { ...s[id], status: 'done', task: { where, at }, at } });
 }
 
-export function useInbox(): InboxItem[] {
+/** Every update by the day it was made, newest day first; read ones and ones made into tasks stay (Daily Updates log). */
+export function updateDays(s: InboxStore): { day: string; items: InboxItem[] }[] {
+  const days = new Map<string, InboxItem[]>();
+  for (const i of Object.values(s)) {
+    if (!i?.title || !isUpdate(i)) continue;
+    const day = i.run || '';
+    days.set(day, [...(days.get(day) || []), i]);
+  }
+  return [...days].sort(([a], [b]) => b.localeCompare(a)).map(([day, items]) => ({ day, items }));
+}
+
+/** "Added: Four+ subscription" → { verb: 'Added', name: 'Four+ subscription' } */
+export function splitUpdateTitle(title: string): { verb?: string; name: string } {
+  const m = /^(Added|Changed|Paid): (.+)$/.exec(title);
+  return m ? { verb: m[1], name: m[2] } : { name: title };
+}
+
+export function useInboxStore(): InboxStore {
   const [s, setS] = useState<InboxStore>(() => loadInbox());
   useEffect(() => {
     const on = () => setS(loadInbox());
@@ -118,5 +135,7 @@ export function useInbox(): InboxItem[] {
       window.removeEventListener('lifehub:synced', on);
     };
   }, []);
-  return openInbox(s);
+  return s;
 }
+
+export const useInbox = (): InboxItem[] => openInbox(useInboxStore());

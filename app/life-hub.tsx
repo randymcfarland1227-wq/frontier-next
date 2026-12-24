@@ -147,6 +147,8 @@ import { lifeSubDues, useLifeSubs, withoutSheetTwins } from '../lib/lifeSubs';
 import { hubCardDues, useExtraCards } from '../lib/extraCards';
 import { FinanceTaskAdd } from './components/FinanceTaskAdd';
 import { MoneyQuickAddHost } from './components/MoneyQuickAdd';
+import { QuickAddHost } from './components/QuickAdd';
+import type { SelfAddProps } from './components/SelfAddForm';
 import { metaName, useMoneyMeta } from '../lib/moneyMeta';
 import { payPlanDues, usePayPlans } from '../lib/payPlans';
 import { findingPaymentDues, useFindings } from '../lib/finFindings';
@@ -1425,24 +1427,30 @@ goalsData ? (
     window.addEventListener('lifehub:complete-task', on);
     return () => window.removeEventListener('lifehub:complete-task', on);
   }, []);
+  // The Self add box's saves: the Self page's add box and Home's + quick add use the same ones.
+  const selfAdd: SelfAddProps = {
+    areas: focusConfig?.areas || [],
+    onAdd: input => setCaptures(addCapture(input)),
+    onAddTask: (title, detail, focusAreaId, due, home) =>
+      syncSelf(addSelfItem(title, detail, { ...(focusAreaId ? { focusAreaId } : {}), ...(due ? { due } : {}), ...(home ? { home } : {}) })),
+    onLogTask: (title, detail, focusAreaId, at) => {
+      const items = logSelfItem(title, detail, focusAreaId || undefined, at);
+      setLedger(
+        recordCompletion('self', items[0].id, { via: 'self', title: items[0].title, at, focusAreaId: focusAreaId || undefined }),
+      );
+      syncSelf(items);
+    },
+  };
   // The Self add box (Inbox · Tasks · Promoted, voice memos, catch lists): Home's Self tab and the Self page share it.
   const capturesPanelEl = (
     <CapturesPanel full bills={moneyDues}
               captures={captures}
-              areas={focusConfig?.areas || []}
+              areas={selfAdd.areas}
               selfItems={selfItems}
-              onAdd={input => setCaptures(addCapture(input))}
-              onAddTask={(title, detail, focusAreaId, due, home) =>
-                syncSelf(addSelfItem(title, detail, { ...(focusAreaId ? { focusAreaId } : {}), ...(due ? { due } : {}), ...(home ? { home } : {}) }))
-              }
+              onAdd={selfAdd.onAdd}
+              onAddTask={selfAdd.onAddTask}
               onTaskDue={(id, due) => syncSelf(setSelfDue(id, due))}
-              onLogTask={(title, detail, focusAreaId, at) => {
-                const items = logSelfItem(title, detail, focusAreaId || undefined, at);
-                setLedger(
-                  recordCompletion('self', items[0].id, { via: 'self', title: items[0].title, at, focusAreaId: focusAreaId || undefined }),
-                );
-                syncSelf(items);
-              }}
+              onLogTask={selfAdd.onLogTask}
               onTaskDone={id => completeOnHub('self', id)}
               onTaskUndo={id => syncSelf(toggleSelfComplete(id))}
               // Star = the Self card's Starred list; Pin (there) is what sends it to Priority.
@@ -1607,6 +1615,7 @@ goalsData ? (
       <MoneyPanelHost model={moneyModel} dues={moneyDues} monthDues={monthDues} paidAt={paidAt} onPaid={payBill} />
       <BillFollowUpPop />
       <MoneyQuickAddHost model={moneyModel} dues={moneyDues} onSave={sheet.save} />
+      <QuickAddHost {...selfAdd} />
       <DebtPopHost />
       <FocusDrawer
         open={focusOpen}

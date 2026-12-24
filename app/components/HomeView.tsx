@@ -26,8 +26,8 @@ import { DailyBrief, BriefSummary } from "./DailyBrief";
 import { HeadsUp } from "./HeadsUp";
 import { DecidingReminder } from "./Deciding";
 import { useBriefPush } from "../../lib/dailyBrief";
-import { shownMetric } from "../../lib/actionable";
-import { PLAN, groupSteps, usePriorityPins } from "../../lib/priorityPins";
+import { openActionableTasks, shownMetric } from "../../lib/actionable";
+import { PLAN, groupSteps, pinKey, usePriorityPins } from "../../lib/priorityPins";
 import { criticalKeys, useFeaturedLevels } from "../../lib/featuredLevels";
 import {
   addDays,
@@ -68,6 +68,7 @@ import { VintedList } from "./VintedList";
 import { useFinLinker } from "./FocusCards";
 import { openTaskPanel } from "../../lib/priorityPins";
 import { MoneyQuickBar } from "./MoneyQuickAdd";
+import { QuickAddPlus } from "./QuickAdd";
 
 type TodayTab = "brief" | "rhythm" | "grounding" | "calendar" | "focus" | "goals" | "money" | "sites" | "worksheet";
 const TODAY_TABS: [TodayTab, string][] = [
@@ -222,6 +223,21 @@ export function HomeView({
     .filter((site) => site.count > 0)
     .sort((a, b) => b.count - a.count);
   const openTotal = openBySite.reduce((sum, site) => sum + site.count, 0);
+  // The Open pop-out: each site's open to-dos behind that number (Doing Now items are left out, as in the count;
+  // TickTick's number is due today + overdue, so its list is too).
+  const openLists = openBySite.map((site) => {
+    const snap = snapshots[site.id];
+    const today = new Date().toLocaleDateString("en-CA");
+    const items = openActionableTasks(snap)
+      .filter((t) =>
+        site.id === "ticktick"
+          ? Boolean(t.due) && (t.due || "").slice(0, 10) <= today
+          : site.id === "self" || !(lanes[pinKey(site.id, t.id)]?.lane || inFocusPlan(focusLinks, pinKey(site.id, t.id), t.title)),
+      )
+      .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"))
+      .slice(0, site.count);
+    return { ...site, items };
+  });
   // Bills: next unpaid due date per bill (paid on Life Hub = a Radall completion in the ledger).
   // Plus the Radall sheet's money items (bills, card mins, subscriptions, pay later) — calendar only, never tasks.
   const paidKeys = paidBillKeys(ledger);
@@ -659,6 +675,7 @@ export function HomeView({
         schedule={schedule}
         openTotal={openTotal}
         openSites={openBySite.length}
+        openLists={openLists}
         unfinished={unfinished}
         openFocus={openFocus}
         enter={enter}
@@ -681,6 +698,7 @@ export function HomeView({
         actions={
           <>
           {board && !center ? <PaneZoomButtons zoom={boardZoom} set={setBoardZoom} min={50} max={ZOOM_MAX} step={ZOOM_STEP} /> : null}
+          <QuickAddPlus />
           <div className="sk-seg sk-viewseg" role="group" aria-label="Today view">
             <button
               type="button"

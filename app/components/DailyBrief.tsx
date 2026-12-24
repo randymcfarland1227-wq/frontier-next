@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { briefBuckets, buildBrief, type BriefSection, type BucketRow, type BucketTag } from '../../lib/dailyBrief';
 import { focusPinItems } from '../../lib/focusPins';
 import { REFRESH_EVENT } from '../../lib/syncNow';
@@ -25,6 +25,7 @@ import { focusCollections } from '../../lib/focusRouting';
 import { LOG_LABEL, useTickTickOff } from '../../lib/ticktickLog';
 import { inboxHeadline, needsYou, newUpdates, setInboxStatus, useInbox } from '../../lib/routineInbox';
 import { inboxSummary, RoutineInboxPop } from './RoutineInbox';
+import './action-list-drag.css';
 
 const SEEN_KEY = 'lifehub-brief-seen';
 const DISMISS_KEY = 'lifehub-brief-dismissed';
@@ -101,7 +102,7 @@ export function BriefSummary({ snapshots, bills }: { snapshots: Record<SourceId,
 }
 
 const WEEKS_AHEAD = 1;
-type BRow = { id: string; title: string; note: string; tone?: string; pin?: string; go?: SpaceId; mix?: string; focusId?: string; priority?: FocusPriority; marker?: string; when?: string; finish?: () => void; off?: string; pct?: number | null };
+type BRow = { id: string; keys?: string[]; title: string; note: string; tone?: string; pin?: string; go?: SpaceId; mix?: string; focusId?: string; priority?: FocusPriority; marker?: string; when?: string; finish?: () => void; off?: string; pct?: number | null };
 type BCol = { id: string; title: string; rows: BRow[]; compact?: boolean; keepAll?: boolean; empty: string };
 
 export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, openFinance, complete }: {
@@ -174,9 +175,53 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
   };
   const cols: BCol[] = [
     { id: 'doing', title: 'Action List', keepAll: true, empty: 'Nothing selected in your Action List yet.', rows: groupSteps(plan, lanes).map((st): BRow => st.kind === 'one'
-      ? { id: `plan:${st.item.key}`, title: st.item.title, note: sourceById[st.item.source].shortName, pin: st.item.key, pct: cardPct(st.item.key), finish: complete && st.item.completable !== false ? () => finishPlan(st.item) : undefined }
-      : { id: `mix:${st.id}`, title: st.name, mix: st.id, note: [st.done.length ? `${st.done.length} of ${st.items.length + st.done.length} done` : `${st.items.length} items`, [...new Set(st.items.map(i => sourceById[i.source].shortName))].join(' · ')].join(' · ') }) },
+      ? { id: `plan:${st.item.key}`, keys: [st.item.key], title: st.item.title, note: sourceById[st.item.source].shortName, pin: st.item.key, pct: cardPct(st.item.key), finish: complete && st.item.completable !== false ? () => finishPlan(st.item) : undefined }
+      : { id: `mix:${st.id}`, keys: st.items.map(i => i.key), title: st.name, mix: st.id, note: [st.done.length ? `${st.done.length} of ${st.items.length + st.done.length} done` : `${st.items.length} items`, [...new Set(st.items.map(i => sourceById[i.source].shortName))].join(' · ')].join(' · ') }) },
   ];
+  // Action List order (Randy, Dec 23): drag a row by its grip, or arrow keys on the grip. Same order as Doing Now.
+  const actionRows = cols[0].rows;
+  const moveStep = (from: number, to: number) => {
+    if (to === from || to < 0 || to >= actionRows.length) return;
+    const order = actionRows.filter((_, i) => i !== from);
+    order.splice(to, 0, actionRows[from]);
+    const before = order[to + 1]?.keys?.[0];
+    for (const k of actionRows[from].keys || []) placePin(k, PLAN, before);
+  };
+  const listRef = useRef<HTMLUListElement>(null);
+  const dragAt = useRef<{ from: number; to: number; y0: number; mids: number[]; h: number } | null>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number; dy: number; h: number } | null>(null);
+  const gripDown = (i: number) => (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    const rows = Array.from(listRef.current?.children || []) as HTMLElement[];
+    const box = rows[i]?.getBoundingClientRect();
+    if (!box) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const gap = rows[1] ? rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().bottom : 6;
+    dragAt.current = { from: i, to: i, y0: e.clientY, h: box.height + gap, mids: rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }) };
+    setDrag({ from: i, to: i, dy: 0, h: box.height + gap });
+  };
+  const gripMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const d = dragAt.current;
+    if (!d) return;
+    const dy = e.clientY - d.y0;
+    const mid = d.mids[d.from] + dy;
+    const to = d.mids.filter((m, j) => j !== d.from && m < mid).length;
+    d.to = to;
+    setDrag({ from: d.from, to, dy, h: d.h });
+  };
+  const gripUp = () => {
+    const d = dragAt.current;
+    dragAt.current = null;
+    if (d) moveStep(d.from, d.to);
+    setDrag(null);
+  };
+  const shiftOf = (i: number) => {
+    if (!drag || i === drag.from) return 0;
+    if (drag.from < drag.to && i > drag.from && i <= drag.to) return -drag.h;
+    if (drag.from > drag.to && i >= drag.to && i < drag.from) return drag.h;
+    return 0;
+  };
   const focusCards = useMemo(() => [...focus.now[0], ...focus.weeks[0]].filter(c => c.date || c.eventId).map(c => ({ id: c.id, title: c.title, date: c.date, eventId: c.eventId })), [focus.now, focus.weeks]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const steps = useMemo(() => focusPinItems().filter(i => i.id.startsWith('ftask:')).map(i => ({ id: i.id, title: i.title, detail: i.detail })), [focus.now, focus.weeks, focus.ongoing]);
@@ -255,12 +300,20 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
         {(() => { const sec = (s: BCol) => <section key={s.id} className={`sk-brief-section${s.compact ? ' is-compact' : ''}${s.id === 'doing' ? ' is-numbered' : ''}`} aria-label={s.title}>
           <ListHead title={s.title} meta={s.rows.length} shut={Boolean(folds[s.id])} onToggle={() => toggle(s.id)} />
           {folds[s.id] ? null : <>
-            {s.rows.length ? <ul className="sk-brief-items">{s.rows.map(r0 => {
+            {s.rows.length ? <ul className={`sk-brief-items${s.id === 'doing' ? ' sk-al-list' : ''}${s.id === 'doing' && drag ? ' is-dragging' : ''}`} ref={s.id === 'doing' ? listRef : undefined}>{s.rows.map((r0, ri) => {
               const ttId = r0.pin?.startsWith('ticktick:') ? r0.pin.slice(9) : '';
               const r = !r0.off && ttId && briefOff[ttId] ? { ...r0, off: LOG_LABEL[briefOff[ttId]] } : r0;
               const isNew = !s.keepAll && !seen.includes(r.id);
               const open = r.id.startsWith('bill:') ? () => openMoneyDue(r.id.slice(5)) : r.mix ? () => requestOpenMix(r.mix!) : r.focusId ? () => setOpenFocusId(r.focusId!) : r.pin ? () => openTaskPanel(r.pin!) : r.go ? () => enter(r.go!) : undefined;
-              return <li key={r.id} className={`sk-brief-entry${r.off ? ' is-off' : ''}`} data-focus-priority={r.priority}>
+              const canDrag = s.id === 'doing' && s.rows.length > 1;
+              const held = canDrag && drag?.from === ri;
+              const dragStyle = canDrag && drag ? ({ transform: `translateY(${held ? drag.dy : shiftOf(ri)}px)` } as CSSProperties) : undefined;
+              return <li key={r.id} className={`sk-brief-entry${r.off ? ' is-off' : ''}${canDrag ? ' sk-al-row' : ''}${held ? ' is-held' : ''}`} data-focus-priority={r.priority} style={dragStyle}>
+                {canDrag ? <button type="button" className="sk-al-grip" aria-label={`Move ${r.title} (drag, or use the up and down arrow keys)`} title="Drag to reorder"
+                  onPointerDown={gripDown(ri)} onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={() => { dragAt.current = null; setDrag(null); }}
+                  onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); moveStep(ri, ri + (e.key === 'ArrowUp' ? -1 : 1)); } }}>
+                  <svg viewBox="0 0 8 14" aria-hidden="true"><circle cx="2" cy="2" r="1.2" /><circle cx="6" cy="2" r="1.2" /><circle cx="2" cy="7" r="1.2" /><circle cx="6" cy="7" r="1.2" /><circle cx="2" cy="12" r="1.2" /><circle cx="6" cy="12" r="1.2" /></svg>
+                </button> : null}
                 {open ? <button type="button" className="sk-brief-open" onClick={open} title={[r.title, r.note, r.priority ? FOCUS_PRIORITY_LABEL[r.priority] : ''].filter(Boolean).join(' · ')}>
                   <span className="sk-brief-title">{isNew && !s.compact ? <Dot tone="needs" hint="New since you last looked" /> : null}{r.marker ? <span className="sk-brief-kind">{r.marker}</span> : null}{r.title}{r.when ? <em className="sk-brief-when">{r.when}</em> : null}</span>
                   {r.note || r.off ? <small>{[r.off, r.note].filter(Boolean).join(' · ')}</small> : null}

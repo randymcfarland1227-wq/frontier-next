@@ -1,0 +1,31 @@
+/* Needs You / Done Today / Open pop-outs: Direction's dark glass (direction.css), with rows you can tap. */
+.sk-app .sk-dialog.sk-hp-pop { grid-template-rows: auto minmax(0, 1fr) auto; width: min(1380px, calc(100vw - 24px)); }
+.sk-app .sk-hp-cols { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); overflow: auto; align-content: start; scrollbar-width: thin; }
+.sk-app .sk-hp-col { max-height: 56vh; }
+.sk-app .sk-hp-col ul.sk-hp-rows { gap: 2px; }
+.sk-app .sk-hp-col li { padding: 0; overflow: visible; white-space: normal; }
+.sk-app .sk-hp-col li::before { top: .78em; }
+.sk-app .sk-hp-row {
+  display: grid; gap: 0; width: 100%; padding: 3px 6px 3px 11px; margin: 0; border: 0; border-radius: 8px;
+  background: none; color: inherit; text-align: left; font: inherit;
+}
+.sk-app button.sk-hp-row { cursor: pointer; transition: background .16s ease, transform .16s ease; }
+.sk-app button.sk-hp-row:hover, .sk-app button.sk-hp-row:focus-visible {
+  background: color-mix(in srgb, var(--tone) 16%, transparent); transform: translateX(2px); outline: none;
+}
+.sk-app .sk-hp-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px/1.35 "DM Sans", system-ui, sans-serif; color: #e6eaff; }
+.sk-app .sk-hp-row > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 10.5px/1.3 "DM Sans", system-ui, sans-serif; opacity: .58; }
+.sk-app .sk-hp-col li.is-late .sk-hp-row > small { color: #ffb3c0; opacity: .9; }
+.sk-app .sk-hp-col li.is-late::before { background: #ff8fa3; box-shadow: 0 0 6px #ff8fa3; }
+.sk-app .sk-hp-more { margin: 6px 0 0 11px; font: italic 500 11px/1.3 "DM Sans", system-ui, sans-serif; opacity: .55; }
+.sk-app .sk-hp-empty { margin: 4px 2px; font: 500 13px/1.4 "DM Sans", system-ui, sans-serif; opacity: .7; }
+.sk-app .sk-hp-foot {
+  justify-self: end; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); color: #dfe5ff; cursor: pointer;
+  font: 600 11.5px/1.2 "DM Sans", system-ui, sans-serif;
+}
+.sk-app .sk-hp-foot:hover { background: rgba(255, 255, 255, .13); }
+
+@media (max-width: 1100px) { .sk-app .sk-hp-cols { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
+@media (max-width: 900px) { .sk-app .sk-hp-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sk-app .sk-dialog.sk-hp-pop { overflow: auto; } }
+@media (max-width: 480px) { .sk-app .sk-hp-cols { grid-template-columns: 1fr; } }

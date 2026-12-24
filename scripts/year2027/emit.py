@@ -1,0 +1,15 @@
+import json
+Y=json.load(open('scripts/year2027/year.json'))
+L=[]
+L.append('/**\n * 2027 sky data for Map › 2027 (generated Dec 24, 2026 by scripts/year2027/*.py with PyEphem 4.2.1;\n * tropical zodiac, geocentric, positions of date). Every time is Eastern time (America/New_York), "YYYY-MM-DDTHH:mm".\n * Full moon times match nineplanets.org to the minute; eclipse times are NASA\'s greatest eclipse (eclipse.gsfc.nasa.gov).\n * Sunrise/sunset: Baltimore (39.29 N, 76.61 W), minutes after midnight, Jan 1 to Dec 31. Regenerate rather than hand-edit.\n */\n')
+L.append('export const MOON_SIGNS: Array<[string, number]> = '+json.dumps(Y['moonSigns'],separators=(',',':'))+';\n')
+L.append('export const PHASES: Array<[string, "new" | "first" | "full" | "last", string]> = '+json.dumps(Y['phases'],separators=(',',':'),ensure_ascii=False)+';\n')
+L.append('export const SUN_SIGNS: Array<[string, number]> = '+json.dumps(Y['sunSigns'],separators=(',',':'))+';\n')
+L.append('export type Retro = { planet: string; start: string; end: string; from: string; to: string; shadowStart?: string; shadowEnd?: string };\n')
+L.append('export const RETROGRADES: Retro[] = '+json.dumps(Y['retrogrades'],ensure_ascii=False)+';\n')
+L.append('export const JUPITER_VIRGO = '+json.dumps(Y['jupiterVirgo'])+';\n')
+L.append('export const ECLIPSES: Array<[string, "solar" | "lunar", string, string]> = '+json.dumps(Y['eclipses'],ensure_ascii=False)+';\n')
+L.append('export const SEASONS: Array<[string, string]> = '+json.dumps(Y['seasons'])+';\n')
+L.append('export const SUNRISE: number[] = '+json.dumps(Y['sunrise'],separators=(',',':'))+';\n')
+L.append('export const SUNSET: number[] = '+json.dumps(Y['sunset'],separators=(',',':'))+';\n')
+open('lib/year2027Sky.ts','w').write('\n'.join(L))

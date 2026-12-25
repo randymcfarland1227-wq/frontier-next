@@ -1,7 +1,7 @@
 "use client";
 
 import { inFocusPlan, useFocusLinks } from "../../lib/focusLinks";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SourceId, SourceSnapshot, SpaceId } from "../../lib/types";
 import { sourceById } from "../../lib/sources";
 import { DisplayControls } from "./DisplayControls";
@@ -53,23 +53,23 @@ const SITE_FALLBACK: Partial<Record<SourceId, IconName>> = {
 
 /** `tab: false` = sidebar and the phone's More sheet only (the phone tab bar holds 5). */
 const PAGES: { id: SpaceId; label: string; icon: IconName; hint: string; tab?: false }[] = [
-  { id: "home", label: "Home", icon: "home", hint: "Everything at a glance" },
-  { id: "why", label: "Why", icon: "compass", hint: "Summary, goals & effort, logs and Being" },
+  { id: "home", label: "Home", icon: "navHome", hint: "Everything at a glance" },
+  { id: "why", label: "Why", icon: "navWhy", hint: "Summary, goals & effort, logs and Being" },
   {
     id: "money",
     label: "Money",
-    icon: "wallet",
+    icon: "navMoney",
     hint: "Bills, cards, pay later and plans from the Radall sheet",
   },
   {
     id: "body",
     label: "Body",
-    icon: "apple",
+    icon: "navBody",
     hint: "Daylight Matrix: food and movement logs",
     tab: false,
   },
-  { id: "musichub", label: "Music", icon: "music", hint: "My Music Hub", tab: false },
-  { id: "marvel", label: "Marvel", icon: "paw", hint: "Marvel's Den", tab: false },
+  { id: "musichub", label: "Music", icon: "navMusic", hint: "My Music Hub", tab: false },
+  { id: "marvel", label: "Marvel", icon: "navMarvel", hint: "Marvel's Den", tab: false },
 ];
 
 /**
@@ -167,6 +167,44 @@ export function StickerShell({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [more]);
+
+  // While anything scrolls, <html data-scrolling> tells smooth.css to hold the sky still behind the glass
+  // (every glass panel re-blurs whatever moves behind it). It clears a moment after the scroll stops.
+  useEffect(() => {
+    const root = document.documentElement;
+    let timer = 0;
+    const onScroll = () => {
+      if (timer) window.clearTimeout(timer);
+      else root.dataset.scrolling = "1";
+      timer = window.setTimeout(() => {
+        delete root.dataset.scrolling;
+        timer = 0;
+      }, 180);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll, { capture: true });
+      if (timer) window.clearTimeout(timer);
+      delete root.dataset.scrolling;
+    };
+  }, []);
+
+  // A new page settles in with a short glide (movement only: fading would switch off the glass blur mid-way).
+  const mainRef = useRef<HTMLDivElement>(null);
+  const firstPage = useRef(true);
+  useEffect(() => {
+    if (firstPage.current) {
+      firstPage.current = false;
+      return;
+    }
+    const el = mainRef.current;
+    if (!el || typeof el.animate !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate([{ transform: "translate3d(0, 10px, 0)" }, { transform: "translate3d(0, 0, 0)" }], {
+      duration: 360,
+      easing: "cubic-bezier(.22, 1, .36, 1)",
+    });
+  }, [active]);
 
   const go = (id: SpaceId) => {
     setMore(false);
@@ -299,7 +337,7 @@ export function StickerShell({
       }}
       title="Map: every site you've built, in one place"
     >
-      <Icon name="map" />
+      <Icon name="navMap" />
       <span className="sk-navl">Map</span>
     </button>
   );
@@ -365,7 +403,7 @@ export function StickerShell({
         </div>
       </aside>
 
-      <div className="sk-main">
+      <div className="sk-main" ref={mainRef}>
         {active === "home" ? (
           <div className="sk-content">{children}</div>
         ) : (

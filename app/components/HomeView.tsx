@@ -77,7 +77,8 @@ const TODAY_TABS: [TodayTab, string][] = [
   ["focus", "Short-term focus"],
   ["goals", "Goals"],
   ["calendar", "Calendar"],
-  ["grounding", "Grounding"],
+  // Grounding moved into the top of Daily Rhythm (Randy, Dec 25, a trial: RhythmGrounding in DailyGrounding.tsx).
+  // To bring the old tab back, revert that change (the tab rendered DailyGrounding, which is still in the file).
   ["money", "Money"],
   ["sites", "Sites"],
   ["worksheet", "Worksheet"],
@@ -203,7 +204,7 @@ export function HomeView({
     title: string,
     due?: string,
   ) => void;
-  /** Daily grounding: reminder guides + directions (rendered by the page) */
+  /** Grounding affirmations strip, shown at the top of Daily Rhythm (rendered by the page) */
   grounding?: ReactNode;
   /** The Money page, shown unchanged as the last Today tab */
   money?: ReactNode;
@@ -262,6 +263,7 @@ export function HomeView({
   // Today is one section with tabs (Daily Brief | Grounding | Calendar | Short-term focus); the last tab is remembered on this device.
   const [todayTab, setTodayTab] = useState<TodayTab>(() => {
     const saved = readSaved<string>("sk-today-tab", "brief");
+    if (saved === "grounding") return "rhythm";
     return TODAY_TABS.some(([id]) => id === saved)
       ? (saved as TodayTab)
       : "brief";
@@ -382,6 +384,7 @@ export function HomeView({
   );
   const [todayTab2, setTodayTab2] = useState<TodayTab>(() => {
     const saved = readSaved<string>("sk-today-tab2", "calendar");
+    if (saved === "grounding") return "rhythm";
     return TODAY_TABS.some(([id]) => id === saved)
       ? (saved as TodayTab)
       : "calendar";
@@ -584,6 +587,7 @@ export function HomeView({
         ) : t === "rhythm" ? (
           <>
             <HeadsUp mode="card" ledger={ledger} schedule={schedule} snapshots={snapshots} />
+            {grounding}
             <FocusSection bare snapshots={snapshots} ledger={ledger} completeHabit={(x) => onCompleteTask("ticktick", x)} enter={enter} focus={shortTerm} events={linkItems} bills={bills} openFinance={(id, tab) => { requestOpenDebt(id, tab); enter("money"); }} />
           </>
         ) : t === "sites" ? (

@@ -122,7 +122,7 @@ import { ruleFor, saveTaskRule, sourceRuleKey, taskRuleKey, useTaskRules } from 
 import { FlowSyncReview } from './components/FlowSyncReview';
 import { WhyView } from './components/WhyView';
 import { OPEN_REFLECTION_EVENT } from '../lib/reflections';
-import { DailyGrounding } from './components/DailyGrounding';
+import { RhythmGrounding } from './components/DailyGrounding';
 import { isHidden, loadHidden, moveSelfTask, restoreItem, useHiddenItems } from '../lib/siteMoves';
 import { SiteListHost } from './components/SiteListDialog';
 import { ResearchHost } from './components/ResearchPanel';
@@ -1507,7 +1507,7 @@ goalsData ? (
           unfinished={unfinished}
           openFocus={() => setFocusOpen(true)}
           money={moneyPage}
-          grounding={<DailyGrounding move={visibleSnapshots.move} goals={goalsData} enter={enter} ticktick={visibleSnapshots.ticktick} ledger={visibleLedger} />}
+          grounding={<RhythmGrounding goals={goalsData} enter={enter} />}
           onBillPaid={payBill
           }
           focusConfig={focusConfig}

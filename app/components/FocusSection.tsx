@@ -39,6 +39,7 @@ import { EatingCheck } from "./EatingCheck";
 import { MACROS_HABIT_ID } from "../../lib/habitTiming";
 import { HABIT_TYPES, HABIT_TYPE_CHUNKS, habitTypeLabel, habitTypeOf, habitTypeRank, setHabitType, type HabitTypeId } from "../../lib/habitTypes";
 import { useMoneyMeta } from "../../lib/moneyMeta";
+import "./rhythm-polish.css";
 
 type Snaps = Record<SourceId, SourceSnapshot>;
 

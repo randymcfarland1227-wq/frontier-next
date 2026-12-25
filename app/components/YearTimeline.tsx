@@ -24,7 +24,7 @@ const BAR_GAP = 3;
 const PT_H = 22;
 const labelPx = (t: string) => t.length * 6.3;
 
-type Pop = { title: string; tone: string; facts: Fact[]; note?: string; source?: string };
+type Pop = { title: string; tone: string; facts: Fact[]; note?: string; you?: string; source?: string };
 
 function useNow() {
   const [now, setNow] = useState(() => new Date());
@@ -36,7 +36,7 @@ function useNow() {
 }
 
 const catOf = (lane: Lane["id"]) => CATEGORIES.find((c) => c.lanes.some((l) => l.id === lane))!;
-const popOf = (it: Item): Pop => ({ title: it.title, tone: it.tone, facts: it.facts, note: it.note, source: catOf(it.lane).source });
+const popOf = (it: Item): Pop => ({ title: it.title, tone: it.tone, facts: it.facts, note: it.note, you: it.you, source: catOf(it.lane).source });
 
 function PackedLane({ items, px, open }: { items: Item[]; px: number; open: (p: Pop) => void }) {
   const width = DAYS * px;
@@ -69,6 +69,9 @@ function PackedLane({ items, px, open }: { items: Item[]; px: number; open: (p: 
             aria-label={aria}
             title={aria}
           >
+            {it.ticks?.map((t) => (
+              <i key={t} className="yt-tick" style={{ left: (t - it.start) * px }} aria-hidden="true" />
+            ))}
             {it.core ? <b className="yt-core" style={{ left: (it.core[0] - it.start) * px, width: Math.max(2, (it.core[1] - it.core[0]) * px) }} aria-hidden="true" /> : null}
             <span>{showText ? it.label : w >= 12 && it.glyph ? it.glyph : ""}</span>
           </button>
@@ -161,7 +164,7 @@ function DaylightLane({ px, open }: { px: number; open: (p: Pop) => void }) {
       onPointerLeave={() => setHover(null)}
       onClick={(e) => {
         const i = at(e);
-        open({ title: `Daylight on ${dateText(dayIso(i))}`, tone: "#ffd86b", facts: daylightFacts(i), note: "Baltimore. The band's bottom edge is sunrise and its top edge is sunset, so the jumps in March and November are the clock changes.", source: CATEGORIES[4].source });
+        open({ title: `Daylight on ${dateText(dayIso(i))}`, tone: "#ffd86b", facts: daylightFacts(i), note: "Baltimore. The band's bottom edge is sunrise and its top edge is sunset, so the jumps in March and November are the clock changes.", source: CATEGORIES.find((c) => c.id === "light")?.source });
       }}
       role="img"
       aria-label="Sunrise and sunset in Baltimore across 2027"
@@ -241,6 +244,12 @@ function ItemPop({ pop, onClose }: { pop: Pop; onClose: () => void }) {
         ))}
       </dl>
       {pop.note ? <p className="yt-pop-note">{pop.note}</p> : null}
+      {pop.you ? (
+        <div className="yt-you">
+          <b>For you</b>
+          <p>{pop.you}</p>
+        </div>
+      ) : null}
       {pop.source ? <p className="yt-pop-src">{pop.source}</p> : null}
     </Dialog>
   );

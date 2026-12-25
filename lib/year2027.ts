@@ -12,6 +12,7 @@
  * - Health plan sign-up end: Maryland Health Connection (open enrollment Nov 1, 2026 to Jan 15, 2027).
  */
 import { ECLIPSES, JUPITER_VIRGO, MOON_SIGNS, PHASES, RETROGRADES, SEASONS, SUN_SIGNS, SUNRISE, SUNSET } from "./year2027Sky";
+import { HOUSE_STRETCHES, HOUSE_TOPIC, MY_DAYS, PLANS, TRANSITS, eclipseYou, houseName, lunationYou, retroYou, signHouseList, signHouses, stretchNote } from "./year2027Me";
 
 export const YEAR = 2027;
 export const DAYS = 365;
@@ -68,8 +69,10 @@ export type Item = {
   tone: string; // colour
   facts: Fact[];
   note?: string;
+  you?: string; // what it means for Randy's own chart or plans
   glyph?: string; // short mark shown when the bar is too thin for the label
   core?: [number, number]; // a stronger middle part (a retrograde inside its shadow)
+  ticks?: number[]; // exact dates inside a bar
   stars?: boolean;
 };
 
@@ -78,7 +81,9 @@ export type LaneId =
   | "fruit" | "veg" | "local"
   | "phase" | "msign"
   | "ssign" | "retro" | "turns"
-  | "light";
+  | "light"
+  | "transits" | "stretch" | "mydays"
+  | "body" | "trips" | "work" | "home";
 export type Lane = { id: LaneId; name: string; hint?: string; kind?: "pack" | "strip" | "phase" | "light" };
 export type Category = { id: string; name: string; where?: string; tone: string; lanes: Lane[]; source: string };
 
@@ -89,6 +94,15 @@ export const CATEGORIES: Category[] = [
       { id: "off", name: "Days off", hint: "Federal holidays, on the day they're observed" },
       { id: "fun", name: "Celebrations" },
       { id: "due", name: "Deadlines" },
+    ],
+  },
+  {
+    id: "plan", name: "Plan your year", tone: "#5ce0d0", source: "Your goals timed against Google Flights booking data, LinkedIn job-posting seasons and Apartment List rent seasons, with your chart's timing on top.",
+    lanes: [
+      { id: "body", name: "Body & energy" },
+      { id: "trips", name: "Trips & fun" },
+      { id: "work", name: "Work & money", hint: "Hiring seasons and your best push" },
+      { id: "home", name: "Home & the move" },
     ],
   },
   {
@@ -104,6 +118,14 @@ export const CATEGORIES: Category[] = [
     lanes: [
       { id: "phase", name: "Phases", hint: "Brightening toward full, fading toward new", kind: "phase" },
       { id: "msign", name: "Moon sign", hint: "Changes every 2 to 3 days", kind: "strip" },
+    ],
+  },
+  {
+    id: "me", name: "Your chart", where: "Born Dec 27, 2000, 1:24 PM, Towson", tone: "#ff8fd8", source: "Your birth chart (tropical, Placidus houses) from your chart site, checked against a separate calculation; transits worked out with an ephemeris.",
+    lanes: [
+      { id: "transits", name: "Your transits", hint: "Slow planets touching your chart. Ticks mark exact dates" },
+      { id: "stretch", name: "Through your houses", hint: "Where Jupiter, Venus and Mars spend time" },
+      { id: "mydays", name: "Your dates", hint: "Eclipses on your chart and your birthday" },
     ],
   },
   {
@@ -127,6 +149,8 @@ const day = (id: string, lane: LaneId, d: string, label: string, tone: string, n
 });
 const OFF = "#ff8fb1";
 const FUN = "#ffb36b";
+/** Like dateText, with the year added when it isn't 2027. */
+const dateYear = (s: string) => `${dateText(s)}${s.startsWith(String(YEAR)) ? "" : `, ${s.slice(0, 4)}`}`;
 const DUE = "#ff6b6b";
 const DAYS_ITEMS: Item[] = [
   day("ny", "off", "2027-01-01", "New Year's Day", OFF),
@@ -281,12 +305,13 @@ export const LEAD_IN = (() => {
   return prevFull && firstNew ? { full: prevFull.day, end: firstNew.day } : null;
 })();
 
-export function phaseFacts(p: PhaseMark): { title: string; facts: Fact[]; note?: string } {
+export function phaseFacts(p: PhaseMark): { title: string; facts: Fact[]; note?: string; you?: string } {
   const lun = LUNATIONS.find((l) => l.fullAt === p.at);
   const title = p.kind === "full" && lun ? `${lun.name}` : PHASE_WORD[p.kind];
   const facts: Fact[] = [["When", whenText(p.at)], ["Moon at", p.where]];
   if (p.kind === "full") facts.unshift(["Phase", "Full moon"]);
-  return { title, facts, note: p.kind === "full" ? lun?.note : p.kind === "new" ? "The Moon sits between Earth and the Sun, so it's dark. A common time to set intentions." : "Half lit." };
+  const you = p.kind === "new" || p.kind === "full" ? lunationYou(p.at, p.kind) : undefined;
+  return { title, facts, you, note: p.kind === "full" ? lun?.note : p.kind === "new" ? "The Moon sits between Earth and the Sun, so it's dark. A common time to set intentions." : "Half lit." };
 }
 
 const MOON_ITEMS: Item[] = MOON_SIGNS.map(([at, sign], i) => {
@@ -299,7 +324,8 @@ const MOON_ITEMS: Item[] = MOON_SIGNS.map(([at, sign], i) => {
   .map(({ s, e, at, next, sign, i }) => ({
     id: `msign-${i}`, lane: "msign", start: clampDay(s), end: clampDay(e), label: SIGNS[sign], glyph: GLYPH[sign], tone: signTone(sign),
     title: `Moon in ${SIGNS[sign]}`,
-    facts: [["Enters", whenText(at)], ["Leaves", next ? whenText(next[0]) : "—"], ["How long", lengthText(e - s)], ["Element", ELEMENT[sign % 4]]],
+    facts: [["Enters", whenText(at)], ["Leaves", next ? whenText(next[0]) : "—"], ["How long", lengthText(e - s)], ["Element", ELEMENT[sign % 4]], ["In your chart", signHouses(sign)]],
+    you: `Your mood and attention lean toward ${signHouseList(sign).map((h) => HOUSE_TOPIC[h]).join(", then ")} for these couple of days.`,
   }));
 
 /* ---------- Sky & astrology ---------- */
@@ -312,7 +338,10 @@ const SUN_ITEMS: Item[] = SUN_SIGNS.map(([at, sign], i) => {
   .map(({ at, sign, i, s, e, next }) => ({
     id: `ssign-${i}`, lane: "ssign", start: clampDay(s), end: clampDay(e), label: `${SIGNS[sign]} season`, glyph: GLYPH[sign], tone: signTone(sign),
     title: `${SIGNS[sign]} season`,
-    facts: [["Sun enters", whenText(at)], ["Sun leaves", next ? whenText(next[0]) : "—"], ["Element", ELEMENT[sign % 4]]],
+    facts: [["Sun enters", whenText(at)], ["Sun leaves", next ? whenText(next[0]) : "—"], ["Element", ELEMENT[sign % 4]], ["In your chart", signHouses(sign)]],
+    you: sign === 9
+      ? "Your birthday season. The Sun crosses your natal Sun and Mercury in your 9th house, then reaches your Midheaven: a natural time to set the year's direction."
+      : `The month's spotlight falls on ${signHouseList(sign).map((h) => HOUSE_TOPIC[h]).join(", then ")}.`,
   }));
 
 const PLANET_GLYPH: Record<string, string> = { Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄", Uranus: "♅", Neptune: "♆", Pluto: "♇" };
@@ -328,7 +357,7 @@ const RETRO_ITEMS: Item[] = RETROGRADES.map((r, i) => {
   return {
     id: `retro-${i}`, lane: "retro", start: clampDay(s), end: clampDay(e), core: [clampDay(dayOf(r.start)), clampDay(dayOf(r.end))],
     label: `${PLANET_GLYPH[r.planet]}\uFE0E ${r.planet} retrograde`, glyph: `${PLANET_GLYPH[r.planet]}\uFE0E`, tone: PLANET_TONE[r.planet] || "#ccc",
-    title: `${r.planet} retrograde`, facts,
+    title: `${r.planet} retrograde`, facts, you: retroYou(r.start, r.planet),
     note: `Retrograde means ${r.planet} looks like it's moving backward from Earth for a while. ${r.shadowStart ? "The shadow is the stretch before and after, when it covers the same degrees." : "It's a slow outer planet, so this lasts months."}${dayOf(r.start) < 0 ? " This one started in 2026." : ""}${dayOf(r.end) > DAYS ? " It ends in 2028." : ""}`,
   };
 });
@@ -338,6 +367,7 @@ const TURN_ITEMS: Item[] = [
   ...ECLIPSES.map(([at, kind, name, where], i): Item => ({
     id: `ecl-${i}`, lane: "turns", start: dayOf(at), label: name.replace(" eclipse", ""), title: name, tone: kind === "solar" ? "#ffb35c" : "#c9c4ff",
     glyph: kind === "solar" ? "●" : "◐",
+    you: eclipseYou(at),
     facts: [["Greatest", whenText(at)], ["At", where], ["Seen from Baltimore", at.startsWith("2027-08-17") ? "Yes, around 3 AM in the southwest sky, as a slight dimming" : at.startsWith("2027-02-20") ? "Barely: the Moon is just rising as it peaks" : "No"]],
     note: kind === "solar"
       ? name.startsWith("Total") ? "The Moon fully covers the Sun along a path through Spain, North Africa and the Middle East." : "The Moon covers the Sun's middle, leaving a ring of fire, over South America and the South Atlantic."
@@ -369,9 +399,55 @@ export function daylightFacts(i: number): Fact[] {
   return [["Sunrise", minText(rise)], ["Sunset", minText(set)], ["Daylight", `${Math.floor(len / 60)}h ${len % 60}m`]];
 }
 
+/* ---------- Your chart ---------- */
+
+const TRANSIT_TONE = { easy: "#6fe3b6", hard: "#ff8a7a", big: "#c99bff" } as const;
+const TRANSIT_KIND = { easy: "Easy, supportive", hard: "Tension that pushes growth", big: "Major, rare" } as const;
+const ME_ITEMS: Item[] = [
+  ...TRANSITS.flatMap((t) =>
+    t.windows
+      .map(([from, to], wi): Item => {
+        const s = dayOf(from);
+        const e = dayOf(plusDay(to));
+        const inside = t.exact.filter((x) => x >= from && x <= to);
+        return {
+          id: `tr-${t.id}-${wi}`, lane: "transits", start: clampDay(s), end: clampDay(e), label: t.title, title: t.title, tone: TRANSIT_TONE[t.tone],
+          ticks: inside.map(dayOf).filter((d) => d >= 0 && d <= DAYS),
+          facts: [
+            ["In effect", `${dateYear(from)} to ${dateYear(to)}`],
+            ["Exact", inside.length ? inside.map(dateYear).join(" and ") : t.exact.length ? t.exact.map(dateYear).join(" and ") : "Comes within a degree, never exact"],
+            ["Where", t.where],
+            ["Feel", TRANSIT_KIND[t.tone]],
+          ],
+          note: t.means, you: t.look,
+        };
+      })
+      .filter((it) => it.end! > 0 && it.start < DAYS),
+  ),
+  ...HOUSE_STRETCHES.map(([planet, house, from, to], i): Item => ({
+    id: `st-${i}`, lane: "stretch", start: clampDay(dayOf(from)), end: clampDay(dayOf(to)),
+    label: `${PLANET_GLYPH[planet]}\uFE0E ${planet} in your ${houseName(house).replace("your ", "")}`, glyph: `${PLANET_GLYPH[planet]}\uFE0E`,
+    title: `${planet} in ${houseName(house)}`, tone: planet === "Jupiter" ? "#ffb35c" : planet === "Venus" ? "#ff8fd8" : "#ff6b6b",
+    facts: [["From", dateText(from)], ["To", to >= "2028" ? "Into 2028" : dateText(to)], ["House covers", HOUSE_TOPIC[house]]],
+    you: stretchNote(planet, house),
+  })),
+  ...MY_DAYS.map((d): Item => ({
+    id: `my-${d.id}`, lane: "mydays", start: dayOf(d.at), label: d.label, title: d.title, tone: "#ff8fd8", glyph: d.glyph,
+    facts: [["When", d.at.includes("T") ? whenText(d.at) : dateText(d.at)]], you: d.note,
+  })),
+];
+
+/* ---------- Plan your year ---------- */
+
+const PLAN_TONE = { body: "#ff9e7a", trips: "#5cb8ff", work: "#b6e05a", home: "#ffd86b" } as const;
+const PLAN_ITEMS: Item[] = PLANS.map((p) => ({
+  id: `plan-${p.id}`, lane: p.lane, start: dayOf(p.start), end: p.end ? dayOf(plusDay(p.end)) : undefined, label: p.label, title: p.title, tone: PLAN_TONE[p.lane],
+  facts: p.facts, note: p.source ? `${p.note ? `${p.note} ` : ""}Source: ${p.source}.` : p.note, you: p.you,
+}));
+
 /* ---------- All items ---------- */
 
-export const ITEMS: Item[] = [...DAYS_ITEMS, ...FOOD_ITEMS, ...MOON_ITEMS, ...SUN_ITEMS, ...RETRO_ITEMS, ...TURN_ITEMS];
+export const ITEMS: Item[] = [...DAYS_ITEMS, ...PLAN_ITEMS, ...FOOD_ITEMS, ...MOON_ITEMS, ...ME_ITEMS, ...SUN_ITEMS, ...RETRO_ITEMS, ...TURN_ITEMS];
 
 /** Day of year for "now" on Randy's clock, or null outside 2027. */
 export function todayIndex(now: Date): number | null {

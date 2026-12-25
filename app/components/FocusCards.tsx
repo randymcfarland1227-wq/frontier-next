@@ -3213,7 +3213,7 @@ function SubTaskPop({
     closeRef.current?.focus();
     const onKey = (e: globalThis.KeyboardEvent) => {
       // A right-click menu or the open link picker takes Escape first.
-      if (document.querySelector(".row-menu, .sk-linkpick")) return;
+      if (document.querySelector(".row-menu:not([data-motion-ghost]), .sk-linkpick:not([data-motion-ghost])")) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         closeNow.current();

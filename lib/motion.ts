@@ -173,6 +173,13 @@ export function startMotion(root: HTMLElement, isQuiet: () => boolean): () => vo
 
   const observer = new MutationObserver((records) => {
     if (performance.now() > intentUntil || isQuiet() || reduced()) return;
+    try {
+      ease(records);
+    } catch {
+      /* motion is decoration: never let it break a click */
+    }
+  });
+  const ease = (records: MutationRecord[]) => {
     const added: HTMLElement[] = [];
     const gone: Gone[] = [];
     const swapParents = new Set<Node>();
@@ -194,13 +201,15 @@ export function startMotion(root: HTMLElement, isQuiet: () => boolean): () => vo
       });
       if (add && rem) swapParents.add(r.target);
     }
+    // A node taken out and put back (a list re-ordered) has moved, not come or gone: leave it alone.
+    const moved = new Set<Node>(gone.map((g) => g.node).filter((n) => added.includes(n as HTMLElement)));
     // Only the outermost of what changed together.
-    const top = added.filter((n) => !added.some((o) => o !== n && o.contains(n)));
+    const top = added.filter((n) => !moved.has(n) && !added.some((o) => o !== n && o.contains(n)));
     for (const g of gone) if (top.some((n) => n.parentNode === g.parent)) swapParents.add(g.parent);
     if (top.length + gone.length > MAX_BATCH) return;
-    for (const g of gone) if (!swapParents.has(g.parent)) leave(g);
+    for (const g of gone) if (!moved.has(g.node) && !swapParents.has(g.parent)) leave(g);
     for (const n of top) enter(n, swapParents.has(n.parentNode as Node));
-  });
+  };
   observer.observe(root, { childList: true, subtree: true });
 
   return () => {

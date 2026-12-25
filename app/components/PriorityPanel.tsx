@@ -219,7 +219,7 @@ export function PriorityPanel({
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest('.row-menu')) || document.querySelector('.row-menu')) return;
+      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest('.row-menu')) || document.querySelector('.row-menu:not([data-motion-ghost])')) return;
       if (e.key === 'Escape') closeLatest.current();
       if (e.key !== 'Tab') return;
       const fields = [...(panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled)') || [])].filter(el => el.getClientRects().length);

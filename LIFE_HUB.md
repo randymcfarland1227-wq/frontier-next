@@ -599,3 +599,8 @@ and no way to turn a list into one task's subtasks.
 - Data: hand-kept lists and sources in `lib/year2027.ts`; computed sky data in `lib/year2027Sky.ts`, made by
   `scripts/year2027/` (PyEphem). Nothing is saved, so no new storage keys. For 2028, rerun the scripts with the year
   changed and update the hand-kept lists (holidays, harvest dates stay roughly the same, full moon names, eclipses).
+- Dec 25, 2026 (Randy's ask): the 2027 tab got personal. New categories "Plan your year" (body, trips, work and money,
+  home and the move: his goals timed against Google Flights, LinkedIn hiring and Apartment List rent seasons) and
+  "Your chart" (his transits with exact-date ticks, Jupiter/Venus/Mars through his houses, eclipses on his chart,
+  birthday new moon, solar return). Every moon, sign, retrograde and eclipse pop-out has a "For you" line from his
+  natal chart (`lib/year2027Me.ts`; house data from `scripts/year2027/me.py` → `lib/year2027MeSky.ts`).

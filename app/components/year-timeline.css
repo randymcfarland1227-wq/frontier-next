@@ -199,3 +199,11 @@
 .sk-app .yt-view .sk-seg.yt-zoom button[aria-pressed="true"] { background: #eef1ff; color: #14162e; }
 /* A point near the year's end puts its label on the left of its dot */
 .sk-app .yt-pt.is-flip { flex-direction: row-reverse; margin-left: 0; transform: translateX(calc(-100% + 7px)); }
+
+/* Exact-date ticks inside a transit bar */
+.sk-app .yt-tick { position: absolute; top: 2px; bottom: 2px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #fff; box-shadow: 0 0 6px #fff, 0 0 0 1px rgba(13, 15, 34, .35); z-index: 2; }
+/* "For you" block in a pop-out: what it means for Randy's chart or plans */
+.sk-app .yt-you { padding: 10px 12px; border-radius: 12px; background: linear-gradient(135deg, rgba(255, 143, 216, .16), rgba(143, 155, 255, .12)); border: 1px solid rgba(255, 143, 216, .3); }
+.sk-app .yt-you b { display: block; margin-bottom: 4px; font: 800 11px/1 "DM Sans", system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #ffb3e6; }
+.sk-app .yt-you p { margin: 0; font: 600 13px/1.45 "DM Sans", system-ui, sans-serif; color: #fbeeff; }
+.sk-app .sk-dialog.yt-pop { max-height: 86vh; overflow: auto; }

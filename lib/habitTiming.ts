@@ -178,6 +178,14 @@ export const HEADS_UP_POPPED_KEY = 'lifehub-heads-up-popped';
 export const loadPopped = () => readSaved<string>(HEADS_UP_POPPED_KEY, '');
 export const savePopped = (day: string) => writeSaved(HEADS_UP_POPPED_KEY, day);
 
+/**
+ * Randy, Dec 25: once he's read the heads-up in Daily Rhythm he can dismiss it. Saved as the day the
+ * heads-up is for, so it stays gone for the rest of that night (until 6 AM) and the next night's comes back.
+ */
+export const HEADS_UP_DISMISSED_KEY = 'lifehub-heads-up-dismissed';
+export const loadDismissed = () => readSaved<string>(HEADS_UP_DISMISSED_KEY, '');
+export const saveDismissed = (day: string) => writeSaved(HEADS_UP_DISMISSED_KEY, day);
+
 export function headsUp(
   schedule: ScheduleWithReminders[] | null,
   ledger: CompletionLedger | undefined,

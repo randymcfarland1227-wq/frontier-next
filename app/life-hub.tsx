@@ -123,7 +123,7 @@ import { ruleFor, saveTaskRule, sourceRuleKey, taskRuleKey, useTaskRules } from 
 import { FlowSyncReview } from './components/FlowSyncReview';
 import { WhyView } from './components/WhyView';
 import { OPEN_REFLECTION_EVENT } from '../lib/reflections';
-import { DailyGrounding } from './components/DailyGrounding';
+import { RhythmGrounding } from './components/DailyGrounding';
 import { isHidden, loadHidden, moveSelfTask, restoreItem, useHiddenItems } from '../lib/siteMoves';
 import { SiteListHost } from './components/SiteListDialog';
 import { ResearchHost } from './components/ResearchPanel';
@@ -136,7 +136,7 @@ import { withLaterShelf } from '../lib/scheduled';
 import { addToBListShelf, useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
 import { LogsView } from './components/LogsView';
 import { CompletionLog } from './components/CompletionLog';
-import { offerCompletionLog } from '../lib/completionLogs';
+import { offerCompletionLog, offerSelfCompletionLog } from '../lib/completionLogs';
 import { UpdateNotice } from './components/UpdateNotice';
 import { BackupGuard } from './components/BackupGuard';
 import { TaskSorting } from './components/TaskSorting';
@@ -1232,6 +1232,8 @@ export function LifeHub() {
         recordCompletion('self', id, { via: 'self', title, task: taskNow, focusAreaId: chosenArea || selfItem?.focusAreaId }),
       );
       syncSelf(toggleSelfComplete(id));
+      // The monthly credit check opens its score log (only when finishing, not when undoing).
+      if (!selfItem?.done) offerSelfCompletionLog(title || selfItem?.title);
       // A Gmail item moved to another site: finishing it also unstars the email.
       if (selfItem?.from?.source === 'gmail' && !selfItem.done) unstarGmail(selfItem.from.id);
       return;
@@ -1515,7 +1517,7 @@ goalsData ? (
           unfinished={unfinished}
           openFocus={() => setFocusOpen(true)}
           money={moneyPage}
-          grounding={<DailyGrounding move={visibleSnapshots.move} goals={goalsData} enter={enter} ticktick={visibleSnapshots.ticktick} ledger={visibleLedger} />}
+          grounding={<RhythmGrounding goals={goalsData} enter={enter} />}
           onBillPaid={payBill
           }
           focusConfig={focusConfig}

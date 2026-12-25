@@ -18,6 +18,7 @@
  *   habit-type:<habit id> → { habitType }               a habit's type in Daily Rhythm's Habits band (lib/habitTypes.ts)
  *   review:habit:<habit id> → { habitReview, name, note, markedOn }  a habit marked for the weekly review (lib/habitReview.ts)
  *   asset:<id>   → { value, valueAt, note, links, total, payment, bal, asOf, paymentsLeft, start, billKey }  Balances → Assets (lib/assets.ts)
+ *   score:<id>   → { creditScore }                    one bureau's credit score on one day, typed in on Life Hub (lib/creditScores.ts)
  * A removed entry keeps `gone: true` so the removal syncs too.
  */
 
@@ -101,6 +102,8 @@ export type MetaEntry = {
   was?: 'active' | 'trial' | 'paused' | 'cancelled';
   /** review:habit:<habit id> (lib/habitReview.ts): marked for the weekly review; `name` = habit title, `note` = what to change */
   habitReview?: boolean;
+  /** score:<id> (lib/creditScores.ts): one bureau's credit score on one day, typed in by Randy */
+  creditScore?: import('./creditScores').LoggedScore;
 };
 
 /** One change to a loan's balance logged on Life Hub: a payment marked Paid, or a credit / adjustment typed in the loan pop-out. */

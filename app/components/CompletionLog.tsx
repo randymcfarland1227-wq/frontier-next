@@ -34,6 +34,7 @@ import type { SpaceId } from '../../lib/types';
 import { writeSaved } from '../../lib/storage';
 import { MACRO_TARGETS, addMeal, mealsToday, setWaterToday, waterToday } from '../../lib/mealLog';
 import { blankReflection, hasContent, saveReflection } from '../../lib/reflections';
+import { CreditScoreForm } from './CreditScores';
 import './completion-log.css';
 
 /**
@@ -81,7 +82,7 @@ export function CompletionLog({ enter }: { enter: (id: SpaceId) => void }) {
 function LogPop({ offer, onClose, enter }: { offer: LogOffer; onClose: (saved?: string) => void; enter: (id: SpaceId) => void }) {
   const t = offer.target;
   const tone =
-    t.kind === 'weigh' || t.kind === 'meal' || t.kind === 'water' ? 'is-body' : t.kind === 'space' || t.kind === 'link' ? 'is-space' : t.kind === 'reflect' ? 'is-reflect' : 'is-guided';
+    t.kind === 'weigh' || t.kind === 'meal' || t.kind === 'water' ? 'is-body' : t.kind === 'space' || t.kind === 'link' ? 'is-space' : t.kind === 'reflect' ? 'is-reflect' : t.kind === 'credit' ? 'is-credit' : 'is-guided';
   return (
     <Dialog label={`Log for ${offer.taskTitle}`} onClose={() => onClose()} className={`lp-pop ${tone}`} backClassName="lp-back">
       <div className="lp-glow" aria-hidden="true">
@@ -108,6 +109,8 @@ function LogPop({ offer, onClose, enter }: { offer: LogOffer; onClose: (saved?: 
         <WaterForm goal={t.goal} onClose={onClose} />
       ) : t.kind === 'reflect' ? (
         <ReflectForm onClose={onClose} enter={enter} />
+      ) : t.kind === 'credit' ? (
+        <CreditScoreForm onClose={onClose} />
       ) : t.kind === 'link' ? (
         <LinkCard target={t} onClose={onClose} />
       ) : (

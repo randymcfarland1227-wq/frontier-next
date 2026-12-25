@@ -1,0 +1,121 @@
+/* Money › Credit: credit scores over time (CreditScores.tsx, Randy Dec 25). Calm dark glass like the
+   Fetching Refresh log, bureau colors matching the score tiles (Experian blue, Equifax violet, TransUnion teal). */
+
+.sk-app .cs-card {
+  --cs-ex: #60a5fa; --cs-eq: #a78bfa; --cs-tu: #2dd4bf;
+  position: relative; overflow: hidden; display: grid; gap: 12px; padding: 16px 18px 12px; border-radius: 20px;
+  color: #eef1ff; color-scheme: dark;
+  background: linear-gradient(160deg, rgba(28, 36, 70, .96), rgba(12, 14, 30, .97));
+  border: 1px solid rgba(167, 139, 250, .28);
+  box-shadow: 0 18px 44px -18px rgba(6, 8, 26, .6), inset 0 1px 0 rgba(255, 255, 255, .1);
+  animation: cs-in .35s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes cs-in { from { opacity: 0; transform: translateY(8px); } }
+.sk-app .cs-glow { position: absolute; inset: 0; pointer-events: none; }
+.sk-app .cs-glow i { position: absolute; width: 320px; height: 320px; border-radius: 50%; filter: blur(70px); opacity: .22; }
+.sk-app .cs-glow i:first-child { top: -170px; right: 8%; background: var(--cs-eq); animation: cs-drift 12s ease-in-out infinite alternate; }
+.sk-app .cs-glow i:last-child { bottom: -190px; left: 4%; background: var(--cs-tu); animation: cs-drift 14s ease-in-out infinite alternate-reverse; }
+@keyframes cs-drift { to { transform: translate(-40px, 26px) scale(1.12); } }
+.sk-app .cs-card > :not(.cs-glow) { position: relative; }
+
+.sk-app .cs-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sk-app .cs-titles { flex: 1 1 260px; min-width: 0; }
+.sk-app .cs-titles h3 { margin: 0; font: 600 20px/1.2 Fraunces, Georgia, serif; color: #fff; letter-spacing: -.01em; }
+.sk-app .cs-titles p { margin: 2px 0 0; font: 400 12.5px/1.4 "DM Sans", system-ui, sans-serif; color: #eef1ffa6; }
+.sk-app .cs-ranges { display: inline-flex; padding: 3px; border-radius: 12px; background: rgba(6, 8, 22, .45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.sk-app .cs-ranges button {
+  padding: 5px 11px; border: 0; border-radius: 9px; background: none; color: #eef1ffa6; cursor: pointer;
+  font: 700 12px/1.2 "DM Sans", system-ui, sans-serif; transition: background .2s, color .2s;
+}
+.sk-app .cs-ranges button.is-on { color: #0b1424; background: linear-gradient(135deg, #c4b5fd, #7dd3fc); }
+.sk-app .cs-add {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: 12px; cursor: pointer;
+  font: 700 13px/1.2 "DM Sans", system-ui, sans-serif; color: #0b1424; background: linear-gradient(135deg, #c4b5fd, #5eead4);
+  box-shadow: 0 8px 22px -10px #a78bfa; transition: transform .15s;
+}
+.sk-app .cs-add:hover { transform: translateY(-1px); }
+
+/* Legend = one toggle per bureau with its latest score */
+.sk-app .cs-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sk-app .cs-key {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 8px; padding: 8px 12px; border-radius: 14px; cursor: pointer; text-align: left;
+  border: 1px solid color-mix(in srgb, var(--cs-c) 35%, transparent); background: color-mix(in srgb, var(--cs-c) 10%, rgba(255, 255, 255, .03));
+  color: #eef1ff; transition: opacity .2s, background .2s;
+}
+.sk-app .cs-key i { grid-row: span 2; width: 10px; height: 10px; border-radius: 50%; background: var(--cs-c); box-shadow: 0 0 10px var(--cs-c); }
+.sk-app .cs-key-name { font: 800 10.5px/1.3 "DM Sans", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--cs-c); }
+.sk-app .cs-key b { grid-row: span 2; font: 700 24px/1 "DM Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #fff; }
+.sk-app .cs-key small { font: 500 11.5px/1.3 "DM Sans", system-ui, sans-serif; color: #eef1ff8c; }
+.sk-app .cs-key.is-hidden { opacity: .38; background: none; }
+.sk-app :is(.cs-key, .cs-tip) small.is-up { color: #6ee7b7; }
+.sk-app :is(.cs-key, .cs-tip) small.is-down { color: #fca5a5; }
+.sk-app :is(.cs-card, .lp-pop) .is-ex { --cs-c: var(--cs-ex, #60a5fa); }
+.sk-app :is(.cs-card, .lp-pop) .is-eq { --cs-c: var(--cs-eq, #a78bfa); }
+.sk-app :is(.cs-card, .lp-pop) .is-tu { --cs-c: var(--cs-tu, #2dd4bf); }
+
+/* The plot */
+.sk-app .cs-plot { position: relative; min-height: 260px; }
+.sk-app .cs-plot svg { display: block; overflow: visible; }
+.sk-app .cs-band { fill: #fff; }
+.sk-app .cs-band.b0 { fill: #f87171; opacity: .07; }
+.sk-app .cs-band.b1 { fill: #fbbf24; opacity: .06; }
+.sk-app .cs-band.b2 { fill: #34d399; opacity: .06; }
+.sk-app .cs-band.b3 { fill: #22d3ee; opacity: .07; }
+.sk-app .cs-band.b4 { fill: #a78bfa; opacity: .08; }
+.sk-app .cs-band-label { font: 700 10.5px/1 "DM Sans", system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; fill: #eef1ff59; }
+.sk-app .cs-goal line { stroke: #fde68a; stroke-width: 1.2; stroke-dasharray: 5 5; opacity: .55; }
+.sk-app .cs-goal text { font: 700 10.5px/1 "DM Sans", system-ui, sans-serif; fill: #fde68acc; }
+.sk-app .cs-axis { font: 600 11px/1 "DM Sans", system-ui, sans-serif; fill: #eef1ff80; font-variant-numeric: tabular-nums; }
+.sk-app .cs-tick { stroke: rgba(255, 255, 255, .06); }
+.sk-app .cs-line {
+  fill: none; stroke: var(--cs-c); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cs-c) 60%, transparent));
+  stroke-dasharray: 1; stroke-dashoffset: 1; animation: cs-draw 1.1s cubic-bezier(.4, 0, .2, 1) forwards;
+}
+@keyframes cs-draw { to { stroke-dashoffset: 0; } }
+.sk-app .cs-dot { cursor: pointer; outline: none; opacity: 0; animation: cs-pop .35s ease-out forwards; }
+.sk-app .cs-dot circle:last-child { fill: #0c1020; stroke: var(--cs-c); stroke-width: 2; transition: r .15s; }
+.sk-app .cs-dot.is-mine circle:last-child { fill: var(--cs-c); stroke: #fff; stroke-width: 1.5; }
+.sk-app .cs-dot-hit { fill: transparent; }
+.sk-app .cs-dot.is-on circle:last-child, .sk-app .cs-dot:focus-visible circle:last-child { r: 7; }
+@keyframes cs-pop { to { opacity: 1; } }
+
+.sk-app .cs-tip {
+  position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 14px)); pointer-events: none;
+  display: grid; gap: 1px; min-width: 130px; padding: 8px 12px; border-radius: 12px; white-space: nowrap;
+  background: rgba(10, 12, 28, .92); border: 1px solid color-mix(in srgb, var(--cs-c) 55%, transparent);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .45); animation: cs-in .15s ease-out;
+}
+.sk-app .cs-tip-name { font: 800 10px/1.3 "DM Sans", system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; color: var(--cs-c); }
+.sk-app .cs-tip b { font: 700 22px/1.1 "DM Sans", system-ui, sans-serif; color: #fff; }
+.sk-app .cs-tip small { font: 500 11.5px/1.35 "DM Sans", system-ui, sans-serif; color: #eef1ffa6; }
+.sk-app .cs-tip .cs-tip-note { max-width: 240px; white-space: normal; font-style: italic; color: #eef1ffcc; }
+.sk-app .cs-tip .cs-tip-edit { color: var(--cs-c); }
+.sk-app .cs-empty { display: grid; place-content: center; gap: 4px; min-height: 220px; text-align: center; border-radius: 16px; border: 1px dashed rgba(255, 255, 255, .16); }
+.sk-app .cs-empty b { font: 600 17px/1.3 Fraunces, Georgia, serif; color: #fff; }
+.sk-app .cs-empty span { font-size: 13px; color: #eef1ffa6; }
+.sk-app .cs-foot { margin: 0; font: 400 11.5px/1.45 "DM Sans", system-ui, sans-serif; color: #eef1ff73; }
+
+/* The log pop-out (shares the check-off log's glass, lp-*) */
+.sk-app .sk-dialog.lp-pop.is-credit { --lp-acc: #c4b5fd; --lp-acc-2: #5eead4; background: linear-gradient(160deg, rgba(40, 40, 92, .82), rgba(12, 14, 32, .92)); }
+.sk-app .cs-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sk-app .cs-box {
+  display: grid; gap: 4px; padding: 10px 12px; border-radius: 16px;
+  background: color-mix(in srgb, var(--cs-c) 12%, rgba(255, 255, 255, .04)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cs-c) 38%, transparent);
+}
+.sk-app .cs-box-name { font: 800 10.5px/1.3 "DM Sans", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--cs-c); }
+.sk-app .cs-box input {
+  min-width: 0; padding: 4px 8px; border: 1px solid transparent; border-radius: 10px; background: rgba(6, 8, 22, .4);
+  color: #fff; font: 700 28px/1.15 "DM Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+.sk-app .cs-box input:focus { outline: none; border-color: color-mix(in srgb, var(--cs-c) 60%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cs-c) 20%, transparent); }
+.sk-app .cs-box small { font-size: 11px; line-height: 1.3; color: #eef1ff8c; }
+.sk-app .cs-box.is-off small { color: #fca5a5; }
+
+@media (max-width: 640px) {
+  .sk-app .cs-legend, .sk-app .cs-boxes { grid-template-columns: 1fr; }
+  .sk-app .cs-key { grid-template-columns: auto 1fr auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-app :is(.cs-card, .cs-line, .cs-dot, .cs-glow i, .cs-tip) { animation: none; opacity: 1; stroke-dashoffset: 0; }
+}

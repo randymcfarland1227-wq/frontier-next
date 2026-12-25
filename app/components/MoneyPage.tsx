@@ -42,6 +42,8 @@ import { DailyUpdatesLog } from './DailyUpdatesLog';
 import { ListHead, PaneHeadContext } from '../sticker/kit';
 import { useFold } from './Collapsible';
 import { useDebtFile } from '../../lib/debtFile';
+import { loggedScores, mergeScores } from '../../lib/creditScores';
+import { CreditScoreChart } from './CreditScores';
 import {
   amountOf,
   balanceTwin,
@@ -4962,6 +4964,7 @@ export function MoneyPage({
   financeTasks?: ReactNode;
 }) {
   const debtFile = useDebtFile();
+  const { meta: scoreMeta } = useMoneyMeta();
   const billEditsNow = useBillEdits();
   // Inside a Today pane the tab line is the header (same as the other tabs); undefined on the Money page itself.
   const paneSlot = useContext(PaneHeadContext);
@@ -5237,8 +5240,10 @@ export function MoneyPage({
     const n = x ? Math.round(Number(x.value)) : NaN;
     return x && sheetScoreDate && n > 0 ? [{ bureau: b, date: sheetScoreDate, score: n }] : [];
   });
-  const allScores = [...(debtFile.file?.scores || []), ...sheetScores];
-  const latestScores = (['Experian', 'Equifax', 'TransUnion'] as const).map(b => ({ b, s: allScores.filter(x => x.bureau === b).sort((x, y) => y.date.localeCompare(x.date))[0] }));
+  // Plus the scores Randy logs himself each month (lib/creditScores.ts); on the same day his number wins.
+  const myScores = loggedScores(scoreMeta);
+  const scorePoints = mergeScores([...(debtFile.file?.scores || []), ...sheetScores], myScores);
+  const latestScores = (['Experian', 'Equifax', 'TransUnion'] as const).map(b => ({ b, s: scorePoints.filter(x => x.bureau === b).sort((x, y) => y.date.localeCompare(x.date))[0] }));
 
   const neededNow = model.recurring ? model.recurring.rows.filter(r => /^(yes|y\s*low)$/i.test(r[0].text)) : [];
   const struckOf = (t: Table | null, bought: boolean) => (t ? { ...t, rows: t.rows.filter(r => r.some(c => c.struck) === bought) } : null);
@@ -5891,9 +5896,10 @@ export function MoneyPage({
           <div className="mny-stack">
             <DebtFile
               scope="credit"
-              scores={sheetScores}
+              scores={[...sheetScores, ...myScores]}
               sheet={
                 <div className="mny-stack">
+                  <CreditScoreChart points={scorePoints} />
                   <Section tone="card" title="Loans · active & closed" figure={money(activeLoans.reduce((t, l) => t + (l.bal || 0), 0))} figureLabel="balance left" hint="Balance is the sheet's Bal cell; principal and payments left are typed on Life Hub." href={link('Credit Matrix')}>
                     <LoansTable model={model} monthDues={monthDues} paidAt={paidAt} cell={cell} onOpen={panelApi.openLoan} />
                     <AddBar kind="loan" />

@@ -25,6 +25,8 @@ export type LogTarget =
   | { kind: 'meal' }
   | { kind: 'water'; goal: number }
   | { kind: 'reflect' }
+  /** The monthly credit check → Money › Credit's score log (app/components/CreditScores.tsx). */
+  | { kind: 'credit' }
   /** A page inside Life Hub; `saved` are tab choices written first so the page opens on the right tab. */
   | { kind: 'space'; space: SpaceId; name: string; what: string; saved?: Array<[string, string]> }
   /** A site that only works in its own window (Marvel's Den keeps its logs behind its own sign-in), or a doc. */
@@ -82,6 +84,8 @@ export function logTargetFor(id: string, title: string, detail = ''): LogTarget 
     const goal = Number(t.match(/(\d+)\s*bottles?/)?.[1]) || 5;
     return waterToday() >= goal ? null : { kind: 'water', goal };
   }
+  // Monthly credit report check (a Self repeat, or the same task in TickTick) → the credit score log
+  if (/credit (report|score)s? check|check (my )?credit (report|score)s?/.test(t)) return { kind: 'credit' };
   // Journal and check-ins → a Being reflection
   if (/journal|self[\s-]discovery|personal check[\s-]?in/.test(t)) return { kind: 'reflect' };
   // Marvel's Den only works in its own window
@@ -101,6 +105,17 @@ export function logTargetFor(id: string, title: string, detail = ''): LogTarget 
   if (/vocal (training|warm)/.test(t)) return { kind: 'space', space: 'musichub', name: 'My Music Hub', what: 'Open Vocal Glow in Music Hub' };
   if (/venture sweep/.test(t)) return { kind: 'space', space: 'income', name: 'Venture Lab', what: 'Update active pursuits and next steps in Venture Lab' };
   return null;
+}
+
+/**
+ * A Self task finished on Life Hub. Only the credit check offers a log here for now, so other Self tasks
+ * whose names happen to match a habit's log (say, one titled "Journal") don't start popping one out.
+ */
+export function offerSelfCompletionLog(title: string | undefined) {
+  if (typeof window === 'undefined' || !title) return;
+  const target = logTargetFor('', title);
+  if (target?.kind !== 'credit') return;
+  window.dispatchEvent(new CustomEvent<LogOffer>(OFFER_LOG_EVENT, { detail: { target, taskTitle: title } }));
 }
 
 /** Called right after a TickTick check-off is recorded. Never throws and never blocks the check-off. */

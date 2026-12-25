@@ -32,3 +32,23 @@ test('packing never puts two bars on one row where they overlap', () => {
 test('every item has a pop-out heading and at least one fact', () => {
   for (const it of ITEMS) assert.ok(it.title && it.facts.length, it.id);
 });
+
+import { NATAL, houseOf, signHouses, lunationYou } from '../lib/year2027Me';
+
+test('his natal houses match his chart site (Placidus)', () => {
+  assert.equal(houseOf(NATAL.Sun), 9);
+  assert.equal(houseOf(NATAL.Moon), 10);
+  assert.equal(houseOf(NATAL.Venus), 11);
+  assert.equal(houseOf(NATAL.Saturn), 1);
+  assert.equal(signHouses(1), 'your 12th house, then your 1st from 11°');
+});
+
+test('the birthday new moon gets its own note, other moons name their house', () => {
+  assert.match(lunationYou('2027-12-27T15:12', 'new') || '', /birthday/);
+  assert.match(lunationYou('2027-07-18T11:44', 'full') || '', /10th house/);
+});
+
+test('your chart and plan rows are filled', () => {
+  for (const lane of ['transits', 'stretch', 'mydays', 'body', 'trips', 'work', 'home'])
+    assert.ok(ITEMS.some((i) => i.lane === lane), lane);
+});

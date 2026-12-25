@@ -9,6 +9,7 @@ import { addStepToList, eventTargetLists } from '../../lib/combineProjects';
 import { useRowMenu } from './RowMenu';
 import { Icon } from '../sticker/Icon';
 import { openMoneyQuickAdd } from '../../lib/moneyQuickAdd';
+import './routine-inbox.css';
 
 const md = (d?: string) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '');
 
@@ -141,9 +142,11 @@ function Row({ r, onMade }: { r: InboxItem; onMade: (title: string, where: strin
         {making ? <MakeTask r={r} onClose={() => setMaking(false)} onMade={onMade} /> : null}
         {menu}
       </div>
+      <span className="sk-inbox-acts">
       {settled ? null : <button type="button" className={`sk-inbox-btn is-reply${r.reply ? ' is-on' : ''}`} onClick={() => setWriting((w) => !w)} aria-label={`${r.reply ? 'Edit reply' : 'Reply'}: ${r.title}`} title={r.reply ? 'Edit your reply' : update ? 'Ask for a change: the next daily check makes it' : 'Answer it: the next daily check reads this and acts on it'}><Icon name="pencil" size={12} /></button>}
       <button type="button" className="sk-inbox-btn is-done" onClick={() => setInboxStatus([r.id], 'done')} aria-label={`${update ? 'Mark as read' : 'Done'}: ${r.title}`} title={update ? 'Mark as read' : settled ? 'Looks good, clear it' : 'Handled'}><Icon name="check" size={13} /></button>
       {update || settled ? null : <button type="button" className="sk-inbox-btn" onClick={() => setInboxStatus([r.id], 'dismissed')} aria-label={`Dismiss: ${r.title}`} title="Dismiss (won’t come back)"><Icon name="close" size={12} /></button>}
+      </span>
     </li>
   );
 }
@@ -185,7 +188,11 @@ export function RoutineInboxPop({ items, close }: { items: InboxItem[]; close: (
           <b className="sk-subpop-title">{inboxHeadline(items)}</b>
           <button type="button" className="sk-btn is-small is-icon is-quiet" onClick={close} aria-label="Close"><Icon name="close" size={16} /></button>
         </header>
-        <p className="sk-subpop-from">From the daily Life Hub check{runs.length ? ` (${runs.map(md).join(', ')})` : ''}. {groups.length ? '✎ answer it and the next check acts on your answer. ✓ when it’s handled. ✕ to dismiss it so it won’t come back. ' : '✎ ask for a change. ✓ mark as read. '}Right-click or long-press one to make it a task{groups.length ? ' or add it to Money' : ''}.</p>
+        <p className="sk-subpop-from sk-inbox-key">
+          <span>Daily check{runs.length ? ` · ${runs.map(md).join(', ')}` : ''}</span>
+          {groups.length ? <><span><Icon name="pencil" size={10} /> answer it, the next check acts on it</span><span><Icon name="check" size={10} /> handled</span><span><Icon name="close" size={10} /> dismiss for good</span></> : <><span><Icon name="pencil" size={10} /> ask for a change</span><span><Icon name="check" size={10} /> read</span></>}
+          <span>Right-click or long-press: make it a task{groups.length ? ' or add to Money' : ''}</span>
+        </p>
         {made ? <p className="sk-inbox-made" role="status"><Icon name="check" size={13} /> Made “{made.title}” a task in {made.where}.</p> : null}
         <div className="sk-inbox-lists">
           {groups.map((g) => (

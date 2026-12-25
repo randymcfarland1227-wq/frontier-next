@@ -1,0 +1,35 @@
+/* ══ Needs you pop-out, compact (Randy 2026-12-25): smaller type, a slim button group at each row's top right,
+   details run under it at full width, wider sheet so more lists sit side by side. Less scrolling. ══ */
+.sk-app .sk-subpop.sk-inbox { width: min(1240px, 100%); gap: 8px; padding: 14px 16px; max-height: min(90vh, 980px); max-height: min(90dvh, 980px); scroll-behavior: smooth; }
+.sk-app .sk-subpop.sk-inbox .sk-subpop-head { gap: 8px; }
+.sk-app .sk-subpop.sk-inbox .sk-subpop-title { padding: 2px 4px; font-size: 15px; }
+.sk-app .sk-subpop.sk-inbox .sk-subpop-head .sk-btn.is-icon { width: 28px; height: 28px; min-height: 28px; }
+.sk-app .sk-inbox .sk-inbox-key { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: -4px 0 2px 32px; font-size: 11.5px; line-height: 1.4; }
+.sk-app .sk-inbox .sk-inbox-key > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.sk-app .sk-inbox .sk-inbox-lists { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 8px; }
+.sk-app .sk-inbox .sk-inbox-list { padding: 7px 10px 6px; border-radius: 12px; }
+.sk-app .sk-inbox .sk-inbox-list h3 { margin: 0 0 2px; font-size: 12.5px; gap: 6px; }
+.sk-app .sk-inbox .sk-inbox-list h3 span { padding: 0 6px; font-size: 11px; }
+.sk-app .sk-inbox .sk-inbox-list.is-updates h3 small { font-size: 11px; }
+.sk-app .sk-inbox .sk-inbox-list ul { gap: 0; }
+.sk-app .sk-inbox .sk-inbox-list > ul > li,
+.sk-app .sk-inbox .sk-inbox-list.is-updates > ul > li {
+  grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 1px; align-items: start; padding: 5px 0;
+}
+.sk-app .sk-inbox .sk-inbox-list > ul > li > .sk-inbox-text { display: contents; }
+.sk-app .sk-inbox .sk-inbox-text > * { grid-column: 1 / -1; }
+.sk-app .sk-inbox .sk-inbox-text > b { grid-column: 1; grid-row: 1; align-self: center; font-size: 13px; line-height: 1.3; }
+.sk-app .sk-inbox .sk-inbox-acts { grid-column: 2; grid-row: 1; display: inline-flex; gap: 1px; padding: 1px; border-radius: 999px; background: color-mix(in srgb, var(--sk-ink) 6%, transparent); }
+.sk-app .sk-inbox .sk-inbox-text > small { font-size: 12.5px; line-height: 1.4; }
+.sk-app .sk-inbox .sk-inbox-btn { width: 24px; height: 24px; border: 0; background: none; transition: background .15s ease; }
+.sk-app .sk-inbox .sk-inbox-btn:hover { background: color-mix(in srgb, var(--sk-ink) 12%, transparent); }
+.sk-app .sk-inbox .sk-inbox-btn.is-done { color: #0e9f6e; }
+.sk-app .sk-inbox .sk-inbox-btn.is-reply.is-on { color: #2f6fec; background: color-mix(in srgb, #2f6fec 16%, transparent); }
+.sk-app .sk-inbox .sk-inbox-link { font-size: 11.5px; }
+.sk-app .sk-inbox .sk-inbox-list .sk-inbox-notes li { font-size: 12px; }
+.sk-app .sk-inbox :is(.sk-inbox-reply, .sk-inbox-answer) { margin-top: 2px; padding: 4px 8px; font-size: 12.5px; }
+.sk-app .sk-inbox .sk-inbox-made { margin: 0; padding: 5px 10px; font-size: 12.5px; }
+.sk-app .sk-inbox .sk-inbox-foot:empty { display: none; }
+@media (pointer: coarse) {
+  .sk-app .sk-inbox .sk-inbox-btn { width: 30px; height: 30px; }
+}

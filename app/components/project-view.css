@@ -1,0 +1,289 @@
+/* Project pop-out, glass pass (Randy 2026-12-25): same family as the single-task sheet (priority-panel.css).
+   Full width, quiet glass cards, one-line list rows with every tool flush right, a warm "brief" card for
+   Why / Scope / Notes with real text boxes, and pill bars for New list, references and the footer actions.
+   No backdrop-filter anywhere in here: it would trap the position:fixed pop-outs that open inside this sheet.
+   Selectors start with `.sk-app .sk-fdetail.sk-fdetail` so they win over the older layers in sticker.css. */
+
+.sk-app .sk-fdetail.sk-fdetail {
+  --pv-line: color-mix(in srgb, var(--sk-ink) 11%, transparent);
+  --pv-soft: color-mix(in srgb, var(--sk-ink) 5%, transparent);
+  --pv-field: color-mix(in srgb, var(--sk-ink) 6%, transparent);
+  --pv-glow: color-mix(in srgb, #fff 7%, transparent);
+  --pv-accent: var(--site, var(--fd-steps));
+  --pv-why: #f5c15c; --pv-scope: #4fcfa6; --pv-notes: #7aa7ff;
+  width: min(1480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 18px 20px 16px;
+  gap: 14px;
+  border: 1px solid var(--pv-line);
+  border-top: 3px solid var(--pv-accent);
+  border-radius: 20px;
+  background:
+    radial-gradient(900px 320px at 0% 0%, color-mix(in srgb, var(--pv-accent) 13%, transparent), transparent 70%),
+    radial-gradient(700px 300px at 100% 100%, color-mix(in srgb, var(--fd-steps) 8%, transparent), transparent 70%),
+    var(--sk-paper);
+  box-shadow: 0 40px 90px -30px #000a, inset 0 1px 0 var(--pv-glow);
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+}
+.sk-app .sk-dialog-back.sk-fdetail-back { padding: 12px; background: color-mix(in srgb, #0b0a14 55%, transparent); }
+
+/* ── Header ── */
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-hero { padding-bottom: 12px; border-bottom: 1px solid var(--pv-line); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-hbtns .sk-btn {
+  height: 32px; min-height: 32px; border: 1px solid var(--pv-line); border-radius: 999px;
+  background: var(--pv-soft); box-shadow: inset 0 1px 0 var(--pv-glow); transition: background .18s ease, transform .18s ease;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-hbtns .sk-btn.is-icon { width: 32px; padding: 0; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-hbtns .sk-btn:hover { background: color-mix(in srgb, var(--sk-ink) 11%, transparent); transform: translateY(-1px); }
+.sk-app .sk-fdetail.sk-fdetail :is(.sk-fd-count, .sk-fd-stat) { border: 1px solid var(--pv-line); box-shadow: inset 0 1px 0 var(--pv-glow); }
+
+/* ── Columns: lists get the room, the side column stays narrow ── */
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-grid { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 14px; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-main .sk-fd-three { columns: 2 360px; column-gap: 12px; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-main .sk-fd-three > * { margin: 0 0 12px; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-side { gap: 12px; }
+
+/* ── Cards: every list, references, worksheets, folds ── */
+.sk-app .sk-fdetail.sk-fdetail :is(.sk-fd-list, .sk-fd-ws, .sk-fd-fold, .sk-fd-money) {
+  position: relative; padding: 10px 12px 12px; gap: 6px; min-height: 0;
+  border: 1px solid var(--pv-line); border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sk-ink) 6%, transparent), color-mix(in srgb, var(--sk-ink) 2.5%, transparent));
+  box-shadow: inset 0 1px 0 var(--pv-glow), 0 10px 26px -20px #000c;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list:hover { border-color: color-mix(in srgb, var(--sk-ink) 17%, transparent); }
+/* Kind color as a thin glowing line along the top edge instead of a thick border */
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list:is(.is-tasks, .is-pay, .is-buy) { border-top: 1px solid var(--pv-line); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list:is(.is-tasks, .is-pay, .is-buy)::before {
+  content: ""; position: absolute; left: 14px; right: 14px; top: -1px; height: 2px; border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, transparent, var(--k, var(--fd-steps)), transparent);
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list.is-pay { --k: var(--fd-pay); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list.is-buy { --k: var(--fd-buy); }
+
+/* List header: name left, no centered dead space; tools fade in */
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-lhead { gap: 5px; justify-content: flex-start; min-height: 26px; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-lhead input {
+  flex: 1 1 auto; min-width: 0; height: 26px; padding: 0 4px; margin: 0; border: 0; border-radius: 6px; background: none;
+  text-align: left !important; font: 700 14px/1.2 "DM Sans", system-ui, sans-serif !important; letter-spacing: -.005em; color: var(--sk-ink);
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-lhead input:focus { outline: none; background: var(--pv-field); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-lhead .sk-fd-lmeta {
+  padding: 1px 7px; border-radius: 999px; background: var(--pv-soft); font: 600 11px/1.5 "DM Sans", system-ui, sans-serif;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-lhead :is(.sk-fd-lcopy, .sk-btn.is-icon, .sk-fd-lfold) {
+  flex: none; width: 22px; min-width: 22px; height: 22px; min-height: 22px; padding: 0; display: inline-grid; place-items: center;
+  border: 0; border-radius: 6px; background: none; color: var(--sk-ink-2); opacity: .55; transition: opacity .15s ease, background .15s ease;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-lhead .sk-fd-lcopy span:empty { display: none; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list:is(:hover, :focus-within) .sk-fd-lhead :is(.sk-fd-lcopy, .sk-btn.is-icon) { opacity: 1; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-lhead :is(.sk-fd-lcopy, .sk-btn.is-icon, .sk-fd-lfold):hover { background: var(--pv-soft); opacity: 1; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-lbar { height: 3px; margin: 0 0 4px; border-radius: 99px; background: var(--pv-soft); overflow: hidden; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-lbar i { border-radius: 99px; }
+
+/* ── Rows: one line, check · text · tools, every tool ends at the same right edge ── */
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list > ul { gap: 1px; margin: 0; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-main .sk-fd-list:not(.sk-fd-kind) > ul > li,
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-main .sk-fd-list:not(.sk-fd-kind) > ul > li.sk-fd-finrow {
+  position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; column-gap: 8px;
+  margin: 0 -6px; padding: 3px 6px; border-radius: 8px; font: 500 13px/1.35 "DM Sans", system-ui, sans-serif;
+  transition: background .15s ease;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-main .sk-fd-list:not(.sk-fd-kind) > ul > li:hover { background: var(--pv-soft); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-main .sk-fd-list:not(.sk-fd-kind) > ul > li > :first-child { margin: 0; justify-self: center; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowmain { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 6px; min-width: 0; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowmain > :is(.sk-fd-taskopen, .sk-fin-name) {
+  flex: 0 1 auto; min-width: 0; max-width: 100%; padding: 2px 0; text-align: left; font: inherit; line-height: 1.35;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowmain .sk-fd-taskopen { display: inline-flex; align-items: baseline; gap: 6px; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowmain .sk-fd-taskopen > span { overflow-wrap: anywhere; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowmain small { font-size: 11px; color: var(--sk-ink-2); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowmain .sk-fd-due { padding: 0 6px; border-radius: 999px; background: var(--pv-soft); font-weight: 700; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowmain .sk-fd-stepcount {
+  display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; border-radius: 999px; white-space: nowrap;
+  background: color-mix(in srgb, var(--fd-steps) 20%, transparent); color: var(--sk-ink); font-weight: 700;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools { display: flex; align-items: center; justify-content: flex-end; gap: 2px; flex-wrap: nowrap; align-self: center; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools > :is(button, .sk-ftg-pins, .sk-fd-buytag),
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools .sk-ftg-pin {
+  flex: none; margin: 0; position: static;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools :is(.sk-fd-buy, .sk-rs-btn, .sk-ftg-pin, .sk-btn.is-icon) {
+  width: 22px; min-width: 22px; height: 22px; min-height: 22px; padding: 0; display: inline-grid; place-items: center;
+  border: 0; border-radius: 6px; background: none; color: var(--sk-ink-2); font-size: 12px; line-height: 1;
+  opacity: .5; transition: opacity .15s ease, background .15s ease, color .15s ease;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools .sk-btn.is-icon::after { content: none; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools .sk-fd-buy { filter: grayscale(1); }
+.sk-app .sk-fdetail.sk-fdetail li:is(:hover, :focus-within) > .sk-fd-rowtools :is(.sk-fd-buy, .sk-rs-btn, .sk-ftg-pin, .sk-btn.is-icon) { opacity: .9; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools :is(.sk-fd-buy, .sk-rs-btn, .sk-ftg-pin, .sk-btn.is-icon):hover { opacity: 1; background: color-mix(in srgb, var(--sk-ink) 10%, transparent); color: var(--sk-ink); filter: none; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools .sk-rs-btn.is-lit { opacity: 1; color: var(--sk-tint); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools .sk-ftg-pin.is-on { opacity: 1; color: var(--sk-ink); background: color-mix(in srgb, #f5a524 30%, transparent); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools .sk-ftg-pins.is-compact { display: inline-flex; gap: 2px; margin: 0; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools > small { padding: 0 4px; font: 700 12px/1.2 "DM Sans", system-ui, sans-serif; white-space: nowrap; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools .sk-fd-plan { height: 20px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; white-space: nowrap; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list li.is-done .sk-fd-rowtools { opacity: .6; }
+
+/* Add / link / new money item: one quiet field style */
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list :is(.sk-fc-add, .sk-fd-search) { margin: 4px 0 0; gap: 6px; flex-wrap: nowrap; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list .sk-fc-add + .sk-fd-search, .sk-app .sk-fdetail.sk-fdetail .sk-fd-list .sk-fd-search + .sk-fc-add { margin-top: 0; }
+.sk-app .sk-fdetail.sk-fdetail :is(.sk-fd-list, .sk-fd-ws, .sk-fd-newlist, .sk-fd-why) :is(.sk-fc-add input, .sk-fd-search input, .sk-ref-add input, input[type="text"]:not(.sk-fd-listname)),
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-ws input {
+  height: 30px; min-height: 30px; padding: 0 10px; border: 1px solid transparent; border-radius: 9px;
+  background: var(--pv-field); color: var(--sk-ink); font: 500 12.5px/1 "DM Sans", system-ui, sans-serif; box-shadow: none;
+  transition: border-color .15s ease, background .15s ease;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list :is(.sk-fc-add input, .sk-fd-search input):hover { background: color-mix(in srgb, var(--sk-ink) 9%, transparent); }
+.sk-app .sk-fdetail.sk-fdetail :is(.sk-fd-list, .sk-fd-ws, .sk-fd-newlist) input:focus {
+  outline: none; border-color: color-mix(in srgb, var(--sk-tint) 60%, transparent); background: color-mix(in srgb, var(--sk-ink) 8%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-tint) 18%, transparent);
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list .sk-fc-add .sk-btn {
+  width: 30px; min-width: 30px; height: 30px; padding: 0; border: 0; border-radius: 9px;
+  background: color-mix(in srgb, var(--sk-tint) 22%, transparent); color: var(--sk-ink); box-shadow: none;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-list .sk-fc-add .sk-btn:disabled { background: var(--pv-soft); opacity: .6; }
+
+/* ── Why / Scope / Notes: a warm brief card, plain text boxes, colored headers ── */
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why {
+  gap: 10px; padding: 12px 14px 14px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--pv-why) 26%, transparent);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--pv-why) 11%, transparent), color-mix(in srgb, var(--pv-why) 3%, transparent) 70%);
+  box-shadow: inset 0 1px 0 var(--pv-glow), 0 10px 26px -20px #000c;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why label { gap: 5px; --q: var(--pv-why); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why label:nth-of-type(2) { --q: var(--pv-scope); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why label:nth-of-type(3) { --q: var(--pv-notes); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why .sk-fd-ql {
+  display: inline-flex; align-items: center; gap: 6px; font: 800 10.5px/1.2 "DM Sans", system-ui, sans-serif;
+  letter-spacing: .09em; text-transform: uppercase; color: color-mix(in srgb, var(--q) 80%, var(--sk-ink));
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why .sk-fd-ql::before { content: ""; width: 7px; height: 7px; border-radius: 3px; background: var(--q); box-shadow: 0 0 8px color-mix(in srgb, var(--q) 70%, transparent); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why .sk-fd-ql em { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--sk-ink-2); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why textarea,
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why textarea:is(.is-scope, .is-notes) {
+  width: 100%; min-height: 2.4em; padding: 7px 10px; border: 1px solid var(--pv-line); border-radius: 10px;
+  background: color-mix(in srgb, var(--sk-paper) 55%, transparent); color: var(--sk-ink);
+  font: 400 13.5px/1.5 "DM Sans", system-ui, sans-serif; outline: none; resize: none;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why textarea.is-notes { min-height: 4.2em; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why textarea:hover { border-color: color-mix(in srgb, var(--q) 35%, var(--pv-line)); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-why textarea:focus {
+  border-color: color-mix(in srgb, var(--q) 70%, transparent); background: color-mix(in srgb, var(--sk-paper) 75%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--q) 18%, transparent);
+}
+/* Notes-kind lists (folds in the side column) wear the Notes blue so they read as notes, not steps */
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-notesfold {
+  border-color: color-mix(in srgb, var(--pv-notes) 24%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pv-notes) 9%, transparent), color-mix(in srgb, var(--pv-notes) 2%, transparent) 70%);
+}
+
+/* ── New list: one glass pill bar ── */
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-newlist.sk-fd-box {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 0; margin: 0;
+  padding: 6px 6px 6px 14px; border: 1px solid var(--pv-line); border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sk-ink) 7%, transparent), color-mix(in srgb, var(--sk-ink) 3%, transparent));
+  box-shadow: inset 0 1px 0 var(--pv-glow);
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-newlist .sk-cap { flex: none; font: 700 12px/1 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); letter-spacing: 0; text-transform: none; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-kinds { display: inline-flex; flex: none; gap: 2px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--sk-ink) 6%, transparent); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-kinds button {
+  height: 26px; padding: 0 11px; border: 0; border-radius: 999px; background: none; color: var(--sk-ink-2);
+  font: 600 12px/1 "DM Sans", system-ui, sans-serif; cursor: pointer; transition: background .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-kinds button:hover { color: var(--sk-ink); background: var(--pv-soft); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-kinds button.is-on {
+  color: var(--sk-ink); background: color-mix(in srgb, var(--sk-tint) 32%, transparent);
+  box-shadow: inset 0 1px 0 var(--pv-glow), 0 2px 8px -3px color-mix(in srgb, var(--sk-tint) 70%, transparent);
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-newlist input { flex: 1 1 160px; min-width: 0; height: 32px; border-radius: 999px; border-style: solid; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-newlist .sk-btn {
+  flex: none; height: 32px; padding: 0 14px; gap: 5px; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--sk-tint) 30%, transparent); color: var(--sk-ink); font: 700 12.5px/1 "DM Sans", system-ui, sans-serif; box-shadow: none;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-newlist .sk-btn:disabled { background: var(--pv-soft); color: var(--sk-ink-2); }
+
+/* ── References & worksheets: pill buttons instead of boxed blocks ── */
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-refs > header { display: flex; align-items: center; gap: 6px; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-refs > header b { display: inline-flex; align-items: center; gap: 6px; font: 700 14px/1.2 "DM Sans", system-ui, sans-serif; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-refs > header small { margin-left: auto; padding: 1px 7px; border-radius: 999px; background: var(--pv-soft); font: 600 11px/1.5 "DM Sans", system-ui, sans-serif; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-refs .sk-fd-hint { margin: 0; font-size: 11.5px; color: var(--sk-ink-2); }
+.sk-app .sk-fdetail.sk-fdetail .sk-ref-rows li { padding: 4px 6px; margin: 0 -6px; border-radius: 8px; transition: background .15s ease; }
+.sk-app .sk-fdetail.sk-fdetail .sk-ref-rows li:hover { background: var(--pv-soft); }
+.sk-app .sk-fdetail.sk-fdetail .sk-ref-add { gap: 6px; }
+.sk-app .sk-fdetail.sk-fdetail .sk-ref-add > input { border-style: solid; }
+.sk-app .sk-fdetail.sk-fdetail .sk-ref-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-app .sk-fdetail.sk-fdetail :is(.sk-ref-btns, .sk-fd-ws) .sk-btn,
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-ws button:not(.sk-ws-x) {
+  height: 30px; min-height: 30px; padding: 0 12px; gap: 5px; border: 1px solid var(--pv-line); border-radius: 999px;
+  background: var(--pv-soft); color: var(--sk-ink); font: 600 12px/1 "DM Sans", system-ui, sans-serif;
+  box-shadow: inset 0 1px 0 var(--pv-glow); transition: background .18s ease, transform .18s ease;
+}
+.sk-app .sk-fdetail.sk-fdetail :is(.sk-ref-btns, .sk-fd-ws) .sk-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--sk-ink) 11%, transparent); transform: translateY(-1px); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-sideh { margin: 0 0 4px; font: 700 14px/1.2 "DM Sans", system-ui, sans-serif; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-planfold > summary { font: 700 13px/1.2 "DM Sans", system-ui, sans-serif; cursor: pointer; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-planfold > summary span { font-weight: 500; color: var(--sk-ink-2); }
+
+/* ── Footer actions: one glass bar, pill buttons, delete set apart ── */
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px;
+  margin: 0; padding: 7px; border: 1px solid var(--pv-line); border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sk-ink) 6%, transparent), color-mix(in srgb, var(--sk-ink) 2.5%, transparent));
+  box-shadow: inset 0 1px 0 var(--pv-glow);
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-foot .sk-btn {
+  height: 30px; min-height: 30px; padding: 0 13px; gap: 6px; border: 1px solid transparent; border-radius: 999px;
+  background: var(--pv-soft); color: var(--sk-ink); font: 600 12.5px/1 "DM Sans", system-ui, sans-serif; white-space: nowrap !important;
+  box-shadow: none; transition: background .18s ease, border-color .18s ease;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-foot .sk-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--sk-ink) 11%, transparent); border-color: var(--pv-line); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-foot .sk-btn[aria-pressed] { background: color-mix(in srgb, var(--sk-done, #2f9e5b) 22%, transparent); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-foot .sk-btn[aria-pressed]:hover { background: color-mix(in srgb, var(--sk-done, #2f9e5b) 32%, transparent); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-foot .sk-btn.is-quiet { margin-left: auto; background: none; color: color-mix(in srgb, var(--sk-alert, #e5484d) 80%, var(--sk-ink)); }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-foot .sk-btn.is-quiet:hover { background: color-mix(in srgb, var(--sk-alert, #e5484d) 14%, transparent); }
+
+/* ── Phone: rows stay one line; Doing Now and 🛒 live in the long-press menu there ── */
+@media (max-width: 760px) {
+  .sk-app .sk-fdetail.sk-fdetail { width: 100%; padding: 14px 12px 12px; border-radius: 18px; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-grid { grid-template-columns: 1fr; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-main .sk-fd-three { columns: 1; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-main .sk-fd-list:not(.sk-fd-kind) > ul > li,
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-main .sk-fd-list:not(.sk-fd-kind) > ul > li.sk-fd-finrow { grid-template-columns: 18px minmax(0, 1fr) auto; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools { grid-column: auto; justify-self: end; flex-wrap: nowrap; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools :is(.sk-ftg-pins, .sk-fd-buy) { display: none; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools :is(.sk-rs-btn, .sk-btn.is-icon) { width: 28px; min-width: 28px; height: 28px; opacity: .7; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-newlist.sk-fd-box { border-radius: 16px; padding: 8px; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-foot { border-radius: 16px; }
+}
+@media (pointer: coarse) {
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools :is(.sk-fd-buy, .sk-rs-btn, .sk-ftg-pin, .sk-btn.is-icon) { opacity: .75; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-lhead :is(.sk-fd-lcopy, .sk-btn.is-icon) { opacity: .8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .sk-fdetail.sk-fdetail, .sk-app .sk-fdetail.sk-fdetail * { scroll-behavior: auto; transition: none !important; }
+}
+
+/* Phone header: buttons on their own top row, ring + title side by side, days counter as a slim strip */
+@media (max-width: 760px) {
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-hero { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; padding: 0 0 10px; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-hbtns { grid-column: 1 / -1; grid-row: 1; justify-self: end; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-ring { grid-row: 2; width: 64px; height: 64px; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-ring b { font-size: 16px; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-ring small { font-size: 9px; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-hmain { grid-row: 2; grid-column: 2; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-hero .sk-fd-title { width: 100%; font-size: 19px; white-space: normal; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-count { grid-column: 1 / -1; grid-row: 3; display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 6px 12px; border-radius: 12px; text-align: left; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-count b { font-size: 18px; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-count :is(small, span) { display: inline-flex; margin: 0; }
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools > .sk-ftg-pins.is-compact,
+  .sk-app .sk-fdetail.sk-fdetail .sk-fd-rowtools > .sk-fd-buy.sk-fd-buy { display: none; }
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-newlist input {
+  padding: 0 14px; border: 1px solid transparent; background: var(--pv-field); color: var(--sk-ink);
+  font: 500 13px/1 "DM Sans", system-ui, sans-serif; box-shadow: none;
+}
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-newlist input::placeholder { color: var(--sk-ink-2); opacity: 1; }
+.sk-app .sk-fdetail.sk-fdetail .sk-fd-lhead input { word-spacing: normal; }

@@ -4,6 +4,7 @@ import { LATER_SHELF } from '../../lib/scheduled';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../sticker/Icon';
+import './rhythm-polish.css';
 import type { CompletionLedger } from '../../lib/completions';
 import type { TaskItem } from '../../lib/types';
 import { dayKey } from '../../lib/energy';
@@ -11,7 +12,7 @@ import { eventStart, type ScheduleSnapshot } from '../../lib/schedule';
 import { getHabitSchedule, TICKTICK_DAYLOG_EVENT } from '../../lib/ticktickDone';
 import { useTickTickOff } from '../../lib/ticktickLog';
 import {
-  clockLabel, HABIT_TIMING_EVENT, isBedtime, habitsAllHandled, headsUp, isHidden, loadPopped, savePopped, isNearlyDaily, loadTimingEdits, saveTimingEdit, timingFor,
+  clockLabel, HABIT_TIMING_EVENT, isBedtime, habitsAllHandled, headsUp, isHidden, loadDismissed, loadPopped, saveDismissed, savePopped, isNearlyDaily, loadTimingEdits, saveTimingEdit, timingFor,
 } from '../../lib/habitTiming';
 import { sourceById } from '../../lib/sources';
 import { BedtimeButton } from '../sticker/Bedtime';
@@ -47,7 +48,8 @@ const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
  * vacuuming the car. Randy, Dec 15: it isn't a standing card. Once every habit today is checked in or
  * marked, it pops up once (mode "popup", mounted on Home); after that it sits in Daily Rhythm (mode
  * "card") so he can look again. Randy, Dec 17: from 11 PM to 6 AM it's always in Daily Rhythm, even with
- * nothing coming up, and it carries the Bedtime button (Bedtime.tsx).
+ * nothing coming up, and it carries the Bedtime button (Bedtime.tsx). Randy, Dec 25: once read it can be
+ * dismissed from Daily Rhythm (Dismiss in its top row); it stays gone for that night and comes back the next.
  */
 export function HeadsUp({ mode, ledger, schedule: cal, snapshots, complete }: {
   mode: 'card' | 'popup';
@@ -81,8 +83,20 @@ export function HeadsUp({ mode, ledger, schedule: cal, snapshots, complete }: {
   const hu = headsUp(schedule, ledger, now, { edits, events, off, tasks, allHandled });
   // Pops up on its own once a day, when the last habit of the day is checked in or marked.
   const [popped, setPopped] = useState(loadPopped);
-  const popOpen = mode === 'popup' && allHandled && hu.show && hu.items.length > 0 && popped !== dayKey(now);
+  // Already dismissed for this night in Daily Rhythm (read fresh: the card is a separate copy): no pop-up either.
+  const popOpen = mode === 'popup' && allHandled && hu.show && hu.items.length > 0 && popped !== dayKey(now) && loadDismissed() !== dayKey(hu.day);
   const closePop = () => { const d = dayKey(now); savePopped(d); setPopped(d); };
+  // Dismissed in Daily Rhythm: hidden for the night it's for. A short Undo line shows right after.
+  const [dismissed, setDismissed] = useState(loadDismissed);
+  const [undoing, setUndoing] = useState(false);
+  useEffect(() => {
+    if (!undoing) return;
+    const t = window.setTimeout(() => setUndoing(false), 8000);
+    return () => window.clearTimeout(t);
+  }, [undoing]);
+  const huDay = dayKey(hu.day);
+  const dismiss = () => { saveDismissed(huDay); setDismissed(huDay); setUndoing(true); };
+  const undoDismiss = () => { saveDismissed(''); setDismissed(''); setUndoing(false); };
   const okRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!popOpen) return;
@@ -99,6 +113,14 @@ export function HeadsUp({ mode, ledger, schedule: cal, snapshots, complete }: {
 
   // From 11 PM to 6 AM the card always shows in Daily Rhythm, even with nothing coming up, for Bedtime.
   const always = mode === 'card' && hu.show;
+  if (mode === 'card' && hu.show && dismissed === huDay) {
+    return undoing ? (
+      <p className="sk-hu-gone" role="status">
+        <Icon name="check" size={13} />Heads-up dismissed for tonight
+        <button type="button" className="sk-hu-undo" onClick={undoDismiss}>Undo</button>
+      </p>
+    ) : null;
+  }
   if (!always && !schedule && !tasks.length) return null;
   if (mode === 'card' && !hu.show) return null;
   if (!always && !hu.items.length && !editing) return null;
@@ -130,6 +152,11 @@ export function HeadsUp({ mode, ledger, schedule: cal, snapshots, complete }: {
         <button type="button" className="sk-hu-gear" aria-pressed={editing} aria-label={editing ? 'Done setting times' : 'Set times'} title="Choose which habits show here and by when" onClick={() => setEditing(v => !v)}>
           <Icon name={editing ? 'check' : 'settings'} size={17} />
         </button>
+        {popup ? null : (
+          <button type="button" className="sk-hu-x" onClick={dismiss} title="I've read it: hide it for tonight. Tomorrow night's comes back on its own.">
+            <Icon name="close" size={14} />Dismiss
+          </button>
+        )}
       </div>
 
       {editing ? <TimingEditor schedule={schedule || []} edits={edits} /> : <>

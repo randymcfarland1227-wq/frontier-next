@@ -1,0 +1,159 @@
+/* Daily Rhythm polish (Randy, Dec 25): dismiss for the night-before heads-up, stronger headers on the
+   Nutrition | Fitness | Marvel boxes, and Grounding's daily affirmations as a slim strip at the top. */
+
+/* ── Heads-up: Dismiss (top row, next to the gear) + the short Undo line ───────────────────────── */
+.sk-app .sk-hu-x {
+  flex: none; align-self: flex-start; height: 40px; padding: 0 14px 0 11px; border-radius: 12px;
+  border: 1px solid #ffffff38; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  background: #ffffff24; color: #fff; font: inherit; font-size: 13px; font-weight: 800;
+  box-shadow: inset 0 1px 0 #ffffff2e; transition: background .18s ease, transform .18s ease;
+}
+.sk-app .sk-hu-x:hover { background: #ffffff3d; }
+.sk-app .sk-hu-x:active { transform: scale(.97); }
+.sk-app .sk-hu-x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.sk-app .sk-hu-gone {
+  margin: 0 0 10px; padding: 8px 8px 8px 14px; border-radius: 14px; display: flex; align-items: center; gap: 7px;
+  font-size: 13px; font-weight: 700; color: var(--sk-ink-2);
+  background: linear-gradient(140deg, #7c5cff1f, #7c5cff0a); border: 1px solid #7c5cff38;
+  animation: sk-hu-gone-in .25s ease both;
+}
+.sk-app .sk-hu-gone .sk-icon { color: #7c5cff; }
+.sk-app .sk-hu-undo {
+  margin-left: auto; padding: 5px 12px; border-radius: 999px; border: 1px solid #7c5cff59; cursor: pointer;
+  background: #7c5cff26; color: inherit; font: inherit; font-size: 12.5px; font-weight: 800;
+}
+.sk-app .sk-hu-undo:hover { background: #7c5cff40; }
+@keyframes sk-hu-gone-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (max-width: 560px) {
+  .sk-app .sk-hu-x { padding: 0 11px; }
+}
+
+/* ── Nutrition | Fitness | Marvel: headers that stand out from their box ─────────────────────── */
+/* Area icon in a tinted badge, title in full white / ink. */
+.sk-app #sk-rhythm .sk-rhythm-areas .sk-ghead .sk-gfold > .sk-icon:nth-child(2) {
+  width: 26px; height: 26px; padding: 5px; box-sizing: border-box; border-radius: 9px;
+  color: #fff; background: var(--bk);
+  box-shadow: inset 0 1px 0 #ffffff59, 0 3px 10px color-mix(in srgb, var(--bk) 45%, transparent);
+}
+.sk-app #sk-rhythm .sk-rhythm-areas .sk-ghead .sk-hl { font-size: 15px; color: var(--sk-ink); }
+/* Zone tags (Habits, Water & macros, Gym day, This or that, Goals): solid accent chips with white text. */
+.sk-app #sk-rhythm .sk-rhythm-areas .sk-rz-tag,
+.sk-app #sk-rhythm .sk-rhythm-areas .sk-rz.is-goals .sk-rz-tag {
+  padding: 2px 9px; font-size: 10px; letter-spacing: .08em; color: #fff; background: var(--bk);
+  border: 1px solid color-mix(in srgb, var(--bk) 70%, #fff);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--bk) 35%, transparent);
+}
+/* "Nutrition today" / "Fitness focus" list headers: the area's colour, not grey. */
+.sk-app #sk-rhythm .sk-rhythm-areas .sk-listh .sk-hl { color: color-mix(in srgb, var(--bk) 78%, #16141f); }
+.sk-app #sk-rhythm .sk-rhythm-areas .sk-listh .sk-foldbtn .sk-icon { color: var(--bk); }
+
+.frontier-shell[data-color-mode="dark"] .sk-app #sk-rhythm .sk-rhythm-areas .sk-ghead .sk-gfold > .sk-icon:nth-child(2) {
+  background: color-mix(in srgb, var(--bk) 62%, #15111f); color: #fff;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk) 85%, #fff), 0 0 14px color-mix(in srgb, var(--bk) 40%, transparent);
+}
+.frontier-shell[data-color-mode="dark"] .sk-app #sk-rhythm .sk-rhythm-areas .sk-ghead .sk-hl { color: #fff; }
+.frontier-shell[data-color-mode="dark"] .sk-app #sk-rhythm .sk-rhythm-areas .sk-rz-tag,
+.frontier-shell[data-color-mode="dark"] .sk-app #sk-rhythm .sk-rhythm-areas .sk-rz.is-goals .sk-rz-tag {
+  color: #fff; background: color-mix(in srgb, var(--bk) 62%, #15111f);
+  border-color: color-mix(in srgb, var(--bk) 85%, #fff);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--bk) 35%, transparent);
+}
+.frontier-shell[data-color-mode="dark"] .sk-app #sk-rhythm .sk-rhythm-areas .sk-listh .sk-hl { color: color-mix(in srgb, var(--bk) 42%, #fff); }
+.frontier-shell[data-color-mode="dark"] .sk-app #sk-rhythm .sk-rhythm-areas .sk-listh .sk-foldbtn .sk-icon { color: color-mix(in srgb, var(--bk) 55%, #fff); }
+.frontier-shell[data-color-mode="dark"] .sk-app #sk-rhythm .sk-rhythm-areas .sk-ghead-meta {
+  color: #fff; background: color-mix(in srgb, var(--bk) 50%, #15111f);
+}
+
+/* ── Grounding strip: one glass row of area pills ───────────────────────────────────────────── */
+.sk-app .sk-gr-strip {
+  --gr: #12a37a; margin: 0 0 12px; padding: 9px 10px; border-radius: 20px; display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap; border: 1px solid color-mix(in srgb, var(--gr) 26%, #ffffffb8);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--gr) 13%, #ffffffb3), color-mix(in srgb, var(--gr) 4%, #ffffff80) 70%);
+  box-shadow: 0 10px 26px -18px color-mix(in srgb, var(--gr) 60%, transparent), inset 0 1px 0 #ffffffb0;
+}
+.sk-app .sk-gr-head { flex: none; display: flex; align-items: center; gap: 9px; padding-left: 2px; }
+.sk-app .sk-gr-badge {
+  width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #fff; background: var(--gr);
+  box-shadow: inset 0 1px 0 #ffffff59, 0 3px 10px color-mix(in srgb, var(--gr) 45%, transparent);
+}
+.sk-app .sk-gr-words { display: grid; line-height: 1.15; }
+.sk-app .sk-gr-words b { font-size: 14.5px; font-weight: 800; color: var(--sk-ink); }
+.sk-app .sk-gr-words small { font-size: 11.5px; font-weight: 700; color: color-mix(in srgb, var(--gr) 75%, #16141f); }
+.sk-app .sk-gr-pills { flex: 1 1 420px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.sk-app .sk-gr-pill {
+  min-width: 0; min-height: 36px; padding: 4px 8px 4px 10px; border-radius: 12px; display: flex; align-items: center; gap: 7px;
+  border: 1px solid #ffffffc8; background: linear-gradient(145deg, #ffffffc4, #ffffff70); color: var(--sk-ink);
+  font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer;
+  box-shadow: 0 2px 8px #4a3a9a14; transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.sk-app .sk-gr-pill:hover { transform: translateY(-1px); box-shadow: 0 6px 16px #4a3a9a24; }
+.sk-app .sk-gr-pill:active { transform: scale(.98); }
+.sk-app .sk-gr-pill:focus-visible { outline: 2px solid var(--gr); outline-offset: 2px; }
+.sk-app .sk-gr-emo { flex: none; font-size: 15px; line-height: 1; }
+.sk-app .sk-gr-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-app .sk-gr-mark {
+  flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px solid color-mix(in srgb, var(--sk-ink) 28%, transparent);
+}
+.sk-app .sk-gr-pill.is-done { border-color: color-mix(in srgb, var(--gr) 45%, #fff); background: linear-gradient(145deg, color-mix(in srgb, var(--gr) 20%, #ffffffc4), color-mix(in srgb, var(--gr) 8%, #ffffff80)); }
+.sk-app .sk-gr-pill.is-done .sk-gr-mark { border-color: transparent; background: var(--gr); color: #fff; }
+.sk-app .sk-gr-strip.is-all .sk-gr-pills { opacity: .8; }
+
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-strip {
+  border-color: color-mix(in srgb, var(--gr) 30%, #ffffff14);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--gr) 14%, #110d1b), color-mix(in srgb, var(--gr) 4%, #0b0913) 70%);
+  box-shadow: 0 14px 30px -20px #000, inset 0 1px 0 #ffffff12;
+}
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-badge { background: color-mix(in srgb, var(--gr) 62%, #15111f); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gr) 85%, #fff), 0 0 14px color-mix(in srgb, var(--gr) 40%, transparent); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-words b { color: #fff; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-words small { color: color-mix(in srgb, var(--gr) 45%, #fff); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-pill { border-color: #ffffff1f; background: linear-gradient(145deg, #ffffff14, #ffffff06); color: #f2effa; box-shadow: none; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-pill:hover { background: linear-gradient(145deg, #ffffff20, #ffffff0a); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-mark { border-color: #ffffff40; }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-pill.is-done { border-color: color-mix(in srgb, var(--gr) 50%, #ffffff10); background: linear-gradient(145deg, color-mix(in srgb, var(--gr) 24%, #120e1c), color-mix(in srgb, var(--gr) 9%, #0b0913)); }
+
+/* Pop-out: today's affirmation first, then the area's goals. */
+.sk-app .sk-dialog.sk-gr-pop {
+  --gr: #12a37a; width: min(560px, calc(100vw - 24px)); display: grid; gap: 14px; padding: 18px 20px 16px; border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--gr) 30%, #ffffffc0);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gr) 10%, #ffffffeb), #ffffffd9 70%);
+  box-shadow: 0 24px 60px #2a1f6340, inset 0 1px 0 #ffffffcc;
+  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  animation: sk-gr-in .22s cubic-bezier(.2, .8, .2, 1);
+}
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-dialog.sk-gr-pop {
+  color: #f2effa; border-color: color-mix(in srgb, var(--gr) 35%, #ffffff1a);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gr) 16%, #15111fe6), #0b0913eb 70%);
+  box-shadow: 0 24px 60px #000000a6, inset 0 1px 0 #ffffff1a;
+}
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-poptitle b { color: #fff; }
+@keyframes sk-gr-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .sk-app .sk-dialog.sk-gr-pop, .sk-app .sk-hu-gone { animation: none; } }
+.sk-app .sk-gr-pophead { display: flex; align-items: center; gap: 10px; }
+.sk-app .sk-gr-popemo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 21px; background: color-mix(in srgb, var(--gr) 16%, transparent); border: 1px solid color-mix(in srgb, var(--gr) 35%, transparent); }
+.sk-app .sk-gr-poptitle { flex: 1 1 auto; display: grid; line-height: 1.2; }
+.sk-app .sk-gr-poptitle small { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--gr) 80%, var(--sk-ink)); }
+.sk-app .sk-gr-poptitle b { font-size: 19px; font-weight: 800; color: var(--sk-ink); }
+.sk-app .sk-gr-pop .sk-aff-form { margin: 0; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--gr) 8%, transparent); border: 1px solid color-mix(in srgb, var(--gr) 22%, transparent); }
+.sk-app .sk-gr-goals { display: grid; gap: 6px; }
+.sk-app .sk-gr-goalscap { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--sk-ink-2); }
+.sk-app .sk-gr-goals ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sk-app .sk-gr-goals li > button {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--sk-ink) 10%, transparent); background: color-mix(in srgb, var(--sk-ink) 5%, transparent);
+  color: var(--sk-ink); font: inherit; font-size: 13px; font-weight: 650; text-align: left; cursor: pointer;
+}
+.sk-app .sk-gr-goals li > button:hover, .sk-app .sk-gr-goals li > button[aria-expanded="true"] { background: color-mix(in srgb, var(--gr) 12%, transparent); }
+.sk-app .sk-gr-popfoot { display: flex; justify-content: flex-end; }
+.sk-app .sk-gr-next {
+  display: inline-flex; align-items: center; gap: 4px; padding: 8px 14px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--gr); color: #fff; font: inherit; font-size: 13px; font-weight: 800; box-shadow: inset 0 1px 0 #ffffff59;
+}
+.sk-app .sk-gr-next:hover { filter: brightness(1.08); }
+.sk-app .sk-gr-alldone { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; color: color-mix(in srgb, var(--gr) 80%, var(--sk-ink)); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-poptitle small,
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-alldone { color: color-mix(in srgb, var(--gr) 50%, #fff); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-gr-next { background: color-mix(in srgb, var(--gr) 70%, #15111f); }
+@media (max-width: 640px) {
+  .sk-app .sk-gr-pills { grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); }
+}

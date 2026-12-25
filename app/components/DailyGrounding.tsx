@@ -17,6 +17,7 @@ import {
 import { Group, Row, Tag } from "../sticker/kit";
 import { Icon } from "../sticker/Icon";
 import { Dialog } from "../sticker/Dialog";
+import "./rhythm-polish.css";
 
 const AFFIRMATIONS_KEY = "lifehub-grounding-affirmations";
 const dayKey = localDayKey;
@@ -383,6 +384,135 @@ export function DailyGrounding({
         </Dialog>
       ) : null}
     </>
+  );
+}
+
+/**
+ * Grounding inside Daily Rhythm (Randy, Dec 25, a trial): he rarely opened the Grounding tab, and the
+ * affirmations are a daily thing, so they now sit at the top of Daily Rhythm as one slim glass strip.
+ * Each area is a pill (done = green check); tapping one opens a pop-out with today's affirmation and
+ * that area's goals. Same saved affirmations as the old tab, so today's entries still count.
+ */
+export function RhythmGrounding({
+  goals,
+  enter,
+}: {
+  goals: GoalsData | null;
+  enter: (space: SpaceId) => void;
+}) {
+  const { day, entries, submit } = useAffirmations();
+  const modes = useGoalModes();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [goalId, setGoalId] = useState<string | null>(null);
+  const areas = (goals?.categories || []).filter((c) => GROUND_AREAS.includes(c.id));
+  const activeGoals = (goals?.goals || []).filter((g) => g.status === "active");
+  const reviewedOf = (id: string) =>
+    entries[`area-${id}`] || entries[AREA_GUIDES[id]?.legacy || ""];
+  const isDone = (id: string) => Boolean(reviewedOf(id)?.trim());
+  const doneCount = areas.filter((c) => isDone(c.id)).length;
+  const allDone = areas.length > 0 && doneCount === areas.length;
+  const open = areas.find((c) => c.id === openId) || null;
+  const openArea = (id: string | null) => {
+    setOpenId(id);
+    setGoalId(null);
+  };
+  const nextLeft = open
+    ? areas.slice(areas.indexOf(open) + 1).concat(areas.slice(0, areas.indexOf(open))).find((c) => !isDone(c.id))
+    : undefined;
+  const openFlow = () => {
+    writeSaved("lifehub-why-tab", "flow");
+    enter("why");
+  };
+  if (goals === null || !areas.length) return null;
+  const areaGoals = open ? activeGoals.filter((g) => g.categoryId === open.id) : [];
+  const picked = areaGoals.find((g) => g.id === goalId) || null;
+  return (
+    <section className={`sk-gr-strip${allDone ? " is-all" : ""}`} aria-label="Grounding: daily affirmations">
+      <div className="sk-gr-head">
+        <span className="sk-gr-badge" aria-hidden="true">
+          <Icon name="sprout" size={16} />
+        </span>
+        <span className="sk-gr-words">
+          <b>Grounding</b>
+          <small>{allDone ? "All affirmed today" : `Daily affirmations · ${doneCount} of ${areas.length}`}</small>
+        </span>
+      </div>
+      <div className="sk-gr-pills" role="group" aria-label="Areas to affirm today">
+        {areas.map((c) => {
+          const done = isDone(c.id);
+          return (
+            <button
+              key={c.id}
+              type="button"
+              className={`sk-gr-pill${done ? " is-done" : ""}`}
+              onClick={() => openArea(c.id)}
+              title={done ? `${c.label}: affirmed today. Open to read or change it.` : `${c.label}: write today's affirmation`}
+            >
+              <span className="sk-gr-emo" aria-hidden="true">{c.icon}</span>
+              <span className="sk-gr-name">{c.label}</span>
+              <span className="sk-gr-mark" aria-label={done ? "affirmed" : "not yet"}>
+                {done ? <Icon name="check" size={11} /> : null}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {open ? (
+        <Dialog label={`${open.label} affirmation`} onClose={() => openArea(null)} className="sk-gr-pop">
+          <header className="sk-gr-pophead">
+            <span className="sk-gr-popemo" aria-hidden="true">{open.icon}</span>
+            <span className="sk-gr-poptitle">
+              <small>Grounding · today&rsquo;s affirmation</small>
+              <b>{open.label}</b>
+            </span>
+            <button type="button" className="sk-btn is-icon is-small" aria-label="Close" onClick={() => openArea(null)}>
+              <Icon name="close" size={16} />
+            </button>
+          </header>
+          <AffirmationForm
+            key={`${day}:${open.id}`}
+            guide={areaGuide(open.id, open.label, open.icon)}
+            reviewed={reviewedOf(open.id)}
+            submit={submit}
+          />
+          {areaGoals.length ? (
+            <div className="sk-gr-goals">
+              <span className="sk-gr-goalscap">Goals in {open.label.toLowerCase()}</span>
+              <ul>
+                {areaGoals.map((g) => {
+                  const mode = modeOf(g.id, modes).mode || "none";
+                  return (
+                    <li key={g.id}>
+                      <button type="button" aria-expanded={goalId === g.id} onClick={() => setGoalId(goalId === g.id ? null : g.id)}>
+                        <span>{g.title}</span>
+                        <Tag tone={MODE_TONE[mode]}>{MODE_LABEL[mode]}</Tag>
+                      </button>
+                      {picked?.id === g.id ? (
+                        <GoalDetail goal={picked} modes={modes} close={() => setGoalId(null)} openFlow={openFlow} />
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
+          <footer className="sk-gr-popfoot">
+            {nextLeft ? (
+              <button type="button" className="sk-gr-next" onClick={() => openArea(nextLeft.id)}>
+                Next: {nextLeft.label}
+                <Icon name="chevron" size={14} />
+              </button>
+            ) : (
+              <span className="sk-gr-alldone">
+                <Icon name="check" size={13} />
+                {isDone(open.id) ? "Every area is affirmed today" : "This is the last one left"}
+              </span>
+            )}
+          </footer>
+        </Dialog>
+      ) : null}
+    </section>
   );
 }
 

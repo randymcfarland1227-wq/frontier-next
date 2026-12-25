@@ -70,6 +70,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-focus-tombs', backup: 'cloud' },
   { key: 'lifehub-focus-water', backup: 'device' },
   { key: 'lifehub-deciding-popped', backup: 'device', note: 'Money › Subscriptions › Deciding: the day the keep-or-cancel reminder last popped up on Home (once a day)' },
+  { key: 'lifehub-daily-spark-dismissed', backup: 'device', note: 'Daily Brief › Today’s spark: dismissed for this day (the date it was hidden)' },
   { key: 'lifehub-heads-up-dismissed', backup: 'device', note: 'Daily Rhythm › Night-before heads-up: dismissed for this night (the day it was for)' },
   { key: 'lifehub-heads-up-popped', backup: 'device', note: 'Daily Brief › Night-before heads-up: the day it last popped up on its own (once a day)' },
   { key: 'lifehub-habit-timing', backup: 'device', note: 'Daily Brief › Heads-up: when each timed habit should happen (by time + how), edits on this device' },

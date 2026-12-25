@@ -1,0 +1,93 @@
+/* Today's Spark (Randy, Dec 25): glass card at the top of the Daily Brief's right column, above Do today.
+   Same glass family as the buckets under it, tinted by the kind of item: quote violet, fact teal, life hack
+   amber, body green, mind pink, money blue. */
+.sk-app .sk-spark {
+  --spk: #7c5cff;
+  position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 12px 12px 14px; border-radius: 24px; border: 1px solid var(--sk-glass-rim, #ffffffb8);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--spk) 26%, transparent), transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--spk) 12%, #ffffffc2), color-mix(in srgb, var(--spk) 4%, #ffffff94) 70%);
+  box-shadow: var(--sk-glass-shadow);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  animation: sk-spark-in .55s cubic-bezier(.22, 1, .36, 1) both;
+}
+.sk-app .sk-spark.is-fact { --spk: #0ea5b7; }
+.sk-app .sk-spark.is-hack { --spk: #e8a317; }
+.sk-app .sk-spark.is-body { --spk: #0e9f6e; }
+.sk-app .sk-spark.is-mind { --spk: #d6409f; }
+.sk-app .sk-spark.is-money { --spk: #2f6fec; }
+/* thin accent along the top, like the buckets */
+.sk-app .sk-spark::before {
+  content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 2px; border-radius: 0 0 4px 4px;
+  background: color-mix(in srgb, var(--spk) 70%, transparent);
+}
+/* one soft shine across the card when it arrives */
+.sk-app .sk-spark::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, #ffffff80 50%, transparent 65%);
+  transform: translateX(-120%); animation: sk-spark-shine 1.4s .35s cubic-bezier(.4, 0, .2, 1) both;
+}
+.sk-app .sk-spark-badge {
+  flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 14px; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--spk) 82%, #fff), var(--spk));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--spk) 38%, transparent), inset 0 1px 0 #ffffff66;
+  animation: sk-spark-float 5s ease-in-out 1s infinite;
+}
+.sk-app .sk-spark-body { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.sk-app .sk-spark-eyebrow { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--sk-ink-2); }
+.sk-app .sk-spark-kind {
+  padding: 2px 8px; border-radius: 999px; font-size: 10px; letter-spacing: .04em;
+  color: color-mix(in srgb, var(--spk) 80%, #16141f); background: color-mix(in srgb, var(--spk) 16%, #ffffffcc);
+  border: 1px solid color-mix(in srgb, var(--spk) 28%, transparent);
+}
+.sk-app .sk-spark-text { margin: 0; font-size: 14.5px; font-weight: 650; line-height: 1.45; color: var(--sk-ink); text-wrap: pretty; }
+.sk-app .sk-spark-text.is-quote { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-size: 15.5px; font-weight: 500; font-style: italic; }
+.sk-app .sk-spark-by { margin: 0; font-size: 12px; font-weight: 700; color: color-mix(in srgb, var(--spk) 60%, var(--sk-ink-2)); }
+.sk-app .sk-spark-x {
+  all: unset; cursor: pointer; flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%;
+  color: var(--sk-ink-2); background: var(--sk-glass-disc, #ffffff66); border: 1px solid var(--sk-glass-rim, #ffffffb8);
+  box-shadow: inset 0 1px 0 #ffffffb3; transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+.sk-app .sk-spark-x:hover { color: var(--sk-ink); transform: scale(1.08); }
+.sk-app .sk-spark-x:active { transform: scale(.94); }
+.sk-app .sk-spark-x:focus-visible { outline: 2px solid var(--spk); outline-offset: 2px; }
+
+/* the short Undo line after Dismiss */
+.sk-app .sk-spark-gone {
+  margin: 0; padding: 8px 8px 8px 14px; border-radius: 14px; display: flex; align-items: center; gap: 7px;
+  font-size: 13px; font-weight: 700; color: var(--sk-ink-2);
+  background: linear-gradient(140deg, #7c5cff1f, #7c5cff0a); border: 1px solid #7c5cff38;
+  animation: sk-spark-gone-in .25s ease both;
+}
+.sk-app .sk-spark-gone .sk-icon { color: #7c5cff; }
+.sk-app .sk-spark-undo {
+  margin-left: auto; padding: 5px 12px; border-radius: 999px; border: 1px solid #7c5cff59; cursor: pointer;
+  background: #7c5cff26; color: inherit; font: inherit; font-size: 12.5px; font-weight: 800;
+}
+.sk-app .sk-spark-undo:hover { background: #7c5cff40; }
+
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-spark {
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--spk) 24%, transparent), transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--spk) 12%, #110d1b), color-mix(in srgb, var(--spk) 4%, #0b0913) 70%);
+}
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-spark::after { background: linear-gradient(105deg, transparent 35%, #ffffff1f 50%, transparent 65%); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-spark-kind { color: color-mix(in srgb, var(--spk) 55%, #fff); background: color-mix(in srgb, var(--spk) 22%, transparent); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-spark-by { color: color-mix(in srgb, var(--spk) 50%, #fff); }
+
+@keyframes sk-spark-in { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes sk-spark-shine { to { transform: translateX(120%); } }
+@keyframes sk-spark-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes sk-spark-gone-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+html[data-scrolling] .sk-app .sk-spark-badge { animation-play-state: paused; }
+@media (max-width: 560px) {
+  .sk-app .sk-spark { gap: 10px; padding: 10px 10px 10px 12px; border-radius: 20px; }
+  .sk-app .sk-spark-badge { width: 32px; height: 32px; border-radius: 12px; }
+  .sk-app .sk-spark-text { font-size: 14px; }
+  .sk-app .sk-spark-text.is-quote { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .sk-spark, .sk-app .sk-spark-badge, .sk-app .sk-spark-gone { animation: none; }
+  .sk-app .sk-spark::after { display: none; }
+}

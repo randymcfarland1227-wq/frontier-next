@@ -48,6 +48,7 @@ import {
 import { StickerShell } from './sticker/StickerShell';
 import './sticker/sticker.css';
 import './sticker/themes.css';
+import './sticker/smooth.css';
 import { HomeView } from './components/HomeView';
 import { SourceCard } from './components/SourceCard';
 import { PAY_BILL_EVENT, UNPAY_BILL_EVENT, requestOpenDebt } from '../lib/finLinks';
@@ -162,6 +163,7 @@ import { lockNow } from '../lib/locks';
 import { setSheetWriter } from './components/BillControls';
 import { setMeta as setMoneyMetaEntry } from '../lib/moneyMeta';
 import { copySheetRunsToRefresh } from '../lib/agentRefresh';
+import { sameSnapshotContent } from '../lib/snapshotSame';
 import { MoneyPage, MoneyPanelHost } from './components/MoneyPage';
 
 const starterFocus: FocusItem[] = [
@@ -940,6 +942,12 @@ export function LifeHub() {
           // Venture Lab sends its active / building ideas as a shelf (Today → Active Pursuits).
           ...(id === 'income' && Array.isArray(payload.shelves) ? { shelves: payload.shelves } : {}),
         };
+        // The site frames answer every 12 seconds. An answer that brings nothing new would re-draw the whole
+        // hub each time (a small stutter while scrolling or clicking), so it is skipped; the time stamp still
+        // moves on at least every 10 minutes.
+        if (sameSnapshotContent(current[id], nextSnap) && Math.abs(Date.parse(nextSnap.refreshedAt) - Date.parse(current[id]?.refreshedAt || '')) < 10 * 60 * 1000) {
+          return current;
+        }
         const nextLedger = diffSnapshotCompletions(id, current[id], nextSnap, loadLedger());
         setLedger(nextLedger);
         return { ...current, [id]: nextSnap };

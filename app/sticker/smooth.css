@@ -1,0 +1,73 @@
+/* ── Smoothness and sidebar symbols (Randy, Dec 25) ──────────────────────────────────────────────────────────
+   Loaded after sticker.css and themes.css. Three parts:
+   1. Sidebar page symbols (Home → Map) sit on a small neutral glass chip, two-tone and a little bigger.
+   2. Clicks and hovers ease instead of snapping; pages settle in with a short glide. (Pop-outs, folds and rows
+      that appear or disappear after a click are eased by lib/motion.ts.)
+   3. Scrolling: the sky behind the glass holds still while the page moves, and its slowest drifts step instead of
+      changing every frame. Every glass panel re-blurs whatever moves behind it, so a sky that changes on every
+      frame made every panel redraw on every frame. */
+
+.sk-app { --sk-ease: cubic-bezier(.22, 1, .36, 1); }
+
+/* 1 ── Sidebar page symbols: a 26px chip, the 18px symbol inside it. The slim rail keeps its round discs. */
+.sk-app:not([data-side="slim"]) .sk-navi:not(.is-site) > .sk-icon {
+  box-sizing: border-box; flex: none; width: 26px; height: 26px; padding: 4px; border-radius: 9px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent), inset 0 1px 0 #ffffff26;
+  transition: transform .3s var(--sk-ease), background-color .3s var(--sk-ease), box-shadow .3s var(--sk-ease);
+}
+.sk-app:not([data-side="slim"]) .sk-navi:not(.is-site):hover > .sk-icon {
+  transform: scale(1.08); background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.sk-app:not([data-side="slim"]) .sk-navi:not(.is-site)[aria-current="page"] > .sk-icon {
+  background: color-mix(in srgb, currentColor 13%, #ffffff66);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent), 0 2px 6px #0000001f;
+}
+.sk-app .sk-tabbar .sk-icon { transition: transform .3s var(--sk-ease); }
+.sk-app .sk-tabbar button[aria-current="page"] .sk-icon { transform: translateY(-1px) scale(1.06); }
+
+/* 2 ── Clicks and hovers: anything pressable eases its colour, shadow, fade and lift. These rules have no weight,
+   so a control that already has its own timing keeps it. */
+:where(.sk-app) :where(button, [role="button"], [role="tab"], a, summary, label, .sk-navi) {
+  transition-property: background-color, border-color, color, box-shadow, opacity, transform, filter;
+  transition-duration: .2s;
+  transition-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+/* A soft press on plain buttons (buttons with a press of their own keep theirs). */
+:where(.sk-app) :where(button:not(:disabled, .sk-al-grip)):active { transform: scale(.975); transition-duration: .08s; }
+/* The sidebar tiles: a smooth lift instead of a jump. */
+.sk-app:not([data-side="slim"]) .sk-navi { transition: transform .22s var(--sk-ease), box-shadow .22s var(--sk-ease), color .22s var(--sk-ease); }
+.sk-app:not([data-side="slim"]) .sk-navi:active { transform: translate(1px, 1px) scale(.985); transition-duration: .08s; }
+/* Folding chevrons in the sidebar turn on the same curve. */
+.sk-app .sk-navh-chev { transition: transform .25s var(--sk-ease); }
+
+/* 3 ── Scrolling. While the page scrolls (data-scrolling on <html>, set by the app shell), the sky behind the glass
+   holds still; it picks up where it stopped a moment after the scroll ends. */
+html[data-scrolling] .sk-app :is(.sk-sky-night, .sk-sky-day, .tp-sky),
+html[data-scrolling] .sk-app :is(.sk-sky-night, .sk-sky-day, .tp-sky)::before,
+html[data-scrolling] .sk-app :is(.sk-sky-night, .sk-sky-day, .tp-sky)::after,
+html[data-scrolling] .sk-app :is(.sk-sky-night, .sk-sky-day, .tp-sky) *,
+html[data-scrolling] .sk-app :is(.sk-sky-night, .sk-sky-day, .tp-sky) *::before,
+html[data-scrolling] .sk-app :is(.sk-sky-night, .sk-sky-day, .tp-sky) *::after {
+  animation-play-state: paused !important;
+}
+/* The night sky's slowest motions (a planet drifting 14px over 70 seconds, the stars brightening over 5) changed
+   a fraction of a pixel on every frame. They now step about once a second, too small a step to see. */
+.sk-app :is(.sk-sky-planet, .sk-sky-moon) { animation-timing-function: steps(70); }
+.sk-app .sk-sky-night::after { animation-timing-function: steps(10); }
+.sk-app .sk-sky-const circle { animation-timing-function: steps(8); }
+
+/* Taps and pop-outs: no grey flash on a tap (iPad), no page jump when a full-screen view hides the scrollbar,
+   and a pop-out that scrolls to its end doesn't start scrolling the page behind it. */
+html { scrollbar-gutter: stable; }
+.sk-app { -webkit-tap-highlight-color: transparent; }
+.sk-app :is([role="dialog"], .sk-dialog, .sk-sheet, .plan-panel, .sk-subpop) { overscroll-behavior: contain; }
+/* Keyboard focus rings ease in too. */
+:where(.sk-app) :where(button, [role="button"], [role="tab"], a, summary):focus-visible { transition-property: background-color, border-color, color, box-shadow, opacity, transform, filter, outline-offset; }
+
+/* The page glide and the chip motion respect "reduce motion". */
+@media (prefers-reduced-motion: reduce) {
+  :where(.sk-app) :where(button, [role="button"], [role="tab"], a, summary, label, .sk-navi) { transition: none; }
+  :where(.sk-app) :where(button):active { transform: none; }
+  .sk-app .sk-navi > .sk-icon, .sk-app .sk-tabbar .sk-icon { transition: none !important; }
+}

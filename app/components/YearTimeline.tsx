@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 import {
   CATEGORIES, CLOCKS, DAYLIGHT, DAYS, ITEMS, LEAD_IN, LUNATIONS, MONTHS, MONTH_START, PHASE_MARKS, YEAR,
   dateText, daylightFacts, daysUntilYear, pack, phaseFacts, todayIndex,
@@ -149,7 +149,7 @@ function DaylightLane({ px, open }: { px: number; open: (p: Pop) => void }) {
     const down = DAYLIGHT.rise.map((m, i) => `L${i + 0.5} ${yOf(m).toFixed(2)}`).reverse().join(" ");
     return `${up} ${down} Z`;
   }, []);
-  const at = (e: ReactPointerEvent<HTMLDivElement>) => {
+  const at = (e: ReactMouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     return Math.min(DAYS - 1, Math.max(0, Math.floor((e.clientX - r.left) / px)));
   };
@@ -429,7 +429,7 @@ export function YearTimeline() {
       </div>
 
       <p className="yt-foot">
-        Tap any bar, dot or moon for its details. Times are Eastern. Produce dates are Maryland's typical harvest windows and move with the weather.
+        Tap any bar, dot or moon for its details. Times are Eastern. Produce dates are Maryland’s typical harvest windows and move with the weather.
       </p>
 
       {pop ? <ItemPop pop={pop} onClose={() => setPop(null)} /> : null}

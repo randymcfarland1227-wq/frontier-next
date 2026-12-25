@@ -1202,11 +1202,45 @@ export function FocusSection({
 
 /** Send-to-Doing-Now toggle for a focus list or task (pinned under Self, see lib/focusPins.ts). */
 /** Doing Now from a focus row: On Deck or straight to the Action List (pinKey or a self id). */
-export function SendToDoing({ id, pin, label, lanes }: { id?: string; pin?: string; label: string; lanes: LaneMap }) {
+export function SendToDoing({ id, pin, label, lanes, compact }: { id?: string; pin?: string; label: string; lanes: LaneMap; /** Icon-only, for a project row's tool cluster (one-line rows, Randy 12-25) */ compact?: boolean }) {
   const key = pin || pinKey("self", id!);
   const lane = lanes[key]?.lane;
   const on = Boolean(lane);
   const where = lane === DECK ? "On Deck" : "Action List";
+  if (compact) {
+    return (
+      <span className="sk-ftg-pins is-compact">
+        <button
+          type="button"
+          className={`sk-ftg-pin${on ? " is-on" : ""}`}
+          aria-pressed={on}
+          title={on ? `In ${where} — click to take “${label}” out` : `Add “${label}” to On Deck`}
+          aria-label={on ? `Take ${label} out of Doing Now` : `Add ${label} to On Deck`}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (on) unpin(key);
+            else placePin(key, DECK);
+          }}
+        >
+          <Icon name="pin" size={12} />
+        </button>
+        {lane === PLAN ? null : (
+          <button
+            type="button"
+            className="sk-ftg-pin"
+            title={`Put “${label}” on the Action List`}
+            aria-label={`Add ${label} to the Action List`}
+            onClick={(e) => {
+              e.stopPropagation();
+              placePin(key, PLAN);
+            }}
+          >
+            <Icon name="todo" size={12} />
+          </button>
+        )}
+      </span>
+    );
+  }
   return (
     <span className="sk-ftg-pins">
       <button

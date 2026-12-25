@@ -21,6 +21,7 @@ import {
 import { createPortal } from "react-dom";
 import { openResearch } from "../../lib/research";
 import "./priority-panel.css";
+import "./project-view.css";
 import { MenuRow, useRowGesture, useRowMenu, type RowMenuItem } from "./RowMenu";
 import { focusCardProgressKey, focusListProgressKey, focusTaskProgressKey, useInProgress } from "../../lib/inProgress";
 import { useFold } from "./Collapsible";
@@ -1966,9 +1967,9 @@ function Detail({
                         </button>
                       );
                     })() : null}
-                    {stepPin(l, t) ? <SendToDoing pin={stepPin(l, t)} label={t.text} lanes={doingLanes} /> : null}
                     </span>
                     <span className="sk-fd-rowtools">
+                    {stepPin(l, t) ? <SendToDoing pin={stepPin(l, t)} label={t.text} lanes={doingLanes} compact /> : null}
                     {!t.fin && !t.pin ? (
                       <button
                         type="button"

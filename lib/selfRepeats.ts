@@ -46,6 +46,17 @@ export const SELF_REPEATS: RepeatRule[] = [
     ...CARD_SCHEDULE,
     subs: ['First Premier', 'Atlas'],
   },
+  {
+    // Randy, Dec 25: his own monthly credit tracker. Checking it off opens the score log
+    // (lib/completionLogs.ts → CreditScoreForm); the graph is Money › Credit.
+    id: 'credit-check',
+    title: 'Monthly credit report check',
+    detail:
+      'Once a month: get your Experian, Equifax and TransUnion scores, ideally from the same app as last time so the lines compare fairly. Checking this off opens the score log, and Money › Credit graphs every bureau over time. Then look over what moved and pick one thing to fix this month (a dispute, a goodwill letter, a balance to bring down).',
+    monthDay: 1,
+    start: '2027-01-01',
+    subs: ['Experian score', 'Equifax score', 'TransUnion score', 'Pick one thing to fix'],
+  },
 ];
 
 const MADE_KEY = 'lifehub-self-repeats-made';

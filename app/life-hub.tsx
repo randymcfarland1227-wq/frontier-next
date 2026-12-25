@@ -135,7 +135,7 @@ import { withLaterShelf } from '../lib/scheduled';
 import { addToBListShelf, useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
 import { LogsView } from './components/LogsView';
 import { CompletionLog } from './components/CompletionLog';
-import { offerCompletionLog } from '../lib/completionLogs';
+import { offerCompletionLog, offerSelfCompletionLog } from '../lib/completionLogs';
 import { UpdateNotice } from './components/UpdateNotice';
 import { BackupGuard } from './components/BackupGuard';
 import { TaskSorting } from './components/TaskSorting';
@@ -1224,6 +1224,8 @@ export function LifeHub() {
         recordCompletion('self', id, { via: 'self', title, task: taskNow, focusAreaId: chosenArea || selfItem?.focusAreaId }),
       );
       syncSelf(toggleSelfComplete(id));
+      // The monthly credit check opens its score log (only when finishing, not when undoing).
+      if (!selfItem?.done) offerSelfCompletionLog(title || selfItem?.title);
       // A Gmail item moved to another site: finishing it also unstars the email.
       if (selfItem?.from?.source === 'gmail' && !selfItem.done) unstarGmail(selfItem.from.id);
       return;

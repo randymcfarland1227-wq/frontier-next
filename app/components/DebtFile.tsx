@@ -151,7 +151,7 @@ export function DebtFile({
     <div className="dbt">
       {scope === "credit" ? (
         <CreditView
-          file={{ ...file, scores: [...(file.scores || []), ...scores] }}
+          file={{ ...file, scores: oneScorePerDay([...(file.scores || []), ...scores]) }}
           marks={marks}
           onOpen={onOpen}
           onRefresh={() => void refresh()}
@@ -194,6 +194,11 @@ export function DebtFile({
 }
 
 /* ───────────────────────────── Credit ───────────────────────────── */
+
+/** One score per bureau per day; a later one in the list wins (Randy's own logged scores come last). */
+function oneScorePerDay(list: Array<{ bureau: string; date: string; score: number }>) {
+  return [...new Map(list.map((x) => [`${x.bureau}|${x.date}`, x])).values()];
+}
 
 type Settle = { seen: number | null; seenActive: boolean; floor: number };
 function settleOf(i: DebtItem): Settle {

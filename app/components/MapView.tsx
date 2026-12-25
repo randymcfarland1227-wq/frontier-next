@@ -6,6 +6,7 @@ import type { SourceId, SourceSnapshot, SpaceId } from "../../lib/types";
 import { AGENTS } from "../../lib/agentRuns";
 import { SegTabs } from "../sticker/SegTabs";
 import { AgentRuns } from "./AgentRuns";
+import { YearTimeline } from "./YearTimeline";
 
 /**
  * Map: every site Randy has built on one board, in islands around Life Hub. Islands drag by their
@@ -125,7 +126,7 @@ export function MapView({ snapshots, enter }: { snapshots: Snapshots; enter: (id
   const bottomY = hubY + HUB_R + 24;
   const [drag, setDrag] = useState<{ id: string; pos: Pos } | null>(null);
   const [stacked, setStacked] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches);
-  const [tab, setTab] = useState<"sites" | "runs">("sites");
+  const [tab, setTab] = useState<"sites" | "runs" | "year">("sites");
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 900px)");
@@ -224,7 +225,7 @@ export function MapView({ snapshots, enter }: { snapshots: Snapshots; enter: (id
         <div>
           <h2 className="sk-hl">Map</h2>
           <p className="map-sub">
-            {tab === "runs" ? `${AGENTS.length} agents · when each one runs` : `${SITES.length} sites · ${CLUSTERS.length} islands · ${feeding} feed Life Hub`}
+            {tab === "year" ? "Seasons, moons, holidays and the sky, across the whole year" : tab === "runs" ? `${AGENTS.length} agents · when each one runs` : `${SITES.length} sites · ${CLUSTERS.length} islands · ${feeding} feed Life Hub`}
           </p>
         </div>
         <SegTabs
@@ -235,6 +236,7 @@ export function MapView({ snapshots, enter }: { snapshots: Snapshots; enter: (id
           items={[
             { id: "sites", label: "Sites" },
             { id: "runs", label: "Agent runs" },
+            { id: "year", label: "2027" },
           ]}
         />
         {tab === "sites" && moved && !stacked ? (
@@ -249,7 +251,7 @@ export function MapView({ snapshots, enter }: { snapshots: Snapshots; enter: (id
         ) : null}
       </header>
 
-      {tab === "runs" ? <AgentRuns /> : <>
+      {tab === "year" ? <YearTimeline /> : tab === "runs" ? <AgentRuns /> : <>
       <div className={`map-board${stacked ? " is-stacked" : ""}`} ref={boardRef} style={stacked ? undefined : { height: boardH }}>
         {!stacked ? (
           <svg className="map-lines" aria-hidden="true">

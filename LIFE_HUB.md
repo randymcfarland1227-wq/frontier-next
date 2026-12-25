@@ -591,3 +591,11 @@ and no way to turn a list into one task's subtasks.
 - Randy, Dec 23: Needs You, Done Today and Open only scrolled the page. Each now opens a glass pop-out like Direction (`app/sticker/HeaderPops.tsx`, `header-pops.css`, reusing `direction.css`), one column per chunk: Needs You = the Daily Brief sections the number counts (rows open the bill, task or site); Done Today = today's ledger entries (the same ones `computeStats` counts) by site, newest first; Open = each site's open to-dos behind its blue number (`openLists` in HomeView: open non-habit tasks not in Doing Now; TickTick = due today + overdue). A site whose metric is higher than its listed tasks says "N more on its page". Each pop-out keeps a footer link to where the box used to scroll.
 - Action List in Daily Brief: a grip on each row's left edge (`.sk-al-grip`, `action-list-drag.css`). Pointer drag (mouse and touch) or arrow keys on the grip; the drop calls `placePin(key, PLAN, before)` for every key of the row (a mix moves as one), so Doing Now shows the same order.
 - The + left of Single / Split / Dashboard / Center (`QuickAddPlus`, outside the switch) opens `QuickAddHost` (`app/components/QuickAdd.tsx`): Self and Money sides, chunks that open on click. Self tiles open the Self add box (`SelfAddForm`, now its own file; `CapturesPanel` renders the same component) inside the pop-out; Money tiles close it and call `openMoneyQuickAdd({ kind })`. Saves are the same `selfAdd` callbacks the Self page uses (life-hub.tsx).
+
+## Map › 2027 year timeline (Dec 24, 2026)
+- Map has a third tab, **2027**: `app/components/YearTimeline.tsx` + `year-timeline.css`. Categories down the side
+  (Days, In season, Moon, Sky & astrology, Daylight), dates across. Year / Season / Month zoom, Jump to (months in four
+  chunks), Today line once 2027 starts, chips to hide categories. Every bar, dot and moon opens a pop-out (shared Dialog).
+- Data: hand-kept lists and sources in `lib/year2027.ts`; computed sky data in `lib/year2027Sky.ts`, made by
+  `scripts/year2027/` (PyEphem). Nothing is saved, so no new storage keys. For 2028, rerun the scripts with the year
+  changed and update the hand-kept lists (holidays, harvest dates stay roughly the same, full moon names, eclipses).

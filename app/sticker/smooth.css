@@ -1,7 +1,8 @@
 /* ── Smoothness and sidebar symbols (Randy, Dec 25) ──────────────────────────────────────────────────────────
    Loaded after sticker.css and themes.css. Three parts:
    1. Sidebar page symbols (Home → Map) sit on a small neutral glass chip, two-tone and a little bigger.
-   2. Clicks and hovers ease instead of snapping; pages settle in with a short glide.
+   2. Clicks and hovers ease instead of snapping; pages settle in with a short glide. (Pop-outs, folds and rows
+      that appear or disappear after a click are eased by lib/motion.ts.)
    3. Scrolling: the sky behind the glass holds still while the page moves, and its slowest drifts step instead of
       changing every frame. Every glass panel re-blurs whatever moves behind it, so a sky that changes on every
       frame made every panel redraw on every frame. */
@@ -55,6 +56,14 @@ html[data-scrolling] .sk-app :is(.sk-sky-night, .sk-sky-day, .tp-sky) *::after {
 .sk-app :is(.sk-sky-planet, .sk-sky-moon) { animation-timing-function: steps(70); }
 .sk-app .sk-sky-night::after { animation-timing-function: steps(10); }
 .sk-app .sk-sky-const circle { animation-timing-function: steps(8); }
+
+/* Taps and pop-outs: no grey flash on a tap (iPad), no page jump when a full-screen view hides the scrollbar,
+   and a pop-out that scrolls to its end doesn't start scrolling the page behind it. */
+html { scrollbar-gutter: stable; }
+.sk-app { -webkit-tap-highlight-color: transparent; }
+.sk-app :is([role="dialog"], .sk-dialog, .sk-sheet, .plan-panel, .sk-subpop) { overscroll-behavior: contain; }
+/* Keyboard focus rings ease in too. */
+:where(.sk-app) :where(button, [role="button"], [role="tab"], a, summary):focus-visible { transition-property: background-color, border-color, color, box-shadow, opacity, transform, filter, outline-offset; }
 
 /* The page glide and the chip motion respect "reduce motion". */
 @media (prefers-reduced-motion: reduce) {

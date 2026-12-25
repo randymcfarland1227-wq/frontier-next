@@ -1,7 +1,8 @@
 "use client";
 
 import { inFocusPlan, useFocusLinks } from "../../lib/focusLinks";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { startMotion } from "../../lib/motion";
 import type { SourceId, SourceSnapshot, SpaceId } from "../../lib/types";
 import { sourceById } from "../../lib/sources";
 import { DisplayControls } from "./DisplayControls";
@@ -189,6 +190,20 @@ export function StickerShell({
     };
   }, []);
 
+  // Things that appear or disappear right after a click ease in and out (lib/motion.ts). Quiet while the
+  // hub first loads and while a new page is drawn, so a whole page never fades in piece by piece.
+  const appRef = useRef<HTMLDivElement>(null);
+  const quietUntil = useRef(0);
+  useLayoutEffect(() => {
+    quietUntil.current = performance.now() + 700;
+  }, [active]);
+  useEffect(() => {
+    const el = appRef.current;
+    if (!el) return;
+    quietUntil.current = performance.now() + 1500;
+    return startMotion(el, () => performance.now() < quietUntil.current);
+  }, []);
+
   // A new page settles in with a short glide (movement only: fading would switch off the glass blur mid-way).
   const mainRef = useRef<HTMLDivElement>(null);
   const firstPage = useRef(true);
@@ -344,6 +359,7 @@ export function StickerShell({
 
   return (
     <div
+      ref={appRef}
       className="sk-app"
       data-page={
         active === "home"

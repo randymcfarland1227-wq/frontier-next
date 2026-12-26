@@ -38,7 +38,8 @@ export type WheelFeed = {
   blocked?: boolean;
 };
 
-export type WheelResult = { prevent: boolean; step: SwipeStep | 0 };
+/** `drag` = sideways pixels so far in a swipe that hasn't changed tab yet (for the follow-the-fingers nudge), else 0. */
+export type WheelResult = { prevent: boolean; step: SwipeStep | 0; drag: number };
 
 type Phase = "idle" | "swipe" | "spent" | "scroll";
 
@@ -58,25 +59,25 @@ export function createWheelSwipe() {
     if (phase === "idle") {
       const ax = Math.abs(e.dx);
       const ay = Math.abs(e.dy);
-      if (!ax && !ay) return { prevent: false, step: 0 };
+      if (!ax && !ay) return { prevent: false, step: 0, drag: 0 };
       // Only a clearly sideways start is a swipe; vertical scrolling with a little drift stays a scroll.
       phase = !e.ctrl && !e.blocked && ax > ay * 1.2 ? "swipe" : "scroll";
     }
-    if (phase === "scroll") return { prevent: false, step: 0 };
-    if (phase === "spent") return { prevent: true, step: 0 };
+    if (phase === "scroll") return { prevent: false, step: 0, drag: 0 };
+    if (phase === "spent") return { prevent: true, step: 0, drag: 0 };
     sumX += e.dx;
     sumY += e.dy;
     // It turned into an up/down scroll after all: let it scroll.
     if (Math.abs(sumY) > 30 && Math.abs(sumY) > Math.abs(sumX) * 1.5) {
       phase = "scroll";
-      return { prevent: false, step: 0 };
+      return { prevent: false, step: 0, drag: 0 };
     }
     if (Math.abs(sumX) >= STEP_PX) {
       phase = "spent";
       // Mac natural scrolling: fingers moving left give deltaX > 0 → the next tab (like turning a page).
-      return { prevent: true, step: sumX > 0 ? 1 : -1 };
+      return { prevent: true, step: sumX > 0 ? 1 : -1, drag: 0 };
     }
-    return { prevent: true, step: 0 };
+    return { prevent: true, step: 0, drag: sumX };
   };
 }
 

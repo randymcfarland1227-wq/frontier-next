@@ -1950,15 +1950,9 @@
 .sk-app .sk-seg button { transition: background-color .25s cubic-bezier(.22, 1, .36, 1), color .25s cubic-bezier(.22, 1, .36, 1); }
 @media (prefers-reduced-motion: reduce) { .sk-app .sk-pane { animation: none; } .sk-app .sk-seg button { transition: none; } }
 
-/* ── Swipe between Today tabs (app/components/useTabSwipe.ts): the new tab slides in from the side it came from ── */
+/* ── Swipe between Today tabs (app/components/useTabSwipe.ts; the slide itself is done there, on transform + opacity) ── */
 html.sk-swipe-hover, html.sk-swipe-hover body { overscroll-behavior-x: none; } /* stops Chrome's back/forward swipe while over Today */
 .sk-app .sk-today-swipe { overscroll-behavior-x: none; }
-.sk-app .sk-today-swipe[data-swipe] .sk-splitwrap { overflow-x: clip; }
-.sk-app .sk-today-swipe[data-swipe="next"] .sk-pane { animation: sk-pane-swipe-next .38s cubic-bezier(.22, 1, .36, 1); }
-.sk-app .sk-today-swipe[data-swipe="prev"] .sk-pane { animation: sk-pane-swipe-prev .38s cubic-bezier(.22, 1, .36, 1); }
-@keyframes sk-pane-swipe-next { from { opacity: 0; transform: translateX(56px); } }
-@keyframes sk-pane-swipe-prev { from { opacity: 0; transform: translateX(-56px); } }
-@media (prefers-reduced-motion: reduce) { .sk-app .sk-today-swipe[data-swipe] .sk-pane { animation: none; } }
 
 /* ── Collapsed sidebar as a rounded capsule strip with round buttons ── */
 .frontier-shell[data-color-mode] .sk-app[data-side="slim"] .sk-side {

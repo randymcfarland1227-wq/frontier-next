@@ -1,0 +1,174 @@
+/* Today › Worksheet squares (Randy, Dec 26): 1, 2 (left/right) or 4 (2×2) worksheets, each with its own
+   night and day background. Single view keeps the old look unless a colour is picked. */
+
+.sk-app .sk-ws-main { display: grid; gap: 10px; min-width: 0; }
+
+/* The square's background: the current editor colour until one is picked; night and day kept separately. */
+.sk-app .sk-ws-pane { --ws-bg: color-mix(in srgb, var(--sk-paper) 88%, var(--sk-ink) 2%); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-ws-pane.has-day { --ws-bg: var(--ws-day); }
+.frontier-shell[data-color-mode="dark"] .sk-app .sk-ws-pane.has-night { --ws-bg: var(--ws-night); }
+.sk-app .sk-ws-pane .sk-ws-edit {
+  background: radial-gradient(130% 90% at 0% 0%, color-mix(in srgb, var(--ws-bg) 88%, #fff 5%), var(--ws-bg) 70%);
+  transition: background-color .35s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.sk-app .sk-ws-pane .sk-ws-doc { flex: 1; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr); }
+.sk-app .sk-ws-pane .sk-ws-page { display: flex; flex-direction: column; min-height: 0; }
+.sk-app .sk-ws-pane .sk-ws-page[hidden] { display: none; }
+.sk-app .sk-ws-pane .sk-ws-edit { flex: 1; }
+
+/* Layouts: a clean left/right split, and a clean 2×2 square whose four squares are always the same size. */
+.sk-app .sk-ws-grid { display: grid; gap: 12px; min-width: 0; }
+.sk-app .sk-ws-grid.is-1 { grid-template-columns: minmax(0, 1fr); }
+.sk-app .sk-ws-grid.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sk-app .sk-ws-grid.is-2 .sk-ws-edit { min-height: 60vh; }
+.sk-app .sk-ws-grid.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); height: max(560px, calc(100vh - 250px)); }
+.sk-app .sk-ws-grid.is-4 .sk-ws-edit { min-height: 0; overflow: auto; padding: 14px 18px; scrollbar-width: thin; }
+.sk-app .sk-ws-grid.is-4 .sk-ws-pane > .sk-ws-doc > div:not(.sk-ws-page) { min-height: 0; overflow: auto; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane .sk-ws-edit { font-size: 14.5px; }
+
+/* Squares view: the active square glows softly so it's clear where the toolbar and the list act. */
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane.is-active .sk-ws-edit {
+  border-color: color-mix(in srgb, #b49cff 55%, var(--sk-line));
+  box-shadow: 0 0 0 1px color-mix(in srgb, #b49cff 30%, transparent), 0 0 22px color-mix(in srgb, #9d7dff 16%, transparent);
+}
+
+/* Compact header in squares: smaller title, the square's buttons flush right. */
+.sk-app .sk-ws-head { align-items: center; }
+.sk-app .sk-ws-doc.is-compact .sk-ws-title { font-size: 15px; }
+.sk-app .sk-ws-doc.is-compact .sk-ws-saved { font-size: 10.5px; opacity: .8; }
+.sk-app .sk-ws-ptools { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.sk-app .sk-ws-tintbtn {
+  width: 22px; height: 22px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1.5px solid color-mix(in srgb, var(--sk-ink) 28%, transparent);
+  background: conic-gradient(from 200deg, var(--ws-night) 0 50%, var(--ws-day) 50% 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 1px 4px rgb(0 0 0 / .25);
+  transition: transform .15s ease;
+}
+.sk-app .sk-ws-tintbtn:hover { transform: scale(1.1); }
+.sk-app .sk-ws-pbtn {
+  width: 24px; height: 24px; display: inline-grid; place-items: center; padding: 0; border-radius: 8px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--sk-ink) 16%, transparent); background: color-mix(in srgb, var(--sk-ink) 5%, transparent);
+  color: var(--sk-ink); font: 700 13px/1 "DM Sans", system-ui, sans-serif;
+}
+.sk-app .sk-ws-pbtn:hover { background: color-mix(in srgb, var(--sk-ink) 12%, transparent); }
+
+/* The shared toolbar row (squares view): which square it's working on, then that square's tools. */
+.sk-app .sk-ws-dock { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.sk-app .sk-ws-dockchip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 220px; flex: none; padding: 4px 10px 4px 4px; border-radius: 99px;
+  border: 1px solid color-mix(in srgb, #b49cff 40%, var(--sk-line)); background: color-mix(in srgb, var(--sk-paper) 80%, #9d7dff 10%);
+  font: 700 12px/1.2 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sk-app .sk-ws-dockbar { flex: 1; min-width: 0; }
+.sk-app .sk-ws-dockbar:empty { display: none; }
+.sk-app .sk-ws-dockbar .sk-ws-bar { position: static; }
+.sk-app .sk-ws-dockhint { font: var(--sk-caption); color: var(--sk-ink-2); }
+
+/* Square number badge (list, dock, pop-outs). */
+.sk-app .sk-ws-sq {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 5px; flex: none; border-radius: 6px;
+  background: linear-gradient(160deg, #b49cff, #7a5cff); color: #fff; font: 800 10.5px/1 "DM Sans", system-ui, sans-serif;
+  vertical-align: 1px;
+}
+
+/* Empty square. */
+.sk-app .sk-ws-pempty {
+  flex: 1; display: grid; align-content: center; justify-items: center; gap: 10px; min-height: 220px; padding: 18px; position: relative;
+  border: 1.5px dashed var(--sk-line); border-radius: 14px; background: color-mix(in srgb, var(--ws-bg) 60%, transparent); color: var(--sk-ink-2);
+}
+.sk-app .sk-ws-grid.is-2 .sk-ws-pempty { min-height: 60vh; }
+.sk-app .sk-ws-pempty p { margin: 0; font: 600 13px/1.3 "DM Sans", system-ui, sans-serif; }
+.sk-app .sk-ws-pempty > div { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.sk-app .sk-ws-pemptyhead { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; }
+.sk-app .sk-ws-pane.is-active .sk-ws-pempty { border-color: color-mix(in srgb, #b49cff 55%, var(--sk-line)); }
+.sk-app .sk-ws-blankbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Sidebar: the one / two / four switch, and which square the list opens into. */
+.sk-app .sk-ws-layout { display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 12px; border: 1px solid var(--sk-line); background: color-mix(in srgb, var(--sk-ink) 4%, transparent); }
+.sk-app .sk-ws-layout > small { flex: 1; padding-left: 6px; font: 700 11px/1 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); }
+.sk-app .sk-ws-layout.is-rail { flex-direction: column; padding: 2px; }
+.sk-app .sk-ws-layout button {
+  width: 30px; height: 26px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer;
+  color: var(--sk-ink-2); transition: background .15s ease, color .15s ease;
+}
+.sk-app .sk-ws-layout button:hover { background: color-mix(in srgb, var(--sk-ink) 9%, transparent); color: var(--sk-ink); }
+.sk-app .sk-ws-layout button.is-on { background: linear-gradient(160deg, #b49cff, #7a5cff); color: #fff; box-shadow: 0 2px 10px rgb(122 92 255 / .35); }
+.sk-app .sk-ws-glyph { display: grid; gap: 2px; width: 16px; height: 13px; }
+.sk-app .sk-ws-glyph.is-1 { grid-template-columns: 1fr; }
+.sk-app .sk-ws-glyph.is-2 { grid-template-columns: 1fr 1fr; }
+.sk-app .sk-ws-glyph.is-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.sk-app .sk-ws-glyph i { border-radius: 2px; border: 1.5px solid currentColor; }
+.sk-app .sk-ws-into { margin-top: -4px; font: var(--sk-caption); font-size: 11px; color: var(--sk-ink-2); text-align: center; }
+.sk-app .sk-ws-list li.is-shown { background: color-mix(in srgb, #9d7dff 7%, transparent); }
+
+/* Pick-a-worksheet pop-out (shares Direction's dark glass): chunks by age, one open at a time. */
+.sk-app .sk-dialog.sk-wsp-pop, .sk-app .sk-dialog.sk-wst-pop { width: min(760px, calc(100vw - 24px)); }
+.sk-app .sk-wsp-body, .sk-app .sk-wst-body { display: grid; gap: 10px; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.sk-app .sk-wsp-top { display: flex; gap: 8px; }
+.sk-app .sk-wsp-new {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; cursor: pointer; flex: none;
+  border: 1px solid rgba(180, 156, 255, .5); background: linear-gradient(160deg, rgba(180, 156, 255, .35), rgba(122, 92, 255, .25)); color: #fff;
+  font: 700 13px/1 "DM Sans", system-ui, sans-serif;
+}
+.sk-app .sk-wsp-new:hover { filter: brightness(1.15); }
+.sk-app .sk-wsp-find {
+  flex: 1; min-width: 0; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .06); color: #eef1ff; font: 500 13px/1.2 "DM Sans", system-ui, sans-serif;
+}
+.sk-app .sk-wsp-find::placeholder { color: rgba(238, 241, 255, .5); }
+.sk-app .sk-wsp-chunks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.sk-app .sk-wsp-chunks.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sk-app .sk-wsp-chunk {
+  display: grid; gap: 2px; justify-items: start; padding: 9px 12px; border-radius: 14px; cursor: pointer; text-align: left;
+  border: 1px solid rgba(160, 180, 255, .2); background: rgba(255, 255, 255, .05); color: #e6eaff;
+  animation: sk-dir-col .3s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i) * 40ms + 30ms);
+  transition: background .18s ease, border-color .18s ease;
+}
+.sk-app .sk-wsp-chunk b { font: 700 13px/1.2 "DM Sans", system-ui, sans-serif; }
+.sk-app .sk-wsp-chunk small { font: 500 11px/1.2 "DM Sans", system-ui, sans-serif; opacity: .65; }
+.sk-app .sk-wsp-chunk:hover:not(:disabled) { background: rgba(255, 255, 255, .1); }
+.sk-app .sk-wsp-chunk.is-on { border-color: rgba(180, 156, 255, .7); background: linear-gradient(160deg, rgba(180, 156, 255, .3), rgba(122, 92, 255, .14)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); }
+.sk-app .sk-wsp-chunk:disabled { opacity: .35; cursor: default; }
+.sk-app .sk-wsp-list { display: grid; gap: 8px; }
+.sk-app .sk-wsp-list ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.sk-app .sk-wsp-list li button {
+  width: 100%; display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; cursor: pointer; text-align: left;
+  border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .04); color: #eef1ff;
+  animation: sk-dir-col .25s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+.sk-app .sk-wsp-list li button:hover { background: rgba(255, 255, 255, .1); border-color: rgba(180, 156, 255, .4); }
+.sk-app .sk-wsp-list li button.is-here { border-color: rgba(180, 156, 255, .6); }
+.sk-app .sk-wsp-list b { font: 700 13px/1.3 "DM Sans", system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .sk-wsp-list small { font: 500 11px/1.3 "DM Sans", system-ui, sans-serif; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .sk-wsp-list em { font: 600 10.5px/1.2 "DM Sans", system-ui, sans-serif; font-style: normal; color: #cbbdff; }
+.sk-app .sk-wsp-none { margin: 0; padding: 10px; font: 500 12px/1.3 "DM Sans", system-ui, sans-serif; opacity: .7; }
+
+/* Square-colour pop-out: Night and Day chunks, swatch tiles, and a live preview of the page. */
+.sk-app .sk-wst-swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sk-app .sk-wst-swatches button {
+  display: grid; justify-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .04); color: #e6eaff;
+  transition: background .18s ease, border-color .18s ease, transform .15s ease;
+}
+.sk-app .sk-wst-swatches button:hover { background: rgba(255, 255, 255, .1); transform: translateY(-1px); }
+.sk-app .sk-wst-swatches button.is-on { border-color: rgba(180, 156, 255, .8); background: rgba(180, 156, 255, .16); }
+.sk-app .sk-wst-swatches span { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .28); box-shadow: inset 0 2px 6px rgba(255, 255, 255, .12), 0 3px 10px rgba(0, 0, 0, .35); }
+.sk-app .sk-wst-swatches button.is-on span { outline: 2px solid #b49cff; outline-offset: 2px; }
+.sk-app .sk-wst-swatches b { font: 600 11.5px/1.2 "DM Sans", system-ui, sans-serif; text-align: center; }
+.sk-app .sk-wst-preview {
+  display: grid; gap: 4px; padding: 14px 18px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .14);
+  transition: background .35s ease; font: 400 13px/1.5 "DM Sans", system-ui, sans-serif;
+}
+.sk-app .sk-wst-preview b { font: 700 11px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.sk-app .sk-wst-preview.is-night { color: #eceaf6; }
+.sk-app .sk-wst-preview.is-day { color: #1f2328; border-color: rgba(0, 0, 0, .1); }
+.sk-app .sk-wst-note { margin: 0; font: 500 11.5px/1.3 "DM Sans", system-ui, sans-serif; opacity: .65; }
+
+/* Narrow screens: squares stack in one column. */
+@media (max-width: 860px) {
+  .sk-app .sk-ws-grid.is-2, .sk-app .sk-ws-grid.is-4 { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; }
+  .sk-app .sk-ws-grid.is-2 .sk-ws-edit, .sk-app .sk-ws-grid.is-4 .sk-ws-edit { min-height: 0; height: 42vh; }
+  .sk-app .sk-ws-grid.is-2 .sk-ws-pempty, .sk-app .sk-ws-grid.is-4 .sk-ws-pempty { min-height: 200px; }
+  .sk-app .sk-wsp-list ul { grid-template-columns: minmax(0, 1fr); }
+  .sk-app .sk-wst-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

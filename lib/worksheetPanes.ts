@@ -1,0 +1,97 @@
+'use client';
+
+/**
+ * Today › Worksheet squares (Randy, Dec 26): show 1, 2 (clean left/right split) or 4 (clean 2×2 square)
+ * worksheets at once. Each square holds a new or saved worksheet and has its own background, picked
+ * separately for night and for day. Square 1 is the worksheet in `sk-worksheet-open` (what tasks' "Open ↗"
+ * sets); squares 2–4, the layout and the colours are this device's (`sk-worksheet-panes`).
+ */
+
+import { readSaved, writeSaved } from './storage';
+
+export type PaneLayout = 1 | 2 | 4;
+/** A square's background: one tint id for night, one for day. Missing = the current look. */
+export type PaneTint = { night?: string; day?: string };
+export type PanesState = {
+  layout: PaneLayout;
+  /** Worksheet ids for squares 2, 3 and 4 ('' = empty). Square 1 lives in `sk-worksheet-open`. */
+  more: [string, string, string];
+  tints: [PaneTint, PaneTint, PaneTint, PaneTint];
+  /** The square the toolbar, the list and "New worksheet" act on (0–3). */
+  active: number;
+};
+
+export type Tint = { id: string; name: string; color: string; ink?: string };
+
+/** Night backgrounds. "Black" is the editor's own colour today, so it's stored as no tint. */
+export const NIGHT_TINTS: Tint[] = [
+  { id: '', name: 'Black (current)', color: '#110e1b' },
+  { id: 'purple', name: 'Deep purple', color: '#241338' },
+  { id: 'brown', name: 'Brown', color: '#2b1d15' },
+  { id: 'navy', name: 'Midnight blue', color: '#0f1a33' },
+  { id: 'forest', name: 'Forest', color: '#10241b' },
+  { id: 'wine', name: 'Wine', color: '#30121e' },
+  { id: 'plum', name: 'Plum', color: '#2a1430' },
+  { id: 'slate', name: 'Slate', color: '#1b222b' },
+];
+
+/** Day backgrounds. "Paper" is the editor's own colour today. */
+export const DAY_TINTS: Tint[] = [
+  { id: '', name: 'Paper (current)', color: '#fbf8f1' },
+  { id: 'cream', name: 'Cream', color: '#fbf1dc' },
+  { id: 'blush', name: 'Blush', color: '#fbe6ea' },
+  { id: 'mint', name: 'Mint', color: '#e3f4ea' },
+  { id: 'sky', name: 'Sky', color: '#e2eefb' },
+  { id: 'lavender', name: 'Lavender', color: '#ece7fb' },
+  { id: 'sand', name: 'Sand', color: '#f1e8da' },
+  { id: 'stone', name: 'Stone', color: '#eaecef' },
+];
+
+export const tintOf = (list: Tint[], id?: string): Tint => list.find((t) => t.id === (id || '')) || list[0];
+
+const EMPTY: PanesState = { layout: 1, more: ['', '', ''], tints: [{}, {}, {}, {}], active: 0 };
+
+/** Read and repair the saved state (older or hand-edited values fall back to the defaults). */
+export function readPanes(): PanesState {
+  const s = readSaved<Partial<PanesState>>('sk-worksheet-panes', {});
+  const layout: PaneLayout = s.layout === 2 || s.layout === 4 ? s.layout : 1;
+  const more = [0, 1, 2].map((i) => (typeof s.more?.[i] === 'string' ? s.more[i] : '')) as PanesState['more'];
+  const tints = [0, 1, 2, 3].map((i) => {
+    const t = s.tints?.[i];
+    return t && typeof t === 'object' ? { night: t.night || undefined, day: t.day || undefined } : {};
+  }) as PanesState['tints'];
+  const active = typeof s.active === 'number' && s.active >= 0 && s.active < layout ? s.active : 0;
+  return { ...EMPTY, layout, more, tints, active };
+}
+
+export const savePanes = (s: PanesState) => writeSaved('sk-worksheet-panes', s);
+
+/** All four squares' worksheet ids, square 1 first. */
+export const paneIds = (first: string, s: PanesState): string[] => [first, ...s.more];
+
+/**
+ * Put a worksheet in a square. If it's already showing in another visible square, the two squares
+ * trade places, and a hidden square holding it lets it go (one worksheet never sits in two squares, where
+ * two editors would overwrite each other).
+ * Returns the new ids, square 1 first.
+ */
+export function placeIn(ids: string[], square: number, id: string, layout: PaneLayout): string[] {
+  const out = [...ids];
+  const at = out.findIndex((x, i) => x === id && i < layout);
+  if (at === square) return out;
+  if (at >= 0) out[at] = out[square];
+  // A hidden square holding the same worksheet lets it go, so switching back to four never shows it twice.
+  out.forEach((x, i) => { if (x === id && i !== at && i >= layout) out[i] = ''; });
+  out[square] = id;
+  return out;
+}
+
+/** Changing the layout: if the active square would be hidden, it moves into square 1 so it stays on screen. */
+export function relayout(ids: string[], s: PanesState, layout: PaneLayout): { ids: string[]; state: PanesState } {
+  if (s.active < layout) return { ids, state: { ...s, layout } };
+  const out = [...ids];
+  [out[0], out[s.active]] = [out[s.active], out[0]];
+  const tints = [...s.tints] as PanesState['tints'];
+  [tints[0], tints[s.active]] = [tints[s.active], tints[0]];
+  return { ids: out, state: { ...s, layout, active: 0, tints } };
+}

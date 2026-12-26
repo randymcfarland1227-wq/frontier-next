@@ -22,6 +22,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-site-map', backup: 'cloud', note: 'Map board: island spots + notes — cloud-synced' },
   { key: 'sk-worksheet-folded', backup: 'device' },
   { key: 'sk-worksheet-open', backup: 'device' },
+  { key: 'sk-worksheet-panes', backup: 'device', note: 'Today › Worksheet: 1, 2 or 4 squares, the worksheets in squares 2–4 and each square’s night/day background' },
   { key: 'lifehub-finance-findings', backup: 'cloud', note: 'Finance findings: amount found, payment plan + details, hand-typed money items — cloud-synced' },
   { key: 'lifehub-finance-group-log', backup: 'cloud', note: 'Group-level log on a Finance link (asked about a plan, terms, who/when) — cloud-synced' },
   { key: 'lifehub-site-lists', backup: 'cloud', note: 'Tasks grouped into lists inside one site (members leave the pool; a list is one task)' },

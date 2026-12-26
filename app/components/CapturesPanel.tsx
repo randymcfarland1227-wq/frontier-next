@@ -20,6 +20,7 @@ import { Circle, ListHead, Row, Tag } from '../sticker/kit';
 import { Icon } from '../sticker/Icon';
 import { VoiceMemoList } from './VoiceMemoList';
 import { CatchLists, catchPatch } from './CatchLists';
+import { sentLabel } from '../../lib/sendToMusic';
 import { DECK, loadLanes, openParentPicker, openTaskPanel, pinDragProps, pinKey, saveLanes, updatePinDetails, usePriorityPins } from '../../lib/priorityPins';
 import { shortDay as shortStartDay, startDayOf } from '../../lib/scheduled';
 import { useDayKey } from '../../lib/dayKey';
@@ -219,7 +220,7 @@ export function CapturesPanel({
         toastNode={toastNode}
       />
 
-      <VoiceMemoList memos={memos} onStatus={onStatus} onPromote={onPromote} onSort={(m, to) => patch(m.id, catchPatch(m, to))} />
+      <VoiceMemoList memos={memos} onStatus={onStatus} onPromote={onPromote} onPatch={patch} onSort={(m, to) => patch(m.id, catchPatch(m, to))} />
       <CatchLists captures={captures.filter(c => c.status !== 'dropped')} areas={areas} onStatus={onStatus} onPatch={patch} onPromote={onPromote} />
       </div>
       <div className="self-items-column">
@@ -335,6 +336,7 @@ export function CapturesPanel({
                       {c.done ? (
                         <span className="sk-capnote">Completed{c.completedAt ? ` · ${shortDay(c.completedAt)}` : ''}</span>
                       ) : null}
+                      {c.sentTo ? <span className="sk-capnote">{sentLabel(c.sentTo)}</span> : null}
                       {c.status === 'promoted' ? (
                         <span className="sk-capnote">Now a Self task · {task ? (task.done ? 'done' : 'open') : 'removed'}</span>
                       ) : null}

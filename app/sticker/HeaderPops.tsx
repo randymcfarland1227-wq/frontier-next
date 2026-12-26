@@ -17,11 +17,28 @@ import { openMoneyDue } from "../components/MoneyPage";
 import { habitTypeLabel, habitTypeOf, habitTypeRank, type HabitTypeId } from "../../lib/habitTypes";
 import { useMoneyMeta } from "../../lib/moneyMeta";
 import { Dialog } from "./Dialog";
+import { MenuRow, type RowMenuItem } from "../components/RowMenu";
+import { ReviewDot } from "../components/HabitReview";
+import { useHabitReview } from "../../lib/habitReview";
+import { useInProgress } from "../../lib/inProgress";
+import { HABIT_TYPES, HABIT_TYPE_CHUNKS, baseHabitId, setHabitType } from "../../lib/habitTypes";
+import { logTickTick, type LogOutcome } from "../../lib/ticktickLog";
+import { openResearch } from "../../lib/research";
+import { bListMove } from "../../lib/bList";
+import { REFRESH_EVENT } from "../../lib/syncNow";
 import { Icon, type IconName } from "./Icon";
 import "./direction.css";
 import "./header-pops.css";
 
-export type PopRow = { id: string; title: string; note?: string; late?: boolean; open?: () => void; check?: () => void; checkLabel?: string };
+export type PopRow = {
+  id: string; title: string; note?: string; late?: boolean; open?: () => void; check?: () => void; checkLabel?: string;
+  /** Right-click / long-press menu, the same actions the row has elsewhere (Randy, Dec 26). */
+  menu?: () => RowMenuItem[];
+  /** Small mark after the title (e.g. the review dot). */
+  mark?: ReactNode;
+  /** Extra class on the check (the in-progress glow). */
+  checkClass?: string;
+};
 export type PopCol = { id: string; title: string; tone: string; rows: PopRow[]; count?: number; more?: string; open?: () => void; hint?: string };
 
 /** One shared shell: the Direction pop-out's glass, header and columns. */
@@ -80,10 +97,12 @@ function HeadPop({
               )}
               {c.rows.length ? (
                 <ul className="sk-hp-rows">
-                  {c.rows.map((r) => (
-                    <li key={r.id} className={[r.late ? "is-late" : "", r.check ? "has-check" : ""].filter(Boolean).join(" ") || undefined}>
+                  {c.rows.map((r) => {
+                    const cls = [r.late ? "is-late" : "", r.check ? "has-check" : ""].filter(Boolean).join(" ") || undefined;
+                    const body = (
+                      <>
                       {r.check ? (
-                        <button type="button" className="sk-hp-check" onClick={r.check} aria-label={`${r.checkLabel || "Done"}: ${r.title}`} title={r.checkLabel || "Done"}>
+                        <button type="button" className={`sk-hp-check${r.checkClass ? ` ${r.checkClass}` : ""}`} onClick={r.check} aria-label={`${r.checkLabel || "Done"}: ${r.title}`} title={r.checkLabel || "Done"}>
                           <Icon name="check" size={10} />
                         </button>
                       ) : null}
@@ -97,17 +116,27 @@ function HeadPop({
                             r.open?.();
                           }}
                         >
-                          <span>{r.title}</span>
+                          <span>{r.title}{r.mark}</span>
                           {r.note ? <small>{r.note}</small> : null}
                         </button>
                       ) : (
                         <span className="sk-hp-row" title={[r.title, r.note].filter(Boolean).join(" · ")}>
-                          <span>{r.title}</span>
+                          <span>{r.title}{r.mark}</span>
                           {r.note ? <small>{r.note}</small> : null}
                         </span>
                       )}
-                    </li>
-                  ))}
+                      </>
+                    );
+                    return r.menu ? (
+                      <MenuRow key={r.id} as="li" className={cls} items={r.menu} title={r.title}>
+                        {body}
+                      </MenuRow>
+                    ) : (
+                      <li key={r.id} className={cls}>
+                        {body}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="sk-dir-empty">Nothing listed</p>
@@ -359,6 +388,40 @@ export function HabitsTasksPop({
   onClose: () => void;
 }) {
   const { meta } = useMoneyMeta();
+  const review = useHabitReview();
+  const ip = useInProgress();
+  const tickLog = (t: TaskItem, o: LogOutcome) => void logTickTick(t, o).then((ok) => ok && window.dispatchEvent(new Event(REFRESH_EVENT)));
+  // Habits: the same right-click lines as Daily Rhythm's habit rows (review mark, Type…) plus TickTick's Skip / Uncompleted.
+  const habitMenu = (h: TaskItem, type: HabitTypeId) => (): RowMenuItem[] => {
+    const picked = Boolean(meta[`habit-type:${baseHabitId(h.id)}`] && !meta[`habit-type:${baseHabitId(h.id)}`].gone);
+    return [
+      ...review.menuItems(h.id, h.title),
+      {
+        label: `Type: ${habitTypeLabel(type)}…`,
+        items: [
+          ...HABIT_TYPE_CHUNKS.map((c): RowMenuItem => ({
+            label: `${c.label}…`,
+            items: HABIT_TYPES.filter((ty) => ty.chunk === c.id).map((ty): RowMenuItem => ({ label: ty.label, on: type === ty.id, onSelect: () => setHabitType(h.id, ty.id) })),
+          })),
+          { label: "Back to its starting type", hidden: !picked, onSelect: () => setHabitType(h.id, null) },
+        ],
+      },
+      { label: "Skip today", onSelect: () => tickLog(h, "skipped") },
+      { label: "Uncompleted", onSelect: () => tickLog(h, "notdone") },
+    ];
+  };
+  // Tasks: the same lines a TickTick task row has (details, in progress, research, Won't do, B-list).
+  const taskMenu = (t: TaskItem) => (): RowMenuItem[] => {
+    const key = pinKey("ticktick", t.id);
+    const toB = bListMove(key);
+    return [
+      { label: "Details…", onSelect: () => { onClose(); openTaskPanel(key); } },
+      ip.menuItem(key, false),
+      { label: "🔎 Research", onSelect: () => openResearch(key, t.title) },
+      { label: "Won't do", onSelect: () => tickLog(t, "wontdo") },
+      { label: "↓ Move to B-list", hidden: !toB, onSelect: () => toB?.(true) },
+    ];
+  };
   const byType = new Map<HabitTypeId, TaskItem[]>();
   for (const h of openHabits) {
     const t = habitTypeOf(h.id, h.title, meta);
@@ -371,7 +434,14 @@ export function HabitsTasksPop({
       title: habitTypeLabel(type),
       tone: TYPE_TONE[type] || TYPE_TONE.other,
       hint: `Open ${habitTypeLabel(type).toLowerCase()} habits`,
-      rows: list.map((h) => ({ id: h.id, title: h.title, check: complete ? () => complete(h) : undefined, checkLabel: "Check in" })),
+      rows: list.map((h) => ({
+        id: h.id,
+        title: h.title,
+        mark: <ReviewDot id={h.id} title={h.title} />,
+        check: complete ? () => complete(h) : undefined,
+        checkLabel: "Check in",
+        menu: habitMenu(h, type),
+      })),
     }));
   const cols: PopCol[] = [
     {
@@ -386,6 +456,8 @@ export function HabitsTasksPop({
         open: () => openTaskPanel(pinKey("ticktick", t.id)),
         check: complete ? () => complete(t) : undefined,
         checkLabel: "Complete",
+        checkClass: ip.checkClass(pinKey("ticktick", t.id)),
+        menu: taskMenu(t),
       })),
     },
     ...habitCols,

@@ -101,7 +101,7 @@ import { BalanceStrip } from './components/BalanceStrip';
 import { CenterView } from './components/CenterView';
 import { completeRoleTask, pullRoleSnapshot, starRoleItem } from '../lib/roleFeed';
 import { MUSIC_CHANGED_EVENT, pullMusicSnapshot, setMusicTaskDone } from '../lib/musicHub';
-import { pullGmailSnapshot, unstarGmail } from '../lib/gmailFeed';
+import { checkGmailStars, pullGmailSnapshot, unstarGmail } from '../lib/gmailFeed';
 import { pullRadallSnapshot, remindersOnTime } from '../lib/radallFeed';
 import { buildTickTickToday, fetchOpenTickTick } from '../lib/ticktickLive';
 import { earnsNoCredit, isIgnoredItem, resolveFocusArea } from '../lib/focusAreas';
@@ -497,15 +497,20 @@ export function LifeHub() {
   // Role Hub's pushed snapshot (applications) — on load, on return, every 10 min. Newer wins.
   useEffect(() => {
     if (!ready) return;
-    const pullGmail = () =>
-      void pullGmailSnapshot().then(snap => {
-        if (!snap) return;
-        setSnapshots(current => {
-          if (Date.parse(current.gmail?.refreshedAt || '') >= Date.parse(snap.refreshedAt)) return current;
-          observeReopenedSource(current.gmail, snap);
-          return { ...current, gmail: snap };
-        });
+    const adoptGmail = (snap: SourceSnapshot | null) => {
+      if (!snap) return;
+      setSnapshots(current => {
+        if (Date.parse(current.gmail?.refreshedAt || '') >= Date.parse(snap.refreshedAt)) return current;
+        observeReopenedSource(current.gmail, snap);
+        return { ...current, gmail: snap };
       });
+    };
+    // Saved copy first (instant), then a quick look at Gmail itself so stars added or removed
+    // there show within seconds instead of after the next 10-minute push.
+    const pullGmail = () => {
+      void pullGmailSnapshot().then(adoptGmail);
+      void checkGmailStars().then(adoptGmail);
+    };
     const pullRole = () =>
       void pullRoleSnapshot().then(snap => {
         if (!snap) return;
@@ -552,12 +557,16 @@ export function LifeHub() {
     };
     pull();
     const onVisible = () => document.visibilityState === 'visible' && pull();
+    // Clicking back into the window (Gmail open beside it) doesn't change visibility.
+    const onFocus = () => pullGmail();
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onFocus);
     window.addEventListener(REFRESH_EVENT, pull);
     window.addEventListener(MUSIC_CHANGED_EVENT, pullMusic);
     const timer = window.setInterval(pull, 10 * 60 * 1000);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onFocus);
       window.removeEventListener(REFRESH_EVENT, pull);
       window.removeEventListener(MUSIC_CHANGED_EVENT, pullMusic);
       window.clearInterval(timer);

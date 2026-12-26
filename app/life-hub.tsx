@@ -45,6 +45,7 @@ import {
   isTickTickHabit,
   projectIdFromTask,
 } from '../lib/ticktickComplete';
+import { completeOverdueTickTick } from '../lib/ticktickCatchUp';
 import { StickerShell } from './sticker/StickerShell';
 import './sticker/sticker.css';
 import './sticker/themes.css';
@@ -1291,9 +1292,16 @@ export function LifeHub() {
           id,
         });
         if (projectId) {
-          completeTickTickTaskInBackground({ taskId: id, projectId });
-          // Pull TickTick again so the series' next occurrence (or today's) shows right away.
-          if (lateDay) window.setTimeout(() => window.dispatchEvent(new Event(REFRESH_EVENT)), 4000);
+          if (lateDay) {
+            // Overdue: one tick also closes a repeat's missed turns so it lands on today's (lib/ticktickCatchUp.ts),
+            // then TickTick is pulled again so that turn shows right away.
+            void completeOverdueTickTick({ taskId: id, projectId }).then(r => {
+              if (!r.completed) console.warn('[Life Hub] TickTick complete failed (task stays dismissed locally)', { taskId: id, ...r });
+              window.dispatchEvent(new Event(REFRESH_EVENT));
+            });
+          } else {
+            completeTickTickTaskInBackground({ taskId: id, projectId });
+          }
         } else {
           console.warn(
             '[Life Hub] TickTick complete skipped — missing projectId',

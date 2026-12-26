@@ -70,6 +70,8 @@ import { openTaskPanel } from "../../lib/priorityPins";
 import { MoneyQuickBar } from "./MoneyQuickAdd";
 import { QuickAddPlus } from "./QuickAdd";
 import { useShipCover } from "./useShipCover";
+import { useTabSwipe } from "./useTabSwipe";
+import { wrapStep, type SwipeStep } from "../../lib/tabSwipe";
 
 type TodayTab = "brief" | "rhythm" | "grounding" | "calendar" | "focus" | "goals" | "money" | "sites" | "worksheet";
 const TODAY_TABS: [TodayTab, string][] = [
@@ -84,6 +86,14 @@ const TODAY_TABS: [TodayTab, string][] = [
   ["sites", "Sites"],
   ["worksheet", "Worksheet"],
 ];
+
+/** A Today pane you can swipe: two fingers sideways on a trackpad (one finger on a phone) moves to the
+ *  next or previous tab, looping past the ends (Randy, Dec 26). Logic: lib/tabSwipe.ts, useTabSwipe.ts. */
+function SwipePane({ className, onStep, children }: { className?: string; onStep: (s: SwipeStep) => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useTabSwipe(ref, onStep);
+  return <div ref={ref} className={`sk-today-swipe${className ? ` ${className}` : ""}`}>{children}</div>;
+}
 
 /** "3 on your list · 13 on deck · 1 critical" for the Doing Now head. */
 function PrioritySummary() {
@@ -536,6 +546,8 @@ export function HomeView({
   const tabAvailable = (id: TodayTab) =>
     (id !== "grounding" || grounding) && (id !== "money" || money);
   const tab2: TodayTab = tabAvailable(todayTab2) ? todayTab2 : "calendar";
+  const swipeTab = (current: TodayTab, pick: (t: TodayTab) => void) => (s: SwipeStep) =>
+    pick(wrapStep(TODAY_TABS.map(([id]) => id).filter(tabAvailable), current, s));
   const tabBar = (current: TodayTab, pick: (t: TodayTab) => void) => (
     <SegTabs
       label="Today"
@@ -823,7 +835,7 @@ export function HomeView({
                     {draggingSplit ? <span className="sk-split-readout">{Math.round(splitRatio)}% · {Math.round(100 - splitRatio)}%</span> : null}
                   </div>
                 ) : null}
-                <div className="sk-splitcol">
+                <SwipePane className="sk-splitcol" onStep={swipeTab(t, pick)}>
                   {todayBar(t, pick, <PaneZoomButtons zoom={splitZoom[i]} shown={shownZoom[`split${i}`]} set={(v) => setSplitZoom(i, v)} min={ZOOM_MIN} max={ZOOM_MAX} step={ZOOM_STEP} />, i === 0, i + 1)}
                   <PaneHeadContext.Provider value={paneSlots[i + 1]}><PaneToolSlotContext.Provider value={toolSlots[i + 1]}>
                     <FitZoom zoom={splitZoom[i]} watch={t} onFit={(z) => setShown(`split${i}`, z)}>
@@ -832,12 +844,12 @@ export function HomeView({
                       </CapPane>
                     </FitZoom>
                   </PaneToolSlotContext.Provider></PaneHeadContext.Provider>
-                </div>
+                </SwipePane>
               </Fragment>
             ))}
           </div>
         ) : (
-          <>
+          <SwipePane onStep={swipeTab(tab, pickTodayTab)}>
             {/* The tab row is the Today header: tabs | page size over Refresh sources | the pane's buttons. */}
             {todayBar(tab, pickTodayTab, tab === "money"
               ? <PaneZoomButtons zoom={moneyZoom} shown={shownZoom.single} set={setMoneyZoom} min={ZOOM_MIN} max={ZOOM_MAX} step={ZOOM_STEP} />
@@ -849,7 +861,7 @@ export function HomeView({
                 </CapPane>
               </FitZoom>
             </PaneToolSlotContext.Provider></PaneHeadContext.Provider>
-          </>
+          </SwipePane>
         )}
       </Section>
 

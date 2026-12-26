@@ -18,7 +18,7 @@ import { DayLine } from "./DayLine";
 import { useFold } from "../components/Collapsible";
 import { MotivateButton } from "./Motivate";
 import { DirectionReadout } from "./Direction";
-import { DoneTodayPop, NeedsYouPop, OpenPop, type OpenSite } from "./HeaderPops";
+import { DoneTodayPop, HabitsTasksPop, NeedsYouPop, OpenPop, type OpenSite } from "./HeaderPops";
 import type { useShortTermFocus } from "../components/FocusSection";
 
 const time = (d: Date) =>
@@ -278,7 +278,7 @@ export function HomeTop({
   const [collapsed, toggle] = useFold("hero");
   const now = useNow();
   // Needs You / Done Today / Open open a pop-out (like Direction) instead of scrolling the page.
-  const [pop, setPop] = useState<"needs" | "done" | "open" | null>(null);
+  const [pop, setPop] = useState<"needs" | "done" | "open" | "habits" | null>(null);
   const closePop = () => setPop(null);
   const brief = useBrief(snapshots, bills);
   const needs = brief.reduce((n, s) => n + s.rows.length, 0);
@@ -292,6 +292,7 @@ export function HomeTop({
   const habitsLogged = day.habitsDone + day.skippedHabits;
   const habitsTotal = habitsLogged + openHabits;
   const openHabitItems = habitTasks.filter((t) => !day.offIds.has(t.id));
+  const offHabitItems = habitTasks.filter((t) => day.offIds.has(t.id));
   const openTaskItems = (tt?.tasks || []).filter(
     (t) =>
       t.status !== "done" && t.kind !== "habit" && !t.id.startsWith("habit-"),
@@ -344,8 +345,8 @@ export function HomeTop({
           <button
             type="button"
             className="sk-hero-rings tone-habit"
-            onClick={() => enter("ticktick")}
-            title={`TickTick today — habits ${habitsLogged}/${habitsTotal} · tasks ${tasksLogged}/${tasksTotal} — opens TickTick`}
+            onClick={() => setPop("habits")}
+            title={`TickTick today — habits ${habitsLogged}/${habitsTotal} · tasks ${tasksLogged}/${tasksTotal} — opens a quick view of each`}
           >
             {[
               { label: "Habits", done: habitsLogged, total: habitsTotal },
@@ -369,6 +370,17 @@ export function HomeTop({
             <MotivateButton className="sk-hero-today" />
           </div>
         </header>
+        {pop === "habits" ? (
+          <HabitsTasksPop
+            ledger={ledger}
+            openHabits={openHabitItems}
+            offHabits={offHabitItems}
+            openTasks={openTaskSorted}
+            complete={onCompleteTask ? (t) => onCompleteTask("ticktick", t) : undefined}
+            openTickTick={() => enter("ticktick")}
+            onClose={closePop}
+          />
+        ) : null}
       </div>
     );
   }
@@ -438,9 +450,9 @@ export function HomeTop({
         <DirectionReadout focus={focus} openFocus={onFocusPress} openGoals={onGoalsPress} />
         <SplitReadout
           icon="repeat"
-          onPress={() => enter("ticktick")}
+          onPress={() => setPop("habits")}
           onComplete={onCompleteTask ? (t) => onCompleteTask("ticktick", t) : undefined}
-          hint={`TickTick today — habits: ${day.habitsDone} done · ${day.skippedHabits} skipped · ${openHabits} open. Tasks: ${day.tasksDone} done · ${day.wontDoTasks} won't do · ${openTasks} open — opens TickTick`}
+          hint={`TickTick today — habits: ${day.habitsDone} done · ${day.skippedHabits} skipped · ${openHabits} open. Tasks: ${day.tasksDone} done · ${day.wontDoTasks} won't do · ${openTasks} open — opens a quick view of each`}
           parts={[
             { label: "Habits", done: habitsLogged, total: habitsTotal, open: openHabitItems },
             { label: "Tasks", done: tasksLogged, total: tasksTotal, open: openTaskSorted },
@@ -450,6 +462,17 @@ export function HomeTop({
       {pop === "needs" ? <NeedsYouPop brief={brief} enter={enter} openBrief={() => reveal("brief")} onClose={closePop} /> : null}
       {pop === "done" ? <DoneTodayPop ledger={ledger} enter={enter} openReview={() => reveal("review")} onClose={closePop} /> : null}
       {pop === "open" ? <OpenPop sites={openLists} enter={enter} openSites={() => reveal("priority")} onClose={closePop} /> : null}
+      {pop === "habits" ? (
+        <HabitsTasksPop
+          ledger={ledger}
+          openHabits={openHabitItems}
+          offHabits={offHabitItems}
+          openTasks={openTaskSorted}
+          complete={onCompleteTask ? (t) => onCompleteTask("ticktick", t) : undefined}
+          openTickTick={() => enter("ticktick")}
+          onClose={closePop}
+        />
+      ) : null}
     </div>
   );
 }

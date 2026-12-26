@@ -29,3 +29,16 @@
 @media (max-width: 1100px) { .sk-app .sk-hp-cols { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
 @media (max-width: 900px) { .sk-app .sk-hp-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sk-app .sk-dialog.sk-hp-pop { overflow: auto; } }
 @media (max-width: 480px) { .sk-app .sk-hp-cols { grid-template-columns: 1fr; } }
+
+/* Habits & Tasks (Dec 26): open rows carry a round check that logs them, in place of the dot. */
+.sk-app .sk-hp-col li.has-check { display: flex; align-items: flex-start; gap: 6px; padding-left: 0; }
+.sk-app .sk-hp-col li.has-check::before { display: none; }
+.sk-app .sk-hp-col li.has-check > .sk-hp-row { flex: 1; min-width: 0; padding-left: 4px; }
+.sk-app .sk-hp-check {
+  flex: none; display: grid; place-items: center; width: 17px; height: 17px; margin-top: 3px; padding: 0; border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--tone) 70%, transparent); background: none; color: transparent; cursor: pointer;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.sk-app .sk-hp-check:hover, .sk-app .sk-hp-check:focus-visible { background: var(--tone); border-color: var(--tone); color: #0e1022; outline: none; transform: scale(1.08); }
+.sk-app .sk-hp-check:active { transform: scale(.92); }
+@media (hover: none) { .sk-app .sk-hp-check { color: color-mix(in srgb, var(--tone) 55%, transparent); } }

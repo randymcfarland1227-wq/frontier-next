@@ -6,14 +6,15 @@
 .sk-app .sk-dir-split i { font-style: normal; font-weight: 500; opacity: .45; margin: 0 .28em; font-size: .82em; }
 
 /* Pop-out: dark glass, full usable width, four title-only columns. Portalled into .sk-app by Dialog. */
-.sk-app .sk-dialog-back.sk-dir-back { padding: 12px; background: rgba(10, 12, 28, .42); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+/* A little less see-through (Randy, Dec 26): page text behind was bleeding into the pop-out. Was .42 dim, 3px blur, .8/.88 panel, 18px blur. */
+.sk-app .sk-dialog-back.sk-dir-back { padding: 12px; background: rgba(10, 12, 28, .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .sk-app .sk-dialog.sk-dir-pop {
   width: min(1180px, calc(100vw - 24px)); max-height: 82vh; padding: 14px 16px 16px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px;
   overflow: hidden; color: #eef1ff; color-scheme: dark;
-  background: linear-gradient(160deg, rgba(34, 44, 88, .8), rgba(14, 16, 34, .88));
+  background: linear-gradient(160deg, rgba(34, 44, 88, .9), rgba(14, 16, 34, .95));
   border: 1px solid rgba(160, 180, 255, .26); border-radius: 20px;
   box-shadow: 0 24px 60px rgba(8, 10, 30, .5), inset 0 1px 0 rgba(255, 255, 255, .12);
-  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(26px) saturate(1.3); -webkit-backdrop-filter: blur(26px) saturate(1.3);
   animation: sk-dir-in .24s cubic-bezier(.2, .8, .2, 1);
 }
 @keyframes sk-dir-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } }

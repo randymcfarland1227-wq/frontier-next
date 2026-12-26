@@ -98,8 +98,31 @@
 .sk-app .sk-btn.is-icon { min-width: 32px; padding: 4px 7px; justify-content: center; }
 .sk-app .sk-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 .sk-app .sk-btn[aria-pressed="true"] { background: var(--sk-ink); color: var(--sk-page); }
-.sk-app .sk-btn.is-prominent { background: var(--sk-ink); color: var(--sk-page); box-shadow: 3px 3px 0 var(--sk-needs), 3px 3px 0 2px var(--sk-edge); }
-.sk-app .sk-btn.is-prominent:hover { box-shadow: 4px 4px 0 var(--sk-needs), 4px 4px 0 2px var(--sk-edge); }
+/* The main action of a form or pop-out ("Add task", "Save", "Add"): ONE shared glass primary for the whole site.
+   Randy, Dec 26: never the old white (or black) button with the yellow offset edge, anywhere. Every `.sk-btn.is-prominent`
+   gets this look, so a new pop-out is glass by default: don't give a primary button its own fill, a hard offset shadow
+   or a yellow edge. To change the look, change these variables. */
+.sk-app {
+  --sk-primary-fill: linear-gradient(180deg, #e3d9ffd9, #cbbbffc7); --sk-primary-fill-hi: linear-gradient(180deg, #d9ccffeb, #bca8ffd9);
+  --sk-primary-rim: #7c5fe866; --sk-primary-tx: #24184f; --sk-primary-glow: 0 4px 14px #6a4ee02e;
+}
+/* Dark mode, and the pop-outs that are always dark (even in light mode), use the dark glass. */
+.frontier-shell[data-color-mode="dark"] .sk-app,
+.sk-app :is(.mqa-pop, .qa-pop, .sk-bfu-pop, .sk-send-pop, .lp-pop, .sk-dir-pop, .yt-pop, .sk-hum-pop, .cs-card, .yt-view) {
+  --sk-primary-fill: linear-gradient(180deg, #a993ff4d, #7c5ff233); --sk-primary-fill-hi: linear-gradient(180deg, #b6a3ff66, #8a6ff747);
+  --sk-primary-rim: #cbbcff52; --sk-primary-tx: #f7f3ff; --sk-primary-glow: 0 4px 16px #7c5ff238;
+}
+.sk-app .sk-btn.is-prominent {
+  background: var(--sk-primary-fill); color: var(--sk-primary-tx); border: 1px solid var(--sk-primary-rim); font-weight: 700;
+  box-shadow: var(--sk-glass-shadow), var(--sk-primary-glow);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3);
+  transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s cubic-bezier(.2, .8, .2, 1), background .22s ease, opacity .2s ease;
+}
+.sk-app .sk-btn.is-prominent:hover:not(:disabled) { background: var(--sk-primary-fill-hi); transform: translateY(-1px); box-shadow: var(--sk-glass-lift), var(--sk-primary-glow); }
+.sk-app .sk-btn.is-prominent:active:not(:disabled) { transform: translateY(0) scale(.97); box-shadow: var(--sk-glass-shadow); transition-duration: .08s; }
+.sk-app .sk-btn.is-prominent:focus-visible { outline: 2px solid color-mix(in srgb, var(--sk-primary-tx) 55%, transparent); outline-offset: 2px; }
+.sk-app .sk-btn.is-prominent:disabled { box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .sk-app .sk-btn.is-prominent { transition: none; } .sk-app .sk-btn.is-prominent:is(:hover, :active) { transform: none; } }
 .sk-app .sk-btn-count { font: var(--sk-caption); font-weight: 600; background: var(--sk-needs); color: var(--sk-on-fill); border-radius: 99px; padding: 1px 7px; }
 .sk-app .sk-link {
   display: inline-flex; align-items: center; gap: 4px; font: var(--sk-label); font-size: 14px; color: var(--sk-tint);
@@ -1228,7 +1251,7 @@
 .sk-app .sk-navi:hover { background: linear-gradient(105deg, #ffd9ea, #fff0b8, #d3f5df, #cfe6ff, #e4d6ff, #ffd9ea) 0% 50% / 300% 100%; transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--sk-edge); }
 .frontier-shell[data-color-mode="dark"] .sk-app .sk-navi:hover { background: linear-gradient(105deg, #4a2a3d, #4a4222, #254636, #25405a, #3d3060, #4a2a3d) 0% 50% / 300% 100%; }
 .sk-app .sk-navi[aria-current="page"] {
-  background: linear-gradient(105deg, #16141f, #3b2f6b, #16141f, #1f4f6b, #16141f) 0% 50% / 300% 100%; color: #fff; box-shadow: 3px 3px 0 var(--sk-needs), 3px 3px 0 2px var(--sk-edge);
+  background: linear-gradient(105deg, #16141f, #3b2f6b, #16141f, #1f4f6b, #16141f) 0% 50% / 300% 100%; color: #fff; box-shadow: var(--sk-glass-lift); /* no yellow offset edge (Randy, Dec 26) */
 }
 .frontier-shell[data-color-mode="dark"] .sk-app .sk-navi[aria-current="page"] { background: linear-gradient(105deg, #f4efe6, #cdbdff, #f4efe6, #a8d8ff, #f4efe6) 0% 50% / 300% 100%; color: #16141f; }
 .sk-app .sk-navi > * { position: relative; z-index: 1; }

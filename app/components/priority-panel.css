@@ -677,3 +677,14 @@
 }
 .sk-app .sk-totask .plan-panel-action:hover { background: var(--sk-hover); }
 .sk-app .sk-totask .plan-panel-hint { margin: 3px 0; color: var(--sk-ink-2); font-size: 12px; }
+
+/* Subtask rows (Randy 12-26): only the box ticks; the name opens the linked task's pop-out (plain ones just read) */
+.sk-app .plan-subs-list label.plan-sub-tick { flex: none; min-height: 25px; display: inline-flex; align-items: center; cursor: pointer; }
+.sk-app .plan-subs-list .plan-sub-open,
+.sk-app .plan-subs-list .plan-sub-name { flex: 1 1 auto; min-width: 0; color: var(--sk-ink); font: var(--sk-secondary); text-align: left; overflow-wrap: anywhere; }
+.sk-app .plan-subs-list .plan-sub-open { padding: 2px 6px; margin-left: -4px; border: 0; border-radius: 6px; background: none; cursor: pointer; transition: background .15s; }
+.sk-app .plan-subs-list .plan-sub-open:hover { background: color-mix(in srgb, var(--pp-ui, var(--sk-tint)) 14%, transparent); }
+.sk-app .plan-subs-list .plan-sub-open:hover > span { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--sk-ink) 35%, transparent); }
+.sk-app .plan-subs-list .plan-sub-open:focus-visible { outline: 2px solid var(--pp-ui, var(--sk-tint)); outline-offset: 1px; }
+.sk-app .plan-subs-list .is-done .plan-sub-name { color: var(--sk-ink-2); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--sk-ink-2) 60%, transparent); }
+.sk-app .plan-subs-list .is-done .plan-sub-open:hover > span { text-decoration: line-through underline; }

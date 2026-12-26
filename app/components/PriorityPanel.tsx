@@ -57,6 +57,7 @@ export function PriorityPanel({
   onToggleCritical,
   onMove,
   onDone,
+  onReopen,
   onSkip,
   onMakeProject,
   onMoveSite,
@@ -75,6 +76,9 @@ export function PriorityPanel({
     options: PickOpt[];
     status: (key: string) => { title?: string; site?: string; done: boolean };
     finish: (key: string) => void;
+    /** Uncheck a linked task that was checked off (none: it can only be reopened on its own site) */
+    reopen?: (key: string) => void;
+    canReopen?: (key: string) => boolean;
     parent?: { key: string; title: string };
   };
   /** Its lock, worked out (open or not, and what it waits on) */
@@ -96,6 +100,8 @@ export function PriorityPanel({
   onToggleCritical: () => void;
   onMove: (lane: Lane) => void;
   onDone?: () => void;
+  /** It's checked off already: put it back to open ("Not done yet") */
+  onReopen?: () => void;
   /** TickTick's own Won't do (tasks) / Skip today (habits): resolves false if TickTick didn't save it */
   onSkip?: { label: string; hint: string; run: () => Promise<boolean> };
   /** Turn this task into a project (it becomes the project's first step) */
@@ -481,18 +487,24 @@ export function PriorityPanel({
                   const ls = links?.status(step.pin);
                   const pin = step.pin;
                   const done = stepDone(step);
+                  const reopenable = Boolean(links?.reopen && (links.canReopen?.(pin) ?? true));
                   return (
                     <MenuRow key={step.id} className={`${done ? 'is-done' : ''} is-linked`} title={ls?.title || step.text}
                       items={[
                         { label: 'Open its details', onSelect: () => openTaskPanel(pin) },
+                        ...(done && reopenable ? [{ label: 'Not done yet (uncheck)', onSelect: () => links?.reopen?.(pin) }] : []),
                         ip.menuItem(pin, done),
                         { label: step.locks ? '🔓 Stop locking this task' : '🔒 Lock this task until it’s done', onSelect: () => setSubs(subs.map(b => (b.id === step.id ? { ...b, locks: !b.locks || undefined } : b))) },
                         { label: 'Unlink (back to its own site)', danger: true, onSelect: () => unlinkSubtask(pin) },
                       ]}>
-                      <label title={done ? 'Done on its site' : `Check off on ${ls?.site || 'its site'}`}>
-                        <input type="checkbox" className={ip.checkClass(pin, done)} checked={done} disabled={done || !links} onChange={() => links?.finish(pin)} />
-                        <span>{ls?.title || step.text}</span>
+                      <label className="plan-sub-tick" title={done ? (reopenable ? 'Done · uncheck to reopen it' : `Done · reopen it on ${ls?.site || 'its site'}`) : `Check off on ${ls?.site || 'its site'}`}>
+                        <input type="checkbox" className={ip.checkClass(pin, done)} checked={done} disabled={!links || (done && !reopenable)}
+                          aria-label={`${done ? 'Uncheck' : 'Check off'} ${ls?.title || step.text}`}
+                          onChange={() => (done ? links?.reopen?.(pin) : links?.finish(pin))} />
                       </label>
+                      <button type="button" className="plan-sub-open" onClick={() => openTaskPanel(pin)} title="Open its details">
+                        <span>{ls?.title || step.text}</span>
+                      </button>
                       <small className="plan-fin-tag">↳ linked · {ls?.site || 'site'}{step.locks && !done ? ' · 🔒 locks this task' : ''}</small>
                     </MenuRow>
                   );
@@ -509,20 +521,21 @@ export function PriorityPanel({
                     { label: step.locks ? '🔓 Stop locking this task' : '🔒 Lock this task until it’s done', onSelect: () => setSubs(subs.map(b => (b.id === step.id ? { ...b, locks: !b.locks || undefined } : b))) },
                     { label: 'Remove', danger: true, onSelect: () => setSubs(subs.filter(b => b.id !== step.id)) },
                   ]}>
-                  <label title={step.fin && !settable ? 'Clears when the bill is paid in Money' : undefined}>
+                  <label className="plan-sub-tick" title={step.fin && !settable ? 'Clears when the bill is paid in Money' : done ? 'Uncheck' : 'Check off'}>
                     <input
                       type="checkbox"
                       className={ip.checkClass(subKey('sub', step), done)}
                       checked={done}
                       disabled={!settable}
+                      aria-label={`${done ? 'Uncheck' : 'Check off'} ${step.text}`}
                       onChange={() =>
                         step.fin
                           ? fin.settle(step.fin.key, !done)
                           : setSubs(subs.map(b => (b.id === step.id ? { ...b, done: !b.done } : b)))
                       }
                     />
-                    <span>{step.text}</span>
                   </label>
+                  <span className="plan-sub-name">{step.text}</span>
                   {step.locks && !done ? <small className="plan-fin-tag" title="This task stays out of the All tab until this step is done">🔒 locks</small> : null}
                   {st ? (
                     <small className="plan-fin-tag">
@@ -607,6 +620,11 @@ export function PriorityPanel({
               }}
             >
               {skipState === 'saving' ? 'Saving…' : skipState === 'failed' ? 'Not saved · retry' : onSkip.label}
+            </button>
+          ) : null}
+          {onReopen ? (
+            <button type="button" className="plan-panel-action plan-panel-done" onClick={onReopen} title="It was checked off. Put it back to open.">
+              Not done yet
             </button>
           ) : null}
           {onDone ? (

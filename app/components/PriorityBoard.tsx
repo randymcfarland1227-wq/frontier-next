@@ -632,7 +632,30 @@ export function PriorityBoard({
     const it = loadSelfItems().find((i) => i.id === id && i.blist);
     return it ? { id, title: it.title, detail: it.detail || "On your B-list", meta: "Self · B-list", completable: !it.done, source: "self", key } : undefined;
   };
-  const openItem = openKey ? catalog.get(openKey) ?? bListItem(openKey) : undefined;
+  // A finished Self task (say a subtask ticked inside another task) leaves the catalog: build its item from the
+  // Self store so its pop-out still opens, with "Not done yet" (Randy 12-26).
+  // Its key is `self:<id>`, or `<site>:self:<id>` when the Self task is filed under a site.
+  const selfKey = (key: string) => /^(?:([a-z]+):)?self:(.+)$/.exec(key);
+  const doneSelfItem = (key: string): PriorityItem | undefined => {
+    const m = selfKey(key);
+    if (!m || (m[1] && !(m[1] in sourceById))) return undefined;
+    const it = loadSelfItems().find((i) => i.id === m[2] && i.done);
+    if (!it) return undefined;
+    const source = (m[1] || "self") as SourceId;
+    return { id: m[1] ? `self:${m[2]}` : m[2], title: it.title, detail: it.detail || "Done", meta: "Self · done", completable: false, source, key };
+  };
+  const openItem = openKey ? catalog.get(openKey) ?? bListItem(openKey) ?? doneSelfItem(openKey) : undefined;
+  /** Uncheck a subtask that was checked off (back to open on its own site). TickTick tasks reopen in TickTick. */
+  const canReopen = (key: string) => !key.startsWith("ticktick:");
+  const reopenSub = (key: string) => {
+    if (!canReopen(key)) return;
+    const at = key.indexOf(":");
+    const rest = key.slice(at + 1);
+    if (isFocusPinId(rest)) completeFocusPin(rest, false);
+    else sl.reopen?.(key.slice(0, at) as SourceId, rest);
+  };
+  // Open on a checked-off Self task (not in the catalog any more, found done in the Self store).
+  const openDone = openItem ? !catalog.get(openItem.key) && !bListItem(openItem.key) && Boolean(doneSelfItem(openItem.key)) : false;
   const subLinks = linkedChildren(lanes);
   const titleOfKey = (key: string) => lanes[key]?.title || catalog.get(key)?.title;
   const taskPickOpts = (skip: string) =>
@@ -1119,6 +1142,8 @@ export function PriorityBoard({
       })()}
       {openItem ? (
         <PriorityPanel
+          // A fresh panel per task: opening a subtask from its parent's pop-out must not carry the parent's note over.
+          key={openItem.key}
           item={openItem}
           bills={bills}
           entry={lanes[openItem.key]}
@@ -1137,6 +1162,8 @@ export function PriorityBoard({
               const c = catalog.get(key);
               if (c) finish(c);
             },
+            reopen: (key) => (canReopen(key) ? reopenSub(key) : undefined),
+            canReopen,
             ...(subLinks.get(openItem.key)
               ? { parent: { key: subLinks.get(openItem.key)!, title: titleOfKey(subLinks.get(openItem.key)!) || "another task" } }
               : {}),
@@ -1156,6 +1183,7 @@ export function PriorityBoard({
                 }
               : undefined
           }
+          onReopen={openDone ? () => reopenSub(openItem.key) : undefined}
           onSkip={(() => {
             // A TickTick row: TickTick's own Won't do (tasks) / Skip today (habits), same as the row menu.
             if (openItem.source !== "ticktick") return undefined;

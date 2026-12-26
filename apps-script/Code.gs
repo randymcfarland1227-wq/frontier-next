@@ -5,7 +5,7 @@
  * Also sends the Radall Finances "Task List" tab on the same 10-minute run,
  * and tracking status from shipping email (LifeHubPackages.js) for Dashboard › Packages.
  *
- * One-time setup: select setupLifeHubMail and press Run, then approve.
+ * One-time setup: add LIFEHUB_MAIL_KEY in Script properties, then select setupLifeHubMail and press Run, then approve.
  * (Radall added later: run setupLifeHubRadall once to approve reading the Sheet.)
  */
 
@@ -16,7 +16,11 @@ const RADALL_SHEET_ID = '19rw8MAYTZ70Qy2GFAi0DaCGdsp7hQc67l8nkvw17jQk';
 const RADALL_TAB = 'Task List';
 
 function setupLifeHubMail() {
-  PropertiesService.getScriptProperties().setProperty('LIFEHUB_MAIL_KEY', '3348860742a0880bdf5375fd3f2e9a0ba96a5e7f6cfa5069');
+  // The key lives only in Project Settings → Script properties (LIFEHUB_MAIL_KEY) and must equal the
+  // Worker secret MAIL_PUSH_KEY. Never write it in this file: the repo is public.
+  if (!PropertiesService.getScriptProperties().getProperty('LIFEHUB_MAIL_KEY')) {
+    throw new Error('Add LIFEHUB_MAIL_KEY in Project Settings → Script properties first.');
+  }
   // One 10-minute trigger (replace any earlier one).
   ScriptApp.getProjectTriggers()
     .filter(function (t) { return t.getHandlerFunction() === 'syncStarredMail'; })
@@ -27,7 +31,7 @@ function setupLifeHubMail() {
 
 function syncStarredMail() {
   const key = PropertiesService.getScriptProperties().getProperty('LIFEHUB_MAIL_KEY');
-  if (!key) return 'no key stored — run setupLifeHubMail';
+  if (!key) return 'no key stored — add LIFEHUB_MAIL_KEY in Script properties';
   const threads = GmailApp.search('is:starred', 0, MAX_THREADS);
   const items = threads.map(lhStarItem_);
   lhRememberStars_(items);
@@ -175,7 +179,7 @@ function lhStarCheck_(unstarIds) {
 /** Run once after this was added, to approve reading the Radall Sheet. */
 function setupLifeHubRadall() {
   const key = PropertiesService.getScriptProperties().getProperty('LIFEHUB_MAIL_KEY');
-  Logger.log('Life Hub Radall result: ' + (key ? syncRadallTasks(key) : 'no key stored — run setupLifeHubMail'));
+  Logger.log('Life Hub Radall result: ' + (key ? syncRadallTasks(key) : 'no key stored — add LIFEHUB_MAIL_KEY in Script properties'));
 }
 
 /** Rows under the "Task" header on the Task List tab → Life Hub tasks. */

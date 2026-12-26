@@ -42,3 +42,10 @@
 .sk-app .sk-hp-check:hover, .sk-app .sk-hp-check:focus-visible { background: var(--tone); border-color: var(--tone); color: #0e1022; outline: none; transform: scale(1.08); }
 .sk-app .sk-hp-check:active { transform: scale(.92); }
 @media (hover: none) { .sk-app .sk-hp-check { color: color-mix(in srgb, var(--tone) 55%, transparent); } }
+
+/* Right-click marks (Dec 26): in progress glows on the check like everywhere else; the review dot sits after the title. */
+.sk-app .sk-hp-check.lh-inprog-check {
+  border-color: #f2c12e; background: color-mix(in srgb, #f2c12e 24%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, #f2c12e 22%, transparent), 0 0 10px -2px color-mix(in srgb, #f2c12e 55%, transparent);
+}
+.sk-app .sk-hp-row > span > .lh-review-dot { margin-left: 5px; vertical-align: middle; }

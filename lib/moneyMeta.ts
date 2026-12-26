@@ -19,6 +19,7 @@
  *   review:habit:<habit id> → { habitReview, name, note, markedOn }  a habit marked for the weekly review (lib/habitReview.ts)
  *   asset:<id>   → { value, valueAt, note, links, total, payment, bal, asOf, paymentsLeft, start, billKey }  Balances → Assets (lib/assets.ts)
  *   score:<id>   → { creditScore }                    one bureau's credit score on one day, typed in on Life Hub (lib/creditScores.ts)
+ *   upd:<id>     → { billUpdate }                     one payment's news: due / paid / didn't go through, or another payment (lib/billUpdates.ts)
  * A removed entry keeps `gone: true` so the removal syncs too.
  */
 
@@ -104,6 +105,8 @@ export type MetaEntry = {
   habitReview?: boolean;
   /** score:<id> (lib/creditScores.ts): one bureau's credit score on one day, typed in by Randy */
   creditScore?: import('./creditScores').LoggedScore;
+  /** upd:<id> (lib/billUpdates.ts): one payment's state from a payment pop-out (didn't go through, still due, another payment) */
+  billUpdate?: import('./billUpdates').BillUpdate;
 };
 
 /** One change to a loan's balance logged on Life Hub: a payment marked Paid, or a credit / adjustment typed in the loan pop-out. */

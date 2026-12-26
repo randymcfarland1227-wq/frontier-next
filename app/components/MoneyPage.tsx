@@ -39,6 +39,7 @@ import { BrandLogo, BrandMark } from './BrandLogo';
 import { Icon } from '../sticker/Icon';
 import { FetchRefreshLog, RefreshLinksCtx, type RefreshLinks } from './FetchRefreshLog';
 import { DailyUpdatesLog } from './DailyUpdatesLog';
+import { PaymentStatusControls } from './PaymentUpdates';
 import { ListHead, PaneHeadContext } from '../sticker/kit';
 import { useFold } from './Collapsible';
 import { useDebtFile } from '../../lib/debtFile';
@@ -3910,7 +3911,7 @@ function ChangeThisOne({ due, onGone }: { due: BillDue; onGone?: () => void }) {
         </button>
       )}
       {said && !open ? <p className="mb-saved" role="status">{said}</p> : null}
-      
+      {open ? null : <PaymentStatusControls due={due} />}
     </div>
   );
 }

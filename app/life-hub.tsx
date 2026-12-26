@@ -144,7 +144,7 @@ import { TaskSorting } from './components/TaskSorting';
 import { SiteIconSettings } from './components/SiteIconSettings';
 import { NeedsSorting } from './components/NeedsSorting';
 import { backfillFocusAreas, loadFocusAreas, type FocusAreaConfig } from '../lib/focusAreas';
-import { billDues, fromDayKey, loadCachedSchedule, paidBillKeys, pullScheduleSnapshot, type BillDue, type CalTask, type ScheduleSnapshot } from '../lib/schedule';
+import { billDues, fromDayKey, loadCachedSchedule, pullScheduleSnapshot, type BillDue, type CalTask, type ScheduleSnapshot } from '../lib/schedule';
 import { lifeSubDues, useLifeSubs, withoutSheetTwins } from '../lib/lifeSubs';
 import { hubCardDues, useExtraCards } from '../lib/extraCards';
 import { FinanceTaskAdd } from './components/FinanceTaskAdd';
@@ -158,6 +158,9 @@ import { linkedChildren, usePriorityPins } from '../lib/priorityPins';
 import { titlesByKey, withLinkedShelves } from '../lib/linkedSubtasks';
 import { focusPinItems } from '../lib/focusPins';
 import { applyBillEdits, useBillEdits } from '../lib/billEdits';
+import { applyCycleUpdates, billUpdateEntry, collectBillUpdates, crossedDues, resolveBillUpdates, type BillUpdate } from '../lib/billUpdates';
+import { publishBillUpdates } from '../lib/billUpdatesShown';
+import { useInboxStore } from '../lib/routineInbox';
 import { cardUtilization, crossOffEdit, loadCachedMoney, moneyBillDues, parseMoney, pullMoneySnapshot, renameEdits, rowChangeEdits, type CellEdit, type MoneySnapshot } from '../lib/money';
 import { useSheetSaves } from '../lib/sheetQueue';
 import { lockNow } from '../lib/locks';
@@ -251,7 +254,13 @@ export function LifeHub() {
   const [cachedMoney] = useState<MoneySnapshot | null>(() => loadCachedMoney());
   const sheet = useSheetSaves(cachedMoney);
   const moneySnap = sheet.snap;
-  const moneyModel = useMemo(() => (moneySnap ? parseMoney(moneySnap) : null), [moneySnap]);
+  // Payment updates (lib/billUpdates.ts): news on one payment from a pop-out or the daily update's inbox items.
+  const { meta: updatesMeta } = useMoneyMeta();
+  const inboxStore = useInboxStore();
+  const billUpdatesSig = JSON.stringify(collectBillUpdates(updatesMeta, inboxStore));
+  const billUpdates = useMemo(() => JSON.parse(billUpdatesSig) as BillUpdate[], [billUpdatesSig]);
+  // A crossed-out More Cards row (Atlas) with an update for its next statement shows as that statement, open.
+  const moneyModel = useMemo(() => applyCycleUpdates(moneySnap ? parseMoney(moneySnap) : null, billUpdates), [moneySnap, billUpdates]);
   // Run agent results in the money sheet also land in Money › Summary › Fetching Refresh (lib/agentRefresh.ts).
   useEffect(() => {
     copySheetRunsToRefresh(moneySnap);
@@ -283,8 +292,16 @@ export function LifeHub() {
       }
     });
   };
+  // Which payments an update set (filled in below, once they're worked out).
+  const billUpdateByKeyRef = useRef<Record<string, BillUpdate>>({});
   const payBill = (due: BillDue) => {
     setLedger(recordCompletion('radall', due.key, { title: `Paid ${due.bill.name}`, via: 'hub' }));
+    // An update had it as due / didn't go through: this Paid tap is newer news, so it wins (lib/billUpdates.ts).
+    const upd = billUpdateByKeyRef.current[due.key];
+    if (upd && upd.status !== 'paid') {
+      const { key, patch } = billUpdateEntry(due, 'paid');
+      setMoneyMetaEntry(key, patch);
+    }
     // Open subtasks on its Doing now pay task (e.g. a goodwill letter) carry on as their own tasks.
     const followUps = carryBillFollowUps(due.key, due.bill.name);
     if (followUps) syncSelf(followUps);
@@ -332,6 +349,9 @@ export function LifeHub() {
       if (!key) return;
       setLedger(reopenCompletion('radall', key));
       unpayHubLoan(key);
+      // An update had marked it paid: a newer "still due" from this tap undoes that too (lib/billUpdates.ts).
+      const upd = billUpdateByKeyRef.current[key];
+      if (upd?.status === 'paid') setMoneyMetaEntry(`upd:${key}`, { billUpdate: { ...upd, id: `upd:${key}`, status: 'due', onKey: key, source: 'hub', at: new Date().toISOString() } });
       // Undo a loan payment: put its amount back on the balance and drop the log line.
       const loanRow = moneyModel?.creditAccounts?.rows.find(r => r[0]?.text.trim() && loanLog(r[0].text).some(e => e.due === key && e.kind === 'payment'));
       const logged = loanRow ? loanLog(loanRow[0].text).find(e => e.due === key) : undefined;
@@ -1045,7 +1065,6 @@ export function LifeHub() {
 
   // Money on the calendar: the sheet's items + planned payments, minus what's marked paid.
   const payPlans = usePayPlans();
-  const paidKeys = useMemo(() => paidBillKeys(visibleLedger), [visibleLedger]);
   // Skip / move / amount changes logged on Life Hub apply on top (lib/billEdits.ts).
   const billEdits = useBillEdits();
   const lifeSubs = useLifeSubs();
@@ -1054,12 +1073,43 @@ export function LifeHub() {
   const findings = useFindings();
   // Letters with a pay-by date (uploaded mail → Current liabilities) are bills too.
   const debts = useDebtFile();
+  // Paid marks on Life Hub (the latest tap per payment), then payment updates on top (lib/billUpdates.ts):
+  // "didn't go through" written after a Paid tap opens it again; a payment Money didn't have gets its own row.
+  const ledgerPaidAt = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const e of Object.values(visibleLedger.entries)) {
+      if (e.source === 'radall' && (e.taskId.startsWith('money:') || e.taskId.startsWith('bill:')) && !(out[e.taskId] > e.completedAt)) out[e.taskId] = e.completedAt;
+    }
+    return out;
+  }, [visibleLedger]);
+  const billResolved = useMemo(() => {
+    const none = new Set<string>();
+    const known = applyBillEdits([
+      ...moneyBillDues(moneyModel, none),
+      ...payPlanDues(payPlans, none),
+      ...withoutSheetTwins(lifeSubDues(lifeSubs, none), moneyBillDues(moneyModel, none)),
+      ...hubCardDues(moneyModel, moneyMeta, extraCards, none),
+      ...findingPaymentDues(findings, none),
+      ...debtDues(debts.file?.items || [], debts.marks, none),
+      ...(schedule?.bills || []).flatMap(b => billDues(b, none, new Date(), 45)),
+    ], billEdits);
+    return resolveBillUpdates(known, crossedDues(moneyModel), billUpdates, ledgerPaidAt);
+  }, [moneyModel, payPlans, lifeSubs, moneyMeta, extraCards, findings, debts.file, debts.marks, schedule, billEdits, billUpdates, ledgerPaidAt]);
+  const paidKeys = useMemo(() => new Set(Object.keys(billResolved.paidAt)), [billResolved]);
+  useEffect(() => {
+    billUpdateByKeyRef.current = billResolved.byKey;
+    publishBillUpdates(billResolved.byKey);
+  }, [billResolved]);
+  const withUpdateAmounts = useCallback((list: BillDue[]) => list.map(d => (billResolved.amounts[d.key] !== undefined && billResolved.amounts[d.key] !== d.bill.amount ? { ...d, bill: { ...d.bill, amount: billResolved.amounts[d.key] } } : d)), [billResolved]);
   const moneyDues = useMemo(
     () => {
       const sheet = moneyBillDues(moneyModel, paidKeys);
-      return applyBillEdits([...sheet, ...payPlanDues(payPlans, paidKeys), ...withoutSheetTwins(lifeSubDues(lifeSubs, paidKeys), moneyBillDues(moneyModel, new Set<string>())), ...hubCardDues(moneyModel, moneyMeta, extraCards, paidKeys), ...findingPaymentDues(findings, paidKeys), ...debtDues(debts.file?.items || [], debts.marks, paidKeys)], billEdits);
+      const now = new Date();
+      const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const fromUpdates = billResolved.added.filter(d => !paidKeys.has(d.key) && d.days >= -45 && d.days <= 120).map(d => ({ ...d, days: Math.round((fromDayKey(d.due).getTime() - t0) / 86_400_000) }));
+      return applyBillEdits(withUpdateAmounts([...sheet, ...payPlanDues(payPlans, paidKeys), ...withoutSheetTwins(lifeSubDues(lifeSubs, paidKeys), moneyBillDues(moneyModel, new Set<string>())), ...hubCardDues(moneyModel, moneyMeta, extraCards, paidKeys), ...findingPaymentDues(findings, paidKeys), ...debtDues(debts.file?.items || [], debts.marks, paidKeys), ...fromUpdates]), billEdits);
     },
-    [moneyModel, payPlans, paidKeys, billEdits, lifeSubs, extraCards, moneyMeta, findings, debts.file, debts.marks],
+    [moneyModel, payPlans, paidKeys, billEdits, lifeSubs, extraCards, moneyMeta, findings, debts.file, debts.marks, billResolved, withUpdateAmounts],
   );
   useEffect(() => {
     payBillRef.current = (key: string) => {
@@ -1070,13 +1120,7 @@ export function LifeHub() {
   // Today's List badge: the Doing Now action list plus what you've added from Today / Focus / Sites.
   const unfinished = useTodayListCount(focus, visibleSnapshots, moneyDues.filter(b => !b.skipped));
   // Money page "This month": every payment this month, paid ones too, and when each was paid.
-  const paidAt = useMemo(() => {
-    const out: Record<string, string> = {};
-    for (const e of Object.values(visibleLedger.entries)) {
-      if (e.source === 'radall' && (e.taskId.startsWith('money:') || e.taskId.startsWith('bill:'))) out[e.taskId] = e.completedAt;
-    }
-    return out;
-  }, [visibleLedger]);
+  const paidAt = billResolved.paidAt;
   // Every payment in one month, paid ones included. This month uses today; another month is
   // projected from its 1st and its "days" are re-counted from the real today.
   const duesForMonth = useCallback((month: Date) => {
@@ -1088,6 +1132,7 @@ export function LifeHub() {
       const day = fromDayKey(d.due);
       return day.getFullYear() === now.getFullYear() && day.getMonth() === now.getMonth();
     };
+    const all0 = new Set(moneyBillDues(moneyModel, none, now).map(d => d.key));
     const all = [
       ...moneyBillDues(moneyModel, none, now),
       ...payPlanDues(payPlans, none, now),
@@ -1095,15 +1140,16 @@ export function LifeHub() {
       ...hubCardDues(moneyModel, moneyMeta, extraCards, none, now, 45, 120, true),
       ...findingPaymentDues(findings, none, now, 45, 120, true),
       ...(schedule?.bills || []).flatMap(b => billDues(b, none, now, 45)),
+      ...billResolved.added.filter(d => !all0.has(d.key)),
     ];
-    const out = applyBillEdits(all, billEdits).filter(inMonth);
+    const out = applyBillEdits(withUpdateAmounts(all), billEdits).filter(inMonth);
     if (isNow) return out;
     const t0 = new Date(real.getFullYear(), real.getMonth(), real.getDate()).getTime();
     const seen = new Set<string>();
     return out
       .filter(d => (seen.has(d.key) ? false : (seen.add(d.key), true)))
       .map(d => ({ ...d, days: Math.round((fromDayKey(d.due).getTime() - t0) / 86_400_000) }));
-  }, [moneyModel, payPlans, lifeSubs, schedule, billEdits, extraCards, moneyMeta, findings]);
+  }, [moneyModel, payPlans, lifeSubs, schedule, billEdits, extraCards, moneyMeta, findings, billResolved, withUpdateAmounts]);
   // Center › Root: the month at a glance (bills and subscriptions paid so far), card use and what's owed.
   const centerMoney = useMemo(() => {
     const now = new Date();

@@ -1,0 +1,16 @@
+/* Payment updates (PaymentUpdates.tsx): status line, two small actions and an inline form, in a payment's pop-out
+   and under a Daily Updates row. Buttons are the shared sk-btn / glass primary; nothing here gives them a fill. */
+.sk-app .pay-upd { flex-basis: 100%; display: grid; gap: 6px; margin-top: 4px; }
+.sk-app .pay-upd-note { margin: 0; }
+.sk-app .pay-upd-note a, .sk-app .pay-upd-undo { color: var(--sk-tint); font: inherit; font-weight: 600; }
+.sk-app .pay-upd-undo { border: 0; background: none; padding: 0; cursor: pointer; }
+.sk-app .pay-upd-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-app .pay-upd-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; }
+.sk-app .pay-upd-form label { display: grid; gap: 2px; font-size: 11.5px; color: var(--sk-ink-2); }
+.sk-app .pay-upd-form :is(input, select) {
+  min-width: 0; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--sk-line);
+  background: var(--surface-2, transparent); color: var(--sk-ink); font: inherit; font-size: 13px;
+}
+.sk-app .pay-upd-form input[inputmode="decimal"] { width: 90px; }
+.sk-app .pay-upd-form.is-row { padding: 6px 0; }
+.sk-app .dul-place > td { padding-top: 0; }

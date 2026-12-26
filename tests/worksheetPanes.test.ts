@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { placeIn, relayout, tintOf, NIGHT_TINTS, type PanesState } from '../lib/worksheetPanes';
+import { placeIn, relayout, tintOf, zoomStep, NIGHT_TINTS, type PanesState } from '../lib/worksheetPanes';
 
 const state = (over: Partial<PanesState> = {}): PanesState => ({ layout: 4, more: ['b', 'c', 'd'], tints: [{}, { night: 'purple' }, {}, {}], active: 0, ...over });
 
@@ -27,4 +27,12 @@ test('a missing or unknown colour is the current black', () => {
   assert.equal(tintOf(NIGHT_TINTS, undefined).name, 'Black (current)');
   assert.equal(tintOf(NIGHT_TINTS, 'nope').name, 'Black (current)');
   assert.equal(tintOf(NIGHT_TINTS, 'brown').name, 'Brown');
+});
+
+test('zoom steps up and down and stops at the ends', () => {
+  assert.equal(zoomStep(1, 1), 1.25);
+  assert.equal(zoomStep(1, -1), 0.9);
+  assert.equal(zoomStep(0.6, -1), 0.6);
+  assert.equal(zoomStep(2.5, 1), 2.5);
+  assert.equal(zoomStep(undefined, 1), 1.25);
 });

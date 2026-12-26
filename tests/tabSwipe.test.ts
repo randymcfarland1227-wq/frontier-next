@@ -56,3 +56,10 @@ test('phone swipe: a quick sideways flick, fingers left = next', () => {
   assert.equal(touchStep(-120, 100, 250), 0);
   assert.equal(touchStep(-120, 0, 1500), 0);
 });
+
+test('before the tab changes, the swipe reports how far the fingers have gone (for the lean)', () => {
+  const feed = createWheelSwipe();
+  const out = run(feed, 0, [[10, 0], [20, 0]]);
+  assert.deepEqual(out.map((r) => r.drag), [10, 30]);
+  assert.equal(run(feed, 32, [[40, 0]])[0].drag, 0, 'the change itself reports no lean');
+});

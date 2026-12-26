@@ -11,8 +11,13 @@
   background: radial-gradient(130% 90% at 0% 0%, color-mix(in srgb, var(--ws-bg) 88%, #fff 5%), var(--ws-bg) 70%);
   transition: background-color .35s ease, border-color .25s ease, box-shadow .25s ease;
 }
-.sk-app .sk-ws-pane .sk-ws-doc { flex: 1; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr); }
+/* Flex, not grid: the page always takes all the height left under the title, so every square fills its box (Dec 26 fix:
+   the page used to sit in an auto row and shrink to its text, so empty squares were one line tall). */
+.sk-app .sk-ws-pane .sk-ws-doc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sk-app .sk-ws-pane .sk-ws-doc > * { flex: none; }
+.sk-app .sk-ws-pane .sk-ws-doc > .sk-ws-page, .sk-app .sk-ws-pane .sk-ws-doc > div:not(.sk-ws-page):not([hidden]) { flex: 1 1 0; min-height: 0; }
 .sk-app .sk-ws-pane .sk-ws-page { display: flex; flex-direction: column; min-height: 0; }
+.sk-app .sk-ws-pane .sk-ws-page > .sk-ws-edit { flex: 1 1 0; min-height: 0; }
 .sk-app .sk-ws-pane .sk-ws-page[hidden] { display: none; }
 .sk-app .sk-ws-pane .sk-ws-edit { flex: 1; }
 
@@ -20,9 +25,13 @@
 .sk-app .sk-ws-grid { display: grid; gap: 12px; min-width: 0; }
 .sk-app .sk-ws-grid.is-1 { grid-template-columns: minmax(0, 1fr); }
 .sk-app .sk-ws-grid.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.sk-app .sk-ws-grid.is-2 .sk-ws-edit { min-height: 60vh; }
-.sk-app .sk-ws-grid.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); height: max(560px, calc(100vh - 250px)); }
-.sk-app .sk-ws-grid.is-4 .sk-ws-edit { min-height: 0; overflow: auto; padding: 14px 18px; scrollbar-width: thin; }
+/* Split and square fill the screen (zoom 100%); − / + makes the whole set shorter or taller, never the text. Each box scrolls inside itself. */
+.sk-app .sk-ws-grid.is-2, .sk-app .sk-ws-grid.is-4 { height: calc(max(440px, 100vh - 230px) * var(--ws-zoom, 1)); }
+.sk-app .sk-ws-grid.is-2 { grid-template-rows: minmax(0, 1fr); }
+.sk-app .sk-ws-grid.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit { min-height: 0; overflow: auto; scrollbar-width: thin; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane { transition: height .25s ease; }
+.sk-app .sk-ws-grid.is-4 .sk-ws-edit { padding: 14px 18px; }
 .sk-app .sk-ws-grid.is-4 .sk-ws-pane > .sk-ws-doc > div:not(.sk-ws-page) { min-height: 0; overflow: auto; }
 .sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane .sk-ws-edit { font-size: 14.5px; }
 
@@ -60,6 +69,13 @@
   font: 700 12px/1.2 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .sk-app .sk-ws-dockbar { flex: 1; min-width: 0; }
+.sk-app .sk-ws-dockhint { flex: 1; }
+/* Zoom: − 100% + at the end of the shared bar. */
+.sk-app .sk-ws-zoom { display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 3px; border-radius: 12px; border: 1px solid var(--sk-line); background: color-mix(in srgb, var(--sk-paper) 85%, transparent); }
+.sk-app .sk-ws-zoom button { width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--sk-ink); font: 700 15px/1 "DM Sans", system-ui, sans-serif; cursor: pointer; }
+.sk-app .sk-ws-zoom button:hover:not(:disabled) { background: color-mix(in srgb, var(--sk-ink) 10%, transparent); }
+.sk-app .sk-ws-zoom button:disabled { opacity: .35; cursor: default; }
+.sk-app .sk-ws-zoom output { min-width: 42px; text-align: center; font: 700 11.5px/1 "DM Sans", system-ui, sans-serif; color: var(--sk-ink-2); cursor: pointer; }
 .sk-app .sk-ws-dockbar:empty { display: none; }
 .sk-app .sk-ws-dockbar .sk-ws-bar { position: static; }
 .sk-app .sk-ws-dockhint { font: var(--sk-caption); color: var(--sk-ink-2); }
@@ -76,7 +92,6 @@
   flex: 1; display: grid; align-content: center; justify-items: center; gap: 10px; min-height: 220px; padding: 18px; position: relative;
   border: 1.5px dashed var(--sk-line); border-radius: 14px; background: color-mix(in srgb, var(--ws-bg) 60%, transparent); color: var(--sk-ink-2);
 }
-.sk-app .sk-ws-grid.is-2 .sk-ws-pempty { min-height: 60vh; }
 .sk-app .sk-ws-pempty p { margin: 0; font: 600 13px/1.3 "DM Sans", system-ui, sans-serif; }
 .sk-app .sk-ws-pempty > div { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .sk-app .sk-ws-pemptyhead { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; }

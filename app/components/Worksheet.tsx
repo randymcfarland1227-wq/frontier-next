@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cleanHtml, deleteWorksheet, newWorksheet, OPEN_WORKSHEET_EVENT, saveWorksheet, useWorksheets, type Worksheet } from "../../lib/worksheets";
-import { DAY_TINTS, NIGHT_TINTS, paneIds, placeIn, readPanes, relayout, savePanes, tintOf, type PaneLayout, type PaneTint, type PanesState } from "../../lib/worksheetPanes";
+import { DAY_TINTS, NIGHT_TINTS, ZOOMS, zoomStep, paneIds, placeIn, readPanes, relayout, savePanes, tintOf, type PaneLayout, type PaneTint, type PanesState } from "../../lib/worksheetPanes";
 import { Dialog } from "../sticker/Dialog";
 import { readSaved, writeSaved } from "../../lib/storage";
 import { Icon } from "../sticker/Icon";
@@ -138,6 +138,7 @@ export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]
     setPanes({ ...panes, tints });
   };
   const multi = panes.layout > 1;
+  const zoom = panes.zoom ?? 1;
   const visible = ids.slice(0, panes.layout).map(live);
   const activeSheet = visible[active] ? store[visible[active]] : undefined;
 
@@ -190,9 +191,14 @@ export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]
             </span>
             <div ref={setDock} className="sk-ws-dockbar" />
             {!activeSheet ? <small className="sk-ws-dockhint">Pick a worksheet for this square to see its tools.</small> : null}
+            <span className="sk-ws-zoom" role="group" aria-label="Square size">
+              <button type="button" title="Smaller squares (less text at once; text size stays)" aria-label="Smaller squares" disabled={zoom <= ZOOMS[0]} onClick={() => setPanes({ ...panes, zoom: zoomStep(zoom, -1) })}>−</button>
+              <output title="Back to fit the screen" onClick={() => setPanes({ ...panes, zoom: 1 })}>{Math.round(zoom * 100)}%</output>
+              <button type="button" title="Taller squares (more text at once; text size stays)" aria-label="Taller squares" disabled={zoom >= ZOOMS[ZOOMS.length - 1]} onClick={() => setPanes({ ...panes, zoom: zoomStep(zoom, 1) })}>+</button>
+            </span>
           </div>
         ) : null}
-        <div className={`sk-ws-grid is-${panes.layout}`}>
+        <div className={`sk-ws-grid is-${panes.layout}`} style={multi ? ({ "--ws-zoom": zoom } as CSSProperties) : undefined}>
           {visible.map((id, i) => {
             const cur = id ? store[id] : undefined;
             const t = panes.tints[i];

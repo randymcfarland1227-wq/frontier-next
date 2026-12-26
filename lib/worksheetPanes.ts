@@ -2,7 +2,7 @@
 
 /**
  * Today › Worksheet squares (Randy, Dec 26): show 1, 2 (clean left/right split) or 4 (clean 2×2 square)
- * worksheets at once. Each square holds a new or saved worksheet and has its own background, picked
+ * worksheets at once (− / + zoom makes the set taller or shorter, never the text). Each square holds a new or saved worksheet and has its own background, picked
  * separately for night and for day. Square 1 is the worksheet in `sk-worksheet-open` (what tasks' "Open ↗"
  * sets); squares 2–4, the layout and the colours are this device's (`sk-worksheet-panes`).
  */
@@ -19,6 +19,15 @@ export type PanesState = {
   tints: [PaneTint, PaneTint, PaneTint, PaneTint];
   /** The square the toolbar, the list and "New worksheet" act on (0–3). */
   active: number;
+  /** Split / square zoom: how tall the set of squares is (1 = fills the screen). Text size never changes. */
+  zoom?: number;
+};
+
+/** Zoom steps for the split and square views (− / +). */
+export const ZOOMS = [0.6, 0.75, 0.9, 1, 1.25, 1.5, 2, 2.5];
+export const zoomStep = (z: number | undefined, dir: -1 | 1): number => {
+  const i = ZOOMS.indexOf(ZOOMS.includes(z ?? 1) ? (z ?? 1) : 1);
+  return ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + dir))];
 };
 
 export type Tint = { id: string; name: string; color: string; ink?: string };
@@ -61,7 +70,8 @@ export function readPanes(): PanesState {
     return t && typeof t === 'object' ? { night: t.night || undefined, day: t.day || undefined } : {};
   }) as PanesState['tints'];
   const active = typeof s.active === 'number' && s.active >= 0 && s.active < layout ? s.active : 0;
-  return { ...EMPTY, layout, more, tints, active };
+  const zoom = typeof s.zoom === 'number' && ZOOMS.includes(s.zoom) ? s.zoom : 1;
+  return { ...EMPTY, layout, more, tints, active, zoom };
 }
 
 export const savePanes = (s: PanesState) => writeSaved('sk-worksheet-panes', s);

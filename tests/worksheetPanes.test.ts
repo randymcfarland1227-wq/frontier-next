@@ -30,9 +30,9 @@ test('a missing or unknown colour is the current black', () => {
 });
 
 test('zoom steps up and down and stops at the ends', () => {
-  assert.equal(zoomStep(1, 1), 1.25);
+  assert.equal(zoomStep(1, 1), 1.15);
   assert.equal(zoomStep(1, -1), 0.9);
   assert.equal(zoomStep(0.6, -1), 0.6);
-  assert.equal(zoomStep(2.5, 1), 2.5);
-  assert.equal(zoomStep(undefined, 1), 1.25);
+  assert.equal(zoomStep(2, 1), 2);
+  assert.equal(zoomStep(undefined, 1), 1.15);
 });

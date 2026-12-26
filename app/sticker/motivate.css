@@ -2,8 +2,8 @@
    The overlay is portaled to <body>, outside .sk-app, so it carries its own dark palette. */
 
 /* The button keeps Home's prominent-button shape with a solid fill: no glow, no shimmer (Randy, Dec 17). */
-.sk-app .sk-btn.mv-btn { background: #6b2bd9; color: #fff; }
-.sk-app .sk-btn.mv-btn:hover { background: #5a20c2; }
+.sk-app .sk-btn.is-prominent.mv-btn { background: #6b2bd9; color: #fff; border-color: #ffffff2e; }
+.sk-app .sk-btn.is-prominent.mv-btn:hover:not(:disabled) { background: #5a20c2; }
 
 .mv-root {
   --mv-hue: 290;

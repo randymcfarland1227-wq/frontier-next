@@ -17,6 +17,7 @@ import { useSiteIcons } from "../../lib/siteIcons";
 import { shownMetric } from "../../lib/actionable";
 import { usePriorityPins } from "../../lib/priorityPins";
 import { PACK_KEY, THEME_PACKS, ThemeSky, type ThemePackId } from "./ThemeSky";
+import { useShipCover } from "../components/useShipCover";
 
 /** Sites in the sidebar, in the same three groups as the Home site rows. */
 export const SITE_GROUPS: {
@@ -113,8 +114,9 @@ export function StickerShell({
   const { iconFor } = useSiteIcons();
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
+  const shipCover = useShipCover();
   const openOf = (id: SourceId) =>
-    shownMetric(id, snapshots[id], lanes, (k, t) => inFocusPlan(focusLinks, k, t)).value || 0;
+    shownMetric(id, snapshots[id], lanes, (k, t) => inFocusPlan(focusLinks, k, t), shipCover).value || 0;
   // Sidebar colour: brown to start, changeable at the bottom of the sidebar, remembered per device.
   const [tint, setTint] = useState<string>(() =>
     readSaved("sk-side-tint", "brown"),

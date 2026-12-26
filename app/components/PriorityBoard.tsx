@@ -119,7 +119,9 @@ export function buildCatalog(
     }
     for (const task of (snap.tasks || []).flatMap(task => [task, ...(task.shippingTasks || [])])) {
       if (task.status === "done") continue;
-      const key = pinKey(id, task.id);
+      // A Ship Items member from another site keeps its own site's key (a Self "Ship …" task stays `self:…`).
+      const home = task.homeSite || id;
+      const key = pinKey(home, task.id);
       if (catalog.has(key)) continue;
       catalog.set(key, {
         id: task.id,
@@ -130,7 +132,7 @@ export function buildCatalog(
         completable: !task.siteListId,
         tag: task.tag,
         steps: task.steps,
-        source: id,
+        source: home,
         key,
       });
     }

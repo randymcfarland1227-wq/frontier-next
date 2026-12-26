@@ -6,6 +6,8 @@ import { useFold } from './Collapsible';
 import { ListHead, Row, Tag } from '../sticker/kit';
 import { Icon } from '../sticker/Icon';
 import { VoicePlayer } from './VoicePlayer';
+import { SendTo } from './SendTo';
+import { sentLabel } from '../../lib/sendToMusic';
 
 const MEMO_SITE = 'https://randymcfarland1227-wq.github.io/voice-memos/';
 
@@ -37,14 +39,19 @@ export function VoiceMemoList({
   onStatus,
   onPromote,
   onSort,
+  onPatch,
 }: {
+  /** Change a memo (Send to Music Hub archives it with where it went) */
+  onPatch?: (id: string, patch: Partial<Capture>) => void;
   /** File the memo into a Self catch list (Thoughts / Ideas / Reminders / Inspiration catch) */
   onSort?: (memo: Capture, to: CatchList) => void;
   memos: Capture[];
   onStatus: (id: string, status: Exclude<CaptureStatus, 'promoted'>) => void;
-  onPromote: (capture: Capture) => void;
+  onPromote: (capture: Capture, opts?: { home?: string }) => void;
 }) {
   const [shut, toggle] = useFold('self-voice-memos');
+  const [sendId, setSendId] = useState<string | null>(null);
+  const sending = sendId ? memos.find(m => m.id === sendId) : undefined;
   const [showArchived, setShowArchived] = useState(false);
   const live = memos.filter(m => m.status === 'inbox' || m.status === 'promoted');
   const archived = memos.filter(m => m.status === 'parked');
@@ -95,7 +102,7 @@ export function VoiceMemoList({
                         <span>{timeOf(loggedOf(m))}</span>
                         {m.loggedAt && dayKey(m.loggedAt) !== dayKey(m.createdAt) ? <span>recorded {dayLabel(dayKey(m.createdAt))}</span> : null}
                         {m.status === 'promoted' ? <span>Now a Self task</span> : null}
-                        {m.status === 'parked' ? <span>Archived</span> : null}
+                        {m.status === 'parked' ? <span>{m.sentTo ? sentLabel(m.sentTo) : 'Archived'}</span> : null}
                       </span>
                       {m.audio ? <VoicePlayer audio={m.audio} /> : null}
                       {m.notes ? <span className="sk-capnote sk-vm-note">{m.notes}</span> : null}
@@ -114,6 +121,11 @@ export function VoiceMemoList({
                     {m.status === 'inbox' ? (
                       <button type="button" className="sk-link" onClick={() => onPromote(m)}>
                         Make a task
+                      </button>
+                    ) : null}
+                    {onPatch && m.status === 'inbox' ? (
+                      <button type="button" className="sk-link" onClick={() => setSendId(m.id)}>
+                        Send to…
                       </button>
                     ) : null}
                     {m.status === 'parked' ? (
@@ -137,6 +149,7 @@ export function VoiceMemoList({
           ) : null}
         </div>
       )}
+      {sending && onPatch ? <SendTo capture={sending} onPatch={onPatch} onPromote={onPromote} onClose={() => setSendId(null)} /> : null}
     </div>
   );
 }

@@ -11,7 +11,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { SourceId, SourceSnapshot, TaskItem } from './types';
 import { readSaved, writeSaved } from './storage';
-import { metricsAfterLocalComplete } from './actionable';
+import { metricsAfterLocalComplete, metricsAfterLocalReopen } from './actionable';
 import { sourceById } from './sources';
 import { addToBListShelf } from './roleShelves';
 
@@ -19,7 +19,7 @@ export const SITE_LISTS_KEY = 'lifehub-site-lists';
 export const SITE_LISTS_EVENT = 'lifehub:site-lists';
 export const OPEN_SITE_LIST_EVENT = 'lifehub:open-site-list';
 
-export type SiteList = { id: string; site: SourceId; name: string; tasks: string[]; at: string; gone?: boolean; alsoIn?: SourceId[]; auto?: 'shipping'; /** B-list: not a priority, not counted; shown in the Self page's B-list (Self lists) or the site's B-list shelf */ blist?: boolean };
+export type SiteList = { id: string; site: SourceId; name: string; tasks: string[]; at: string; gone?: boolean; alsoIn?: SourceId[]; auto?: 'shipping'; /** Auto Ship Items only: members that live on another site (task id → its site), e.g. Self "Ship …" tasks in Resale's list */ from?: Record<string, SourceId>; /** B-list: not a priority, not counted; shown in the Self page's B-list (Self lists) or the site's B-list shelf */ blist?: boolean };
 export type SiteListStore = Record<string, SiteList>;
 
 const now = () => new Date().toISOString();
@@ -46,16 +46,38 @@ export const isShippingTask = (task: TaskItem) => task.kind === 'ship' || task.b
 
 const SHIPPED_KEEP_MS = 3 * 864e5;
 
-/** Read-only view: shipment rows stay source tasks; their container counts as one. */
+/** The site a list member lives on: its own site for a Resale Ship Items member from elsewhere, else the list's. */
+export const memberSite = (list: SiteList, taskId: string): SourceId => list.from?.[taskId] || list.site;
+
+/** Where every auto Ship Items list lives: shipping is resale work, so it never shows under Self (Randy 2026-12-26). */
+export const SHIP_LIST_SITE: SourceId = 'resale';
+
+/**
+ * Read-only view: shipment rows stay source tasks; their container counts as one. There is one Ship
+ * Items list, in Resale: ship tasks from other sites (a Self "Ship …" task) join it and keep their own
+ * site, ids and completions. Without a Resale feed, a site's ship tasks keep their own list as before.
+ */
 export function withShippingLists(snapshots: Partial<Record<SourceId, SourceSnapshot>>, saved: SiteListStore): SiteListStore {
   const store = { ...saved };
+  const home = snapshots[SHIP_LIST_SITE] ? SHIP_LIST_SITE : undefined;
+  // Shipped rows stay a few days (so the list shows progress), then drop off; rows with no done time drop at once.
+  const recent = (t: TaskItem) => t.status !== 'done' || (Boolean(t.completedAt) && Date.now() - Date.parse(t.completedAt!) < SHIPPED_KEEP_MS);
+  const joined: Array<{ site: SourceId; task: TaskItem }> = [];
   for (const [site, snap] of Object.entries(snapshots) as Array<[SourceId,SourceSnapshot]>) {
-    // Shipped rows stay a few days (so the list shows progress), then drop off; rows with no done time drop at once.
-    const recent = (t: TaskItem) => t.status !== 'done' || (Boolean(t.completedAt) && Date.now() - Date.parse(t.completedAt!) < SHIPPED_KEEP_MS);
-    const tasks = snap.tasks.filter(t => isShippingTask(t) && recent(t) && !listOfTask(saved,site,t.id));
+    if (!snap) continue;
+    const tasks = snap.tasks.filter(t => isShippingTask(t) && recent(t) && !t.siteListId && !listOfTask(saved,site,t.id));
+    if (home) { joined.push(...tasks.map(task => ({ site, task }))); continue; }
     if (!tasks.some(t => t.status !== 'done')) continue;
     const id = `shipping:${site}`;
     store[id] = { id, site, name:'Ship Items', tasks:tasks.map(t=>t.id), at:'', auto:'shipping' };
+  }
+  if (home && joined.some(j => j.task.status !== 'done')) {
+    // Resale's own first, then the rest in site order; an id seen twice (two sites) keeps the first.
+    const seen = new Set<string>();
+    const members = [...joined.filter(j => j.site === home), ...joined.filter(j => j.site !== home)].filter(j => !seen.has(j.task.id) && Boolean(seen.add(j.task.id)));
+    const from = Object.fromEntries(members.filter(j => j.site !== home).map(j => [j.task.id, j.site]));
+    const id = `shipping:${home}`;
+    store[id] = { id, site: home, name:'Ship Items', tasks: members.map(j => j.task.id), at:'', auto:'shipping', ...(Object.keys(from).length ? { from } : {}) };
   }
   return store;
 }
@@ -127,14 +149,21 @@ export function useSiteListStore(): SiteListStore {
 
 /** The list as it stands in the live data: its still-open tasks and how many it started with. */
 export function viewOfList(list: SiteList, snapshots: Partial<Record<SourceId, SourceSnapshot>>, doneOf?: DoneOf) {
-  const tasks = snapshots[list.site]?.tasks || [];
-  const open = tasks.filter(t => t.status !== 'done' && list.tasks.includes(t.id));
+  const taskOf = (id: string) => (snapshots[memberSite(list, id)]?.tasks || []).find(t => t.id === id);
+  // A member from another site carries its own site (homeSite), so pins and completions go to the right place.
+  const open = list.tasks.flatMap(id => {
+    const t = taskOf(id);
+    if (!t || t.status === 'done') return [];
+    const site = memberSite(list, id);
+    return [site === list.site ? t : { ...t, homeSite: site }];
+  });
   const total = list.tasks.length;
   // Every member in list order; finished ones stay (struck through) with the title they had.
   const openIds = new Set(open.map(t => t.id));
   const items = list.tasks.flatMap(id => {
+    const site = memberSite(list, id);
     if (openIds.has(id)) return [{ id, title: open.find(t => t.id === id)!.title, done: false }];
-    const title = tasks.find(t => t.id === id)?.title || doneOf?.(list.site, id)?.title;
+    const title = taskOf(id)?.title || doneOf?.(site, id)?.title;
     return title ? [{ id, title, done: true }] : [];
   });
   return { open, total, done: Math.max(0, total - open.length), items };
@@ -153,9 +182,22 @@ export function applySiteLists<T extends Partial<Record<SourceId, SourceSnapshot
     const snap = out[list.site];
     if (!snap) continue;
     const { open, total } = viewOfList(list, out);
-    const ids = new Set(list.tasks);
+    const ids = new Set(list.tasks.filter(id => memberSite(list, id) === list.site));
+    // Members from another site leave that site's tasks and count (they're counted in this list now).
+    for (const other of new Set(Object.values(list.from || {}))) {
+      const osnap = out[other];
+      if (!osnap || other === list.site) continue;
+      const theirs = new Set(list.tasks.filter(id => memberSite(list, id) === other));
+      let om = { ...osnap.metrics };
+      for (const t of open) if (theirs.has(t.id)) om = metricsAfterLocalComplete(other, { ...osnap, metrics: om }, t.id);
+      for (const k of ['done', 'completedTasks']) {
+        if (k in (osnap.metrics || {})) om[k] = osnap.metrics[k];
+        else delete om[k];
+      }
+      out[other] = { ...osnap, tasks: osnap.tasks.filter(t => !(theirs.has(t.id) && t.status !== 'done')), featured: osnap.featured.filter(f => !theirs.has(f.id)), metrics: om };
+    }
     let metrics = { ...snap.metrics };
-    for (const t of open) metrics = metricsAfterLocalComplete(list.site, { ...snap, metrics }, t.id);
+    for (const t of open) if (ids.has(t.id)) metrics = metricsAfterLocalComplete(list.site, { ...snap, metrics }, t.id);
     for (const k of ['done', 'completedTasks']) {
       if (k in (snap.metrics || {})) metrics[k] = snap.metrics[k];
       else delete metrics[k];
@@ -178,7 +220,10 @@ export function applySiteLists<T extends Partial<Record<SourceId, SourceSnapshot
       };
       tasks.push(row);
       // The list counts once: add back what one task counted for on this site (each site keeps its own count key).
-      const probe = metricsAfterLocalComplete(list.site, snap, open[0].id);
+      // Only members from other sites open: this site never counted them, so the list adds one the way a reopened task would.
+      const own = open.find(t => ids.has(t.id));
+      if (!own) metrics = metricsAfterLocalReopen(list.site, { ...snap, metrics });
+      const probe = own ? metricsAfterLocalComplete(list.site, snap, own.id) : snap.metrics;
       for (const k of Object.keys(probe))
         if (!['done', 'completedTasks'].includes(k) && Number.isFinite(snap.metrics[k]) && probe[k] < snap.metrics[k] && Number.isFinite(metrics[k]))
           metrics[k] = Number(metrics[k]) + (snap.metrics[k] - probe[k]);

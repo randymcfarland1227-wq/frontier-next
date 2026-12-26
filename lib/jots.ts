@@ -13,11 +13,11 @@
  *    so its step progress (`reseamed:done2:<id>[:<path>]`) is readable from this browser's storage.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { SourceId, TaskItem } from './types';
-import { MUSIC_HUB_URL, musicApi } from './musicHub';
+import { MUSIC_CHANGED_EVENT, MUSIC_HUB_URL, musicApi } from './musicHub';
 import { readSaved, writeSaved } from './storage';
-import { isHidden, type HiddenItems } from './siteMoves';
+import { isHidden, removeItem, restoreItem, useHiddenItems, type HiddenItems } from './siteMoves';
 
 /** Music Hub's tasks and research live in Jots, not the All tab (Randy 2026-12-23; research alone moved 2026-12-16).
  * Jots marks each one Task or Research (`isMusicResearch`). */
@@ -154,13 +154,18 @@ export function useMusicJots(): MusicJot[] {
   const [items, setItems] = useState<MusicJot[]>(() => readSaved<MusicJot[]>(MUSIC_JOTS_KEY, []));
   useEffect(() => {
     let live = true;
-    void pullMusicJots().then((next) => {
-      if (!live || !next) return;
-      setItems(next);
-      writeSaved(MUSIC_JOTS_KEY, next);
-    });
+    const pull = () =>
+      void pullMusicJots().then((next) => {
+        if (!live || !next) return;
+        setItems(next);
+        writeSaved(MUSIC_JOTS_KEY, next);
+      });
+    pull();
+    // Something was just sent to Music Hub (Send to…): show it there at once.
+    window.addEventListener(MUSIC_CHANGED_EVENT, pull);
     return () => {
       live = false;
+      window.removeEventListener(MUSIC_CHANGED_EVENT, pull);
     };
   }, []);
   return items;
@@ -227,6 +232,9 @@ export const MAKING: MakingProject[] = [
   },
 ];
 
+/** Hidden-list source for Making projects Randy marked finished in Life Hub (`making::<project id>`). */
+export const MAKING_SOURCE = 'making';
+
 export type MakingState = {
   project: MakingProject;
   /** Hoodie: 'Make a new one' or 'Add flannel to one I have' */
@@ -239,6 +247,10 @@ export type MakingState = {
   next: number;
   /** Opens Reseamed on the next step (or the project page when done / not started) */
   url: string;
+  /** Every step ticked on Reseamed, or marked finished in Life Hub (which syncs across devices) */
+  finished: boolean;
+  /** Marked finished in Life Hub (Reseamed's ticks only live in the browser they were made in) */
+  markedFinished: boolean;
 };
 
 /** Reseamed stores JSON under `reseamed:<key>`; read-only here. */
@@ -251,14 +263,17 @@ function reseamed<T>(key: string, fallback: T): T {
   }
 }
 
-export function makingState(p: MakingProject): MakingState {
+export function makingState(p: MakingProject, hidden: HiddenItems = {}): MakingState {
   const path = p.steps[''] ? '' : reseamed<string>(`path:${p.id}`, 'make');
   const steps = p.steps[path] || p.steps.make;
   const total = steps.length;
   const done = new Set(reseamed<number[]>(`done2:${p.id}${path ? `:${path}` : ''}`, []).filter((i) => Number.isInteger(i) && i >= 0 && i < total));
   let next = -1;
   for (let i = 0; i < total; i++) if (!done.has(i)) { next = i; break; }
+  const markedFinished = isHidden(hidden, MAKING_SOURCE, p.id);
   return {
+    finished: next < 0 || markedFinished,
+    markedFinished,
     project: p,
     pathLabel: path === 'upgrade' ? 'Adding flannel to one you have' : path === 'make' ? 'Making a new one' : undefined,
     steps,
@@ -269,12 +284,13 @@ export function makingState(p: MakingProject): MakingState {
   };
 }
 
-/** Re-read when Randy comes back from Reseamed (another tab writes the same storage). */
+/** Re-read when Randy comes back from Reseamed (another tab writes the same storage). Finished ones leave Jots
+ * (Randy 2026-12-26): every step ticked, or "Mark finished" in Life Hub. */
 export function useMaking(): MakingState[] {
-  const read = () => MAKING.map(makingState);
-  const [items, setItems] = useState<MakingState[]>(read);
+  const hidden = useHiddenItems();
+  const [tick, setTick] = useState(0);
   useEffect(() => {
-    const on = () => setItems(read());
+    const on = () => setTick((n) => n + 1);
     window.addEventListener('storage', on);
     window.addEventListener('focus', on);
     return () => {
@@ -282,5 +298,12 @@ export function useMaking(): MakingState[] {
       window.removeEventListener('focus', on);
     };
   }, []);
-  return items;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => MAKING.map((p) => makingState(p, hidden)), [hidden, tick]);
+}
+
+/** Mark a Making project finished in Life Hub (or take the mark off). Reseamed itself is untouched. */
+export function setMakingFinished(id: MakingProject['id'], on: boolean) {
+  if (on) removeItem(MAKING_SOURCE, id);
+  else restoreItem(MAKING_SOURCE, id);
 }

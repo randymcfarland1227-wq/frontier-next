@@ -181,12 +181,17 @@ export function metricsAfterLocalReopen(sourceId: SourceId, snapshot: SourceSnap
  * The count a card or bar shows: the actionable number minus open items already pinned to
  * Doing now (they stay in the card's list). TickTick's "to do" is a due-today sum, so it keeps its own.
  */
-export function shownMetric(id: SourceId, snapshot: SourceSnapshot, lanes: LaneMap, planned?: (key: string, title: string) => boolean) {
+export function shownMetric(id: SourceId, snapshot: SourceSnapshot, lanes: LaneMap, planned?: (key: string, title: string) => boolean, shipCovered?: (site: SourceId, task: TaskItem) => boolean) {
   const base = getActionableMetric(id, snapshot);
   // Already handled elsewhere: in Doing Now, or organized into a focus card / ongoing goal.
+  // A Ship Items list is handled when every open item in it is (lib/shipCover.ts: in his own lists already).
+  const shipDone = (t: TaskItem) => {
+    const key = pinKey(t.homeSite || id, t.id);
+    return Boolean(lanes[key]?.lane || planned?.(key, t.title) || shipCovered?.(t.homeSite || id, t));
+  };
   const inDoingNow = new Set(
     [...snapshot.tasks.filter(t => t.status !== 'done'), ...snapshot.featured]
-      .filter(x => lanes[pinKey(id, x.id)]?.lane || planned?.(pinKey(id, x.id), x.title) || ('shippingTasks' in x && (x.shippingTasks as TaskItem[] | undefined)?.every(t => lanes[pinKey(id,t.id)]?.lane || planned?.(pinKey(id,t.id),t.title))))
+      .filter(x => lanes[pinKey(id, x.id)]?.lane || planned?.(pinKey(id, x.id), x.title) || ('shippingTasks' in x && Boolean((x.shippingTasks as TaskItem[] | undefined)?.length) && (x.shippingTasks as TaskItem[]).every(shipDone)))
       .map(x => x.id),
   ).size;
   const deduct = id !== 'ticktick' && id !== 'self' && Number.isFinite(base.value) ? Math.min(inDoingNow, base.value) : 0;

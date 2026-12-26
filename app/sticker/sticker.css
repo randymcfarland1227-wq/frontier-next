@@ -8953,3 +8953,21 @@ button.ob-line-name { text-align: left; }
 .sk-app .sk-ht-movement { --ht: #ff8a4c; } .sk-app .sk-ht-food { --ht: #8fdc6e; } .sk-app .sk-ht-checkins { --ht: #a3b1c6; }
 .sk-app .sk-ht-mind { --ht: #b07cff; } .sk-app .sk-ht-creative { --ht: #ff6fd8; } .sk-app .sk-ht-other { --ht: #8a8698; }
 #sk-rhythm .sk-habits.is-band .sk-daytasks > li.sk-ht { padding-left: 7px; }
+
+/* Header tiles a size smaller (Randy, Dec 25): Needs You, Done Today, Open, Direction, Habits & Tasks.
+   Same look and layout, about 15% less type, padding and icon. */
+.sk-app .sk-hero .sk-readouts.sk-readouts { gap: 5px; margin-top: 7px; }
+.sk-app .sk-hero .sk-readouts.sk-readouts > .sk-ro { min-width: 104px; padding: 3px 10px 4px; gap: 0; border-radius: 14px; }
+.sk-app .sk-hero .sk-readouts .sk-ro-top { height: 15px; line-height: 14px; }
+.sk-app .sk-hero .sk-readouts .sk-ro-top > span { font-size: 10px; gap: 4px; }
+.sk-app .sk-hero .sk-readouts .sk-ro-top > span > .sk-icon { width: 15px; height: 15px; padding: 2.5px; }
+.sk-app .sk-hero .sk-readouts .sk-ro-chev { width: 11px; height: 11px; }
+.sk-app .sk-hero .sk-readouts .sk-ro .sk-figure, .sk-app .sk-hero .sk-readouts .sk-ro-split .sk-figure { font-size: 15px; line-height: 16px; }
+.sk-app .sk-hero .sk-readouts .sk-pie-row { height: 16px; gap: 4px; }
+.sk-app .sk-hero .sk-readouts :is(.sk-ro-note, .sk-pie-count, .sk-ro-half > small) { font-size: 9.5px; line-height: 12px; }
+.sk-app .sk-hero .sk-readouts .sk-ro-halves { gap: 7px; }
+.sk-app .sk-hero .sk-readouts .sk-ro-half + .sk-ro-half { padding-left: 7px; }
+.sk-app .sk-hero .sk-readouts .sk-pie { width: 13px; height: 13px; }
+@media (max-width: 520px) {
+  .sk-app .sk-hero .sk-readouts .sk-ro .sk-figure, .sk-app .sk-hero .sk-readouts .sk-ro-split .sk-figure { font-size: 13.5px; }
+}

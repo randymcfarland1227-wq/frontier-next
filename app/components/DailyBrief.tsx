@@ -25,6 +25,7 @@ import { focusCollections } from '../../lib/focusRouting';
 import { LOG_LABEL, useTickTickOff } from '../../lib/ticktickLog';
 import { inboxHeadline, needsYou, newUpdates, setInboxStatus, useInbox } from '../../lib/routineInbox';
 import { inboxSummary, RoutineInboxPop } from './RoutineInbox';
+import { DailySpark, useDailySpark } from './DailySpark';
 import './action-list-drag.css';
 
 const SEEN_KEY = 'lifehub-brief-seen';
@@ -265,6 +266,9 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
   };
   // Bucket cards with nothing in them stay hidden, Do today included (Randy, Dec 14): with all cleared, only the Action List shows.
   const shown = buckets.filter(b => b.rows.length || (b.id === 'today' && inboxRow));
+  // Today's Spark sits at the top of this column, above Do today (Randy, Dec 25); it keeps the column open on its own.
+  const spark = useDailySpark();
+  const rest = shown.length > 0 || spark.visible;
   const all = [...sections.flatMap(s => s.rows.map(r => r.id)), ...buckets.flatMap(b => b.rows.flatMap(r => r.ids))];
   const fresh = all.filter(id => !seen.includes(id)).length;
   const markSeen = () => { writeSaved(SEEN_KEY, all); setSeen(all); };
@@ -295,7 +299,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
       {fresh ? <button type="button" className="sk-link" onClick={markSeen} title="Clears the new marks; items stay until they’re dealt with"><Icon name="eye" size={14} />Mark Seen</button> : null}
       <button type="button" className="sk-link sk-brief-refresh" onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))} title="Pull the latest available source feeds"><Icon name="refresh" size={14} />Refresh Sources</button>
     </>}>
-      <div className={`sk-brief-sections${shown.length ? '' : ' is-solo'}`}>
+      <div className={`sk-brief-sections${rest ? '' : ' is-solo'}`}>
         {/* Action List is its own column; Mail → Coming Up always stack in the right column. */}
         {(() => { const sec = (s: BCol) => <section key={s.id} className={`sk-brief-section${s.compact ? ' is-compact' : ''}${s.id === 'doing' ? ' is-numbered' : ''}`} aria-label={s.title}>
           <ListHead title={s.title} meta={s.rows.length} shut={Boolean(folds[s.id])} onToggle={() => toggle(s.id)} />
@@ -324,7 +328,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
               </li>;
             })}</ul> : <p className="sk-brief-empty">{s.empty}</p>}
           </>}
-        </section>; return <>{sec(cols[0])}{shown.length ? <div className="sk-brief-rest sk-buckets" id="sk-brief-buckets">{shown.map(b => <section key={b.id} className={`sk-bucket is-${b.id}`} aria-label={b.title}>
+        </section>; return <>{sec(cols[0])}{rest ? <div className="sk-brief-rest sk-buckets" id="sk-brief-buckets"><DailySpark state={spark} />{shown.map(b => <section key={b.id} className={`sk-bucket is-${b.id}`} aria-label={b.title}>
           <header className="sk-bucket-head">
             <button type="button" className="sk-bucket-fold" aria-expanded={!folds[`b:${b.id}`]} onClick={() => toggle(`b:${b.id}`)}>
               <span className="sk-bucket-title">{b.title}</span><span className="sk-bucket-count">{b.rows.length + (b.id === 'today' && inboxRow ? 1 : 0)}</span>

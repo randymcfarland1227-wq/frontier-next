@@ -127,7 +127,14 @@ export function withoutLater(snaps: Record<SourceId, SourceSnapshot>, now = new 
 }
 
 export function buildBrief(snapsIn: Record<SourceId, SourceSnapshot>, bills: BillDue[], now = new Date()): BriefSection[] {
-  const expanded = Object.fromEntries(Object.entries(snapsIn).map(([id,snap]) => [id,{...snap,tasks:snap.tasks.flatMap(t=>t.shippingTasks || [t])}])) as Record<SourceId, SourceSnapshot>;
+  const expanded = Object.fromEntries(Object.entries(snapsIn).map(([id,snap]) => [id,{...snap,tasks:snap.tasks.flatMap(t=>(t.shippingTasks || [t]).filter(x => !x.homeSite || x.homeSite === id))}])) as Record<SourceId, SourceSnapshot>;
+  // A Ship Items member from another site (a Self "Ship …" task in Resale's list) goes back to its own site here.
+  for (const [id, snap] of Object.entries(snapsIn) as Array<[SourceId, SourceSnapshot]>)
+    for (const t of (snap?.tasks || []).flatMap(x => x.shippingTasks || []))
+      if (t.homeSite && t.homeSite !== id && expanded[t.homeSite]) {
+        const { homeSite, ...task } = t;
+        expanded[homeSite] = { ...expanded[homeSite], tasks: [...expanded[homeSite].tasks, task] };
+      }
   const snaps = withoutLater(expanded, now);
   const mail = mailRows(snaps);
   const roles = [...mail.filter(r => r.category === 'roles'), ...roleRows(snaps.role)];

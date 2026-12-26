@@ -3400,10 +3400,12 @@ function SubTaskPop({
                         { label: "Unlink (back to its own site)", danger: true, onSelect: () => unlinkSubtask(x.key) },
                       ]}
                     >
-                      <label title={ls.done ? "Done · uncheck to reopen it" : `Checks it off on ${ls.site || "its site"} too`}>
-                        <input type="checkbox" checked={ls.done} onChange={() => links!.toggle(x.key)} />
-                        <span className={ip.lineClass(x.key, ls.done)}>{ls.title || x.text}</span>
+                      <label className="plan-sub-tick" title={ls.done ? "Done · uncheck to reopen it" : `Checks it off on ${ls.site || "its site"} too`}>
+                        <input type="checkbox" checked={ls.done} onChange={() => links!.toggle(x.key)} aria-label={`${ls.done ? "Uncheck" : "Check off"} ${ls.title || x.text}`} />
                       </label>
+                      <button type="button" className="plan-sub-open" onClick={() => openTaskPanel(x.key)} title="Open its details">
+                        <span className={ip.lineClass(x.key, ls.done)}>{ls.title || x.text}</span>
+                      </button>
                       <small className="plan-fin-tag">↳ linked · {ls.site || "site"}</small>
                       <button type="button" className="sk-itempop-x" onClick={() => unlinkSubtask(x.key)} aria-label={`Unlink ${ls.title || x.text}`} title="Unlink (it goes back to its own site)">
                         <Icon name="close" size={12} />

@@ -14,6 +14,8 @@ import { sourceById } from "../../lib/sources";
 import { openTaskPanel, pinKey } from "../../lib/priorityPins";
 import type { SourceId, SpaceId, TaskItem } from "../../lib/types";
 import { openMoneyDue } from "../components/MoneyPage";
+import { habitTypeLabel, habitTypeOf, habitTypeRank, type HabitTypeId } from "../../lib/habitTypes";
+import { useMoneyMeta } from "../../lib/moneyMeta";
 import { Dialog } from "./Dialog";
 import { Icon, type IconName } from "./Icon";
 import "./direction.css";
@@ -331,55 +333,50 @@ function dueNote(due: string) {
   return day < t ? `was due ${label}` : `due ${label}`;
 }
 
-/** Habits & Tasks (Randy, Dec 26): TickTick today in four columns instead of a jump to the TickTick page.
- *  Open habits and tasks have a check that logs them (same path as Home's other TickTick checks); the
- *  done columns are today's real completions, plus habits marked skipped. */
+/** Habits & Tasks (Randy, Dec 26): TickTick today without a jump to the TickTick page. One column for open tasks,
+ *  then open habits split by their Life Hub type (Cleaning, Marvel, Grooming…; lib/habitTypes.ts, the same types
+ *  Daily Rhythm uses), one column each. No done columns (his call). Each row has a check that logs it, the same
+ *  path as Home's other TickTick checks. */
+const TYPE_TONE: Record<string, string> = {
+  cleaning: "#5ab0ff", marvel: "#ff8fa8", grooming: "#5fd8c8", movement: "#ff8a4c", food: "#8fdc6e",
+  checkins: "#a3b1c6", mind: "#b07cff", creative: "#ff6fd8", other: "#a9a2bc",
+};
 export function HabitsTasksPop({
-  ledger,
   openHabits,
-  offHabits,
   openTasks,
+  habitsLogged,
+  tasksLogged,
   complete,
   openTickTick,
   onClose,
 }: {
-  ledger: CompletionLedger;
   openHabits: TaskItem[];
-  /** Habits marked skipped / not done today (they count as logged). */
-  offHabits: TaskItem[];
   openTasks: TaskItem[];
+  habitsLogged: number;
+  tasksLogged: number;
   complete?: (task: TaskItem) => void;
   openTickTick: () => void;
   onClose: () => void;
 }) {
-  const from = startOfToday();
-  const today = Object.values(ledger.entries)
-    .filter((e) => e.source === "ticktick" && Date.parse(e.completedAt) >= from)
-    .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
-  const doneRow = (e: (typeof today)[number]): PopRow => ({
-    id: `${e.taskId}::${e.completedAt}`,
-    title: e.title || e.task?.title || "Untitled",
-    note: [timeOf(e.completedAt), isReopened(e) ? "unchecked since" : ""].filter(Boolean).join(" · "),
-  });
-  const habitsDone = today.filter((e) => e.taskId.startsWith("habit-")).map(doneRow);
-  const tasksDone = today.filter((e) => !e.taskId.startsWith("habit-")).map(doneRow);
-  const skipped: PopRow[] = offHabits.map((t) => ({ id: `off:${t.id}`, title: t.title, note: "skipped today" }));
+  const { meta } = useMoneyMeta();
+  const byType = new Map<HabitTypeId, TaskItem[]>();
+  for (const h of openHabits) {
+    const t = habitTypeOf(h.id, h.title, meta);
+    byType.set(t, [...(byType.get(t) || []), h]);
+  }
+  const habitCols: PopCol[] = [...byType]
+    .sort(([a], [b]) => habitTypeRank(a) - habitTypeRank(b))
+    .map(([type, list]) => ({
+      id: `habits-${type}`,
+      title: habitTypeLabel(type),
+      tone: TYPE_TONE[type] || TYPE_TONE.other,
+      hint: `Open ${habitTypeLabel(type).toLowerCase()} habits`,
+      rows: list.map((h) => ({ id: h.id, title: h.title, check: complete ? () => complete(h) : undefined, checkLabel: "Check in" })),
+    }));
   const cols: PopCol[] = [
     {
-      id: "habits-open",
-      title: "Habits to do",
-      tone: "#5fd8c8",
-      rows: openHabits.map((t) => ({
-        id: t.id,
-        title: t.title,
-        check: complete ? () => complete(t) : undefined,
-        checkLabel: "Check in",
-      })),
-    },
-    { id: "habits-done", title: "Habits done", tone: "#7de3b5", count: habitsDone.length + skipped.length, rows: [...habitsDone, ...skipped] },
-    {
-      id: "tasks-open",
-      title: "Tasks to do",
+      id: "tasks",
+      title: "Tasks",
       tone: "#6fc9ff",
       rows: openTasks.map((t) => ({
         id: t.id,
@@ -391,16 +388,15 @@ export function HabitsTasksPop({
         checkLabel: "Complete",
       })),
     },
-    { id: "tasks-done", title: "Tasks done", tone: "#a9a2ff", rows: tasksDone },
+    ...habitCols,
   ];
-  const left = openHabits.length + openTasks.length;
   return (
     <HeadPop
       label="Habits & Tasks"
       icon="repeat"
-      summary={`Habits ${habitsDone.length + skipped.length}/${habitsDone.length + skipped.length + openHabits.length} · Tasks ${tasksDone.length}/${tasksDone.length + openTasks.length}${left ? "" : " · all logged"}`}
+      summary={`${openTasks.length} ${openTasks.length === 1 ? "task" : "tasks"} and ${openHabits.length} ${openHabits.length === 1 ? "habit" : "habits"} left · ${tasksLogged + habitsLogged} logged today`}
       cols={cols}
-      empty="Nothing from TickTick today."
+      empty="Nothing left from TickTick today."
       onClose={onClose}
       footer={
         <button

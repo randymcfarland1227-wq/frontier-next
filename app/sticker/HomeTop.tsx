@@ -292,7 +292,6 @@ export function HomeTop({
   const habitsLogged = day.habitsDone + day.skippedHabits;
   const habitsTotal = habitsLogged + openHabits;
   const openHabitItems = habitTasks.filter((t) => !day.offIds.has(t.id));
-  const offHabitItems = habitTasks.filter((t) => day.offIds.has(t.id));
   const openTaskItems = (tt?.tasks || []).filter(
     (t) =>
       t.status !== "done" && t.kind !== "habit" && !t.id.startsWith("habit-"),
@@ -372,10 +371,10 @@ export function HomeTop({
         </header>
         {pop === "habits" ? (
           <HabitsTasksPop
-            ledger={ledger}
             openHabits={openHabitItems}
-            offHabits={offHabitItems}
             openTasks={openTaskSorted}
+            habitsLogged={habitsLogged}
+            tasksLogged={tasksLogged}
             complete={onCompleteTask ? (t) => onCompleteTask("ticktick", t) : undefined}
             openTickTick={() => enter("ticktick")}
             onClose={closePop}
@@ -464,10 +463,10 @@ export function HomeTop({
       {pop === "open" ? <OpenPop sites={openLists} enter={enter} openSites={() => reveal("priority")} onClose={closePop} /> : null}
       {pop === "habits" ? (
         <HabitsTasksPop
-          ledger={ledger}
           openHabits={openHabitItems}
-          offHabits={offHabitItems}
           openTasks={openTaskSorted}
+          habitsLogged={habitsLogged}
+          tasksLogged={tasksLogged}
           complete={onCompleteTask ? (t) => onCompleteTask("ticktick", t) : undefined}
           openTickTick={() => enter("ticktick")}
           onClose={closePop}

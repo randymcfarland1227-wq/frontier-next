@@ -604,3 +604,9 @@ and no way to turn a list into one task's subtasks.
   "Your chart" (his transits with exact-date ticks, Jupiter/Venus/Mars through his houses, eclipses on his chart,
   birthday new moon, solar return). Every moon, sign, retrograde and eclipse pop-out has a "For you" line from his
   natal chart (`lib/year2027Me.ts`; house data from `scripts/year2027/me.py` → `lib/year2027MeSky.ts`).
+
+### Gmail quick star check (2026-12-26)
+
+- Randy, Dec 26: mail unstarred in Gmail stayed in Life Hub for minutes. Cause: Gmail only reached Life Hub through Mail Sync's 10-minute push, and Life Hub's on-return pull just re-read that saved copy.
+- Now Life Hub runs a quick check on load, on return to the tab, on window focus and on Refresh (at most once per 20 s per page): `checkGmailStars` (`lib/gmailFeed.ts`) → Worker `POST /api/gmail/check` (backup key) → Mail Sync web app `action: 'starCheck'` (`lhStarCheck_` in `apps-script/Code.gs`). The script applies queued Done-on-Life-Hub unstars, does one `is:starred` search, and answers `changed:false` when the id list matches the last one (Script Property `LH_STAR_IDS`). When it changed, items for threads already known come from the script cache (`lh-star-items`, 6 h), so only newly starred threads are read. The Worker saves the snapshot and returns it to the browser directly (skips KV's cached read).
+- Deploy order: **Apps Script first** (paste Code.gs into Life Hub Mail Sync, then redeploy the existing web-app deployment as a new version), then the Worker (`npm run deploy`), then Pages. If the Worker meets an older script (no `changed` in the reply), it stops asking for an hour (`gmail-check-off` KV key, TTL 1 h).

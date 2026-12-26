@@ -29,32 +29,9 @@ function syncStarredMail() {
   const key = PropertiesService.getScriptProperties().getProperty('LIFEHUB_MAIL_KEY');
   if (!key) return 'no key stored — run setupLifeHubMail';
   const threads = GmailApp.search('is:starred', 0, MAX_THREADS);
-  let unread = 0;
-  const items = threads.map(function (thread) {
-    const messages = thread.getMessages();
-    const last = messages[messages.length - 1];
-    if (thread.isUnread()) unread += 1;
-    const body = (last.getPlainBody() || '').replace(/\s+/g, ' ').trim().slice(0, 180);
-    return {
-      id: thread.getId(),
-      title: thread.getFirstMessageSubject() || '(no subject)',
-      detail: body,
-      from: last.getFrom(),
-      unread: thread.isUnread(),
-      originUrl: 'https://mail.google.com/mail/u/0/#all/' + thread.getId(),
-    };
-  });
-  const snapshot = {
-    source: 'gmail',
-    metrics: { starred: items.length, unread: unread, action: items.length },
-    featured: items.slice(0, 12).map(function (m) {
-      return { id: m.id, title: m.title, detail: m.detail, meta: 'From ' + m.from, originUrl: m.originUrl, completable: true };
-    }),
-    tasks: items.map(function (m) {
-      return { id: m.id, title: m.title, detail: m.detail, status: 'open', starred: true, originUrl: m.originUrl, kind: 'mail' };
-    }),
-    refreshedAt: new Date().toISOString(),
-  };
+  const items = threads.map(lhStarItem_);
+  lhRememberStars_(items);
+  const snapshot = lhStarSnapshot_(items);
   const res = UrlFetchApp.fetch(LIFE_HUB_GMAIL_URL, {
     method: 'post',
     contentType: 'application/json',
@@ -109,6 +86,90 @@ function syncStarredMail() {
     pkgNote = ' · packages not sent (' + e + ')';
   }
   return 'HTTP ' + res.getResponseCode() + ' · ' + items.length + ' starred sent · ' + unstarred + ' unstarred' + radall + schedule + moneyNote + pkgNote;
+}
+
+// ---------------------------------------------------------------------------
+// Quick star check: Life Hub asks (through the Worker's /api/gmail/check) when it opens or
+// comes back into view, so a star added or removed in Gmail shows within seconds instead of
+// waiting for the 10-minute run. One Gmail search; details are re-read only for threads that
+// were not starred last time. Answers changed:false when the starred list is the same.
+// ---------------------------------------------------------------------------
+
+const LH_STAR_CACHE = 'lh-star-items';
+
+/** One starred thread → the item Life Hub shows. */
+function lhStarItem_(thread) {
+  const messages = thread.getMessages();
+  const last = messages[messages.length - 1];
+  const body = (last.getPlainBody() || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+  return {
+    id: thread.getId(),
+    title: thread.getFirstMessageSubject() || '(no subject)',
+    detail: body,
+    from: last.getFrom(),
+    unread: thread.isUnread(),
+    originUrl: 'https://mail.google.com/mail/u/0/#all/' + thread.getId(),
+  };
+}
+
+function lhStarSnapshot_(items) {
+  const unread = items.filter(function (m) { return m.unread; }).length;
+  return {
+    source: 'gmail',
+    metrics: { starred: items.length, unread: unread, action: items.length },
+    featured: items.slice(0, 12).map(function (m) {
+      return { id: m.id, title: m.title, detail: m.detail, meta: 'From ' + m.from, originUrl: m.originUrl, completable: true };
+    }),
+    tasks: items.map(function (m) {
+      return { id: m.id, title: m.title, detail: m.detail, status: 'open', starred: true, originUrl: m.originUrl, kind: 'mail' };
+    }),
+    refreshedAt: new Date().toISOString(),
+  };
+}
+
+/** Keep the last starred list (ids + items) so the quick check can skip re-reading them. */
+function lhRememberStars_(items) {
+  PropertiesService.getScriptProperties().setProperty('LH_STAR_IDS', items.map(function (m) { return m.id; }).join(','));
+  try {
+    CacheService.getScriptCache().put(LH_STAR_CACHE, JSON.stringify(items), 21600);
+  } catch (e) {
+    // Too big for the cache: the next check just re-reads every thread.
+  }
+}
+
+/** Unstar threads marked Done on Life Hub. Returns the ids handled (gone threads count). */
+function lhApplyUnstars_(ids) {
+  const done = [];
+  (ids || []).forEach(function (id) {
+    if (!/^[0-9a-f]{8,32}$/i.test(String(id))) return;
+    try {
+      const thread = GmailApp.getThreadById(id);
+      if (thread) thread.getMessages().forEach(function (m) { if (m.isStarred()) m.unstar(); });
+    } catch (e) {
+      // Thread gone — nothing to unstar.
+    }
+    done.push(id);
+  });
+  return done;
+}
+
+function lhStarCheck_(unstarIds) {
+  const unstarred = lhApplyUnstars_(unstarIds);
+  const threads = GmailApp.search('is:starred', 0, MAX_THREADS);
+  const ids = threads.map(function (t) { return t.getId(); });
+  const props = PropertiesService.getScriptProperties();
+  if (ids.join(',') === (props.getProperty('LH_STAR_IDS') || '')) {
+    return { ok: true, changed: false, unstarred: unstarred };
+  }
+  let known = {};
+  try {
+    (JSON.parse(CacheService.getScriptCache().get(LH_STAR_CACHE) || '[]') || []).forEach(function (m) { known[m.id] = m; });
+  } catch (e) {
+    known = {};
+  }
+  const items = threads.map(function (t) { return known[t.getId()] || lhStarItem_(t); });
+  lhRememberStars_(items);
+  return { ok: true, changed: true, unstarred: unstarred, snapshot: lhStarSnapshot_(items) };
 }
 
 /** Run once after this was added, to approve reading the Radall Sheet. */
@@ -194,6 +255,7 @@ function doPost(e) {
   if (!key || sent !== key) return out({ ok: false, error: 'wrong_key' });
   if (body.action === 'readRadall') return out({ ok: true, sheets: readRadallAll_() });
   if (body.action === 'moneySnapshot') return out({ ok: true, snapshot: lhMoneySnapshot_() });
+  if (body.action === 'starCheck') return out(lhStarCheck_(body.unstar));
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return out({ ok: false, error: 'busy', result: 'already syncing' });
   try {

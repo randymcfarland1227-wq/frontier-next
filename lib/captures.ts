@@ -2,6 +2,7 @@
 
 import type { SourceId } from './types';
 import type { FocusAreaId } from './focusAreas';
+import type { MusicSent } from './sendToMusic';
 import { readSaved, writeSaved, STORAGE_KEYS } from './storage';
 
 /** 'voice' = a recording from the voice-memos site (separate repo); never offered in the quick-add form. */
@@ -36,6 +37,8 @@ export type Capture = {
   loggedAt?: string;
   /** Voice memos: Thought / Idea / To-do / Journal / Meeting / Reminder (free text) */
   memoType?: string;
+  /** Sent to Music Hub (lib/sendToMusic.ts): archived here, with where it went */
+  sentTo?: MusicSent;
   /** Set when promoted into a real task */
   promotedTo?: { source: SourceId; taskId: string };
   /** Caught from a Why › Being reflection: which one and the day it's about, so the catch can open it again */

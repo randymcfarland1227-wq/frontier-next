@@ -21,17 +21,8 @@ import { useInProgress } from '../../lib/inProgress';
 import { VoicePlayer } from './VoicePlayer';
 import { openReflection } from '../../lib/reflections';
 import { prettyDate } from '../../lib/being';
-
-const SITE_TARGETS: Array<[string, string]> = [
-  ['', 'Self'],
-  ['radall', 'Finances'],
-  ['repair', 'Repair Log'],
-  ['role', 'Role Hub'],
-  ['move', 'Move OS'],
-  ['income', 'Venture Lab'],
-  ['resale', 'Resale Hub'],
-  ['candle', 'Peculiar Candle'],
-];
+import { SendTo, SITE_TARGETS } from './SendTo';
+import { sentLabel } from '../../lib/sendToMusic';
 
 const whenOf = (c: Capture) => {
   const d = new Date(c.loggedAt || c.createdAt);
@@ -80,6 +71,7 @@ export function CapturePop({
   const [linkLabel, setLinkLabel] = useState('');
   const [stepText, setStepText] = useState('');
   const [targetSite, setTargetSite] = useState('');
+  const [sending, setSending] = useState(false);
 
   const links = captureLinksOf(capture);
   const steps = capture.steps || [];
@@ -159,6 +151,9 @@ export function CapturePop({
     onClose();
   };
 
+  // Send to Music Hub swaps this pop-out for the Send pop-out (one pop-out at a time).
+  if (sending) return <SendTo capture={currentCapture()} onPatch={onPatch} startOn="music" onClose={onClose} />;
+
   return (
     <Dialog label={capture.title} onClose={onClose} className="sk-cap-pop">
       <header className="sk-cap-pop-head">
@@ -168,6 +163,7 @@ export function CapturePop({
           {capture.kind === 'voice' ? <span>Voice memo</span> : null}
           {capture.fromReflection ? <FromReflection from={capture.fromReflection} onGo={onClose} /> : null}
           {capture.status === 'promoted' ? <Tag tone="done">Task created</Tag> : null}
+          {capture.sentTo ? <Tag tone="done">{sentLabel(capture.sentTo)}</Tag> : null}
         </div>
         <button type="button" className="sk-btn is-small is-icon" onClick={onClose} aria-label="Close">
           <Icon name="close" size={14} />
@@ -307,6 +303,18 @@ export function CapturePop({
             </button>
           </>
         ) : null}
+        <button
+          type="button"
+          className="sk-btn is-small"
+          onClick={() => {
+            commitTitle();
+            commitNotes();
+            setSending(true);
+          }}
+        >
+          <Icon name="music" size={13} />
+          Send to Music Hub…
+        </button>
         <button type="button" className="sk-link" onClick={() => { onStatus(capture.id, 'parked'); onClose(); }}>
           Archive
         </button>
@@ -358,6 +366,7 @@ function CatchRow({
   const links = captureLinksOf(c);
   const steps = c.steps || [];
   const doneSteps = steps.filter(s => s.done).length;
+  const [sending, setSending] = useState(false);
   const complete = () => onPatch(c.id, { done: true, completedAt: new Date().toISOString(), status: 'parked' });
 
   const items = (): RowMenuItem[] => [
@@ -369,10 +378,13 @@ function CatchRow({
           { label: 'Send to B-list', onSelect: () => onPromote(c, { blist: true }) },
           {
             label: 'Move to site…',
-            items: SITE_TARGETS.filter(([id]) => id !== '').map(([id, name]) => ({
-              label: name,
-              onSelect: () => onPromote(c, { home: id }),
-            })),
+            items: [
+              { label: 'Music Hub (as an idea or note)…', onSelect: () => setSending(true) },
+              ...SITE_TARGETS.filter(([id]) => id !== '').map(([id, name]) => ({
+                label: name,
+                onSelect: () => onPromote(c, { home: id }),
+              })),
+            ],
           },
         ]
       : []),
@@ -416,6 +428,7 @@ function CatchRow({
         }
       />
       {menu}
+      {sending ? <SendTo capture={c} onPatch={onPatch} onPromote={onPromote} startOn="music" onClose={() => setSending(false)} /> : null}
     </>
   );
 }

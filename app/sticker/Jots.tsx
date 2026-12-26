@@ -27,6 +27,7 @@ import {
   MUSIC_JOT_KINDS,
   RESEAMED_URL,
   humAudioUrl,
+  setMakingFinished,
   isMusicResearch,
   useMaking,
   useMusicJots,
@@ -37,6 +38,7 @@ import {
 import { isHidden, removeItem, restoreItem, useHiddenItems } from "../../lib/siteMoves";
 import { Dialog } from "./Dialog";
 import { CapturePop, type PromoteFn } from "../components/CatchLists";
+import { SendTo, SITE_TARGETS } from "../components/SendTo";
 import { Circle, Group } from "./kit";
 import { Icon, type IconName } from "./Icon";
 
@@ -113,7 +115,7 @@ export function useJotsCount(musicTasks: TaskItem[], captures: Capture[] = []): 
     selfJots(captures).reduce((n, g) => n + g.items.length, 0) +
     music.length +
     musicTasks.length +
-    making.filter((m) => m.next >= 0).length
+    making.filter((m) => !m.finished).length
   );
 }
 
@@ -290,13 +292,87 @@ function Row({
   );
 }
 
-/** One Making project as a plain row: its name, and how far along on the right; opens Reseamed on the next step. */
+/** A Self capture in Jots: All's row look, plus a right-click / long-press menu with Send to (Music Hub or a site). */
+function SelfJotRow({
+  c,
+  icon,
+  label,
+  self,
+  onOpen,
+  onSend,
+}: {
+  c: Capture;
+  icon: IconName;
+  label: string;
+  self?: JotsSelf;
+  onOpen: () => void;
+  onSend: () => void;
+}) {
+  const complete = () => self?.onPatch(c.id, { done: true, completedAt: new Date().toISOString(), status: "parked" });
+  return (
+    <MenuRow
+      className="sk-all-row"
+      title={c.title}
+      items={() =>
+        self
+          ? [
+              { label: "Open details", onSelect: onOpen },
+              { label: "Mark complete", onSelect: complete },
+              { label: "Send to Music Hub…", onSelect: onSend },
+              ...(self.onPromote
+                ? [
+                    { label: "Make a task (Self)", onSelect: () => self.onPromote?.(c) },
+                    {
+                      label: "Move to site…",
+                      items: SITE_TARGETS.filter(([id]) => id !== "").map(([id, name]) => ({
+                        label: name,
+                        onSelect: () => self.onPromote?.(c, { home: id }),
+                      })),
+                    },
+                  ]
+                : []),
+              { label: "Archive", onSelect: () => self.onStatus(c.id, "parked") },
+            ]
+          : []
+      }
+    >
+      {self ? <Circle onDone={complete} label={`Complete: ${c.title}`} /> : <span className="sk-all-lead" aria-hidden="true" />}
+      <button type="button" className="sk-all-main" onClick={onOpen} title={`${c.title} · ${label} · right-click or long-press to send it to Music or a site`}>
+        <span className="sk-all-type" aria-label={label} title={label}>
+          <Icon name={icon} size={12} />
+        </span>
+        <span className="sk-all-t">{c.title}</span>
+      </button>
+      <span className="sk-all-when">{shortDay(c.loggedAt || c.createdAt)}</span>
+    </MenuRow>
+  );
+}
+
+/** One Making project as a plain row: its name, and how far along on the right; opens Reseamed on the next step.
+ * Right-click / long-press: Mark finished (leaves Jots on every device), or take that mark off. */
 function MakingRow({ m }: { m: MakingState }) {
-  const status = m.next < 0 ? "Finished" : m.done.size ? `Step ${m.next + 1} of ${m.total}` : "Not started";
+  const status = m.finished ? "Finished" : m.done.size ? `Step ${m.next + 1} of ${m.total}` : "Not started";
   const next = m.next >= 0 ? `Next: ${m.steps[m.next]}` : "Every step done";
   return (
-    <div className={`sk-all-row${m.next < 0 ? " is-done" : ""}`}>
-      <span className="sk-all-lead" aria-hidden="true" />
+    <MenuRow
+      className={`sk-all-row${m.finished ? " is-done" : ""}`}
+      title={m.project.name}
+      items={() => [
+        m.markedFinished
+          ? { label: "Not finished: back in Jots", onSelect: () => setMakingFinished(m.project.id, false) }
+          : { label: "Mark finished", hidden: m.next < 0, onSelect: () => setMakingFinished(m.project.id, true) },
+        { label: "Open in Reseamed", href: m.url },
+      ]}
+    >
+      {m.markedFinished ? (
+        <button type="button" className="sk-hum-back" onClick={() => setMakingFinished(m.project.id, false)} title="Back to Jots as not finished">
+          Bring back
+        </button>
+      ) : m.finished ? (
+        <span className="sk-all-lead" aria-hidden="true" />
+      ) : (
+        <Circle onDone={() => setMakingFinished(m.project.id, true)} label={`Finished: ${m.project.name}`} />
+      )}
       <a className="sk-all-main" href={m.url} target="_blank" rel="noreferrer" title={`${m.project.name} · ${status} · ${next} · opens Reseamed`}>
         <span className="sk-all-type" aria-label="Making" title="Making">
           <Icon name="steps" size={12} />
@@ -304,6 +380,20 @@ function MakingRow({ m }: { m: MakingState }) {
         <span className="sk-all-t">{m.project.name}</span>
       </a>
       <span className="sk-all-when">{status}</span>
+    </MenuRow>
+  );
+}
+
+/** Finished Making projects, folded under the box: a quiet "N finished" that opens them. */
+function FinishedMaking({ items }: { items: MakingState[] }) {
+  const [open, setOpen] = useState(false);
+  if (!items.length) return null;
+  return (
+    <div className="sk-hum-gone">
+      <button type="button" className="sk-jots-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {open ? "Hide finished" : `${items.length} finished`}
+      </button>
+      {open ? items.map((m) => <MakingRow key={m.project.id} m={m} />) : null}
     </div>
   );
 }
@@ -361,6 +451,8 @@ export function Jots({
   const making = useMaking();
   const [openId, setOpenId] = useState<string | null>(null);
   const [humId, setHumId] = useState<string | null>(null);
+  const [sendId, setSendId] = useState<string | null>(null);
+  const sending = sendId ? self?.captures.find((c) => c.id === sendId) : undefined;
   const hum = humId ? allMusic.find((m) => m.id === humId) : undefined;
 
   const selfGroups = selfJots(self?.captures || []);
@@ -373,7 +465,7 @@ export function Jots({
 
   const selfN = selfGroups.reduce((n, g) => n + g.items.length, 0);
   const musicN = music.length + research.length;
-  const going = making.filter((m) => m.next >= 0).length;
+  const going = making.filter((m) => !m.finished);
   const open = openId ? self?.captures.find((c) => c.id === openId) : undefined;
 
   return (
@@ -390,11 +482,12 @@ export function Jots({
               <a href={RESEAMED_URL} target="_blank" rel="noreferrer" title="Open Reseamed">
                 Making <Icon name="external" size={10} />
               </a>
-              <span className="sk-all-n">{going ? `${going} going` : "all finished"}</span>
+              <span className="sk-all-n">{going.length ? `${going.length} going` : "all finished"}</span>
             </h4>
-            {making.map((m) => (
+            {going.map((m) => (
               <MakingRow key={m.project.id} m={m} />
             ))}
+            <FinishedMaking items={making.filter((m) => m.finished)} />
           </section>
           {selfN ? (
             <section className="sk-all-box" data-site="self">
@@ -406,21 +499,14 @@ export function Jots({
                 <Kind key={g.id} id={g.id} label={g.label} count={g.items.length}>
                   {(n) =>
                     g.items.slice(0, n).map((c) => (
-                      <Row
+                      <SelfJotRow
                         key={c.id}
+                        c={c}
                         icon={SELF_ICON[g.id]}
                         label={c.kind === "voice" ? `Voice memo${c.audio ? ` · ${clock(c.audio.seconds)}` : ""}` : g.label}
-                        title={c.title}
-                        when={shortDay(c.loggedAt || c.createdAt)}
-                        lead={
-                          self ? (
-                            <Circle
-                              onDone={() => self.onPatch(c.id, { done: true, completedAt: new Date().toISOString(), status: "parked" })}
-                              label={`Complete: ${c.title}`}
-                            />
-                          ) : undefined
-                        }
+                        self={self}
                         onOpen={() => setOpenId(c.id)}
+                        onSend={() => setSendId(c.id)}
                       />
                     ))
                   }
@@ -489,6 +575,10 @@ export function Jots({
       </div>
 
       {hum ? <HumPop key={hum.id} clip={hum} gone={isHidden(hidden, HUM_SOURCE, hum.id)} onClose={() => setHumId(null)} /> : null}
+
+      {sending && self ? (
+        <SendTo key={sending.id} capture={sending} onPatch={self.onPatch} onPromote={self.onPromote} startOn="music" onClose={() => setSendId(null)} />
+      ) : null}
 
       {open && self ? (
         <CapturePop

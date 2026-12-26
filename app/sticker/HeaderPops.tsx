@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Header readouts that open a glass pop-out, like Direction (Randy, Dec 23): Needs You, Done Today and Open
+ * Header readouts that open a glass pop-out, like Direction (Randy, Dec 23; Habits & Tasks added Dec 26): Needs You, Done Today, Open and Habits & Tasks
  * used to scroll the page. Each now opens the same dark glass pop-out Direction uses (shared Dialog, portalled
  * into .sk-app), with one column per chunk (a brief section, or a site). Titles first; tap one to open it.
  * The numbers on the boxes are unchanged; each pop-out lists what that number counts.
@@ -19,7 +19,7 @@ import { Icon, type IconName } from "./Icon";
 import "./direction.css";
 import "./header-pops.css";
 
-export type PopRow = { id: string; title: string; note?: string; late?: boolean; open?: () => void };
+export type PopRow = { id: string; title: string; note?: string; late?: boolean; open?: () => void; check?: () => void; checkLabel?: string };
 export type PopCol = { id: string; title: string; tone: string; rows: PopRow[]; count?: number; more?: string; open?: () => void; hint?: string };
 
 /** One shared shell: the Direction pop-out's glass, header and columns. */
@@ -79,7 +79,12 @@ function HeadPop({
               {c.rows.length ? (
                 <ul className="sk-hp-rows">
                   {c.rows.map((r) => (
-                    <li key={r.id} className={r.late ? "is-late" : undefined}>
+                    <li key={r.id} className={[r.late ? "is-late" : "", r.check ? "has-check" : ""].filter(Boolean).join(" ") || undefined}>
+                      {r.check ? (
+                        <button type="button" className="sk-hp-check" onClick={r.check} aria-label={`${r.checkLabel || "Done"}: ${r.title}`} title={r.checkLabel || "Done"}>
+                          <Icon name="check" size={10} />
+                        </button>
+                      ) : null}
                       {r.open ? (
                         <button
                           type="button"
@@ -324,4 +329,91 @@ function dueNote(due: string) {
   if (!y || !m || !d) return undefined;
   const label = new Date(y, m - 1, d).toLocaleDateString([], { month: "short", day: "numeric" });
   return day < t ? `was due ${label}` : `due ${label}`;
+}
+
+/** Habits & Tasks (Randy, Dec 26): TickTick today in four columns instead of a jump to the TickTick page.
+ *  Open habits and tasks have a check that logs them (same path as Home's other TickTick checks); the
+ *  done columns are today's real completions, plus habits marked skipped. */
+export function HabitsTasksPop({
+  ledger,
+  openHabits,
+  offHabits,
+  openTasks,
+  complete,
+  openTickTick,
+  onClose,
+}: {
+  ledger: CompletionLedger;
+  openHabits: TaskItem[];
+  /** Habits marked skipped / not done today (they count as logged). */
+  offHabits: TaskItem[];
+  openTasks: TaskItem[];
+  complete?: (task: TaskItem) => void;
+  openTickTick: () => void;
+  onClose: () => void;
+}) {
+  const from = startOfToday();
+  const today = Object.values(ledger.entries)
+    .filter((e) => e.source === "ticktick" && Date.parse(e.completedAt) >= from)
+    .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+  const doneRow = (e: (typeof today)[number]): PopRow => ({
+    id: `${e.taskId}::${e.completedAt}`,
+    title: e.title || e.task?.title || "Untitled",
+    note: [timeOf(e.completedAt), isReopened(e) ? "unchecked since" : ""].filter(Boolean).join(" · "),
+  });
+  const habitsDone = today.filter((e) => e.taskId.startsWith("habit-")).map(doneRow);
+  const tasksDone = today.filter((e) => !e.taskId.startsWith("habit-")).map(doneRow);
+  const skipped: PopRow[] = offHabits.map((t) => ({ id: `off:${t.id}`, title: t.title, note: "skipped today" }));
+  const cols: PopCol[] = [
+    {
+      id: "habits-open",
+      title: "Habits to do",
+      tone: "#5fd8c8",
+      rows: openHabits.map((t) => ({
+        id: t.id,
+        title: t.title,
+        check: complete ? () => complete(t) : undefined,
+        checkLabel: "Check in",
+      })),
+    },
+    { id: "habits-done", title: "Habits done", tone: "#7de3b5", count: habitsDone.length + skipped.length, rows: [...habitsDone, ...skipped] },
+    {
+      id: "tasks-open",
+      title: "Tasks to do",
+      tone: "#6fc9ff",
+      rows: openTasks.map((t) => ({
+        id: t.id,
+        title: t.title,
+        note: t.due ? dueNote(t.due) : undefined,
+        late: Boolean(t.due && t.due.slice(0, 10) < todayKey()),
+        open: () => openTaskPanel(pinKey("ticktick", t.id)),
+        check: complete ? () => complete(t) : undefined,
+        checkLabel: "Complete",
+      })),
+    },
+    { id: "tasks-done", title: "Tasks done", tone: "#a9a2ff", rows: tasksDone },
+  ];
+  const left = openHabits.length + openTasks.length;
+  return (
+    <HeadPop
+      label="Habits & Tasks"
+      icon="repeat"
+      summary={`Habits ${habitsDone.length + skipped.length}/${habitsDone.length + skipped.length + openHabits.length} · Tasks ${tasksDone.length}/${tasksDone.length + openTasks.length}${left ? "" : " · all logged"}`}
+      cols={cols}
+      empty="Nothing from TickTick today."
+      onClose={onClose}
+      footer={
+        <button
+          type="button"
+          className="sk-hp-foot"
+          onClick={() => {
+            onClose();
+            openTickTick();
+          }}
+        >
+          Open the TickTick page <Icon name="chevron" size={11} />
+        </button>
+      }
+    />
+  );
 }

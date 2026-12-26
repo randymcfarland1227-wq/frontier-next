@@ -2,7 +2,7 @@
 
 /**
  * Today › Worksheet squares (Randy, Dec 26): show 1, 2 (clean left/right split) or 4 (clean 2×2 square)
- * worksheets at once (− / + zoom makes the set taller or shorter, never the text). Each square holds a new or saved worksheet and has its own background, picked
+ * worksheets at once (− / + zoom scales the text inside the same boxes; the boxes never change size). Each square holds a new or saved worksheet and has its own background, picked
  * separately for night and for day. Square 1 is the worksheet in `sk-worksheet-open` (what tasks' "Open ↗"
  * sets); squares 2–4, the layout and the colours are this device's (`sk-worksheet-panes`).
  */
@@ -19,12 +19,12 @@ export type PanesState = {
   tints: [PaneTint, PaneTint, PaneTint, PaneTint];
   /** The square the toolbar, the list and "New worksheet" act on (0–3). */
   active: number;
-  /** Split / square zoom: how tall the set of squares is (1 = fills the screen). Text size never changes. */
+  /** Split / square zoom: text size inside the squares (1 = normal). The squares themselves never change size. */
   zoom?: number;
 };
 
 /** Zoom steps for the split and square views (− / +). */
-export const ZOOMS = [0.6, 0.75, 0.9, 1, 1.25, 1.5, 2, 2.5];
+export const ZOOMS = [0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
 export const zoomStep = (z: number | undefined, dir: -1 | 1): number => {
   const i = ZOOMS.indexOf(ZOOMS.includes(z ?? 1) ? (z ?? 1) : 1);
   return ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + dir))];

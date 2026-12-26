@@ -39,6 +39,7 @@ import {
   moveWithin,
   usePriorityPins,
   type Lane,
+  type BeforeStep,
   PIN_DRAG_TYPE,
 } from "../../lib/priorityPins";
 import {
@@ -48,6 +49,7 @@ import {
 } from "../../lib/featuredLevels";
 import { SiteIcon } from "./SiteIcon";
 import { PriorityPanel, type PriorityItem } from "./PriorityPanel";
+import { useFinLinker } from "./FocusCards";
 import { lockState, useHabitCounts, type LockState } from "../../lib/locks";
 import { loadLedger } from "../../lib/completions";
 import { taskDone } from "../../lib/locks";
@@ -243,6 +245,7 @@ export function PriorityBoard({
 
   // Locks: re-read the completion log whenever the feeds or the plan change.
   const ledgerNow = useMemo(() => loadLedger(), [snapshots, lanes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fin = useFinLinker(bills);
   const habitLocks = Object.values(lanes).flatMap((e) => (e?.lock?.kind === "habit" ? [{ habitId: e.lock.habitId, from: e.lock.from }] : []));
   const habitCount = useHabitCounts(habitLocks);
   // TickTick items skipped / uncompleted / won't do today read struck through here too.
@@ -514,13 +517,20 @@ export function PriorityBoard({
     `${dragging === item.key ? " is-dragging" : ""}${over === item.key ? " is-over" : ""}${isCritical(item.source, item.id) ? " is-critical" : ""}`;
 
   /** Title (level dot · title · site) + one compact line for type, waiting, steps and plan note — then the day or Critical on the right. */
+  /** A subtask counts as done the way its pop-out shows it (see PriorityPanel stepDone). */
+  const subDone = (b: BeforeStep) => (b.pin ? !catalog.get(b.pin) || taskDone(ledgerNow, b.pin) : b.fin ? fin.status(b.fin).settled : b.done);
   const rowBody = (item: PriorityItem, showSite: boolean) => {
     const entry = lanes[item.key];
     const blocked = openBefore(entry);
     const lock = lockOf(item.key);
     const critical = isCritical(item.source, item.id);
     const level = levelOf(item.source, item.id);
-    const subTotal = entry?.subs?.length || 0;
+    // Same count as the task's pop-out (Randy 12-26: the row said 0/3 while the pop-out had 2 done): its site's own
+    // steps, then its subtasks, where a linked one is done on its site and a bill one when the bill is cleared.
+    const subs = entry?.subs || [];
+    const steps = item.steps || [];
+    const subTotal = steps.length + subs.length;
+    const subsDone = steps.filter((x) => x.done).length + subs.filter(subDone).length;
     const day = entry?.due ? dueChip(entry.due) : "";
     // One compact line under the title, only for facts that aren't already on the title line.
     const hasSub = Boolean(item.tag || blocked || entry?.note || subTotal || lock);
@@ -582,7 +592,7 @@ export function PriorityBoard({
               {subTotal ? (
                 <span className="sk-fact" title="Subtasks done">
                   <Icon name="steps" size={12} />
-                  {entry!.subs!.filter((x) => x.done).length}/{subTotal}
+                  {subsDone}/{subTotal}
                 </span>
               ) : null}
               {entry?.note ? (

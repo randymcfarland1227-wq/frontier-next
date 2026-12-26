@@ -191,10 +191,10 @@ export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]
             </span>
             <div ref={setDock} className="sk-ws-dockbar" />
             {!activeSheet ? <small className="sk-ws-dockhint">Pick a worksheet for this square to see its tools.</small> : null}
-            <span className="sk-ws-zoom" role="group" aria-label="Square size">
-              <button type="button" title="Smaller squares (less text at once; text size stays)" aria-label="Smaller squares" disabled={zoom <= ZOOMS[0]} onClick={() => setPanes({ ...panes, zoom: zoomStep(zoom, -1) })}>−</button>
-              <output title="Back to fit the screen" onClick={() => setPanes({ ...panes, zoom: 1 })}>{Math.round(zoom * 100)}%</output>
-              <button type="button" title="Taller squares (more text at once; text size stays)" aria-label="Taller squares" disabled={zoom >= ZOOMS[ZOOMS.length - 1]} onClick={() => setPanes({ ...panes, zoom: zoomStep(zoom, 1) })}>+</button>
+            <span className="sk-ws-zoom" role="group" aria-label="Text zoom">
+              <button type="button" title="Zoom out: smaller text, more of it in each box" aria-label="Zoom out" disabled={zoom <= ZOOMS[0]} onClick={() => setPanes({ ...panes, zoom: zoomStep(zoom, -1) })}>−</button>
+              <output title="Back to 100%" onClick={() => setPanes({ ...panes, zoom: 1 })}>{Math.round(zoom * 100)}%</output>
+              <button type="button" title="Zoom in: bigger text" aria-label="Zoom in" disabled={zoom >= ZOOMS[ZOOMS.length - 1]} onClick={() => setPanes({ ...panes, zoom: zoomStep(zoom, 1) })}>+</button>
             </span>
           </div>
         ) : null}

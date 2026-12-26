@@ -25,15 +25,26 @@
 .sk-app .sk-ws-grid { display: grid; gap: 12px; min-width: 0; }
 .sk-app .sk-ws-grid.is-1 { grid-template-columns: minmax(0, 1fr); }
 .sk-app .sk-ws-grid.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* Split and square fill the screen (zoom 100%); − / + makes the whole set shorter or taller, never the text. Each box scrolls inside itself. */
-.sk-app .sk-ws-grid.is-2, .sk-app .sk-ws-grid.is-4 { height: calc(max(440px, 100vh - 230px) * var(--ws-zoom, 1)); }
+/* Split and square always fill the screen at the same size; each box scrolls inside itself. */
+.sk-app .sk-ws-grid.is-2, .sk-app .sk-ws-grid.is-4 { height: max(440px, calc(100vh - 230px)); }
 .sk-app .sk-ws-grid.is-2 { grid-template-rows: minmax(0, 1fr); }
 .sk-app .sk-ws-grid.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
 .sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit { min-height: 0; overflow: auto; scrollbar-width: thin; }
-.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane { transition: height .25s ease; }
 .sk-app .sk-ws-grid.is-4 .sk-ws-edit { padding: 14px 18px; }
 .sk-app .sk-ws-grid.is-4 .sk-ws-pane > .sk-ws-doc > div:not(.sk-ws-page) { min-height: 0; overflow: auto; }
-.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane .sk-ws-edit { font-size: 14.5px; }
+/* Zoom (Randy, Dec 26): − / + scales the text inside the same boxes; the boxes never change size.
+   Headings and the toolbar's text sizes follow the zoom too (em, not px). */
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane .sk-ws-edit { font-size: calc(14.5px * var(--ws-zoom, 1)); }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit h1 { font-size: 1.75em; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit h2 { font-size: 1.36em; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit h3 { font-size: 1.1em; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit font[size="1"] { font-size: .7em; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit font[size="2"] { font-size: .85em; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit font[size="3"] { font-size: 1em; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit font[size="4"] { font-size: 1.2em; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit font[size="5"] { font-size: 1.5em; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit font[size="6"] { font-size: 2em; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-edit font[size="7"] { font-size: 3em; }
 
 /* Squares view: the active square glows softly so it's clear where the toolbar and the list act. */
 .sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane.is-active .sk-ws-edit {

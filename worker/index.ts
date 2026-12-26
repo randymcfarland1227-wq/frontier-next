@@ -1004,11 +1004,12 @@ async function handleRoleComplete(request: Request, env: Env): Promise<Response>
 // ---------------------------------------------------------------------------
 // Gmail starred: the "Life Hub Mail Sync" Apps Script POSTs its snapshot every ~10 min
 // (X-Mail-Key); Life Hub GETs it with the backup key. Done on Life Hub queues an unstar the
-// script applies on its next run (returned in the POST reply).
+// script applies on its next run (returned in the POST reply) or on the next quick check.
 // ---------------------------------------------------------------------------
 
 const GMAIL_KEY = "gmail-snapshot";
 const GMAIL_PENDING_KEY = "gmail-pending-unstar";
+const GMAIL_CHECK_OFF_KEY = "gmail-check-off";
 
 async function handleGmail(request: Request, env: Env, pathname: string): Promise<Response> {
   const origin = request.headers.get("Origin");
@@ -1040,6 +1041,40 @@ async function handleGmail(request: Request, env: Env, pathname: string): Promis
 
   if (pathname.endsWith("/snapshot") && request.method === "GET") {
     return jsonResponse({ ok: true, snapshot: await env.LIFEHUB_STATE.get(GMAIL_KEY, "json") }, 200, origin);
+  }
+  // Quick star check: Life Hub asks when it opens or comes back into view. The Mail Sync web app
+  // does one Gmail search (and applies any Done-on-Life-Hub unstars first); a changed starred list
+  // comes back here, is saved, and goes straight to the browser, so it never waits on a cached read.
+  if (pathname.endsWith("/check") && request.method === "POST") {
+    if (!env.SYNC_NOW_URL || !env.MAIL_PUSH_KEY) return jsonResponse({ ok: false, error: "not_configured" }, 503, origin);
+    if (await env.LIFEHUB_STATE.get(GMAIL_CHECK_OFF_KEY)) return jsonResponse({ ok: false, error: "script_not_updated" }, 501, origin);
+    const pending = ((await env.LIFEHUB_STATE.get(GMAIL_PENDING_KEY, "json")) as string[] | null) || [];
+    let reply: { ok?: boolean; changed?: boolean; unstarred?: unknown; snapshot?: unknown; error?: string };
+    try {
+      reply = (await callMailSync(env, { action: "starCheck", unstar: pending })) as typeof reply;
+    } catch (err) {
+      return jsonResponse({ ok: false, error: `check_failed: ${String(err).slice(0, 120)}` }, 502, origin);
+    }
+    if (reply.ok !== true) return jsonResponse({ ok: false, error: reply.error || "check_failed" }, 502, origin);
+    if (typeof reply.changed !== "boolean") {
+      // An older Mail Sync without starCheck ran its full sync instead: stop asking for an hour.
+      await env.LIFEHUB_STATE.put(GMAIL_CHECK_OFF_KEY, "1", { expirationTtl: 3600 });
+      return jsonResponse({ ok: false, error: "script_not_updated" }, 501, origin);
+    }
+    const handled = Array.isArray(reply.unstarred) ? reply.unstarred.filter((id): id is string => typeof id === "string") : [];
+    if (handled.length) {
+      // Re-read so an unstar queued during the check isn't lost.
+      const now = ((await env.LIFEHUB_STATE.get(GMAIL_PENDING_KEY, "json")) as string[] | null) || [];
+      const left = now.filter(id => !handled.includes(id));
+      if (left.length) await env.LIFEHUB_STATE.put(GMAIL_PENDING_KEY, JSON.stringify(left));
+      else await env.LIFEHUB_STATE.delete(GMAIL_PENDING_KEY);
+    }
+    const snap = reply.snapshot as { source?: unknown; refreshedAt?: unknown; tasks?: unknown } | undefined;
+    if (reply.changed && snap && snap.source === "gmail" && typeof snap.refreshedAt === "string" && Array.isArray(snap.tasks)) {
+      await env.LIFEHUB_STATE.put(GMAIL_KEY, JSON.stringify(snap));
+      return jsonResponse({ ok: true, changed: true, snapshot: snap }, 200, origin);
+    }
+    return jsonResponse({ ok: true, changed: false }, 200, origin);
   }
   if (pathname.endsWith("/unstar") && request.method === "POST") {
     let body: { id?: unknown };
@@ -1488,7 +1523,7 @@ export default {
       return handleHabitCheckin(request, env);
     }
 
-    if (pathname === "/api/gmail/snapshot" || pathname === "/api/gmail/unstar") {
+    if (pathname === "/api/gmail/snapshot" || pathname === "/api/gmail/unstar" || pathname === "/api/gmail/check") {
       return handleGmail(request, env, pathname);
     }
 

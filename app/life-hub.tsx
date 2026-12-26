@@ -45,6 +45,7 @@ import {
   isTickTickHabit,
   projectIdFromTask,
 } from '../lib/ticktickComplete';
+import { completeOverdueTickTick } from '../lib/ticktickCatchUp';
 import { StickerShell } from './sticker/StickerShell';
 import './sticker/sticker.css';
 import './sticker/themes.css';
@@ -100,7 +101,7 @@ import { BalanceStrip } from './components/BalanceStrip';
 import { CenterView } from './components/CenterView';
 import { completeRoleTask, pullRoleSnapshot, starRoleItem } from '../lib/roleFeed';
 import { MUSIC_CHANGED_EVENT, pullMusicSnapshot, setMusicTaskDone } from '../lib/musicHub';
-import { pullGmailSnapshot, unstarGmail } from '../lib/gmailFeed';
+import { checkGmailStars, pullGmailSnapshot, unstarGmail } from '../lib/gmailFeed';
 import { pullRadallSnapshot, remindersOnTime } from '../lib/radallFeed';
 import { buildTickTickToday, fetchOpenTickTick } from '../lib/ticktickLive';
 import { earnsNoCredit, isIgnoredItem, resolveFocusArea } from '../lib/focusAreas';
@@ -496,15 +497,20 @@ export function LifeHub() {
   // Role Hub's pushed snapshot (applications) — on load, on return, every 10 min. Newer wins.
   useEffect(() => {
     if (!ready) return;
-    const pullGmail = () =>
-      void pullGmailSnapshot().then(snap => {
-        if (!snap) return;
-        setSnapshots(current => {
-          if (Date.parse(current.gmail?.refreshedAt || '') >= Date.parse(snap.refreshedAt)) return current;
-          observeReopenedSource(current.gmail, snap);
-          return { ...current, gmail: snap };
-        });
+    const adoptGmail = (snap: SourceSnapshot | null) => {
+      if (!snap) return;
+      setSnapshots(current => {
+        if (Date.parse(current.gmail?.refreshedAt || '') >= Date.parse(snap.refreshedAt)) return current;
+        observeReopenedSource(current.gmail, snap);
+        return { ...current, gmail: snap };
       });
+    };
+    // Saved copy first (instant), then a quick look at Gmail itself so stars added or removed
+    // there show within seconds instead of after the next 10-minute push.
+    const pullGmail = () => {
+      void pullGmailSnapshot().then(adoptGmail);
+      void checkGmailStars().then(adoptGmail);
+    };
     const pullRole = () =>
       void pullRoleSnapshot().then(snap => {
         if (!snap) return;
@@ -551,12 +557,16 @@ export function LifeHub() {
     };
     pull();
     const onVisible = () => document.visibilityState === 'visible' && pull();
+    // Clicking back into the window (Gmail open beside it) doesn't change visibility.
+    const onFocus = () => pullGmail();
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onFocus);
     window.addEventListener(REFRESH_EVENT, pull);
     window.addEventListener(MUSIC_CHANGED_EVENT, pullMusic);
     const timer = window.setInterval(pull, 10 * 60 * 1000);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onFocus);
       window.removeEventListener(REFRESH_EVENT, pull);
       window.removeEventListener(MUSIC_CHANGED_EVENT, pullMusic);
       window.clearInterval(timer);
@@ -1291,9 +1301,16 @@ export function LifeHub() {
           id,
         });
         if (projectId) {
-          completeTickTickTaskInBackground({ taskId: id, projectId });
-          // Pull TickTick again so the series' next occurrence (or today's) shows right away.
-          if (lateDay) window.setTimeout(() => window.dispatchEvent(new Event(REFRESH_EVENT)), 4000);
+          if (lateDay) {
+            // Overdue: one tick also closes a repeat's missed turns so it lands on today's (lib/ticktickCatchUp.ts),
+            // then TickTick is pulled again so that turn shows right away.
+            void completeOverdueTickTick({ taskId: id, projectId }).then(r => {
+              if (!r.completed) console.warn('[Life Hub] TickTick complete failed (task stays dismissed locally)', { taskId: id, ...r });
+              window.dispatchEvent(new Event(REFRESH_EVENT));
+            });
+          } else {
+            completeTickTickTaskInBackground({ taskId: id, projectId });
+          }
         } else {
           console.warn(
             '[Life Hub] TickTick complete skipped — missing projectId',

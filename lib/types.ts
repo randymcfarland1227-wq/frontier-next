@@ -44,6 +44,8 @@ export type FeaturedItem = {
 export type TaskItem = {
   /** Derived shipping container; source members retain their identities and completions. */
   shippingTasks?: TaskItem[];
+  /** A member of Resale's Ship Items list that lives on another site (e.g. a Self "Ship …" task): its own site, for its pin key */
+  homeSite?: SourceId;
   /** A Hub-owned list, distinct from an origin task whose ID also begins with list:. */
   siteListId?: string;
   /** Optional classification supplied by a mail-sync agent. */

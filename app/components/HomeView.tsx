@@ -69,6 +69,7 @@ import { useFinLinker } from "./FocusCards";
 import { openTaskPanel } from "../../lib/priorityPins";
 import { MoneyQuickBar } from "./MoneyQuickAdd";
 import { QuickAddPlus } from "./QuickAdd";
+import { useShipCover } from "./useShipCover";
 
 type TodayTab = "brief" | "rhythm" | "grounding" | "calendar" | "focus" | "goals" | "money" | "sites" | "worksheet";
 const TODAY_TABS: [TodayTab, string][] = [
@@ -214,12 +215,13 @@ export function HomeView({
 }) {
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
+  const shipCover = useShipCover();
   // Open to-dos per site — the same blue numbers each card shows.
   const openBySite = SITE_ROWS.flatMap((r) => r.ids)
     .map((id) => ({
       id,
       name: sourceById[id].shortName,
-      count: shownMetric(id, snapshots[id], lanes, (k, t) => inFocusPlan(focusLinks, k, t)).value || 0,
+      count: shownMetric(id, snapshots[id], lanes, (k, t) => inFocusPlan(focusLinks, k, t), shipCover).value || 0,
     }))
     .filter((site) => site.count > 0)
     .sort((a, b) => b.count - a.count);

@@ -62,6 +62,8 @@ import {
 import { Icon, type IconName } from "./Icon";
 import { Jots, useJotsCount, type JotsSelf } from "./Jots";
 import { isJotTask } from "../../lib/jots";
+import { useShipCover } from "../components/useShipCover";
+import { shipListCovered } from "../../lib/shipCover";
 
 /** The three site rows. Their fold keys (`section:row-…`) are the ones the classic rows saved. */
 export const SITE_ROWS: {
@@ -983,7 +985,8 @@ function SiteBlock({
 
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
-  const { base, deduct, value } = shownMetric(source.id, snapshot, lanes, (k, t) => inFocusPlan(focusLinks, k, t));
+  const shipCover = useShipCover();
+  const { base, deduct, value } = shownMetric(source.id, snapshot, lanes, (k, t) => inFocusPlan(focusLinks, k, t), shipCover);
   const mainLabel = deduct
     ? `${base.label} · ${deduct} in Doing now`
     : base.label;
@@ -1187,9 +1190,10 @@ export function SitesSection({
 }) {
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
+  const shipCover = useShipCover();
   const all = SITE_ROWS.flatMap((r) => r.ids);
   const counts = Object.fromEntries(
-    all.map((id) => [id, shownMetric(id, snapshots[id], lanes, (k, t) => inFocusPlan(focusLinks, k, t)).value || 0]),
+    all.map((id) => [id, shownMetric(id, snapshots[id], lanes, (k, t) => inFocusPlan(focusLinks, k, t), shipCover).value || 0]),
   ) as Record<string, number>;
   const total = all.reduce((sum, id) => sum + counts[id], 0);
   const sites = all.filter((id) => counts[id]).length;
@@ -1387,6 +1391,7 @@ function AllTasks({
   onOpenSite?: (id: SourceId) => void;
 }) {
   const { lanes } = usePriorityPins();
+  const shipCover = useShipCover();
   const projects = useOpenProjects();
   const bList = useSelfBList();
   const ip = useInProgress();
@@ -1441,6 +1446,8 @@ function AllTasks({
                   !isJotTask(sid) &&
                   !lanes[pinKey(sid, t.id)]?.lane &&
                   !(shipMixLive && t.id.startsWith("list:shipping:")) &&
+                  // A Ship Items list whose items are all in his own lists already would count them twice (Randy 2026-12-26).
+                  !shipListCovered(sid, t, shipCover) &&
                   !(t.kind === "list" && heldLists.has(t.id.slice(5))) &&
                   !lockedOut(pinKey(sid, t.id), lanes, snapshots, ledger, selfDone),
               )
@@ -1663,6 +1670,7 @@ export function SitesTabs({
 }) {
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
+  const shipCover = useShipCover();
   const all = SITE_ROWS.flatMap((r) => r.ids);
   const [saved, setSaved] = useState(() =>
     readSaved<string>("sk-sites-tab", "all"),
@@ -1681,7 +1689,8 @@ export function SitesTabs({
         !isHabit(t) &&
         !isJotTask(sid) &&
         !lanes[pinKey(sid, t.id)]?.lane &&
-        !inFocusPlan(focusLinks, pinKey(sid, t.id), t.title),
+        !inFocusPlan(focusLinks, pinKey(sid, t.id), t.title) &&
+        !shipListCovered(sid, t, shipCover),
     ).length;
   const musicTasks = useMusicJotTasks(snapshots);
   const jotsCount = useJotsCount(musicTasks, jots?.captures);
@@ -1710,7 +1719,7 @@ export function SitesTabs({
           ...all.map((sid) => ({
             id: sid as SourceId | "all" | "jots",
             label: sourceById[sid].shortName,
-            count: shownMetric(sid, snapshots[sid], lanes, (k, t) => inFocusPlan(focusLinks, k, t)).value || 0,
+            count: shownMetric(sid, snapshots[sid], lanes, (k, t) => inFocusPlan(focusLinks, k, t), shipCover).value || 0,
           })),
         ]}
       />
@@ -1782,6 +1791,7 @@ export function SitePicker({
 }) {
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
+  const shipCover = useShipCover();
   const all = SITE_ROWS.flatMap((r) => r.ids) as string[];
   const [saved, setSaved] = useState(() => readSaved<string>(storeKey, ""));
   const id = all.includes(saved) ? (saved as SourceId) : null;
@@ -1794,7 +1804,7 @@ export function SitePicker({
     writeSaved(storeKey, next);
   };
   // Same count as Home's site tabs: what's in Doing Now or organized into a focus isn't counted again.
-  const countOf = (sid: SourceId) => shownMetric(sid, snapshots[sid], lanes, (k, t) => inFocusPlan(focusLinks, k, t)).value || 0;
+  const countOf = (sid: SourceId) => shownMetric(sid, snapshots[sid], lanes, (k, t) => inFocusPlan(focusLinks, k, t), shipCover).value || 0;
   // In a Today pane the selector sits on the tab line beside the − % + size control (same size), not on its own row.
   const paneHead = useContext(PaneToolSlotContext);
   const bar = (

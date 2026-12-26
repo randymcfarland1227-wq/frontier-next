@@ -12,6 +12,7 @@ import { FeaturedList } from './FeaturedList';
 import { TaskList } from './TaskList';
 import { ShelfList } from './ShelfList';
 import { SiteIcon } from './SiteIcon';
+import { useShipCover } from "./useShipCover";
 
 /** "● live · 9:12 PM" when fresh, otherwise "synced Sep 25, 4:22 AM". */
 function syncText(iso: string) {
@@ -60,7 +61,8 @@ export function SourceCard({
 
   const { lanes } = usePriorityPins();
   const focusLinks = useFocusLinks();
-  const { base, deduct, value } = shownMetric(source.id, snapshot, lanes, (k, t) => inFocusPlan(focusLinks, k, t));
+  const shipCover = useShipCover();
+  const { base, deduct, value } = shownMetric(source.id, snapshot, lanes, (k, t) => inFocusPlan(focusLinks, k, t), shipCover);
   const actionable = deduct ? { ...base, value, label: `${base.label} · ${deduct} in Doing now` } : base;
   const consumed = new Set(actionable.consumes || [actionable.key]);
   // Only stats that have a value — a row of "— applied today" placeholders is noise.

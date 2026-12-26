@@ -11,6 +11,7 @@ import {
   addToSiteList,
   deleteSiteList,
   listOfTask,
+  memberSite,
   OPEN_SITE_LIST_EVENT,
   removeFromSiteList,
   renameSiteList,
@@ -88,7 +89,7 @@ function ListDialog({ list, close }: { list: SiteList; close: () => void }) {
           </>
         ) : (
           <button type="button" className="sk-btn is-small" onClick={() => {
-              if (list.auto === 'shipping') list.tasks.forEach(id => unpin(pinKey(list.site, id)));
+              if (list.auto === 'shipping') list.tasks.forEach(id => unpin(pinKey(memberSite(list, id), id)));
               placePin(deckKey, PLAN);
             }}>
             ＋ Add list to Doing Now
@@ -102,23 +103,23 @@ function ListDialog({ list, close }: { list: SiteList; close: () => void }) {
               type="button"
               className="sk-circle is-done"
               aria-label={`Uncheck ${t.title}`}
-              title={list.site === "ticktick" ? "Done in TickTick — reopen it there" : "Uncheck (not done yet)"}
-              disabled={list.site === "ticktick" || !reopen}
-              onClick={() => reopen?.(list.site, t.id)}
+              title={memberSite(list, t.id) === "ticktick" ? "Done in TickTick — reopen it there" : "Uncheck (not done yet)"}
+              disabled={memberSite(list, t.id) === "ticktick" || !reopen}
+              onClick={() => reopen?.(memberSite(list, t.id), t.id)}
             >
               <Icon name="check" size={12} />
             </button>
-            <button type="button" className="sk-fd-taskopen" title="Done — open its notes" onClick={() => openTaskPanel(pinKey(list.site, t.id))}>
+            <button type="button" className="sk-fd-taskopen" title="Done — open its notes" onClick={() => openTaskPanel(pinKey(memberSite(list, t.id), t.id))}>
               {t.title}
             </button>
             <span />
           </li>
         ) : (
           <li key={t.id}>
-            <Circle onDone={() => complete(list.site, t.id)} label={`Done: ${t.title}`} />
-            <button type="button" className="sk-fd-taskopen" title="Open its notes, questions and findings" onClick={() => openTaskPanel(pinKey(list.site, t.id))}>
+            <Circle onDone={() => complete(memberSite(list, t.id), t.id)} label={`Done: ${t.title}`} />
+            <button type="button" className="sk-fd-taskopen" title="Open its notes, questions and findings" onClick={() => openTaskPanel(pinKey(memberSite(list, t.id), t.id))}>
               {t.title}
-              {hasNotes(list.site, t.id) ? " ✎" : ""}
+              {hasNotes(memberSite(list, t.id), t.id) ? " ✎" : ""}
             </button>
             {list.auto ? null : <button
               type="button"

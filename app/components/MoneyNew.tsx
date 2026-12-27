@@ -16,13 +16,14 @@
  * Paid works exactly as everywhere else (onPaid; Undo = requestUnpayBill). Nothing here decides what's paid.
  */
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { isOverdue } from '../../lib/billEdits';
 import { requestUnpayBill } from '../../lib/finLinks';
 import { MONEY_KINDS } from '../../lib/money';
 import { setMeta, useMoneyMeta } from '../../lib/moneyMeta';
 import { addDays, daysBetween, dayKey, fromDayKey, money, startOfDay, type BillDue } from '../../lib/schedule';
 import { readSaved, writeSaved } from '../../lib/storage';
+import { Dialog } from '../sticker/Dialog';
 import './money-new.css';
 
 // ---------------------------------------------------------------------------
@@ -87,10 +88,11 @@ export function NewMoneyTabs({ tab, onTab, figures, tail }: { tab: NewTabId; onT
               aria-selected={tab === t.id}
               className={`mnx-tab is-${t.tone}${tab === t.id ? ' is-on' : ''}`}
               style={{ '--i': i } as CSSProperties}
+              title={t.what}
+              aria-label={`${t.label}: ${t.what}${f?.text ? `, ${f.text}` : ''}`}
               onClick={() => onTab(t.id)}
             >
               <b className="mnx-tab-l">{t.label}</b>
-              <small className="mnx-tab-w">{t.what}</small>
               {f?.text ? <span className={`mnx-tab-f${f.hot ? ' is-hot' : ''}`}>{f.text}</span> : null}
             </button>
           );
@@ -101,29 +103,32 @@ export function NewMoneyTabs({ tab, onTab, figures, tail }: { tab: NewTabId; onT
   );
 }
 
-export function NewChips<T extends string>({ value, options, onChange, label }: { value: T; options: Array<[T, string, string?]>; onChange: (v: T) => void; label: string }) {
+/** The sub-tab strip: a solid glass bar that sits right under the five tabs, so both levels are in one place
+ *  (Randy, Dec 26: sub-tabs below the big answer split the navigation). `extra` sits at its right end (Due's filters). */
+export function NewChips<T extends string>({ value, options, onChange, label, extra }: { value: T; options: Array<[T, string, string?]>; onChange: (v: T) => void; label: string; extra?: ReactNode }) {
   return (
-    <div className="mnx-chips" role="tablist" aria-label={label}>
-      {options.map(([id, text, fig]) => (
-        <button key={id} type="button" role="tab" aria-selected={value === id} className={`mnx-chip${value === id ? ' is-on' : ''}`} onClick={() => onChange(id)}>
-          <span>{text}</span>
-          {fig ? <small>{fig}</small> : null}
-        </button>
-      ))}
+    <div className="mnx-subbar">
+      <div className="mnx-chips" role="tablist" aria-label={label}>
+        {options.map(([id, text, fig]) => (
+          <button key={id} type="button" role="tab" aria-selected={value === id} className={`mnx-chip${value === id ? ' is-on' : ''}`} onClick={() => onChange(id)}>
+            <span>{text}</span>
+            {fig ? <small>{fig}</small> : null}
+          </button>
+        ))}
+      </div>
+      {extra}
     </div>
   );
 }
 
-/** The one sentence at the top of a tab: the answer first, its loud half in colour, one quiet line under it. */
+/** The tab's answer as one line under the sub-tabs: the answer, its loud half in colour, then the quiet facts. */
 export function NewAnswer({ main, loud, sub, tone = 'due' }: { main: string; loud?: string; sub?: string; tone?: string }) {
   return (
-    <div className={`mnx-answer is-${tone}`} role="status">
-      <p className="mnx-ans">
-        {main}
-        {loud ? <em> {loud}</em> : null}
-      </p>
-      {sub ? <p className="mnx-ans-sub">{sub}</p> : null}
-    </div>
+    <p className={`mnx-answer is-${tone}`} role="status">
+      <b className="mnx-ans">{main}</b>
+      {loud ? <em className="mnx-ans-loud">{loud}</em> : null}
+      {sub ? <span className="mnx-ans-sub">{sub}</span> : null}
+    </p>
   );
 }
 
@@ -179,9 +184,16 @@ function DeadRow({ d, loud, lines, i, onPaid, onOpen, done, paidOn }: { d: BillD
           {d.bill.priority ? <i className="mnx-tag is-first">Pay first</i> : null}
           <span>{d.bill.name}</span>
         </button>
-        {lines.map((l, n) => (
-          <small key={n} className={`mnx-line${n === lines.length - 1 && (loud === 'hot' || loud === 'late') ? ' is-loud' : ''}`}>{l}</small>
-        ))}
+        {lines.length ? (
+          <small className="mnx-line">
+            {lines.map((l, n) => (
+              <Fragment key={n}>
+                {n ? ' · ' : null}
+                <span className={n === lines.length - 1 && (loud === 'hot' || loud === 'late') ? 'is-loud' : undefined}>{l}</span>
+              </Fragment>
+            ))}
+          </small>
+        ) : null}
       </span>
       <span className="mnx-amt">
         <b>{money(d.bill.amount) || '?'}</b>
@@ -336,17 +348,22 @@ export function DueDeck({
 
   return (
     <div className="mnx-due">
+      <NewChips
+        label="How to see Due"
+        value={view}
+        onChange={setView}
+        options={[['list', 'List'], ['calendar', 'Calendar'], ['checkoff', 'Check off the month']]}
+        extra={
+          view === 'list' && filters.length > 2 ? (
+            <div className="mnx-filters" role="group" aria-label="Show only">
+              {filters.map(([id, text]) => (
+                <button key={id} type="button" aria-pressed={filter === id} className={`mnx-filter${filter === id ? ' is-on' : ''}`} onClick={() => setFilter(id)}>{text}</button>
+              ))}
+            </div>
+          ) : null
+        }
+      />
       <NewAnswer main={answer.main} loud={answer.loud} sub={`${money(weekDue) || '$0'} due this week · ${cashText} on hand`} />
-      <div className="mnx-due-bar">
-        <NewChips label="How to see Due" value={view} onChange={setView} options={[['list', 'List'], ['calendar', 'Calendar'], ['checkoff', 'Check off the month']]} />
-        {view === 'list' && filters.length > 2 ? (
-          <div className="mnx-filters" role="group" aria-label="Show only">
-            {filters.map(([id, text]) => (
-              <button key={id} type="button" aria-pressed={filter === id} className={`mnx-filter${filter === id ? ' is-on' : ''}`} onClick={() => setFilter(id)}>{text}</button>
-            ))}
-          </div>
-        ) : null}
-      </div>
       {view === 'calendar' ? <div className="mnx-classic-wrap">{calendar}</div> : null}
       {view === 'checkoff' ? (
         <div className="mnx-classic-wrap">
@@ -475,5 +492,80 @@ export function FigureTiles({ tiles }: { tiles: Array<{ label: string; value: st
         );
       })}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// At a glance: the summary pop-out when Money opens (Randy, Dec 26: big summary out of the page, into a
+// dismissable pop-up). Shown each time the Money page opens in the new look; "At a glance" in the tab row reopens it.
+// ---------------------------------------------------------------------------
+
+export function MoneyGlance({
+  buckets,
+  cashText,
+  cover,
+  owedText,
+  onSeeDue,
+  onOpen,
+  onClose,
+}: {
+  buckets: DueBuckets;
+  cashText: string;
+  cover: { main: string; loud?: string; left?: number };
+  owedText: string;
+  onSeeDue: () => void;
+  onOpen: (key: string) => void;
+  onClose: () => void;
+}) {
+  const answer = dueAnswer(buckets);
+  const feeSoon = buckets.fee.filter(d => d.days <= 7);
+  const weekDue = sumOf(buckets.week) + sumOf(feeSoon);
+  const loudest = [...buckets.fee, ...buckets.late].slice(0, 4);
+  const tiles: Array<{ label: string; value: string; note?: string; hot?: boolean }> = [
+    { label: 'Late', value: `${buckets.late.length}`, note: money(sumOf(buckets.late)) || '$0', hot: buckets.late.length > 0 },
+    { label: 'Fee deadlines', value: `${buckets.fee.length}`, note: buckets.fee[0] ? (buckets.fee[0].days === 0 ? 'first one today' : `first in ${plural(buckets.fee[0].days, 'day')}`) : 'none', hot: feeSoon.length > 0 },
+    { label: 'Due this week', value: money(weekDue) || '$0' },
+    { label: 'On hand', value: cashText },
+    { label: cover.left !== undefined && cover.left < 0 ? 'Short this week' : 'Left after this week', value: cover.left === undefined ? '—' : money(Math.abs(cover.left)) || '$0', hot: cover.left !== undefined && cover.left < 0 },
+    { label: 'Owed in all', value: owedText },
+  ];
+  return (
+    <Dialog label="Money at a glance" onClose={onClose} className="mnx-glance" backClassName="mnx-glance-back">
+      <div className="mnx-gl-head">
+        <b className="mnx-gl-title">Money at a glance</b>
+        <small className="mnx-gl-date">{new Date().toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</small>
+        <button type="button" className="mnx-gl-x" aria-label="Close" onClick={onClose}>✕</button>
+      </div>
+      <p className="mnx-gl-ans">
+        {answer.main}
+        {answer.loud ? <em> {answer.loud}</em> : null}
+      </p>
+      <div className="mnx-gl-tiles">
+        {tiles.map((t, i) => (
+          <div key={t.label} className={`mnx-gl-tile${t.hot ? ' is-hot' : ''}`} style={{ '--i': i } as CSSProperties}>
+            <small>{t.label}</small>
+            <b>{t.value}</b>
+            {t.note ? <span>{t.note}</span> : null}
+          </div>
+        ))}
+      </div>
+      {loudest.length ? (
+        <div className="mnx-gl-list">
+          <small className="mnx-gl-h">Pay these first</small>
+          {loudest.map(d => (
+            <button key={d.key} type="button" className="mnx-gl-row" onClick={() => (onClose(), onOpen(d.key))}>
+              <span className="mnx-gl-n">{d.bill.name}</span>
+              <span className="mnx-gl-m">{isHeld(d) ? (d.days === 0 ? 'fee after today' : `fee in ${plural(d.days, 'day')}`) : `${plural(-d.days, 'day')} late`}</span>
+              <b>{money(d.bill.amount) || '?'}</b>
+            </button>
+          ))}
+          {buckets.fee.length + buckets.late.length > loudest.length ? <small className="mnx-gl-more">+{buckets.fee.length + buckets.late.length - loudest.length} more in Due</small> : null}
+        </div>
+      ) : null}
+      <div className="mnx-gl-foot">
+        <button type="button" className="sk-btn is-prominent" data-autofocus onClick={() => (onClose(), onSeeDue())}>See what’s due</button>
+        <button type="button" className="sk-btn is-small mnx-gl-close" onClick={onClose}>Close</button>
+      </div>
+    </Dialog>
   );
 }

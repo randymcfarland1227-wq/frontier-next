@@ -18,7 +18,7 @@ import type {
 } from "../../lib/completions";
 import type { FocusAreaConfig } from "../../lib/focusAreas";
 import type { EnergyWindow } from "../../lib/energy";
-import { PriorityBoard } from "./PriorityBoard";
+import { PriorityBoard, useDoingCounts } from "./PriorityBoard";
 import { completeFocusPin, isFocusPinId } from "../../lib/focusPins";
 import { GroundingSummary } from "./DailyGrounding";
 import { ReviewPanel } from "./ReviewPanel";
@@ -27,8 +27,7 @@ import { HeadsUp } from "./HeadsUp";
 import { DecidingReminder } from "./Deciding";
 import { useBriefPush } from "../../lib/dailyBrief";
 import { openActionableTasks, shownMetric } from "../../lib/actionable";
-import { PLAN, groupSteps, pinKey, usePriorityPins } from "../../lib/priorityPins";
-import { criticalKeys, useFeaturedLevels } from "../../lib/featuredLevels";
+import { pinKey, usePriorityPins } from "../../lib/priorityPins";
 import {
   addDays,
   billDues,
@@ -61,7 +60,7 @@ import { TickTickRings } from "./TickTickRings";
 import { Icon } from "../sticker/Icon";
 import { AssignedFocus } from "./AssignedFocus";
 import { GoalsView } from "./GoalsView";
-import { SITE_ROWS, SitesTabs, SitePicker } from "../sticker/Sites";
+import { SITE_ROWS, SitesTabs, SitePicker, useAllCount } from "../sticker/Sites";
 import type { JotsSelf } from "../sticker/Jots";
 import { WorksheetTab, type MentionOpt } from "./Worksheet";
 import { VintedList } from "./VintedList";
@@ -95,19 +94,20 @@ function SwipePane({ className, onStep, children }: { className?: string; onStep
   return <div ref={ref} className={`sk-today-swipe${className ? ` ${className}` : ""}`}>{children}</div>;
 }
 
-/** "3 on your list · 13 on deck · 1 critical" for the Doing Now head. */
-function PrioritySummary() {
-  const { pins, lanes } = usePriorityPins();
-  const { levels } = useFeaturedLevels();
-  const critical = criticalKeys(levels).length;
-  const plan = groupSteps(pins.filter((k) => lanes[k]?.lane === PLAN).map(key=>({key})), lanes).length;
-  const deck = pins.filter(k=>lanes[k]?.lane !== PLAN).length;
+/** "1 in the Action List · 4 on deck · 14 in All" for the Doing Now & Sites head. Each number is
+ *  the same one shown below it (Action List & On Deck line, All tab), so finished or gone pins
+ *  don't inflate it (Randy, Dec 26: it said 40 and 18 while the lists showed 1 and 4). */
+function PrioritySummary({ snapshots, bills }: { snapshots: Record<SourceId, SourceSnapshot>; bills: BillDue[] }) {
+  const open = useMemo(() => bills.filter((b) => !b.skipped), [bills]);
+  const { steps, deck, critical } = useDoingCounts(snapshots, open);
+  const all = useAllCount(snapshots);
   return (
     <>
       {[
-        `${plan} on your list`,
-        `${deck} pinned on deck`,
+        `${steps} in the Action List`,
+        `${deck} on deck`,
         critical ? `${critical} critical` : null,
+        `${all} in All`,
       ]
         .filter(Boolean)
         .join(" · ")}
@@ -868,7 +868,7 @@ export function HomeView({
       <Section
         id="priority"
         title="Doing Now & Sites"
-        summary={<PrioritySummary />}
+        summary={<PrioritySummary snapshots={noHabits} bills={bills} />}
       >
         <PriorityBoard
           snapshots={noHabits}

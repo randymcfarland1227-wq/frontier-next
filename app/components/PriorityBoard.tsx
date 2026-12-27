@@ -170,6 +170,69 @@ function dueChip(day: string) {
   });
 }
 
+/** Everything Doing Now can show, by pin key: buildCatalog plus site-list members and shelved tasks.
+ *  Shared by the board and the header line above it, so both count the same items. */
+export function useDoingCatalog(snapshots: Record<SourceId, SourceSnapshot>, bills?: BillDue[]) {
+  const sl = useSiteLists();
+  // Focus cards changed (here, on the card, or merged from the cloud): rebuild their Doing Now rows.
+  const [focusVer, setFocusVer] = useState(0);
+  useEffect(() => {
+    const bump = () => setFocusVer((v) => v + 1);
+    window.addEventListener(FOCUS_LIST_EVENT, bump);
+    window.addEventListener("lifehub:synced", bump);
+    return () => {
+      window.removeEventListener(FOCUS_LIST_EVENT, bump);
+      window.removeEventListener("lifehub:synced", bump);
+    };
+  }, []);
+  return useMemo(() => {
+    const withMembers = { ...snapshots } as Record<SourceId, SourceSnapshot>;
+    for (const l of Object.values(sl.store)) {
+      if (!l || l.gone) continue;
+      const base = sl.snapshots[l.site];
+      const cur = withMembers[l.site];
+      if (!base || !cur) continue;
+      const have = new Set(cur.tasks.map((t) => t.id));
+      const extra = base.tasks.filter((t) => l.tasks.includes(t.id) && !have.has(t.id));
+      if (extra.length) withMembers[l.site] = { ...cur, tasks: [...cur.tasks, ...extra] };
+    }
+    // Tasks linked into another task as subtasks sit on a shelf, but keep their panel and can be checked off.
+    for (const id of Object.keys(withMembers) as SourceId[]) {
+      const cur = withMembers[id];
+      // …and so do tasks waiting on the Later shelf for their start day (the pop-out is where the day changes).
+      const linked = (cur?.shelves || []).filter((x) => x.id === LINKED_SHELF || x.id === LATER_SHELF.id).flatMap((x) => x.items);
+      if (cur && linked.length) withMembers[id] = { ...cur, tasks: [...cur.tasks, ...linked] };
+    }
+    return buildCatalog(withMembers, bills);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshots, bills, sl.store, sl.snapshots, focusVer]);
+}
+
+/** The Doing Now head's numbers, counted exactly like the board below it: stale pins (finished,
+ *  moved or gone items) don't count, a list counts once, and critical items count only while open. */
+export function useDoingCounts(snapshots: Record<SourceId, SourceSnapshot>, bills?: BillDue[]) {
+  const { lanes, pins } = usePriorityPins();
+  const { levels } = useFeaturedLevels();
+  const catalog = useDoingCatalog(snapshots, bills);
+  return useMemo(() => {
+    const plan = pins
+      .filter((k) => lanes[k]?.lane === PLAN)
+      .map((k) => catalog.get(k))
+      .filter((i): i is PriorityItem => Boolean(i));
+    const inPlan = new Set(plan.map((i) => i.key));
+    const criticals = criticalKeys(levels).map(([s, id]) => pinKey(s, id));
+    const deck = new Set(
+      [...criticals.filter((k) => !pins.includes(k)), ...pins.filter((k) => lanes[k]?.lane !== PLAN)]
+        .filter((k) => catalog.has(k) && !inPlan.has(k)),
+    );
+    return {
+      steps: groupSteps(plan, lanes).length,
+      deck: deck.size,
+      critical: criticals.filter((k) => catalog.has(k)).length,
+    };
+  }, [pins, lanes, levels, catalog]);
+}
+
 /**
  * "Doing now", in two stages. **On deck**: everything pinned, starred-and-pinned or Critical,
  * grouped by site so you can see what's waiting where. **Action list**: what you've decided to do,
@@ -254,39 +317,8 @@ export function PriorityBoard({
     const l = lanes[key]?.lock;
     return l ? lockState(l, { ledger: ledgerNow, lists: sl.store, count: habitCount }) : undefined;
   };
-  // Focus cards changed (here, on the card, or merged from the cloud): rebuild their Doing Now rows.
-  const [focusVer, setFocusVer] = useState(0);
-  useEffect(() => {
-    const bump = () => setFocusVer((v) => v + 1);
-    window.addEventListener(FOCUS_LIST_EVENT, bump);
-    window.addEventListener("lifehub:synced", bump);
-    return () => {
-      window.removeEventListener(FOCUS_LIST_EVENT, bump);
-      window.removeEventListener("lifehub:synced", bump);
-    };
-  }, []);
   // Tasks inside a site list leave the pool but keep their own panel (notes, questions, findings).
-  const catalog = useMemo(() => {
-    const withMembers = { ...snapshots } as Record<SourceId, SourceSnapshot>;
-    for (const l of Object.values(sl.store)) {
-      if (!l || l.gone) continue;
-      const base = sl.snapshots[l.site];
-      const cur = withMembers[l.site];
-      if (!base || !cur) continue;
-      const have = new Set(cur.tasks.map((t) => t.id));
-      const extra = base.tasks.filter((t) => l.tasks.includes(t.id) && !have.has(t.id));
-      if (extra.length) withMembers[l.site] = { ...cur, tasks: [...cur.tasks, ...extra] };
-    }
-    // Tasks linked into another task as subtasks sit on a shelf, but keep their panel and can be checked off.
-    for (const id of Object.keys(withMembers) as SourceId[]) {
-      const cur = withMembers[id];
-      // …and so do tasks waiting on the Later shelf for their start day (the pop-out is where the day changes).
-      const linked = (cur?.shelves || []).filter((x) => x.id === LINKED_SHELF || x.id === LATER_SHELF.id).flatMap((x) => x.items);
-      if (cur && linked.length) withMembers[id] = { ...cur, tasks: [...cur.tasks, ...linked] };
-    }
-    return buildCatalog(withMembers, bills);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snapshots, bills, sl.store, sl.snapshots, focusVer]);
+  const catalog = useDoingCatalog(snapshots, bills);
   const criticals = useMemo(
     () => criticalKeys(levels).map(([s, id]) => pinKey(s, id)),
     [levels],

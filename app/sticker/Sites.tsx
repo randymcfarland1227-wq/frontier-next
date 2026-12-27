@@ -1648,6 +1648,25 @@ function AllTasks({
  * Sites as tabs under Doing Now: the tab you pick stays put while Doing Now stays on top, so a
  * task (or TickTick habit) can be dragged straight up into it. Same site order as the rows.
  */
+/** The All tab's count (also shown in the Doing Now & Sites head). Same rule as each site's count:
+ *  what's in Doing Now or organized into a focus isn't counted again. */
+export function useAllCount(snapshots: Record<SourceId, SourceSnapshot>) {
+  const { lanes } = usePriorityPins();
+  const focusLinks = useFocusLinks();
+  const shipCover = useShipCover();
+  return SITE_ROWS.flatMap((r) => r.ids)
+    .flatMap((sid) => (snapshots[sid]?.tasks || []).map((t) => ({ sid, t })))
+    .filter(
+      ({ sid, t }) =>
+        t.status !== "done" &&
+        !isHabit(t) &&
+        !isJotTask(sid) &&
+        !lanes[pinKey(sid, t.id)]?.lane &&
+        !inFocusPlan(focusLinks, pinKey(sid, t.id), t.title) &&
+        !shipListCovered(sid, t, shipCover),
+    ).length;
+}
+
 export function SitesTabs({
   snapshots,
   enter,
@@ -1680,18 +1699,7 @@ export function SitesTabs({
     : (all as string[]).includes(saved)
       ? (saved as SourceId)
       : "all";
-  // Same rule as each site's count: what's in Doing Now or organized into a focus isn't counted again.
-  const allCount = all
-    .flatMap((sid) => (snapshots[sid]?.tasks || []).map((t) => ({ sid, t })))
-    .filter(
-      ({ sid, t }) =>
-        t.status !== "done" &&
-        !isHabit(t) &&
-        !isJotTask(sid) &&
-        !lanes[pinKey(sid, t.id)]?.lane &&
-        !inFocusPlan(focusLinks, pinKey(sid, t.id), t.title) &&
-        !shipListCovered(sid, t, shipCover),
-    ).length;
+  const allCount = useAllCount(snapshots);
   const musicTasks = useMusicJotTasks(snapshots);
   const jotsCount = useJotsCount(musicTasks, jots?.captures);
   // Fold just the open site away (Doing Now above stays); picking a tab opens it again.

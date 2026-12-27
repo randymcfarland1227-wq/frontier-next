@@ -24,6 +24,7 @@ import { setMeta, useMoneyMeta } from '../../lib/moneyMeta';
 import { addDays, daysBetween, dayKey, fromDayKey, money, startOfDay, type BillDue } from '../../lib/schedule';
 import { readSaved, writeSaved } from '../../lib/storage';
 import { Dialog } from '../sticker/Dialog';
+import { isFoldShut, saveFold } from './moneyFolds';
 import './money-new.css';
 
 // ---------------------------------------------------------------------------
@@ -207,23 +208,29 @@ function DeadRow({ d, loud, lines, i, onPaid, onOpen, done, paidOn }: { d: BillD
   );
 }
 
-function Group({ title, total, tone = 'normal', children, count, foldable = false, startOpen = true }: { title: string; total?: number; tone?: 'loud' | 'warm' | 'normal' | 'done'; children: ReactNode; count?: number; foldable?: boolean; startOpen?: boolean }) {
-  const [open, setOpen] = useState(startOpen);
-  const head = (
-    <>
-      <span className="mnx-grp-t">{title}</span>
-      {count !== undefined ? <small className="mnx-grp-n">{count}</small> : null}
-      {total !== undefined ? <b className="mnx-grp-sum">{money(total)}</b> : null}
-      {foldable ? <i className={`mnx-grp-chev${open ? ' is-open' : ''}`} aria-hidden="true">›</i> : null}
-    </>
-  );
+/** Open or shut, remembered on this device (same list as the rest of the new look's folds). */
+function useRememberedOpen(key: string, startOpen: boolean): [boolean, (v: boolean) => void] {
+  const [open, setOpenState] = useState(() => (isFoldShut(key) ? false : isFoldShut(`${key}|open`) ? true : startOpen));
+  return [
+    open,
+    v => {
+      setOpenState(v);
+      saveFold(key, !v);
+      saveFold(`${key}|open`, v);
+    },
+  ];
+}
+
+function Group({ title, foldKey, total, tone = 'normal', children, count, startOpen = true }: { title: string; foldKey: string; total?: number; tone?: 'loud' | 'warm' | 'normal' | 'done'; children: ReactNode; count?: number; startOpen?: boolean }) {
+  const [open, setOpen] = useRememberedOpen(foldKey, startOpen);
   return (
     <section className={`mnx-grp is-${tone}${open ? ' is-open' : ''}`}>
-      {foldable ? (
-        <button type="button" className="mnx-grp-h" aria-expanded={open} onClick={() => setOpen(!open)}>{head}</button>
-      ) : (
-        <h3 className="mnx-grp-h">{head}</h3>
-      )}
+      <button type="button" className="mnx-grp-h" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <i className={`mnx-grp-chev${open ? ' is-open' : ''}`} aria-hidden="true">›</i>
+        <span className="mnx-grp-t">{title}</span>
+        {count !== undefined ? <small className="mnx-grp-n">{count}</small> : null}
+        {total !== undefined ? <b className="mnx-grp-sum">{money(total)}</b> : null}
+      </button>
       {open ? <ul className="mnx-rows">{children}</ul> : null}
     </section>
   );
@@ -380,7 +387,7 @@ export function DueDeck({
         <div className={`mnx-due-cols${rail ? ' has-rail' : ''}`}>
           <div className="mnx-due-main">
             {b.fee.length ? (
-              <Group title="Pay by these dates to skip a fee" total={sumOf(b.fee)} tone="loud" count={b.fee.length}>
+              <Group foldKey="due|fee" title="Pay by these dates to skip a fee" total={sumOf(b.fee)} tone="loud" count={b.fee.length}>
                 {b.fee.map(d => row(d, d.days <= 7 ? 'hot' : 'soon', [
                   `Was due ${shortDay(d.orig!)} · held till its Pay by date`,
                   d.days === 0 ? 'Last day today · then a late fee or suspension' : `${plural(d.days, 'day')} left · then a late fee or suspension`,
@@ -388,12 +395,12 @@ export function DueDeck({
               </Group>
             ) : null}
             {b.late.length ? (
-              <Group title="Late" total={sumOf(b.late)} tone="loud" count={b.late.length}>
+              <Group foldKey="due|late" title="Late" total={sumOf(b.late)} tone="loud" count={b.late.length}>
                 {b.late.map(d => row(d, d.bill.nonCritical ? 'soft' : 'late', lateLine(d)))}
               </Group>
             ) : null}
             {b.week.length ? (
-              <Group title="This week" total={sumOf(b.week)} tone="warm" count={b.week.length}>
+              <Group foldKey="due|week" title="This week" total={sumOf(b.week)} tone="warm" count={b.week.length}>
                 {byDay(b.week).flatMap(([day, list]) => [
                   <li key={`d${day}`} className="mnx-dayhead">{day === dayKey(today) ? 'Today' : fromDayKey(day).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</li>,
                   ...list.map(d => row(d, 'soon', [d.editNote || ''].filter(Boolean))),
@@ -401,18 +408,18 @@ export function DueDeck({
               </Group>
             ) : null}
             {b.rest.length ? (
-              <Group title={`Rest of ${monthName}`} total={sumOf(b.rest)} count={b.rest.length} foldable startOpen={b.rest.length <= 6}>
+              <Group foldKey="due|rest" title={`Rest of ${monthName}`} total={sumOf(b.rest)} count={b.rest.length} startOpen={b.rest.length <= 6}>
                 {b.rest.map(d => row(d, 'normal', [shortDay(d.due)]))}
               </Group>
             ) : null}
             {b.next.length ? (
-              <Group title={`Early ${nextName}`} total={sumOf(b.next)} count={b.next.length} foldable startOpen={false}>
+              <Group foldKey="due|next" title={`Early ${nextName}`} total={sumOf(b.next)} count={b.next.length} startOpen={false}>
                 {b.next.map(d => row(d, 'normal', [shortDay(d.due)]))}
               </Group>
             ) : null}
             {nothingOpen ? <p className="mnx-empty">{filter === 'all' ? 'Nothing to pay right now.' : 'Nothing of this kind to pay right now.'}</p> : null}
             {b.paid.length ? (
-              <Group title={`✓ Paid this month`} total={sumOf(b.paid)} tone="done" count={b.paid.length} foldable startOpen={false}>
+              <Group foldKey="due|paid" title="✓ Paid this month" total={sumOf(b.paid)} tone="done" count={b.paid.length} startOpen={false}>
                 {b.paid.map((d, n) => (
                   <DeadRow key={d.key} d={d} loud="done" lines={[`Paid ${new Date(paidAt[d.key]).toLocaleDateString([], { month: 'short', day: 'numeric' })}`]} i={n} onPaid={onPaid} onOpen={onOpen} done paidOn={paidAt[d.key]} />
                 ))}
@@ -438,13 +445,20 @@ export function coverText(onHand: number | undefined, due: number): { main: stri
   return { main: 'Not yet:', loud: `${money(-left)} short this week.`, left };
 }
 
-export function CoverRail({ onHand, onHandText, due, nextIn, tools }: { onHand?: number; onHandText: string; due: number; nextIn?: { day: string; amount?: number; source: string }; tools: Array<{ label: string; onClick: () => void }> }) {
+export function CoverRail({ onHand, onHandText, due, nextIn, tools, foldKey = 'cover' }: { onHand?: number; onHandText: string; due: number; nextIn?: { day: string; amount?: number; source: string }; tools: Array<{ label: string; onClick: () => void }>; foldKey?: string }) {
   const c = coverText(onHand, due);
   const top = Math.max(onHand || 0, due, 1);
   const pct = (n: number) => `${Math.max(2, Math.min(100, (n / top) * 100))}%`;
+  const [open, setOpen] = useRememberedOpen(foldKey, true);
   return (
-    <div className="mnx-rail">
-      <b className="mnx-rail-q">Will this week’s cash cover it?</b>
+    <div className={`mnx-rail${open ? '' : ' is-shut'}`}>
+      <button type="button" className="mnx-rail-q" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <i className={`mnx-grp-chev${open ? ' is-open' : ''}`} aria-hidden="true">›</i>
+        <span>Will this week’s cash cover it?</span>
+        {!open && c.left !== undefined ? <b className={c.left < 0 ? 'is-short' : 'is-ok'}>{c.left < 0 ? `${money(-c.left)} short` : `${money(c.left) || '$0'} left`}</b> : null}
+      </button>
+      {open ? (
+      <>
       <div className="mnx-cov">
         <div><small>On hand</small><span className="mnx-bar"><i style={{ width: pct(onHand || 0) }} /></span><b>{onHandText}</b></div>
         <div className="is-due"><small>Due + late</small><span className="mnx-bar"><i style={{ width: pct(due) }} /></span><b>{money(due) || '$0'}</b></div>
@@ -465,6 +479,8 @@ export function CoverRail({ onHand, onHandText, due, nextIn, tools }: { onHand?:
             </button>
           ))}
         </div>
+      ) : null}
+      </>
       ) : null}
     </div>
   );

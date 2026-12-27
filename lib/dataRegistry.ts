@@ -90,6 +90,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-money-accounts', backup: 'device' },
   { key: 'lifehub-money-cache', backup: 'cache' },
   { key: 'lifehub-money-due-view', backup: 'device', note: "Money (new look) › Due: List, Calendar or Check off the month (this device)" },
+  { key: 'lifehub-money-new-folds', backup: 'device', note: "Money (new look): which sections are folded, per tab and section name (this device)" },
   { key: 'lifehub-money-new-tab', backup: 'device', note: "Money (new look): which of Due, Plan, Accounts, Owed, Spending is open (this device)" },
   { key: 'lifehub-money-new-plan', backup: 'device' },
   { key: 'lifehub-money-new-accounts', backup: 'device' },

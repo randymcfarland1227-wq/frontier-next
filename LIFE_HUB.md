@@ -630,3 +630,9 @@ and no way to turn a list into one task's subtasks.
   month), the "Will this week's cash cover it?" rail (beside Due on wide screens, top of Plan), Owed's figure tiles and
   Owed › Monthly payments (cards + loans + pay later). Due's buckets (`dueBuckets`) read the same dues / paidAt as classic.
 - Device keys: lifehub-money-due-view, lifehub-money-new-tab/-plan/-accounts/-owed/-spend.
+- Dec 26, later (Randy): Owed's summary boxes too big, sections couldn't fold, design inconsistent between tabs; asked for a
+  thorough rebuild. New look only (Classic untouched): every section folds and stays as left (device list
+  `lifehub-money-new-folds`, key `<tab>|<section name without figures>`: moneyFolds `scope`, Section via `FoldScopeCtx`, Due
+  groups and the cover card via `useRememberedOpen`); Due groups are glass cards with one row style; the cover card and
+  Owed's figures are slim strips; every classic view inside the new look gets one card / head / table / button / field style
+  from the scoped block at the end of `money-new.css` (`.mny.is-new-look .mny-panel …`).

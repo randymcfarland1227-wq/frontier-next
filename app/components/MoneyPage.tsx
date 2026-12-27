@@ -11,7 +11,7 @@ import { GroceryNeedsBlock } from './GroceryNeeds';
 import { openResearch, sheetBuyKey } from '../../lib/research';
 import { useRowMenu, type RowMenuItem } from './RowMenu';
 import { createPortal } from 'react-dom';
-import { useMoneyFolds } from './moneyFolds';
+import { foldLabel, isFoldShut, saveFold, useMoneyFolds } from './moneyFolds';
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PayPlanner } from './PayPlanner';
 import { debtOptions, purchaseAddEdits, purchaseDeleteEdits } from '../../lib/money';
@@ -1426,6 +1426,8 @@ function SheetTable({ table, onSave, opts = {} }: { table: Table; onSave: Save; 
 // ---------------------------------------------------------------------------
 
 type Tone = 'cash' | 'due' | 'owed' | 'plan' | 'shop' | 'save' | 'card' | 'sub' | 'credit';
+/** New look: the open tab, so a Section's fold is remembered per tab (moneyFolds NEW_FOLDS_KEY). Classic: null, nothing saved. */
+const FoldScopeCtx = createContext<string | null>(null);
 
 function Section({
   tone,
@@ -1449,7 +1451,13 @@ function Section({
 }) {
   // The one Money group (same frame as the Outstanding groups): tab-colour rail, a fold head
   // ▸ Title … figure, then the body. The hint sits as one quiet line at the top of the body.
-  const [open, setOpen] = useState(true);
+  const scope = useContext(FoldScopeCtx);
+  const foldKey = scope ? `${scope}|${foldLabel(title)}` : '';
+  const [open, setOpenState] = useState(() => !(foldKey && isFoldShut(foldKey)));
+  const setOpen = (v: boolean) => {
+    setOpenState(v);
+    if (foldKey) saveFold(foldKey, !v);
+  };
   const [about, setAbout] = useState(false);
   return (
     <section className={`sk-group tone-${tone} skm-sec mg${open ? ' is-open' : ''} ${className}`} aria-label={title}>
@@ -5270,7 +5278,7 @@ export function MoneyPage({
   }, []);
   const wishes = useWishItems();
   const foldRoot = useRef<HTMLDivElement>(null);
-  useMoneyFolds(foldRoot, Boolean(model));
+  useMoneyFolds(foldRoot, Boolean(model), isNew ? newTab : null);
   if (!model) {
     return (
       <div className="settings-view money-view">
@@ -5521,6 +5529,7 @@ export function MoneyPage({
   const toPlan = (v: (typeof PLAN_IDS)[number]) => () => (setNewTab('plan'), setPlanView(v));
   const rail = (
     <CoverRail
+      foldKey={`${newTab}|cover`}
       onHand={cashNum}
       onHandText={cashText}
       due={coverDue}
@@ -5673,6 +5682,7 @@ export function MoneyPage({
 
   return (
     <PaneHeadContext.Provider value={undefined}>
+    <FoldScopeCtx.Provider value={isNew ? newTab : null}>
     <MoneyPanelCtx.Provider value={panelApi}>
     <SheetQueueCtx.Provider value={sheetQueueValue}>
     <div ref={foldRoot} className={`settings-view money-view mny skm${isNew ? ' is-new-look' : ''}`} data-finance-view={tab} data-look={design}>
@@ -6521,6 +6531,7 @@ export function MoneyPage({
       ) : null}
     </SheetQueueCtx.Provider>
     </MoneyPanelCtx.Provider>
+    </FoldScopeCtx.Provider>
     </PaneHeadContext.Provider>
   );
 }

@@ -16,7 +16,7 @@
  * Paid works exactly as everywhere else (onPaid; Undo = requestUnpayBill). Nothing here decides what's paid.
  */
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { isOverdue } from '../../lib/billEdits';
 import { requestUnpayBill } from '../../lib/finLinks';
 import { MONEY_KINDS } from '../../lib/money';
@@ -299,20 +299,19 @@ export function DueDeck({
   after?: ReactNode;
 }) {
   const [view, setView] = useDueView();
-  const [filter, setFilter] = useState<DueFilter>('all');
+  const [filterPick, setFilter] = useState<DueFilter>('all');
   const [grouped, setGrouped] = useState(false);
   const today = startOfDay(new Date());
   const all = useMemo(() => dueBuckets(dues, monthDues, paidAt, today), [dues, monthDues, paidAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Filter chips only list kinds that have something open, so none of them leads to an empty page.
+  const kindsOpen = new Set([...all.fee, ...all.late, ...all.week, ...all.rest, ...all.next].map(kindOf));
+  const filters = DUE_FILTERS.filter(([id]) => id === 'all' || kindsOpen.has(id));
+  // A kind that has nothing left open (all paid) falls back to All.
+  const filter: DueFilter = filterPick !== 'all' && !kindsOpen.has(filterPick) ? 'all' : filterPick;
   const pick = (list: BillDue[]) => (filter === 'all' ? list : list.filter(d => kindOf(d) === filter));
   const b: DueBuckets = { fee: pick(all.fee), late: pick(all.late), week: pick(all.week), rest: pick(all.rest), next: pick(all.next), paid: pick(all.paid) };
   const answer = dueAnswer(all);
   const weekDue = sumOf(all.week) + sumOf(all.fee.filter(d => d.days <= 7));
-  // Filter chips only list kinds that have something open, so none of them leads to an empty page.
-  const kindsOpen = new Set([...all.fee, ...all.late, ...all.week, ...all.rest, ...all.next].map(kindOf));
-  const filters = DUE_FILTERS.filter(([id]) => id === 'all' || kindsOpen.has(id));
-  useEffect(() => {
-    if (filter !== 'all' && !kindsOpen.has(filter)) setFilter('all');
-  }, [filter, kindsOpen.size]); // eslint-disable-line react-hooks/exhaustive-deps
 
   let i = 0;
   const row = (d: BillDue, loud: Loud, lines: string[]) => <DeadRow key={d.key} d={d} loud={loud} lines={lines} i={i++} onPaid={onPaid} onOpen={onOpen} />;

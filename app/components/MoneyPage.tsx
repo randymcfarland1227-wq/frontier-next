@@ -72,7 +72,7 @@ import { ArchivedSubs, DecideBanner, DecidingChip, saveDecideReminder } from './
 import { applyMoneyMethods, last4Of, withLast4 } from '../../lib/moneyMethods';
 import { addCustomItem, METHOD_LABEL, mondayOf, setBalancePicks, setPickLanded, srcKey, paySrc, NO_ACCT, updatePick, useBalancePicks, type BalancePlan, type CustomItem, type PayMethod } from '../../lib/balancePicks';
 import { addIncoming, incomingDues, updateIncoming, useIncoming, type Incoming, type IncomingDue } from '../../lib/incoming';
-import { CoverRail, DueDeck, FigureTiles, MoneyDesignSwitch, NewAnswer, NewChips, NewMoneyTabs, NEW_TAB_IDS, coverText, dueBuckets, useMoneyDesign, type NewTabId } from './MoneyNew';
+import { CoverRail, DueDeck, FigureTiles, MoneyDesignSwitch, MoneyGlance, NewAnswer, NewChips, NewMoneyTabs, NEW_TAB_IDS, coverText, dueBuckets, useMoneyDesign, type NewTabId } from './MoneyNew';
 
 const ERRORS: Record<string, string> = {
   changed: 'That cell changed in the sheet since Life Hub last read it — showing the latest now. Try again if it still needs changing.',
@@ -5020,6 +5020,8 @@ export function MoneyPage({
   const [acctNew, setAcctNew] = useSavedChoice('lifehub-money-new-accounts', ACCT_NEW_IDS, 'checking');
   const [owedView, setOwedView] = useSavedChoice('lifehub-money-new-owed', OWED_IDS, 'monthly');
   const [spendNew, setSpendNew] = useSavedChoice('lifehub-money-new-spend', SPEND_NEW_IDS, 'subs');
+  // "Money at a glance" pops up each time the Money page itself opens in the new look (not inside a Today pane).
+  const [glance, setGlance] = useState(() => paneSlot === undefined);
   const mapped: Mapped | null = !isNew
     ? null
     : newTab === 'due'
@@ -5554,11 +5556,23 @@ export function MoneyPage({
               Sheet ↗
             </a>
           ) : null}
+          <button type="button" className="sk-btn is-small mnx-glance-btn" onClick={() => setGlance(true)}>At a glance</button>
           <MoneyDesignSwitch design={design} onChange={setDesign} />
         </>
       }
     />
   );
+  const glancePop = isNew && glance ? (
+    <MoneyGlance
+      buckets={buckets}
+      cashText={cashText}
+      cover={cover}
+      owedText={money(owedTotal) || '$0'}
+      onSeeDue={() => setNewTab('due')}
+      onOpen={panelApi.openDue}
+      onClose={() => setGlance(false)}
+    />
+  ) : null;
   const newTop = !isNew ? null : (
     <div className="mnx-top">
       {newTab === 'due' ? (
@@ -5592,29 +5606,35 @@ export function MoneyPage({
       ) : null}
       {newTab === 'plan' ? (
         <>
-          <NewAnswer tone="plan" main={cover.main} loud={cover.loud} sub="Balancing, forecasting and extra payments, together." />
-          <div className="mnx-plan-rail">{rail}</div>
           <NewChips
             label="Plan tools"
             value={planView}
             onChange={setPlanView}
             options={[['week', 'Balance the week', money(dueWeek)], ['month', `Balance ${monthName}`, money(sum(restOfMonth))], ['forecast', 'Forecast'], ['extra', 'Extra payments'], ['from', 'What pays what']]}
           />
+          <NewAnswer tone="plan" main={cover.main} loud={cover.loud} sub="Balancing, forecasting and extra payments, together." />
+          <div className="mnx-plan-rail">{rail}</div>
         </>
       ) : null}
       {newTab === 'accounts' ? (
         <>
-          <NewAnswer tone="cash" main={`${cashText} cash.`} loud={model.cards?.total?.[2]?.text ? `${model.cards.total[2].text} left on cards.` : undefined} sub="What you can spend right now." />
           <NewChips
             label="Accounts"
             value={acctNew}
             onChange={setAcctNew}
             options={[['checking', 'Checking & savings', cashText], ['cards', 'Credit cards', model.cards?.total?.[2]?.text ? `${model.cards.total[2].text} free` : ''], ['savings', 'Savings funds', model.accounts?.total?.[2]?.text || ''], ['assets', 'Assets', `${ASSETS.length}`]]}
           />
+          <NewAnswer tone="cash" main={`${cashText} cash.`} loud={model.cards?.total?.[2]?.text ? `${model.cards.total[2].text} left on cards.` : undefined} sub="What you can spend right now." />
         </>
       ) : null}
       {newTab === 'owed' ? (
         <>
+          <NewChips
+            label="Owed"
+            value={owedView}
+            onChange={setOwedView}
+            options={[['monthly', 'Monthly payments'], ['paylater', 'Pay later'], ['payoff', 'Pay off'], ['cash', 'Cash advances'], ['report', 'Credit report']]}
+          />
           <NewAnswer tone="owed" main={`${money(owedTotal) || '$0'} owed.`} loud={dashCredit.collections.n ? `${dashCredit.collections.n} past due.` : undefined} sub="Cards, loans, pay later, advances, tickets and past-due accounts." />
           <FigureTiles
             tiles={[
@@ -5626,18 +5646,12 @@ export function MoneyPage({
               { label: 'Past due', value: `${dashCredit.collections.n}`, note: dashCredit.collections.n ? money(dashCredit.collections.sum) : 'none open', hot: dashCredit.collections.n > 0, onClick: () => setOwedView('report') },
             ]}
           />
-          <NewChips
-            label="Owed"
-            value={owedView}
-            onChange={setOwedView}
-            options={[['monthly', 'Monthly payments'], ['paylater', 'Pay later'], ['payoff', 'Pay off'], ['cash', 'Cash advances'], ['report', 'Credit report']]}
-          />
         </>
       ) : null}
       {newTab === 'spending' ? (
         <>
-          <NewAnswer tone="shop" main={`${money(subsMonthly) || '$0'} a month in subscriptions.`} loud={shopOpen ? `${shopOpen} to restock or buy.` : undefined} sub="What renews, and what you need or want." />
           <NewChips label="Spending" value={spendNew} onChange={setSpendNew} options={[['subs', 'Subscriptions', `${money(subsMonthly) || '$0'}/mo`], ['shop', 'Shopping', `${shopOpen}`]]} />
+          <NewAnswer tone="shop" main={`${money(subsMonthly) || '$0'} a month in subscriptions.`} loud={shopOpen ? `${shopOpen} to restock or buy.` : undefined} sub="What renews, and what you need or want." />
         </>
       ) : null}
       {tab === 'x-monthly' ? (
@@ -5673,6 +5687,7 @@ export function MoneyPage({
 
       <div className="mny-panel" role="tabpanel" ref={panelRef}>
         {newTop}
+        {glancePop}
         {tab === 'overview' ? <SubTabs label="Overview views" value={overviewView} onChange={setOverviewView} options={[["overview", "Overview"], ["summary", "Summary"]]} /> : null}
         {tab === 'overview' ? viewHead : null}
         {!isNew ? (

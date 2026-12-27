@@ -72,6 +72,7 @@ import { ArchivedSubs, DecideBanner, DecidingChip, saveDecideReminder } from './
 import { applyMoneyMethods, last4Of, withLast4 } from '../../lib/moneyMethods';
 import { addCustomItem, METHOD_LABEL, mondayOf, setBalancePicks, setPickLanded, srcKey, paySrc, NO_ACCT, updatePick, useBalancePicks, type BalancePlan, type CustomItem, type PayMethod } from '../../lib/balancePicks';
 import { addIncoming, incomingDues, updateIncoming, useIncoming, type Incoming, type IncomingDue } from '../../lib/incoming';
+import { CoverRail, DueDeck, FigureTiles, MoneyDesignSwitch, NewAnswer, NewChips, NewMoneyTabs, NEW_TAB_IDS, coverText, dueBuckets, useMoneyDesign, type NewTabId } from './MoneyNew';
 
 const ERRORS: Record<string, string> = {
   changed: 'That cell changed in the sheet since Life Hub last read it — showing the latest now. Try again if it still needs changing.',
@@ -4921,7 +4922,8 @@ function MonthBoard({ duesFor, thisMonth, paidAt, model, onPaid }: { duesFor?: (
 }
 
 const NEEDED_OPTIONS = ['Yes', 'Y Low', 'No', 'Ordered'];
-type TabId = 'plan' | 'overview' | 'flow' | 'accounts' | 'spend' | 'owed' | 'debts' | 'save';
+/** 'x-due' and 'x-monthly' exist only in the new look (Due, Owed › Monthly payments); classic never saves them. */
+type TabId = 'plan' | 'overview' | 'flow' | 'accounts' | 'spend' | 'owed' | 'debts' | 'save' | 'x-due' | 'x-monthly';
 const TAB_IDS: TabId[] = ['overview', 'flow', 'accounts', 'spend', 'debts', 'owed', 'save'];
 /** Old saved tabs → the merged container they now live in */
 const LEGACY_TAB: Record<string, TabId> = { week: 'flow', month: 'flow', due: 'flow', cards: 'accounts', bills: 'spend', subs: 'spend', shop: 'spend' };
@@ -4930,6 +4932,26 @@ const LEDGER_IDS = ['date', 'category', 'selector', 'forecast'] as const;
 const ACCT_IDS = ['checking', 'cards', 'assets'] as const;
 const SPEND_IDS = ['out', 'bills', 'from', 'paylater', 'cash', 'subs', 'shop'] as const;
 const TAB_KEY = 'lifehub-money-tab';
+// The new look (MoneyNew.tsx): each new tab and chip opens one classic view, so no list is drawn twice.
+const PLAN_IDS = ['week', 'month', 'forecast', 'extra', 'from'] as const;
+const ACCT_NEW_IDS = ['checking', 'cards', 'savings', 'assets'] as const;
+const OWED_IDS = ['monthly', 'paylater', 'payoff', 'cash', 'report'] as const;
+const SPEND_NEW_IDS = ['subs', 'shop'] as const;
+type Mapped = { tab: TabId; flow?: (typeof FLOW_IDS)[number]; ledger?: (typeof LEDGER_IDS)[number]; acct?: (typeof ACCT_IDS)[number]; spend?: (typeof SPEND_IDS)[number] };
+const PLAN_MAP: Record<(typeof PLAN_IDS)[number], Mapped> = {
+  week: { tab: 'flow', flow: 'week' },
+  month: { tab: 'flow', flow: 'month' },
+  forecast: { tab: 'flow', flow: 'ledger', ledger: 'forecast' },
+  extra: { tab: 'plan' },
+  from: { tab: 'spend', spend: 'from' },
+};
+const OWED_MAP: Record<(typeof OWED_IDS)[number], Mapped> = {
+  monthly: { tab: 'x-monthly' },
+  paylater: { tab: 'spend', spend: 'paylater' },
+  payoff: { tab: 'owed' },
+  cash: { tab: 'spend', spend: 'cash' },
+  report: { tab: 'debts' },
+};
 
 export function MoneyPage({
   model,
@@ -4983,10 +5005,37 @@ export function MoneyPage({
   const [note, setNote] = useState<{ text: string; tone: 'ok' | 'bad' } | null>(null);
   const [provider, setProvider] = useState('All');
   const [legacyTab] = useState(() => readSaved<string>(TAB_KEY, 'overview'));
-  const [tab, setTabState] = useState<TabId>(() => (TAB_IDS.includes(legacyTab as TabId) ? (legacyTab as TabId) : LEGACY_TAB[legacyTab] || 'overview'));
-  const [flowView, setFlowView] = useSavedChoice('lifehub-money-flow', FLOW_IDS, 'week', legacyTab === 'month' || legacyTab === 'due' ? 'month' : undefined);
+  const [classicTab, setTabState] = useState<TabId>(() => (TAB_IDS.includes(legacyTab as TabId) ? (legacyTab as TabId) : LEGACY_TAB[legacyTab] || 'overview'));
+  const [flowViewC, setFlowView] = useSavedChoice('lifehub-money-flow', FLOW_IDS, 'week', legacyTab === 'month' || legacyTab === 'due' ? 'month' : undefined);
   const [hidePaid, setHidePaid] = useState(() => readSaved<boolean>('lifehub-money-ledger-hide-paid', false));
-  const [ledgerView, setLedgerView] = useSavedChoice('lifehub-money-ledger', LEDGER_IDS, 'date');
+  const [ledgerViewC, setLedgerView] = useSavedChoice('lifehub-money-ledger', LEDGER_IDS, 'date');
+  const [acctViewC, setAcctView] = useSavedChoice('lifehub-money-accounts', ACCT_IDS, 'checking', legacyTab === 'cards' ? 'cards' : undefined);
+  const [spendViewC, setSpendView] = useSavedChoice('lifehub-money-spend', SPEND_IDS, 'out', legacyTab === 'subs' ? 'subs' : legacyTab === 'shop' ? 'shop' : undefined);
+  const [overviewView, setOverviewView] = useState<'overview' | 'summary'>('overview');
+  // Classic or New look (Randy, Dec 26): New maps its tab + chip onto the classic view it shows.
+  const [design, setDesign] = useMoneyDesign();
+  const isNew = design === 'new';
+  const [newTab, setNewTab] = useSavedChoice<NewTabId>('lifehub-money-new-tab', NEW_TAB_IDS, 'due');
+  const [planView, setPlanView] = useSavedChoice('lifehub-money-new-plan', PLAN_IDS, 'week');
+  const [acctNew, setAcctNew] = useSavedChoice('lifehub-money-new-accounts', ACCT_NEW_IDS, 'checking');
+  const [owedView, setOwedView] = useSavedChoice('lifehub-money-new-owed', OWED_IDS, 'monthly');
+  const [spendNew, setSpendNew] = useSavedChoice('lifehub-money-new-spend', SPEND_NEW_IDS, 'subs');
+  const mapped: Mapped | null = !isNew
+    ? null
+    : newTab === 'due'
+      ? { tab: 'x-due' }
+      : newTab === 'plan'
+        ? PLAN_MAP[planView]
+        : newTab === 'accounts'
+          ? acctNew === 'savings' ? { tab: 'save' } : { tab: 'accounts', acct: acctNew }
+          : newTab === 'owed'
+            ? OWED_MAP[owedView]
+            : { tab: 'spend', spend: spendNew };
+  const tab: TabId = mapped ? mapped.tab : classicTab;
+  const flowView = mapped?.flow ?? flowViewC;
+  const ledgerView = mapped?.ledger ?? ledgerViewC;
+  const acctView = mapped?.acct ?? acctViewC;
+  const spendView = mapped?.spend ?? spendViewC;
   // Forecaster: every payment across its chosen range (this month's lists + each later month projected).
   const fcStore = useForecast();
   const fcDues = useMemo(() => {
@@ -5002,21 +5051,33 @@ export function MoneyPage({
     }
     return out;
   }, [ledgerView, fcStore, dues, monthDues, duesForMonth, debtFile.file?.payby, billEditsNow]);
-  const [acctView, setAcctView] = useSavedChoice('lifehub-money-accounts', ACCT_IDS, 'checking', legacyTab === 'cards' ? 'cards' : undefined);
-  const [spendView, setSpendView] = useSavedChoice('lifehub-money-spend', SPEND_IDS, 'out', legacyTab === 'subs' ? 'subs' : legacyTab === 'shop' ? 'shop' : undefined);
-  const [overviewView, setOverviewView] = useState<'overview' | 'summary'>('overview');
   // switching a tab or sub-tab eases the new view in instead of snapping (skipped when motion is reduced)
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = panelRef.current;
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     el.animate([{ opacity: 0.35, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.7,.3,1)' });
-  }, [tab, flowView, ledgerView, acctView, spendView, overviewView]);
+  }, [tab, flowView, ledgerView, acctView, spendView, overviewView, newTab, isNew]);
   const incomeList = useIncoming();
   const incoming = useMemo(() => incomingDues(incomeList, new Date(), 0, 45), [incomeList]);
   // The balancing sheet also needs this week's past days (deposits already added to an account).
   const incomingBal = useMemo(() => incomingDues(incomeList, new Date(), 14, 45), [incomeList]);
   const setTab = (t: TabId) => {
+    // In the new look a classic tab name (a link from a pop-out or the cash advance list) opens its new home.
+    if (isNew) {
+      const to: Partial<Record<TabId, () => void>> = {
+        overview: () => setNewTab('due'),
+        flow: () => setNewTab('plan'),
+        plan: () => (setNewTab('plan'), setPlanView('extra')),
+        accounts: () => setNewTab('accounts'),
+        save: () => (setNewTab('accounts'), setAcctNew('savings')),
+        debts: () => (setNewTab('owed'), setOwedView('report')),
+        owed: () => (setNewTab('owed'), setOwedView('payoff')),
+        spend: () => setNewTab('spending'),
+      };
+      to[t]?.();
+      return;
+    }
     setTabState(t);
     writeSaved(TAB_KEY, t);
   };
@@ -5442,16 +5503,167 @@ export function MoneyPage({
             ) : null}
           </div>
         ) : null}
+        <MoneyDesignSwitch design={design} onChange={setDesign} />
       </div>
+  );
+
+  // ---- The new look (MoneyNew.tsx) ----
+  const cashNum = amountOf(model.cashOnHand?.text || '');
+  const buckets = dueBuckets(dues, monthDues, paidAt, today);
+  const sumOpen = (list: BillDue[]) => list.reduce((s, d) => s + (d.bill.amount || 0), 0);
+  // What this week's cash has to cover: late, this week, and fee deadlines inside 7 days.
+  const coverDue = sumOpen(buckets.late) + sumOpen(buckets.week) + sumOpen(buckets.fee.filter(d => d.days <= 7));
+  const cover = coverText(cashNum, coverDue);
+  const todayKey = dayKey(today);
+  const nextInDue = incoming.find(d => d.due >= todayKey);
+  const toPlan = (v: (typeof PLAN_IDS)[number]) => () => (setNewTab('plan'), setPlanView(v));
+  const rail = (
+    <CoverRail
+      onHand={cashNum}
+      onHandText={cashText}
+      due={coverDue}
+      nextIn={nextInDue ? { day: nextInDue.due, amount: nextInDue.item.amount, source: nextInDue.item.source } : undefined}
+      tools={[
+        { label: 'Balance the week', onClick: toPlan('week') },
+        { label: 'Forecast the next weeks', onClick: toPlan('forecast') },
+        { label: 'Plan extra payments', onClick: toPlan('extra') },
+        { label: 'Choose what pays what', onClick: toPlan('from') },
+      ]}
+    />
+  );
+  const loansLeft = activeLoans.reduce((t, l) => t + (l.bal || 0), 0);
+  const liabSum = dashOwed.reduce((t, o) => t + o.sum, 0);
+  const owedTotal = (cardsOwed || 0) + loansLeft + liabSum + dashCredit.collections.sum;
+  const shopOpen = neededNow.length + (openNeeded?.rows.length || 0);
+  const newTabs = (
+    <NewMoneyTabs
+      tab={newTab}
+      onTab={setNewTab}
+      figures={{
+        due: buckets.late.length ? { text: `${buckets.late.length} late`, hot: true } : buckets.fee.some(d => d.days <= 7) ? { text: 'fee soon', hot: true } : { text: money(dueWeek) || '$0' },
+        plan: cover.left !== undefined ? { text: cover.left >= 0 ? `${money(cover.left) || '$0'} left` : `${money(-cover.left)} short`, hot: cover.left < 0 } : undefined,
+        accounts: { text: cashText },
+        owed: { text: money(owedTotal) },
+        spending: { text: `${money(subsMonthly) || '$0'}/mo` },
+      }}
+      tail={
+        <>
+          {paneSlot !== undefined ? <UpdateFiguresButton model={model} monthDues={monthDues} onSave={save} /> : null}
+          {paneSlot !== undefined && model.sheetUrl ? (
+            <a className="skm-tail-link" href={model.sheetUrl} target="_blank" rel="noopener noreferrer">
+              Sheet ↗
+            </a>
+          ) : null}
+          <MoneyDesignSwitch design={design} onChange={setDesign} />
+        </>
+      }
+    />
+  );
+  const newTop = !isNew ? null : (
+    <div className="mnx-top">
+      {newTab === 'due' ? (
+        <DueDeck
+          dues={dues}
+          monthDues={monthDues}
+          paidAt={paidAt}
+          onPaid={onPaid}
+          onOpen={panelApi.openDue}
+          cashText={cashText}
+          calendar={<MonthBoard duesFor={duesForMonth} thisMonth={monthDues} paidAt={paidAt} model={model} onPaid={onPaid} />}
+          checkoff={<MonthView dues={monthDues} carry={carryDues} paidAt={paidAt} model={model} onPaid={onPaid} />}
+          checkoffGrouped={<LedgerByCategory dues={monthDues} paidAt={paidAt} model={model} onPaid={onPaid} hidePaid={false} />}
+          rail={rail}
+          after={
+            <>
+              {financeTasks ? (
+                <Section tone="plan" title="Financial focus" hint="The Radall tasks and what needs attention first: tickets, renewals, the big items.">
+                  {financeTasks}
+                </Section>
+              ) : null}
+              <Fold title="Account checks and daily updates" meta="Fetching Refresh log · daily update log">
+                <RefreshLinksCtx.Provider value={refreshLinks}>
+                  <FetchRefreshLog />
+                </RefreshLinksCtx.Provider>
+                <DailyUpdatesLog />
+              </Fold>
+            </>
+          }
+        />
+      ) : null}
+      {newTab === 'plan' ? (
+        <>
+          <NewAnswer tone="plan" main={cover.main} loud={cover.loud} sub="Balancing, forecasting and extra payments, together." />
+          <div className="mnx-plan-rail">{rail}</div>
+          <NewChips
+            label="Plan tools"
+            value={planView}
+            onChange={setPlanView}
+            options={[['week', 'Balance the week', money(dueWeek)], ['month', `Balance ${monthName}`, money(sum(restOfMonth))], ['forecast', 'Forecast'], ['extra', 'Extra payments'], ['from', 'What pays what']]}
+          />
+        </>
+      ) : null}
+      {newTab === 'accounts' ? (
+        <>
+          <NewAnswer tone="cash" main={`${cashText} cash.`} loud={model.cards?.total?.[2]?.text ? `${model.cards.total[2].text} left on cards.` : undefined} sub="What you can spend right now." />
+          <NewChips
+            label="Accounts"
+            value={acctNew}
+            onChange={setAcctNew}
+            options={[['checking', 'Checking & savings', cashText], ['cards', 'Credit cards', model.cards?.total?.[2]?.text ? `${model.cards.total[2].text} free` : ''], ['savings', 'Savings funds', model.accounts?.total?.[2]?.text || ''], ['assets', 'Assets', `${ASSETS.length}`]]}
+          />
+        </>
+      ) : null}
+      {newTab === 'owed' ? (
+        <>
+          <NewAnswer tone="owed" main={`${money(owedTotal) || '$0'} owed.`} loud={dashCredit.collections.n ? `${dashCredit.collections.n} past due.` : undefined} sub="Cards, loans, pay later, advances, tickets and past-due accounts." />
+          <FigureTiles
+            tiles={[
+              { label: 'Cards', value: model.cards?.total?.[1]?.text || '—', note: cardsUsed !== undefined ? `${cardsUsed}% used` : undefined, hot: (cardsUsed || 0) >= 50, onClick: () => setOwedView('monthly') },
+              { label: 'Loans', value: money(loansLeft) || '$0', note: `${activeLoans.length} paying down`, onClick: () => setOwedView('monthly') },
+              { label: 'Pay later', value: money(payLaterOwedTotal(plOwed)) || '$0', onClick: () => setOwedView('paylater') },
+              { label: 'Cash advances', value: money(dashOwed.find(o => o.label === 'Cash advance')?.sum) || '$0', onClick: () => setOwedView('cash') },
+              { label: 'Tickets & other', value: money(liabSum - (dashOwed.find(o => o.label === 'Pay later')?.sum || 0) - (dashOwed.find(o => o.label === 'Cash advance')?.sum || 0)) || '$0', onClick: () => setOwedView('payoff') },
+              { label: 'Past due', value: `${dashCredit.collections.n}`, note: dashCredit.collections.n ? money(dashCredit.collections.sum) : 'none open', hot: dashCredit.collections.n > 0, onClick: () => setOwedView('report') },
+            ]}
+          />
+          <NewChips
+            label="Owed"
+            value={owedView}
+            onChange={setOwedView}
+            options={[['monthly', 'Monthly payments'], ['paylater', 'Pay later'], ['payoff', 'Pay off'], ['cash', 'Cash advances'], ['report', 'Credit report']]}
+          />
+        </>
+      ) : null}
+      {newTab === 'spending' ? (
+        <>
+          <NewAnswer tone="shop" main={`${money(subsMonthly) || '$0'} a month in subscriptions.`} loud={shopOpen ? `${shopOpen} to restock or buy.` : undefined} sub="What renews, and what you need or want." />
+          <NewChips label="Spending" value={spendNew} onChange={setSpendNew} options={[['subs', 'Subscriptions', `${money(subsMonthly) || '$0'}/mo`], ['shop', 'Shopping', `${shopOpen}`]]} />
+        </>
+      ) : null}
+      {tab === 'x-monthly' ? (
+        <div className="mny-stack">
+          <Section tone="card" title="Card balances" figure={model.cards?.total?.[1]?.text} figureLabel={cardsUsed !== undefined ? `${cardsUsed}% used` : ''} href={link('Randy')}>
+            <CardsTable model={model} monthDues={monthDues} paidAt={paidAt} onOpen={panelApi.openCard} />
+          </Section>
+          <Section tone="plan" title="Loans" figure={money(loansLeft)} figureLabel="left to pay" href={link('Credit Matrix')}>
+            <LoansTable model={model} monthDues={monthDues} paidAt={paidAt} cell={cell} onOpen={panelApi.openLoan} />
+            <AddBar kind="loan" />
+          </Section>
+          <Section tone="due" title="Pay later plans" figure={money(payLaterOwedTotal(plOwed))} figureLabel="owed">
+            <PayLaterCards model={model} paidAt={paidAt} />
+          </Section>
+        </div>
+      ) : null}
+    </div>
   );
 
   return (
     <PaneHeadContext.Provider value={undefined}>
     <MoneyPanelCtx.Provider value={panelApi}>
     <SheetQueueCtx.Provider value={sheetQueueValue}>
-    <div ref={foldRoot} className="settings-view money-view mny skm" data-finance-view={tab}>
+    <div ref={foldRoot} className={`settings-view money-view mny skm${isNew ? ' is-new-look' : ''}`} data-finance-view={tab} data-look={design}>
       {paneSlot === undefined ? <header className="mb-finance-toolbar"><h1 className="sk-large">Money</h1>{financeTools}</header> : null}
-      {financeTabs}
+      {isNew ? newTabs : financeTabs}
       {paneSlot !== undefined && note ? (
         <p className={`money-note is-${note.tone}`} role="status">
           {note.text}
@@ -5460,8 +5672,10 @@ export function MoneyPage({
 
 
       <div className="mny-panel" role="tabpanel" ref={panelRef}>
+        {newTop}
         {tab === 'overview' ? <SubTabs label="Overview views" value={overviewView} onChange={setOverviewView} options={[["overview", "Overview"], ["summary", "Summary"]]} /> : null}
         {tab === 'overview' ? viewHead : null}
+        {!isNew ? (
         <section className="mb-summary-dashboard" hidden={tab !== 'overview' || overviewView !== 'summary'} aria-label="Summary Dashboard">
           <h2 className="sk-hl">Summary</h2>
       <MoneyDash
@@ -5482,7 +5696,8 @@ export function MoneyPage({
           </RefreshLinksCtx.Provider>
           <DailyUpdatesLog />
         </section>
-        {tab === 'flow' ? (
+        ) : null}
+        {tab === 'flow' && !isNew ? (
           <SubTabs
             label="Week, month or ledger"
             value={flowView}
@@ -5494,13 +5709,13 @@ export function MoneyPage({
             ]}
           />
         ) : null}
-        {tab === 'flow' && flowView === 'ledger' ? (
+        {tab === 'flow' && flowView === 'ledger' && !isNew ? (
           <div className="money-ledger-toolbar">
             <SubTabs label="Ledger view" value={ledgerView} onChange={setLedgerView} options={[['date', 'By date'], ['category', 'By category'], ['selector', 'Selector tool'], ['forecast', 'Forecaster']]} />
             <button type="button" className="sk-btn is-small" aria-pressed={hidePaid} onClick={() => { setHidePaid(!hidePaid); writeSaved('lifehub-money-ledger-hide-paid', !hidePaid); }}>{hidePaid ? 'Show paid items' : 'Hide paid items'}</button>
           </div>
         ) : null}
-        {tab === 'accounts' ? (
+        {tab === 'accounts' && !isNew ? (
           <SubTabs
             label="Accounts"
             value={acctView}
@@ -5508,7 +5723,7 @@ export function MoneyPage({
             options={[['checking', 'Checking & savings', model.cashOnHand?.text ? `${model.cashOnHand.text} on hand` : model.accounts?.total?.[1]?.text], ['cards', 'Credit cards', model.cards?.total?.[1]?.text ? `${model.cards.total[1].text} owed` : ''], ['assets', 'Assets', '']]}
           />
         ) : null}
-        {tab === 'spend' ? (
+        {tab === 'spend' && !isNew ? (
           <SubTabs
             label="Spending"
             value={spendView}
@@ -5516,7 +5731,7 @@ export function MoneyPage({
             options={[['out', 'All', money(weekLeft(OUT_KINDS))], ['bills', 'Bills', `${billsLeft}`], ['paylater', 'Pay Later', money(payLaterOwedTotal(plOwed))], ['cash', 'Cash advances', money(weekLeft(['cash']))], ['subs', 'Subscriptions', `${money(subsMonthly)}/mo`], ['from', 'Pay from', ''], ['shop', 'Shopping', `${neededNow.length + (openNeeded?.rows.length || 0)}`]]}
           />
         ) : null}
-        {tab !== 'overview' ? viewHead : null}
+        {tab !== 'overview' && !isNew ? viewHead : null}
         {tab === 'flow' && flowView === 'week' ? (
           <div className="mny-stack">
             <WeekBoard dues={dues} monthDues={monthDues} paidAt={paidAt} onPaid={onPaid} onOpen={panelApi.openDue} onAdd={k => setBalancePicks([k], true)} isAdded={k => book.plan.picks.has(k)}>

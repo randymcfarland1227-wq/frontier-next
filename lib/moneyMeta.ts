@@ -20,6 +20,7 @@
  *   asset:<id>   → { value, valueAt, note, links, total, payment, bal, asOf, paymentsLeft, start, billKey }  Balances → Assets (lib/assets.ts)
  *   score:<id>   → { creditScore }                    one bureau's credit score on one day, typed in on Life Hub (lib/creditScores.ts)
  *   upd:<id>     → { billUpdate }                     one payment's news: due / paid / didn't go through, or another payment (lib/billUpdates.ts)
+ *   ui:money-design → { moneyDesign }                 Money's Classic / New look switch (app/components/MoneyNew.tsx); unset = New
  * A removed entry keeps `gone: true` so the removal syncs too.
  */
 
@@ -107,6 +108,8 @@ export type MetaEntry = {
   creditScore?: import('./creditScores').LoggedScore;
   /** upd:<id> (lib/billUpdates.ts): one payment's state from a payment pop-out (didn't go through, still due, another payment) */
   billUpdate?: import('./billUpdates').BillUpdate;
+  /** ui:money-design (app/components/MoneyNew.tsx): which Money look is on; unset = the new one */
+  moneyDesign?: 'classic' | 'new';
 };
 
 /** One change to a loan's balance logged on Life Hub: a payment marked Paid, or a credit / adjustment typed in the loan pop-out. */

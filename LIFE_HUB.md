@@ -618,3 +618,15 @@ and no way to turn a list into one task's subtasks.
 - A checked-off Self task now still opens its pop-out (PriorityBoard `doneSelfItem`, keys `self:<id>` and `<site>:self:<id>`), with "Not done yet" in place of Done, so a done money check's Agent check card stays reachable.
 - The board's PriorityPanel is keyed by task, so opening a subtask from its parent no longer carries the parent's typed note into the subtask's pop-out.
 - Dec 26, later (Randy): his Weekly Finances Review row in Doing Now said 0/3 subtasks while its pop-out had 2 done. The row only counted plain subtasks' own done mark. It now counts like the pop-out (`subDone` in PriorityBoard): a linked subtask is done when its task is done on its site, a bill subtask when the bill is cleared, plus the site's own steps.
+
+## Money new look + Classic / New switch (Dec 26)
+- Randy, Dec 26: build his "Money tab redesign" review's five-tab design into Money, with a small switch between the
+  classic look and the new one while he learns it (like Outlook's). Switch = "New look" pill at the right of the Money tab
+  row in both looks (`MoneyDesignSwitch`); saved in cloud moneyMeta `ui:money-design` `{ moneyDesign }`, unset = New.
+- New look (`app/components/MoneyNew.tsx`, `money-new.css`): Due · Plan · Accounts · Owed · Spending, one answer line per tab.
+  Each new tab + chip maps onto the classic view it shows (`PLAN_MAP` / `OWED_MAP` / mapping in MoneyPage), so lists aren't
+  drawn twice and every classic tool keeps working. New-only pieces: Due's deck (Pay-by fee deadlines as rows at the top, Late,
+  This week by day, Rest of the month, Early next month, Paid this month folded with Undo; List · Calendar · Check off the
+  month), the "Will this week's cash cover it?" rail (beside Due on wide screens, top of Plan), Owed's figure tiles and
+  Owed › Monthly payments (cards + loans + pay later). Due's buckets (`dueBuckets`) read the same dues / paidAt as classic.
+- Device keys: lifehub-money-due-view, lifehub-money-new-tab/-plan/-accounts/-owed/-spend.

@@ -19,6 +19,7 @@
  *   review:habit:<habit id> → { habitReview, name, note, markedOn }  a habit marked for the weekly review (lib/habitReview.ts)
  *   asset:<id>   → { value, valueAt, note, links, total, payment, bal, asOf, paymentsLeft, start, billKey }  Balances → Assets (lib/assets.ts)
  *   score:<id>   → { creditScore }                    one bureau's credit score on one day, typed in on Life Hub (lib/creditScores.ts)
+ *   upd:<id>     → { billUpdate }                     one payment's news: due / paid / didn't go through, or another payment (lib/billUpdates.ts)
  *   ui:money-design → { moneyDesign }                 Money's Classic / New look switch (app/components/MoneyNew.tsx); unset = New
  * A removed entry keeps `gone: true` so the removal syncs too.
  */
@@ -105,6 +106,8 @@ export type MetaEntry = {
   habitReview?: boolean;
   /** score:<id> (lib/creditScores.ts): one bureau's credit score on one day, typed in by Randy */
   creditScore?: import('./creditScores').LoggedScore;
+  /** upd:<id> (lib/billUpdates.ts): one payment's state from a payment pop-out (didn't go through, still due, another payment) */
+  billUpdate?: import('./billUpdates').BillUpdate;
   /** ui:money-design (app/components/MoneyNew.tsx): which Money look is on; unset = the new one */
   moneyDesign?: 'classic' | 'new';
 };

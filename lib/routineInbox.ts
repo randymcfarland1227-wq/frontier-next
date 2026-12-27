@@ -10,6 +10,10 @@
  * Updates (`kind: 'update'`, Randy 2026-12-23): things the check already added or changed from an email. Nothing to
  * confirm; they show in their own Updates list until he marks them read, makes one a task, or asks for a change.
  *
+ * Payments (Randy 2026-12-26): an item about one payment can carry `bill` = { name, due: YYYY-MM-DD, amount?, status:
+ * 'due' | 'paid' | 'failed', kind?, note? }. Money then shows that payment in that state (lib/billUpdates.ts): a
+ * second payment the same month gets its own row, "failed" reopens one marked paid. Kept unless dismissed.
+ *
  * Ids are stable (the routine builds them from the email / item), and the routine never re-adds an id that
  * already exists, so anything Randy marks Done or Dismissed stays gone on later days.
  */
@@ -43,6 +47,8 @@ export type InboxItem = {
   answeredAt?: string;
   /** Made into a task from its right-click menu: where it went ("Finances", "Finance › Confirmations"). Cleared from the list as handled. */
   task?: { where: string; at: string };
+  /** One payment's news for Money (lib/billUpdates.ts InboxBill) */
+  bill?: import('./billUpdates').InboxBill;
   at: string;
 };
 export type InboxStore = Record<string, InboxItem>;

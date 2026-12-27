@@ -935,6 +935,13 @@ export function rowChangeEdits(item: MoneyItem | undefined, change: { amount?: n
   const dc = item.cells.date;
   if (change.date && change.date !== item.date && dc && !dc.formula && dc.tab === item.cells.name.tab && dc.r === item.cells.name.r)
     out.push({ tab: dc.tab, r: dc.r, c: dc.c, expect: dc.text, value: sheetDateText(change.date, dc.text) });
+  // A logged card row (More Cards, e.g. Atlas) is one row re-dated every statement: moving a crossed-out row to a
+  // later day is the next statement, so it isn't paid yet. Un-cross it, or the new statement reads as paid.
+  if (item.logged && item.skipped && change.date && item.date && change.date > item.date && out.some(e => 'value' in e && e.c === dc?.c)) {
+    const un = crossOffEdit(item, false);
+    // First, while every cell still reads as the sheet has it (the edit checks the first cell's text).
+    if (un) out.unshift(un);
+  }
   return out;
 }
 

@@ -11,15 +11,16 @@
   background: radial-gradient(130% 90% at 0% 0%, color-mix(in srgb, var(--ws-bg) 88%, #fff 5%), var(--ws-bg) 70%);
   transition: background-color .35s ease, border-color .25s ease, box-shadow .25s ease;
 }
-/* Flex, not grid: the page always takes all the height left under the title, so every square fills its box (Dec 26 fix:
-   the page used to sit in an auto row and shrink to its text, so empty squares were one line tall). */
-.sk-app .sk-ws-pane .sk-ws-doc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.sk-app .sk-ws-pane .sk-ws-doc > * { flex: none; }
-.sk-app .sk-ws-pane .sk-ws-doc > .sk-ws-page, .sk-app .sk-ws-pane .sk-ws-doc > div:not(.sk-ws-page):not([hidden]) { flex: 1 1 0; min-height: 0; }
-.sk-app .sk-ws-pane .sk-ws-page { display: flex; flex-direction: column; min-height: 0; }
-.sk-app .sk-ws-pane .sk-ws-page > .sk-ws-edit { flex: 1 1 0; min-height: 0; }
+/* Split and square only (Dec 26): flex, not grid, so the page takes all the height left under the title and every
+   square fills its box. Single view keeps its own layout (toolbar, then a 56vh page), so none of this touches it
+   (Dec 27 fix: these rules used to reach Single too and squeezed its page to one line under the toolbar). */
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane .sk-ws-doc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane .sk-ws-doc > * { flex: none; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane .sk-ws-doc > .sk-ws-page,
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane .sk-ws-doc > div:not(.sk-ws-page):not(.sk-ws-bar):not([hidden]) { flex: 1 1 0; min-height: 0; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane .sk-ws-page { display: flex; flex-direction: column; min-height: 0; }
+.sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane .sk-ws-page > .sk-ws-edit { flex: 1 1 0; min-height: 0; }
 .sk-app .sk-ws-pane .sk-ws-page[hidden] { display: none; }
-.sk-app .sk-ws-pane .sk-ws-edit { flex: 1; }
 
 /* Layouts: a clean left/right split, and a clean 2×2 square whose four squares are always the same size. */
 .sk-app .sk-ws-grid { display: grid; gap: 12px; min-width: 0; }

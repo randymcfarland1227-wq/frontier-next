@@ -636,3 +636,14 @@ and no way to turn a list into one task's subtasks.
   groups and the cover card via `useRememberedOpen`); Due groups are glass cards with one row style; the cover card and
   Owed's figures are slim strips; every classic view inside the new look gets one card / head / table / button / field style
   from the scoped block at the end of `money-new.css` (`.mny.is-new-look .mny-panel …`).
+
+## Bills someone else pays: Xfinity Mobile hidden (Dec 29)
+- Randy, Dec 29: the Xfinity Mobile bill is in his name but his mom and sister pay it, so it shouldn't show anywhere in Life Hub.
+- `lib/notMine.ts` `NOT_MINE` lists such bills (name pattern, whose, since). Nothing is deleted: the cloud records stay and
+  the view skips them. Applied in `useLifeSubs` (hub subscriptions/bills), `useInboxStore` → `shownInbox` (Needs you,
+  Daily Updates log, payment updates), the dues lists in `life-hub.tsx` (billResolved, moneyDues, duesForMonth → Money,
+  Daily Brief, Center, heads-up), `visibleLedger` (a "Paid Xfinity Mobile" mark earns no credit) and `subDeciding.decisions`.
+- Debts and collections stay (TSI / Credence collection for an old Xfinity Mobile account is on his credit report):
+  `money:debt:` dues, inbox group `debts`, and text naming a collector or settlement are never hidden.
+- Taking a name off `NOT_MINE` brings everything back. The daily update routine (on his Mac:
+  `~/.claude/scheduled-tasks/life-hub-daily-updates/SKILL.md`) should also skip the bill; Life Hub hides it either way.

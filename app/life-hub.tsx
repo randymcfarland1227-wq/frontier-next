@@ -161,6 +161,7 @@ import { applyBillEdits, useBillEdits } from '../lib/billEdits';
 import { applyCycleUpdates, billUpdateEntry, collectBillUpdates, crossedDues, resolveBillUpdates, type BillUpdate } from '../lib/billUpdates';
 import { publishBillUpdates } from '../lib/billUpdatesShown';
 import { useInboxStore } from '../lib/routineInbox';
+import { isNotMinePaid, withoutNotMine } from '../lib/notMine';
 import { cardUtilization, crossOffEdit, loadCachedMoney, moneyBillDues, parseMoney, pullMoneySnapshot, renameEdits, rowChangeEdits, type CellEdit, type MoneySnapshot } from '../lib/money';
 import { useSheetSaves } from '../lib/sheetQueue';
 import { lockNow } from '../lib/locks';
@@ -672,6 +673,8 @@ export function LifeHub() {
     const entries: typeof taggedLedger.entries = {};
     for (const [k, e] of Object.entries(taggedLedger.entries)) {
       if (earnsNoCredit(e.source, e.title, focusConfig)) continue;
+      // A Paid mark on a bill someone else pays (lib/notMine.ts) isn't Randy's.
+      if (isNotMinePaid(e.source, e.taskId, e.title)) continue;
       // A bucket picked on Task sorting re-sorts past completions of that task too.
       const picked = ruleFor(e.source, e.title, e.taskId, taskRules).area;
       entries[k] =
@@ -1084,7 +1087,7 @@ export function LifeHub() {
   }, [visibleLedger]);
   const billResolved = useMemo(() => {
     const none = new Set<string>();
-    const known = applyBillEdits([
+    const known = withoutNotMine(applyBillEdits([
       ...moneyBillDues(moneyModel, none),
       ...payPlanDues(payPlans, none),
       ...withoutSheetTwins(lifeSubDues(lifeSubs, none), moneyBillDues(moneyModel, none)),
@@ -1092,7 +1095,7 @@ export function LifeHub() {
       ...findingPaymentDues(findings, none),
       ...debtDues(debts.file?.items || [], debts.marks, none),
       ...(schedule?.bills || []).flatMap(b => billDues(b, none, new Date(), 45)),
-    ], billEdits);
+    ], billEdits));
     return resolveBillUpdates(known, crossedDues(moneyModel), billUpdates, ledgerPaidAt);
   }, [moneyModel, payPlans, lifeSubs, moneyMeta, extraCards, findings, debts.file, debts.marks, schedule, billEdits, billUpdates, ledgerPaidAt]);
   const paidKeys = useMemo(() => new Set(Object.keys(billResolved.paidAt)), [billResolved]);
@@ -1107,7 +1110,8 @@ export function LifeHub() {
       const now = new Date();
       const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
       const fromUpdates = billResolved.added.filter(d => !paidKeys.has(d.key) && d.days >= -45 && d.days <= 120).map(d => ({ ...d, days: Math.round((fromDayKey(d.due).getTime() - t0) / 86_400_000) }));
-      return applyBillEdits(withUpdateAmounts([...sheet, ...payPlanDues(payPlans, paidKeys), ...withoutSheetTwins(lifeSubDues(lifeSubs, paidKeys), moneyBillDues(moneyModel, new Set<string>())), ...hubCardDues(moneyModel, moneyMeta, extraCards, paidKeys), ...findingPaymentDues(findings, paidKeys), ...debtDues(debts.file?.items || [], debts.marks, paidKeys), ...fromUpdates]), billEdits);
+      // Bills someone else pays (Xfinity Mobile, lib/notMine.ts) never show or count.
+      return withoutNotMine(applyBillEdits(withUpdateAmounts([...sheet, ...payPlanDues(payPlans, paidKeys), ...withoutSheetTwins(lifeSubDues(lifeSubs, paidKeys), moneyBillDues(moneyModel, new Set<string>())), ...hubCardDues(moneyModel, moneyMeta, extraCards, paidKeys), ...findingPaymentDues(findings, paidKeys), ...debtDues(debts.file?.items || [], debts.marks, paidKeys), ...fromUpdates]), billEdits));
     },
     [moneyModel, payPlans, paidKeys, billEdits, lifeSubs, extraCards, moneyMeta, findings, debts.file, debts.marks, billResolved, withUpdateAmounts],
   );
@@ -1142,7 +1146,7 @@ export function LifeHub() {
       ...(schedule?.bills || []).flatMap(b => billDues(b, none, now, 45)),
       ...billResolved.added.filter(d => !all0.has(d.key)),
     ];
-    const out = applyBillEdits(withUpdateAmounts(all), billEdits).filter(inMonth);
+    const out = withoutNotMine(applyBillEdits(withUpdateAmounts(all), billEdits)).filter(inMonth);
     if (isNow) return out;
     const t0 = new Date(real.getFullYear(), real.getMonth(), real.getDate()).getTime();
     const seen = new Set<string>();

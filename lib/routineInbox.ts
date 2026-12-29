@@ -19,6 +19,7 @@
  */
 import { useEffect, useState } from 'react';
 import { readSaved, writeSaved } from './storage';
+import { isNotMineInbox } from './notMine';
 
 export const INBOX_KEY = 'lifehub-routine-inbox';
 const EVENT = 'lifehub:routine-inbox';
@@ -128,10 +129,13 @@ export function splitUpdateTitle(title: string): { verb?: string; name: string }
   return m ? { verb: m[1], name: m[2] } : { name: title };
 }
 
+/** The store without bills someone else pays (lib/notMine.ts): kept in the cloud, never shown or counted. */
+export const shownInbox = (s: InboxStore): InboxStore => Object.fromEntries(Object.entries(s).filter(([, i]) => !(i && isNotMineInbox(i))));
+
 export function useInboxStore(): InboxStore {
-  const [s, setS] = useState<InboxStore>(() => loadInbox());
+  const [s, setS] = useState<InboxStore>(() => shownInbox(loadInbox()));
   useEffect(() => {
-    const on = () => setS(loadInbox());
+    const on = () => setS(shownInbox(loadInbox()));
     window.addEventListener(EVENT, on);
     window.addEventListener('lifehub:synced', on);
     const t = window.setTimeout(on, 0);

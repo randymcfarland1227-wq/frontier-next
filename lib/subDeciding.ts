@@ -14,6 +14,7 @@ import { addDays, dayKey, fromDayKey, startOfDay, type BillDue } from './schedul
 import { metaName, setMeta, type MetaEntry, type MoneyMeta } from './moneyMeta';
 import { billRuleKey, setBillEnd } from './billEdits';
 import { loadLifeSubs, updateLifeSub, type SubStatus } from './lifeSubs';
+import { isNotMine } from './notMine';
 import { readSaved, writeSaved } from './storage';
 
 /** Days before a renewal that the reminder starts. */
@@ -30,7 +31,7 @@ export type Decision = { key: string; entry: MetaEntry };
 /** Every subscription with a Deciding mark or an answer, by its key. */
 export function decisions(meta: MoneyMeta): Decision[] {
   return Object.entries(meta)
-    .filter(([k, e]) => k.startsWith('decide:') && !e.gone && e.decide)
+    .filter(([k, e]) => k.startsWith('decide:') && !e.gone && e.decide && !isNotMine(e.name, k.slice(7)))
     .map(([key, entry]) => ({ key, entry }));
 }
 

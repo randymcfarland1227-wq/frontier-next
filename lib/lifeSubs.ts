@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { readSaved, writeSaved, STORAGE_KEYS } from './storage';
 import { addDays, dayKey, daysBetween, fromDayKey, startOfDay, type BillDue } from './schedule';
+import { isNotMineSub } from './notMine';
 
 export type SubStatus = 'active' | 'trial' | 'paused' | 'cancelled';
 
@@ -121,7 +122,8 @@ export function useLifeSubs(): LifeSub[] {
       window.removeEventListener('lifehub:synced', reload);
     };
   }, []);
-  return subs.filter(s => !s.removed);
+  // Bills someone else pays (lib/notMine.ts) stay saved but never show.
+  return subs.filter(s => !s.removed && !isNotMineSub(s));
 }
 
 const charges = (s: LifeSub) => !s.removed && (s.status === 'active' || s.status === 'trial');

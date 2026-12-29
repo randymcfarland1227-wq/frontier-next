@@ -6,7 +6,7 @@
  * into .sk-app), with one column per chunk (a brief section, or a site). Titles first; tap one to open it.
  * The numbers on the boxes are unchanged; each pop-out lists what that number counts.
  */
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { BriefSection } from "../../lib/dailyBrief";
 import type { CompletionLedger } from "../../lib/completions";
 import { isReopened } from "../../lib/completions";
@@ -22,7 +22,7 @@ import { ReviewDot } from "../components/HabitReview";
 import { useHabitReview } from "../../lib/habitReview";
 import { useInProgress } from "../../lib/inProgress";
 import { HABIT_TYPES, HABIT_TYPE_CHUNKS, baseHabitId, setHabitType } from "../../lib/habitTypes";
-import { logTickTick, type LogOutcome } from "../../lib/ticktickLog";
+import { clearTickTickLog, logTickTick, LOG_LABEL, type LogOutcome } from "../../lib/ticktickLog";
 import { openResearch } from "../../lib/research";
 import { bListMove } from "../../lib/bList";
 import { REFRESH_EVENT } from "../../lib/syncNow";
@@ -38,6 +38,12 @@ export type PopRow = {
   mark?: ReactNode;
   /** Extra class on the check (the in-progress glow). */
   checkClass?: string;
+  /** Small mark buttons after the title (Skip / Uncompleted / Won't do), like Daily Rhythm's row buttons (Randy, Dec 29). */
+  acts?: { label: string; hint: string; run: () => void }[];
+  /** Marked in this pop-out: the row stays put, struck through, with this tag (done, skipped, uncompleted, won't do). */
+  marked?: string;
+  /** Takes the mark back (habit skip / uncompleted). */
+  undo?: () => void;
 };
 export type PopCol = { id: string; title: string; tone: string; rows: PopRow[]; count?: number; more?: string; open?: () => void; hint?: string };
 
@@ -98,10 +104,14 @@ function HeadPop({
               {c.rows.length ? (
                 <ul className="sk-hp-rows">
                   {c.rows.map((r) => {
-                    const cls = [r.late ? "is-late" : "", r.check ? "has-check" : ""].filter(Boolean).join(" ") || undefined;
+                    const cls = [r.late ? "is-late" : "", r.check || r.marked ? "has-check" : "", r.marked ? "is-marked" : ""].filter(Boolean).join(" ") || undefined;
                     const body = (
                       <>
-                      {r.check ? (
+                      {r.marked ? (
+                        <span className="sk-hp-check is-marked" aria-hidden="true">
+                          <Icon name={r.marked === "done" ? "check" : "minus"} size={10} />
+                        </span>
+                      ) : r.check ? (
                         <button type="button" className={`sk-hp-check${r.checkClass ? ` ${r.checkClass}` : ""}`} onClick={r.check} aria-label={`${r.checkLabel || "Done"}: ${r.title}`} title={r.checkLabel || "Done"}>
                           <Icon name="check" size={10} />
                         </button>
@@ -125,6 +135,24 @@ function HeadPop({
                           {r.note ? <small>{r.note}</small> : null}
                         </span>
                       )}
+                      {r.marked ? (
+                        <span className="sk-hp-acts">
+                          <em className="sk-hp-tag">{r.marked}</em>
+                          {r.undo ? (
+                            <button type="button" className="sk-hp-act" onClick={r.undo} title="Take back the mark">
+                              Undo
+                            </button>
+                          ) : null}
+                        </span>
+                      ) : r.acts?.length ? (
+                        <span className="sk-hp-acts">
+                          {r.acts.map((a) => (
+                            <button key={a.label} type="button" className="sk-hp-act" onClick={a.run} title={a.hint} aria-label={`${a.label}: ${r.title}`}>
+                              {a.label}
+                            </button>
+                          ))}
+                        </span>
+                      ) : null}
                       </>
                     );
                     return r.menu ? (
@@ -390,7 +418,68 @@ export function HabitsTasksPop({
   const { meta } = useMoneyMeta();
   const review = useHabitReview();
   const ip = useInProgress();
-  const tickLog = (t: TaskItem, o: LogOutcome) => void logTickTick(t, o).then((ok) => ok && window.dispatchEvent(new Event(REFRESH_EVENT)));
+  // Marks made in this pop-out (Randy, Dec 29): the row stays where it was, struck through with its tag, until the
+  // pop-out closes (Daily Rhythm keeps marked habits in place the same way). Skip / Uncompleted get an Undo there.
+  const [marked, setMarked] = useState<Record<string, { item: TaskItem; state: LogOutcome | "done" }>>({});
+  const [msg, setMsg] = useState("");
+  const say = (m: string) => {
+    setMsg(m);
+    window.setTimeout(() => setMsg(""), 4000);
+  };
+  const mark = (t: TaskItem, state: LogOutcome | "done") => setMarked((m) => ({ ...m, [t.id]: { item: t, state } }));
+  const unmark = (id: string) =>
+    setMarked((m) => {
+      const { [id]: _gone, ...rest } = m;
+      void _gone;
+      return rest;
+    });
+  const tickLog = (t: TaskItem, o: LogOutcome) => {
+    mark(t, o);
+    void logTickTick(t, o).then((ok) => {
+      if (ok) window.dispatchEvent(new Event(REFRESH_EVENT));
+      else {
+        unmark(t.id);
+        say(`${o === "skipped" ? "Skip" : o === "notdone" ? "Uncompleted" : "Won't do"} wasn't saved to TickTick`);
+      }
+    });
+  };
+  const undo = (id: string) => {
+    unmark(id);
+    void clearTickTickLog(id).then((ok) => {
+      if (ok) window.dispatchEvent(new Event(REFRESH_EVENT));
+      else say("Undo wasn't saved to TickTick");
+    });
+  };
+  const done = (t: TaskItem) => {
+    mark(t, "done");
+    complete?.(t);
+  };
+  // Keep each row's first spot while the pop-out is open, so marked rows don't jump.
+  const [order] = useState(() => new Map<string, number>());
+  const spot = (id: string) => {
+    if (!order.has(id)) order.set(id, order.size);
+    return order.get(id)!;
+  };
+  const isHabit = (t: TaskItem) => t.kind === "habit" || t.id.startsWith("habit-");
+  const withMarked = (open: TaskItem[], habits: boolean) => {
+    const ids = new Set(open.map((t) => t.id));
+    const extra = Object.values(marked)
+      .filter((m) => !ids.has(m.item.id) && isHabit(m.item) === habits)
+      .map((m) => m.item);
+    return [...open, ...extra].sort((a, b) => spot(a.id) - spot(b.id));
+  };
+  const markedRow = (t: TaskItem): Partial<PopRow> => {
+    const m = marked[t.id];
+    if (!m) return {};
+    return {
+      marked: m.state === "done" ? "done" : LOG_LABEL[m.state],
+      undo: m.state === "skipped" || m.state === "notdone" ? () => undo(t.id) : undefined,
+      check: undefined,
+      acts: undefined,
+      menu: undefined,
+      open: undefined,
+    };
+  };
   // Habits: the same right-click lines as Daily Rhythm's habit rows (review mark, Type…) plus TickTick's Skip / Uncompleted.
   const habitMenu = (h: TaskItem, type: HabitTypeId) => (): RowMenuItem[] => {
     const picked = Boolean(meta[`habit-type:${baseHabitId(h.id)}`] && !meta[`habit-type:${baseHabitId(h.id)}`].gone);
@@ -422,8 +511,16 @@ export function HabitsTasksPop({
       { label: "↓ Move to B-list", hidden: !toB, onSelect: () => toB?.(true) },
     ];
   };
+  // Same words and hints as Daily Rhythm's row buttons and the task pop-out's Won't do.
+  const habitActs = (h: TaskItem) => [
+    { label: "Skip", hint: "Skip today: you're choosing not to do it (TickTick Skip)", run: () => tickLog(h, "skipped") },
+    { label: "Uncompleted", hint: "Uncompleted: you didn't get it done (TickTick Uncompleted)", run: () => tickLog(h, "notdone") },
+  ];
+  const taskActs = (t: TaskItem) => [
+    { label: "Won't do", hint: "TickTick Won't do: closes this one without counting it done; a repeating task comes back on its next date", run: () => tickLog(t, "wontdo") },
+  ];
   const byType = new Map<HabitTypeId, TaskItem[]>();
-  for (const h of openHabits) {
+  for (const h of withMarked(openHabits, true)) {
     const t = habitTypeOf(h.id, h.title, meta);
     byType.set(t, [...(byType.get(t) || []), h]);
   }
@@ -434,53 +531,69 @@ export function HabitsTasksPop({
       title: habitTypeLabel(type),
       tone: TYPE_TONE[type] || TYPE_TONE.other,
       hint: `Open ${habitTypeLabel(type).toLowerCase()} habits`,
+      count: list.filter((h) => !marked[h.id]).length,
       rows: list.map((h) => ({
         id: h.id,
         title: h.title,
         mark: <ReviewDot id={h.id} title={h.title} />,
-        check: complete ? () => complete(h) : undefined,
+        check: complete ? () => done(h) : undefined,
         checkLabel: "Check in",
         menu: habitMenu(h, type),
+        acts: habitActs(h),
+        ...markedRow(h),
       })),
     }));
+  const taskRows = withMarked(openTasks, false);
   const cols: PopCol[] = [
     {
       id: "tasks",
       title: "Tasks",
       tone: "#6fc9ff",
-      rows: openTasks.map((t) => ({
+      count: taskRows.filter((t) => !marked[t.id]).length,
+      rows: taskRows.map((t) => ({
         id: t.id,
         title: t.title,
         note: t.due ? dueNote(t.due) : undefined,
         late: Boolean(t.due && t.due.slice(0, 10) < todayKey()),
         open: () => openTaskPanel(pinKey("ticktick", t.id)),
-        check: complete ? () => complete(t) : undefined,
+        check: complete ? () => done(t) : undefined,
         checkLabel: "Complete",
         checkClass: ip.checkClass(pinKey("ticktick", t.id)),
         menu: taskMenu(t),
+        acts: taskActs(t),
+        ...markedRow(t),
       })),
     },
     ...habitCols,
   ];
+  const leftTasks = openTasks.filter((t) => !marked[t.id]).length;
+  const leftHabits = openHabits.filter((h) => !marked[h.id]).length;
   return (
     <HeadPop
       label="Habits & Tasks"
       icon="repeat"
-      summary={`${openTasks.length} ${openTasks.length === 1 ? "task" : "tasks"} and ${openHabits.length} ${openHabits.length === 1 ? "habit" : "habits"} left · ${tasksLogged + habitsLogged} logged today`}
+      summary={`${leftTasks} ${leftTasks === 1 ? "task" : "tasks"} and ${leftHabits} ${leftHabits === 1 ? "habit" : "habits"} left · ${tasksLogged + habitsLogged} logged today`}
       cols={cols}
       empty="Nothing left from TickTick today."
       onClose={onClose}
       footer={
-        <button
-          type="button"
-          className="sk-hp-foot"
-          onClick={() => {
-            onClose();
-            openTickTick();
-          }}
-        >
-          Open the TickTick page <Icon name="chevron" size={11} />
-        </button>
+        <div className="sk-hp-footrow">
+          {msg ? (
+            <span className="sk-hp-msg" role="status">
+              {msg}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="sk-hp-foot"
+            onClick={() => {
+              onClose();
+              openTickTick();
+            }}
+          >
+            Open the TickTick page <Icon name="chevron" size={11} />
+          </button>
+        </div>
       }
     />
   );

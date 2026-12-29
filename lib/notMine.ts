@@ -38,7 +38,7 @@ export const withoutNotMine = <T extends BillDue>(list: T[]): T[] => list.filter
 export const isNotMineSub = (s: LifeSub) => isNotMine(s.name);
 
 /** A daily-update finding or update. Debt findings (group "debts") always stay. */
-export const isNotMineInbox = (i: InboxItem) => i.group !== 'debts' && isNotMine(i.id.replace(/-/g, ' '), i.title, i.detail, i.bill?.name);
+export const isNotMineInbox = (i: InboxItem) => i.group !== 'debts' && isNotMine((i.id || '').replace(/-/g, ' '), i.title, i.detail, i.bill?.name);
 
 /** A "Paid …" completion for a not-mine bill (Done Today, area credit). */
 export const isNotMinePaid = (source: string, taskId: string, title?: string) =>

@@ -36,14 +36,20 @@ html[data-scrolling] .sk-app .tp-deco > .tpd-photo { animation-play-state: pause
 
 /* ── Palette: the --tp-* paint the shared pack rules use, plus Deco's own --dc-* ── */
 html[data-pack="deco"] .sk-app {
-  --dc-gold: #d9b26a; --dc-gold-hi: #f6dc9c; --dc-gold-lo: #8f6a2b; --dc-onyx: #0c0a07;
-  --dc-metal: linear-gradient(180deg, #efd7a0 0%, #d8b46c 55%, #b98f48 100%);
-  --dc-type: #e8cf96;
-  /* Gatsby jewels beside the gold: the green light, peacock, sapphire, ruby, amethyst and pearl */
-  --dc-emerald: #22b07e; --dc-peacock: #1fa0a8; --dc-sapphire: #4a86e8; --dc-ruby: #d6405e; --dc-amethyst: #a06ae6; --dc-pearl: #f4ecdc;
+  --dc-gold: #c9a15a; --dc-gold-hi: #ecd3a0; --dc-gold-lo: #8a6630; --dc-onyx: #0c0f1a;
+  --dc-metal: linear-gradient(180deg, #ecd3a0 0%, #c9a15a 55%, #9a7238 100%);
+  /* Deco palette (Randy 2026-12-30: "art deco has such a rich color palette", from the Gatsby palettes he sent):
+     midnight and Deco navy for the lacquer, parlor teal, the green light, wine, copper, cover cobalt, blush and
+     champagne beside the gold. Gold is one accent among them, not the whole look. */
+  --dc-midnight: #121628; --dc-navy: #31364c; --dc-parlor: #3f93a6; --dc-parlor-deep: #2b6372; --dc-emerald: #2aa77e;
+  --dc-wine: #c25a63; --dc-wine-deep: #7a3b3f; --dc-copper: #c27652; --dc-copper-deep: #5d372e; --dc-cobalt: #5b7fd8;
+  --dc-blush: #d6b6aa; --dc-champagne: #cfbea4; --dc-pearl: #f2efe6;
+  --dc-type: #e6d6b8;
+  /* the older names, kept so every rule below follows the new palette */
+  --dc-peacock: var(--dc-parlor); --dc-sapphire: var(--dc-cobalt); --dc-ruby: var(--dc-wine); --dc-amethyst: var(--dc-blush);
   --dc-jewel: var(--dc-emerald);
-  --dc-rule: color-mix(in srgb, var(--dc-gold) 55%, transparent);
-  --dc-rule-soft: color-mix(in srgb, var(--dc-gold) 22%, transparent);
+  --dc-rule: color-mix(in srgb, var(--dc-champagne) 50%, transparent);
+  --dc-rule-soft: color-mix(in srgb, var(--dc-champagne) 20%, transparent);
   --dc-font-title: "Josefin Sans", "DM Sans", system-ui, sans-serif;
   --dc-font-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
   /* stepped corner fan, drawn for the top-left corner; mirrored copies via the four background layers below */
@@ -58,83 +64,86 @@ html[data-pack="deco"] .sk-app {
 }
 
 html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app {
-  --tp-base: #050403; --tp-bg: #050403;
-  --tp-side: #0b0906;
+  --tp-base: #0b0e19; --tp-bg: #0b0e19;
+  --tp-side: #121628;
   --tp-side-paint:
-    repeating-linear-gradient(90deg, transparent 0 13px, #d9b26a0a 13px 14px),
-    radial-gradient(120% 40% at 50% 0%, #3a2a1280 0%, transparent 70%),
-    linear-gradient(180deg, #16120b 0%, #0b0906 55%, #060504 100%);
-  --tp-side-tx: #f3e6c8; --tp-side-edge: #b8913f;
-  --tp-side-glow: inset -1px 0 0 #f6dc9c22, inset -5px 0 0 #0b0906, inset -6px 0 0 #d9b26a3d, 8px 0 34px #000000a6;
-  --tp-nav-on: linear-gradient(180deg, #1f9c72 0%, #126247 100%); --tp-nav-on-tx: #f4ecdc; --tp-accent: #e9c77b;
+    repeating-linear-gradient(90deg, transparent 0 13px, #cfbea40a 13px 14px),
+    radial-gradient(120% 34% at 50% 0%, #2b63724d 0%, transparent 70%),
+    radial-gradient(120% 30% at 50% 100%, #7a3b3f40 0%, transparent 70%),
+    linear-gradient(180deg, #1d2338 0%, #141a2d 55%, #0d1120 100%);
+  --tp-side-tx: #ece2cc; --tp-side-edge: #9a7a48;
+  --tp-side-glow: inset -1px 0 0 #ecd3a01f, inset -5px 0 0 #121628, inset -6px 0 0 #cfbea433, 8px 0 34px #000000a6;
+  --tp-nav-on: linear-gradient(180deg, #3f93a6 0%, #235463 100%); --tp-nav-on-tx: #f6efe0; --tp-accent: #c9a15a;
   --tp-hero:
-    radial-gradient(45% 120% at 12% 120%, #22b07e30 0%, transparent 62%),
-    radial-gradient(45% 120% at 88% 120%, #d6405e26 0%, transparent 62%),
-    radial-gradient(60% 120% at 50% 130%, #c9973f2b 0%, transparent 62%),
-    linear-gradient(180deg, #0f1412f2 0%, #0b0906f2 60%, #070604f5 100%);
-  --tp-hero-edge: #c9a057; --tp-hero-tx: #fbf1da;
-  --tp-hero-shadow: inset 0 0 0 4px #0b0906, inset 0 0 0 5px #d9b26a44, inset 0 1px 0 #f6dc9c33, 0 18px 48px #000000c0;
-  --tp-hero-sheen: linear-gradient(100deg, transparent 32%, #f6dc9c1c 44%, #fff4d82a 50%, #f6dc9c1c 56%, transparent 68%);
+    radial-gradient(45% 120% at 10% 120%, #2b637266 0%, transparent 62%),
+    radial-gradient(45% 120% at 90% 120%, #7a3b3f59 0%, transparent 62%),
+    radial-gradient(50% 120% at 50% 130%, #c9a15a26 0%, transparent 62%),
+    linear-gradient(180deg, #1a2036f2 0%, #121628f2 60%, #0d1120f5 100%);
+  --tp-hero-edge: #a8885a; --tp-hero-tx: #f6efe0;
+  --tp-hero-shadow: inset 0 0 0 4px #121628, inset 0 0 0 5px #cfbea440, inset 0 1px 0 #ecd3a02e, 0 18px 48px #000000c0;
+  --tp-hero-sheen: linear-gradient(100deg, transparent 32%, #ecd3a01a 44%, #fff4d826 50%, #ecd3a01a 56%, transparent 68%);
   --tp-greet-glow: 0 1px 0 #000, 0 0 24px #00000099;
-  --tp-ro-base: #0d0b08; --tp-ro-mix: 22%; --tp-ro-tx: #fbf1da; --tp-ro-shadow: #000000b3;
-  /* jewel tones: ruby, emerald, champagne, sapphire, amethyst */
-  --tp-t1: #d6405e; --tp-t2: #22b07e; --tp-t3: #e0b45a; --tp-t4: #4a86e8; --tp-t5: #a06ae6;
-  --tp-head-tx: #e8cf96; --tp-head-glow: none;
-  /* containers: warm onyx paper, cream ink, gold-lined glass */
-  --sk-page: #050403; --sk-grid: #120e09; --sk-paper: #15110c; --sk-side: #0b0906; --sk-wash: #0000004d;
-  --sk-ink: #f6ecd6; --sk-ink-2: #d9c9a6; --sk-line: #d9b26a2b; --sk-hover: #f6dc9c12;
-  --sk-tint: #3fcf98; --sk-edge: #d9b26a66; --sk-alert: #e0506c; --sk-alert-ink: #ffb3c0; --sk-on-fill: #0c0a07;
-  --sk-needs: #e0b45a; --sk-needs-soft: #3a2c12; --sk-done: #1f7a58; --sk-open: #2a4f8a; --sk-habit: #1d6f74;
-  --sk-sched: #5a3d86; --sk-ground: #4a3a20; --sk-marvel: #7a2a40; --sk-ops: #6a4020; --sk-focus: #7a5a20; --sk-role: #3a3a40; --sk-vent: #4a4a20;
-  --gl-panel-bg: linear-gradient(150deg, #0f201ad6, #0b0906c4 55%, #1a0d14c4); --gl-panel-border: #d9b26a5c;
-  --gl-panel-shadow: 0 24px 60px #000000b8, inset 0 1px 0 #f6dc9c2e;
-  --gl-group-a: #1a14090f; --gl-group-b: #0806040a; --gl-group-mixa: 14%; --gl-group-mixb: 6%; --gl-group-border: #d9b26a33;
+  --tp-ro-base: #121729; --tp-ro-mix: 26%; --tp-ro-tx: #f6efe0; --tp-ro-shadow: #000000b3;
+  /* tiles: wine, the green light, Gatsby gold, cobalt, parlor teal */
+  --tp-t1: #c25a63; --tp-t2: #2aa77e; --tp-t3: #c9a15a; --tp-t4: #5b7fd8; --tp-t5: #3f93a6;
+  --tp-head-tx: #e6d6b8; --tp-head-glow: none;
+  /* containers: midnight-navy paper, pearl ink, champagne-lined glass with a parlor and wine glow */
+  --sk-page: #0b0e19; --sk-grid: #141a2c; --sk-paper: #161b2d; --sk-side: #121628; --sk-wash: #0000004d;
+  --sk-ink: #f3ece0; --sk-ink-2: #c9bfae; --sk-line: #cfbea42b; --sk-hover: #cfbea414;
+  --sk-tint: #5fb6c8; --sk-edge: #cfbea459; --sk-alert: #e0646c; --sk-alert-ink: #ffb8bd; --sk-on-fill: #0c0f1a;
+  --sk-needs: #d9ac62; --sk-needs-soft: #3a2e1a; --sk-done: #1f7a5e; --sk-open: #2e4a8a; --sk-habit: #2b6372;
+  --sk-sched: #6a3e30; --sk-ground: #4a3a26; --sk-marvel: #7a3b3f; --sk-ops: #5d372e; --sk-focus: #7a5a2c; --sk-role: #31364c; --sk-vent: #3b4a3a;
+  --gl-panel-bg: linear-gradient(150deg, #19324ad9, #151a2ce0 52%, #2a1a24d9); --gl-panel-border: #cfbea452;
+  --gl-panel-shadow: 0 24px 60px #000000b8, inset 0 1px 0 #ecd3a026;
+  --gl-group-a: #1a223a14; --gl-group-b: #0b0e190d; --gl-group-mixa: 14%; --gl-group-mixb: 6%; --gl-group-border: #cfbea433;
   --gl-group-shadow: 0 8px 26px #0000005c;
-  --gl-row-bg: linear-gradient(145deg, #f6dc9c12, #ffffff05); --gl-row-border: #d9b26a2b; --gl-row-shadow: 0 4px 14px #00000052;
-  --sk-glass-rim: #d9b26a40; --sk-glass-shadow: 0 6px 16px #00000066, inset 0 1px 0 #f6dc9c26;
-  --sk-glass-lift: 0 10px 24px #0000007a, 0 0 0 1px #d9b26a40, inset 0 1px 0 #f6dc9c33;
-  --sk-glass-disc: #f6dc9c26; --sk-glass-track: #d9b26a14; --sk-glass-on: #f6ecd6;
-  --sk-primary-fill: linear-gradient(180deg, #22b07e4d, #0f5a4040); --sk-primary-fill-hi: linear-gradient(180deg, #2fc78f66, #13704f52);
-  --sk-primary-rim: #e2c27e8c; --sk-primary-tx: #f4ecdc; --sk-primary-glow: 0 4px 16px #22b07e33;
+  --gl-row-bg: linear-gradient(145deg, #cfbea412, #ffffff05); --gl-row-border: #cfbea42b; --gl-row-shadow: 0 4px 14px #00000052;
+  --sk-glass-rim: #cfbea440; --sk-glass-shadow: 0 6px 16px #00000066, inset 0 1px 0 #ecd3a01f;
+  --sk-glass-lift: 0 10px 24px #0000007a, 0 0 0 1px #cfbea440, inset 0 1px 0 #ecd3a02e;
+  --sk-glass-disc: #cfbea426; --sk-glass-track: #cfbea414; --sk-glass-on: #f3ece0;
+  --sk-primary-fill: linear-gradient(180deg, #2aa77e59, #12604a47); --sk-primary-fill-hi: linear-gradient(180deg, #34bd8f6e, #15705659);
+  --sk-primary-rim: #cfbea48c; --sk-primary-tx: #f6efe0; --sk-primary-glow: 0 4px 16px #2aa77e33;
   /* dashboard ambient colours (DashMotion reads these) */
-  --hb-fx-1: #e9c77b; --hb-fx-2: #22b07e; --hb-fx-3: #d6405e;
+  --hb-fx-1: #c9a15a; --hb-fx-2: #3f93a6; --hb-fx-3: #c25a63;
 }
 
 html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
-  --tp-base: #f0a860; --tp-bg: #f0a860;
-  --tp-side: #120e09;
+  --tp-base: #e8a86a; --tp-bg: #e8a86a;
+  --tp-side: #1a2034;
   --tp-side-paint:
-    repeating-linear-gradient(90deg, transparent 0 13px, #e9c77b0d 13px 14px),
-    radial-gradient(120% 40% at 50% 0%, #6a4a1c80 0%, transparent 70%),
-    linear-gradient(180deg, #1d170e 0%, #120e09 60%, #0b0906 100%);
-  --tp-side-tx: #f6ead0; --tp-side-edge: #a77d2e;
-  --tp-side-glow: inset -1px 0 0 #f6dc9c33, inset -5px 0 0 #120e09, inset -6px 0 0 #d9b26a4d, 8px 0 30px #3a1d0a55;
-  --tp-nav-on: linear-gradient(180deg, #1f9c72 0%, #126247 100%); --tp-nav-on-tx: #f4ecdc; --tp-accent: #f3d995;
+    repeating-linear-gradient(90deg, transparent 0 13px, #cfbea40d 13px 14px),
+    radial-gradient(120% 34% at 50% 0%, #3f93a64d 0%, transparent 70%),
+    radial-gradient(120% 30% at 50% 100%, #c25a6333 0%, transparent 70%),
+    linear-gradient(180deg, #252c44 0%, #1a2034 60%, #121628 100%);
+  --tp-side-tx: #f2e8d4; --tp-side-edge: #9a7a48;
+  --tp-side-glow: inset -1px 0 0 #ecd3a033, inset -5px 0 0 #1a2034, inset -6px 0 0 #cfbea44d, 8px 0 30px #1a203455;
+  --tp-nav-on: linear-gradient(180deg, #3f93a6 0%, #235463 100%); --tp-nav-on-tx: #f6efe0; --tp-accent: #c9a15a;
   --tp-hero:
-    radial-gradient(60% 120% at 50% 130%, #e9a64a33 0%, transparent 62%),
-    linear-gradient(180deg, #1a130bf0 0%, #120e09f0 60%, #0b0906f2 100%);
-  --tp-hero-edge: #b8913f; --tp-hero-tx: #fff6e0;
-  --tp-hero-shadow: inset 0 0 0 4px #120e09, inset 0 0 0 5px #d9b26a4d, inset 0 1px 0 #f6dc9c40, 0 16px 40px #3a1d0a73;
-  --tp-hero-sheen: linear-gradient(100deg, transparent 32%, #f6dc9c22 44%, #fff4d833 50%, #f6dc9c22 56%, transparent 68%);
+    radial-gradient(45% 120% at 10% 120%, #3f93a64d 0%, transparent 62%),
+    radial-gradient(45% 120% at 90% 120%, #c25a6340 0%, transparent 62%),
+    linear-gradient(180deg, #252c44f0 0%, #1a2034f0 60%, #121628f2 100%);
+  --tp-hero-edge: #a8885a; --tp-hero-tx: #f6efe0;
+  --tp-hero-shadow: inset 0 0 0 4px #1a2034, inset 0 0 0 5px #cfbea44d, inset 0 1px 0 #ecd3a040, 0 16px 40px #1a203466;
+  --tp-hero-sheen: linear-gradient(100deg, transparent 32%, #ecd3a022 44%, #fff4d833 50%, #ecd3a022 56%, transparent 68%);
   --tp-greet-glow: 0 1px 0 #000, 0 0 24px #00000099;
-  --tp-ro-base: #120e09; --tp-ro-mix: 24%; --tp-ro-tx: #fff6e0; --tp-ro-shadow: #3a1d0a66;
-  --tp-t1: #d6405e; --tp-t2: #22b07e; --tp-t3: #e0b45a; --tp-t4: #4a86e8; --tp-t5: #a06ae6;
-  --tp-head-tx: #3a2408; --tp-head-glow: 0 1px 0 #fff3d680;
-  /* containers: cream paper, dark brown ink, amber-lined glass */
-  --sk-paper: #fdf6e6; --sk-ink: #1f170c; --sk-ink-2: #5a4628; --sk-line: #8f6a2b2e; --sk-hover: #8f6a2b12;
-  --sk-page: #f4ead6; --sk-grid: #eadcc0; --sk-side: #f7efdd; --sk-tint: #12704f; --sk-edge: #8f6a2b; --sk-alert: #b3263f; --sk-alert-ink: #8a1023;
-  --sk-needs: #e8c46a; --sk-needs-soft: #f7ead0; --sk-done: #bfe6d2; --sk-open: #cfdcf2; --sk-habit: #bfe2e0;
-  --sk-sched: #e2d3f2; --sk-ground: #efe2c6; --sk-marvel: #f2d0da; --sk-ops: #f2dcc6; --sk-focus: #f2dcae; --sk-role: #e2ddd2; --sk-vent: #ebe5c2;
-  --gl-panel-bg: linear-gradient(150deg, #fff8e8d9, #fbefd4b8); --gl-panel-border: #b8913f80;
-  --gl-panel-shadow: 0 24px 60px #5a2e0a33, inset 0 1px 0 #ffffffcc;
-  --gl-group-border: #b8913f4d; --gl-row-border: #b8913f40;
-  --sk-glass-rim: #b8913f66;
-  --sk-primary-fill: linear-gradient(180deg, #f3d995e6, #d9a441d9); --sk-primary-fill-hi: linear-gradient(180deg, #f8e2a8f0, #e2b04fe6);
-  --sk-primary-rim: #8f6a2b; --sk-primary-tx: #2a1a06; --sk-primary-glow: 0 4px 14px #8f6a2b40;
-  --hb-fx-1: #f3d995; --hb-fx-2: #e98a4a; --hb-fx-3: #fff4dc;
+  --tp-ro-base: #1a2034; --tp-ro-mix: 26%; --tp-ro-tx: #f6efe0; --tp-ro-shadow: #1a203466;
+  --tp-t1: #c25a63; --tp-t2: #2aa77e; --tp-t3: #c9a15a; --tp-t4: #5b7fd8; --tp-t5: #3f93a6;
+  --tp-head-tx: #1f2438; --tp-head-glow: 0 1px 0 #fff6e680;
+  /* containers: pearl and champagne paper, Deco navy ink, champagne-taupe lines */
+  --sk-paper: #fbf7ef; --sk-ink: #1d2132; --sk-ink-2: #5b5666; --sk-line: #6358492e; --sk-hover: #31364c12;
+  --sk-page: #f2ebde; --sk-grid: #e8dfcd; --sk-side: #f7f1e6; --sk-tint: #2b6372; --sk-edge: #8a7a62; --sk-alert: #a83a44; --sk-alert-ink: #7a1f2a;
+  --sk-needs: #d9ac62; --sk-needs-soft: #f6ead2; --sk-done: #c6e6d8; --sk-open: #d6def2; --sk-habit: #cfe3e6;
+  --sk-sched: #f0d8cc; --sk-ground: #ece2cc; --sk-marvel: #efd6d0; --sk-ops: #ead2c4; --sk-focus: #f0e0bc; --sk-role: #dcdde6; --sk-vent: #dfe6d6;
+  --gl-panel-bg: linear-gradient(150deg, #fbf7efe0, #f1e6d6c2); --gl-panel-border: #8a7a6280;
+  --gl-panel-shadow: 0 24px 60px #1a203429, inset 0 1px 0 #ffffffcc;
+  --gl-group-border: #8a7a624d; --gl-row-border: #8a7a6240;
+  --sk-glass-rim: #8a7a6266;
+  --sk-primary-fill: linear-gradient(180deg, #3f93a6e6, #2b6372e6); --sk-primary-fill-hi: linear-gradient(180deg, #4aa5b9f0, #307083f0);
+  --sk-primary-rim: #1f4a56; --sk-primary-tx: #f6efe0; --sk-primary-glow: 0 4px 14px #2b637240;
+  --hb-fx-1: #ecd3a0; --hb-fx-2: #e08a6a; --hb-fx-3: #fff4dc;
 }
 html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section > .sk-shead .sk-title {
-  background: none; -webkit-text-fill-color: currentColor; color: #2b1a05; text-shadow: 0 1px 0 #fff3d680, 0 0 10px #fff6e0cc;
+  background: none; -webkit-text-fill-color: currentColor; color: #1f2438; text-shadow: 0 1px 0 #fff6e680, 0 0 10px #fbf7efcc;
 }
 
 /* ── Sidebar: lacquer with a gold inner rule, the brand in Deco capitals ── */
@@ -142,13 +151,13 @@ html[data-pack="deco"] .sk-app .sk-side .sk-brand {
   font-family: var(--dc-font-display); letter-spacing: .02em; font-weight: 500; color: var(--dc-type) !important; text-shadow: none;
 }
 html[data-pack="deco"] .sk-app .sk-side .sk-navi { border-radius: 6px !important; transition: background .25s ease, box-shadow .25s ease, transform .2s ease; }
-html[data-pack="deco"] .sk-app .sk-side .sk-navi:not([aria-current="page"]) { border-color: #d9b26a26 !important; }
-html[data-pack="deco"] .sk-app .sk-side .sk-navi:not([aria-current="page"]):hover { background: #d9b26a1f !important; box-shadow: inset 2px 0 0 var(--dc-gold) !important; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not([aria-current="page"]) { border-color: #cfbea426 !important; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not([aria-current="page"]):hover { background: #cfbea41f !important; box-shadow: inset 2px 0 0 var(--dc-parlor) !important; }
 html[data-pack="deco"] .sk-app .sk-side .sk-navi[aria-current="page"] {
-  box-shadow: inset 0 1px 0 #b8f0d466, 0 0 0 1px #d9b26a, 0 4px 14px #00000080, 0 0 18px #22b07e40 !important;
+  box-shadow: inset 0 1px 0 #bfe8f066, 0 0 0 1px #cfbea4, 0 4px 14px #00000080, 0 0 18px #3f93a640 !important;
 }
-html[data-pack="deco"] .sk-app .sk-sidefoot { border-top: 1px solid #d9b26a40 !important; box-shadow: 0 -4px 0 -3px #d9b26a26; }
-html[data-pack="deco"] .sk-app .sk-tabbar { border-top: 1px solid var(--dc-gold) !important; box-shadow: 0 -3px 0 -2px #d9b26a40; }
+html[data-pack="deco"] .sk-app .sk-sidefoot { border-top: 1px solid #cfbea440 !important; box-shadow: 0 -4px 0 -3px #cfbea426; }
+html[data-pack="deco"] .sk-app .sk-tabbar { border-top: 1px solid var(--dc-champagne) !important; box-shadow: 0 -3px 0 -2px #cfbea440; }
 
 /* ── Header (Home): lacquer panel, double gold rule, a fan in each corner and a sunburst rising behind ── */
 html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero { border-width: 1px !important; border-radius: 10px; }
@@ -164,7 +173,7 @@ html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero :is(.s
   color: var(--dc-type) !important; -webkit-text-fill-color: currentColor;
 }
 html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-large { font-family: var(--dc-font-title); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-status { color: #e9dcbc !important; }
+html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-status { color: #e6dcc8 !important; }
 @keyframes dc-fans-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 
 /* ── Header tiles: lacquer plaques with a stepped gold cap, a double rule and a gold sheen on hover ── */
@@ -173,7 +182,7 @@ html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--skf) 30%, transparent) 0, transparent 3px),
     linear-gradient(170deg, color-mix(in srgb, var(--skf) var(--tp-ro-mix), var(--tp-ro-base)) 0%, var(--tp-ro-base) 85%) !important;
-  border: 1px solid color-mix(in srgb, var(--dc-gold) 60%, var(--skf)) !important;
+  border: 1px solid color-mix(in srgb, var(--dc-champagne) 45%, var(--skf)) !important;
   box-shadow: inset 0 0 0 2px var(--tp-ro-base), inset 0 0 0 3px color-mix(in srgb, var(--skf) 45%, transparent), 0 8px 20px var(--tp-ro-shadow) !important;
   transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s ease;
   animation: dc-tile-in .7s cubic-bezier(.2, .8, .2, 1) both;
@@ -186,11 +195,11 @@ html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
   background: linear-gradient(105deg, transparent 35%, #fff4d833 48%, #f6dc9c55 50%, #fff4d833 52%, transparent 65%);
 }
-html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--tp-ro-base), inset 0 0 0 3px color-mix(in srgb, var(--skf) 70%, transparent), 0 0 0 1px #f6dc9c, 0 12px 26px var(--tp-ro-shadow), 0 0 22px color-mix(in srgb, var(--skf) 40%, transparent) !important; }
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--tp-ro-base), inset 0 0 0 3px color-mix(in srgb, var(--skf) 70%, transparent), 0 0 0 1px var(--dc-champagne), 0 12px 26px var(--tp-ro-shadow), 0 0 22px color-mix(in srgb, var(--skf) 40%, transparent) !important; }
 html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro:hover::after { transform: translateX(120%); transition: transform .9s ease; }
 html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-figure { font-family: var(--dc-font-title); font-weight: 700; letter-spacing: .02em; }
 html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-ro-top { letter-spacing: .08em; text-transform: uppercase; font-size: .78em; }
-html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter { background: #00000066; box-shadow: inset 0 0 0 1px #d9b26a33; border-radius: 0; }
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter { background: #00000066; box-shadow: inset 0 0 0 1px #cfbea433; border-radius: 0; }
 html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i { background: linear-gradient(90deg, color-mix(in srgb, var(--skf) 70%, #000), var(--skf), color-mix(in srgb, var(--skf) 50%, #fff)); border-radius: 0; }
 html[data-pack="deco"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(2) { animation-delay: .07s; }
 html[data-pack="deco"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(3) { animation-delay: .14s; }
@@ -211,11 +220,11 @@ html[data-pack="deco"] .sk-app .sk-section > .sk-shead .sk-title::after {
   content: ""; display: inline-block; width: 52px; height: 9px; margin-left: 12px; vertical-align: .1em;
   background: var(--dc-flourish) center / contain no-repeat; -webkit-text-fill-color: initial;
 }
-html[data-pack="deco"] .sk-app .sk-section > .sk-shead:hover { background: #d9b26a14; }
+html[data-pack="deco"] .sk-app .sk-section > .sk-shead:hover { background: color-mix(in srgb, var(--dc-jewel) 10%, transparent); }
 
 /* ── Containers: the big glass panels get a second gold rule just inside the edge (works with their round corners) ── */
 html[data-pack="deco"] .sk-app :is(#sk-brief, #sk-focus) { outline: 1px solid var(--dc-rule-soft); outline-offset: -6px; }
-html[data-pack="deco"] .sk-app :is(#sk-brief, #sk-focus) .sk-group { box-shadow: var(--gl-group-shadow), inset 0 1px 0 #f6dc9c1f; }
+html[data-pack="deco"] .sk-app :is(#sk-brief, #sk-focus) .sk-group { box-shadow: var(--gl-group-shadow), inset 0 1px 0 #ecd3a01a; }
 html[data-pack="deco"] .sk-app #sk-board { outline: 1px solid var(--dc-rule-soft); outline-offset: -6px; }
 html[data-pack="deco"] .sk-app .sk-dialog { border-color: var(--dc-rule) !important; outline: 1px solid var(--dc-rule-soft); outline-offset: -6px; }
 
@@ -224,69 +233,125 @@ html[data-pack="deco"] .sk-app .ol-cap b { font-family: var(--dc-font-title); le
 
 
 /* ── Gatsby jewels: each section, page symbol and tile carries its own colour beside the gold ── */
-html[data-pack="deco"] .sk-app .sk-section:nth-of-type(5n + 1) { --dc-jewel: var(--dc-emerald); }
-html[data-pack="deco"] .sk-app .sk-section:nth-of-type(5n + 2) { --dc-jewel: var(--dc-sapphire); }
-html[data-pack="deco"] .sk-app .sk-section:nth-of-type(5n + 3) { --dc-jewel: var(--dc-ruby); }
-html[data-pack="deco"] .sk-app .sk-section:nth-of-type(5n + 4) { --dc-jewel: var(--dc-peacock); }
-html[data-pack="deco"] .sk-app .sk-section:nth-of-type(5n + 5) { --dc-jewel: var(--dc-amethyst); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 1) { --dc-jewel: var(--dc-emerald); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 2) { --dc-jewel: var(--dc-cobalt); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 3) { --dc-jewel: var(--dc-wine); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 4) { --dc-jewel: var(--dc-parlor); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 5) { --dc-jewel: var(--dc-gold); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 6) { --dc-jewel: var(--dc-copper); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 7) { --dc-jewel: var(--dc-blush); }
 /* a jewel set in front of each section title, and the title's rule picks up the same colour */
 html[data-pack="deco"] .sk-app .sk-section > .sk-shead .sk-title::before {
   content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 11px 0 2px; vertical-align: .12em; transform: rotate(45deg);
   background: linear-gradient(135deg, color-mix(in srgb, var(--dc-jewel) 55%, #fff) 0%, var(--dc-jewel) 45%, color-mix(in srgb, var(--dc-jewel) 60%, #000) 100%);
-  box-shadow: 0 0 0 1px #e2c27e, 0 0 12px color-mix(in srgb, var(--dc-jewel) 70%, transparent);
+  box-shadow: 0 0 0 1px var(--dc-champagne), 0 0 12px color-mix(in srgb, var(--dc-jewel) 70%, transparent);
 }
 html[data-pack="deco"] .sk-app .sk-section > .sk-shead { box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--dc-jewel) 35%, transparent); }
 /* sidebar symbols: a jewel colour each, gold rim on the chip */
-html[data-pack="deco"] .sk-app .sk-navi:not(.is-site):nth-child(5n + 1) > .sk-icon { color: var(--dc-emerald); }
-html[data-pack="deco"] .sk-app .sk-navi:not(.is-site):nth-child(5n + 2) > .sk-icon { color: var(--dc-sapphire); }
-html[data-pack="deco"] .sk-app .sk-navi:not(.is-site):nth-child(5n + 3) > .sk-icon { color: var(--dc-ruby); }
-html[data-pack="deco"] .sk-app .sk-navi:not(.is-site):nth-child(5n + 4) > .sk-icon { color: var(--dc-peacock); }
-html[data-pack="deco"] .sk-app .sk-navi:not(.is-site):nth-child(5n + 5) > .sk-icon { color: var(--dc-amethyst); }
-html[data-pack="deco"] .sk-app:not([data-side="slim"]) .sk-navi:not(.is-site) > .sk-icon { box-shadow: inset 0 0 0 1px #d9b26a59, inset 0 1px 0 #ffffff1f; }
-html[data-pack="deco"] .sk-app .sk-navi:not(.is-site)[aria-current="page"] > .sk-icon { color: var(--dc-pearl); }
+/* sidebar symbols: see "Sidebar buttons" at the end */
 /* tiles: the jewel shows as a lit top edge and a soft glow on hover */
 html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro { border-top: 2px solid color-mix(in srgb, var(--skf) 85%, #fff) !important; }
-html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-figure { color: color-mix(in srgb, var(--skf) 30%, #fbf1da); }
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-figure { color: color-mix(in srgb, var(--skf) 30%, #f6efe0); }
 
 
 /* ── Every pop-out, menu and sheet: Deco lacquer with gold rules (the recolour layer moves their own colours; these
    add the Deco finish on top). ── */
 html[data-pack="deco"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact, .sk-itempop, .row-menu, .tlm-pop, .sk-sheet-wrap, dialog.finance-drawer, .gr-pop, .day-pop, .energy-pop, .focus-drawer, .sites-pop) {
-  border: 1px solid #d9b26a8c !important;
-  box-shadow: 0 26px 70px #000000b3, inset 0 1px 0 #f6dc9c33, inset 0 0 0 5px #0000001a, inset 0 0 0 6px #d9b26a26 !important;
+  border: 1px solid #cfbea48c !important;
+  box-shadow: 0 26px 70px #000000b3, inset 0 1px 0 #ecd3a02e, inset 0 0 0 5px #0000001a, inset 0 0 0 6px #cfbea426 !important;
 }
 html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact) {
-  background: linear-gradient(165deg, #0f1d18f7 0%, #0c0a07fa 50%, #170c12f7 100%) !important; color: var(--sk-ink);
+  background: linear-gradient(165deg, #172a3cf7 0%, #131829fa 50%, #24161ef7 100%) !important; color: var(--sk-ink);
 }
-html[data-pack="deco"] .sk-app .sk-dialog-back { background: #050403a6 !important; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+html[data-pack="deco"] .sk-app .sk-dialog-back { background: #0b0e19a6 !important; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 /* pop-out titles in the Deco display face */
 html[data-pack="deco"] .sk-app :is(.sk-dialog .sk-dialog-head .sk-title, .plan-panel-compact h2, .sk-dialog h2) {
   font-family: var(--dc-font-display) !important; font-weight: 500 !important; letter-spacing: .005em; color: var(--dc-type);
 }
-html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.plan-panel-compact h2) { color: #2b1a05; }
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.plan-panel-compact h2) { color: #1f2438; }
 /* the task pop-out: emerald Done with a gold rim, emerald progress, gold-edged boxes */
 html[data-pack="deco"] .sk-app .plan-panel-compact .plan-panel-done {
-  background: linear-gradient(180deg, #24b583, #127452) !important; color: #f4ecdc !important; border: 1px solid #e2c27e !important;
-  box-shadow: inset 0 1px 0 #b8f0d466, 0 4px 14px #22b07e40 !important;
+  background: linear-gradient(180deg, #2fb487, #146a50) !important; color: #f6efe0 !important; border: 1px solid #cfbea4 !important;
+  box-shadow: inset 0 1px 0 #b8f0d466, 0 4px 14px #2aa77e40 !important;
 }
-html[data-pack="deco"] .sk-app .plan-panel-compact .plan-subs-meter > span { background: linear-gradient(90deg, #e0b45a, #3fcf98) !important; }
-html[data-pack="deco"] .sk-app .plan-panel-compact :is(input[type="checkbox"], input[type="radio"]) { accent-color: #22b07e; }
-html[data-pack="deco"] .sk-app :is(input, textarea, select):focus-visible { outline-color: #e0b45a; }
+html[data-pack="deco"] .sk-app .plan-panel-compact .plan-subs-meter > span { background: linear-gradient(90deg, #3f93a6, #2fb487) !important; }
+html[data-pack="deco"] .sk-app .plan-panel-compact :is(input[type="checkbox"], input[type="radio"]) { accent-color: #2aa77e; }
+html[data-pack="deco"] .sk-app :is(input, textarea, select):focus-visible { outline-color: #5fb6c8; }
 /* the + quick add: an emerald jewel with a gold rim */
 html[data-pack="deco"] .sk-app .qa-plus {
-  color: #fff6e0; border: 1px solid #e2c27e;
-  background: radial-gradient(circle at 30% 25%, #ffffff55, transparent 55%), linear-gradient(140deg, #2fc78f, #0f5a40) !important;
-  box-shadow: 0 0 0 3px #e2c27e2e, 0 6px 16px #00000073, inset 0 1px 0 #ffffff4d !important;
+  color: #f6efe0; border: 1px solid #cfbea4;
+  background: radial-gradient(circle at 30% 25%, #ffffff55, transparent 55%), linear-gradient(140deg, #34bd8f, #12604a) !important;
+  box-shadow: 0 0 0 3px #cfbea42e, 0 6px 16px #00000073, inset 0 1px 0 #ffffff4d !important;
 }
 /* chunk colours inside the quick add and Money quick add: one jewel each */
-html[data-pack="deco"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(5n + 1) { --c: #3fcf98 !important; }
-html[data-pack="deco"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(5n + 2) { --c: #e0b45a !important; }
-html[data-pack="deco"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(5n + 3) { --c: #6fa0f0 !important; }
-html[data-pack="deco"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(5n + 4) { --c: #e86a84 !important; }
-html[data-pack="deco"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(5n + 5) { --c: #b88ae8 !important; }
-html[data-pack="deco"] .sk-app .qa-self { --sk-ink: #f6ecd6; --sk-ink-2: #d9c9a6; }
-html[data-pack="deco"] .sk-app .qa-pop textarea { color: #f6ecd6; border-color: #d9b26a4d; background: #0c0a07a6; }
-html[data-pack="deco"] .sk-app .subs-avatar { background: linear-gradient(140deg, #24b583, #127452); box-shadow: inset 0 0 0 1px #e2c27e80; }
+html[data-pack="deco"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 1) { --c: #5fb6c8 !important; }
+html[data-pack="deco"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 2) { --c: #d9ac62 !important; }
+html[data-pack="deco"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 3) { --c: #e0737c !important; }
+html[data-pack="deco"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 4) { --c: #45c195 !important; }
+html[data-pack="deco"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 5) { --c: #7d9cf0 !important; }
+html[data-pack="deco"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 6) { --c: #dd8d6a !important; }
+html[data-pack="deco"] .sk-app .qa-self { --sk-ink: #f3ece0; --sk-ink-2: #c9bfae; }
+html[data-pack="deco"] .sk-app .qa-pop textarea { color: #f3ece0; border-color: #cfbea44d; background: #0c0f1aa6; }
+html[data-pack="deco"] .sk-app .subs-avatar { background: linear-gradient(140deg, #3f93a6, #235463); box-shadow: inset 0 0 0 1px #cfbea480; }
+
+
+/* ── Sidebar buttons (Randy 2026-12-30: "in night mode the sidebar buttons get completely flushed out").
+   The shared pack rules gave the slim rail a pale box per button, a white disc behind the current page's pale
+   symbol (so it vanished) and a gold offset edge. Here each symbol sits on a lacquer disc with a fine ring in its
+   own colour; the current page is a filled parlor-teal disc with a champagne ring; no offset edge anywhere.
+   Selectors start with html[data-pack]:not(...) .frontier-shell so they outrank the shared pack rules. ── */
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not(.is-site) { --dc-nav: #5fbfd1; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 1) { --dc-nav: #45c195; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 2) { --dc-nav: #7d9cf0; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 3) { --dc-nav: #e5767f; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 4) { --dc-nav: #5fbfd1; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 5) { --dc-nav: #e2bd76; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 6) { --dc-nav: #e0916d; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 7) { --dc-nav: #e8c8bc; }
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:not(.is-site) > .sk-icon { color: var(--dc-nav) !important; }
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi[aria-current="page"] {
+  box-shadow: inset 0 1px 0 #bfe8f066, 0 0 0 1px #cfbea4, 0 4px 14px #00000080, 0 0 18px #3f93a640 !important;
+}
+/* wide sidebar: lacquer chips with a ring in the symbol's colour */
+html[data-pack="deco"] .sk-app:not([data-side="slim"]) .sk-side .sk-navi:not(.is-site) > .sk-icon {
+  background: radial-gradient(circle at 35% 28%, #ffffff17, transparent 60%), #0e1222 !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc-nav) 55%, transparent), inset 0 1px 0 #ffffff1f !important;
+}
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app:not([data-side="slim"]) .sk-side .sk-navi[aria-current="page"]:not(.is-site) > .sk-icon {
+  color: #f6efe0 !important; background: #0e122266 !important; box-shadow: inset 0 0 0 1px #cfbea4a6 !important;
+}
+/* slim rail: no box around each button, just the disc and its label */
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi,
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi:hover,
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] {
+  background: none !important; border-color: transparent !important; box-shadow: none !important; transform: none;
+}
+html[data-pack="deco"] .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi > .sk-icon,
+html[data-pack="deco"] .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-siteico {
+  width: 32px; height: 32px;
+  background: radial-gradient(circle at 35% 28%, #ffffff1a, transparent 58%), linear-gradient(180deg, #1b2136, #0d1120) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc-nav, #cfbea4) 60%, transparent), 0 2px 6px #00000066 !important;
+}
+html[data-pack="deco"] .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi:hover > .sk-icon,
+html[data-pack="deco"] .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi:hover .sk-siteico {
+  box-shadow: inset 0 0 0 1.5px var(--dc-nav, #cfbea4), 0 0 14px color-mix(in srgb, var(--dc-nav, #cfbea4) 45%, transparent) !important;
+}
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] > .sk-icon,
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] .sk-siteico {
+  color: #f6efe0 !important;
+  background: radial-gradient(circle at 35% 28%, #ffffff40, transparent 58%), linear-gradient(160deg, #4aa5b9, #235463) !important;
+  box-shadow: 0 0 0 1.5px #cfbea4, 0 0 0 4px #cfbea426, 0 4px 14px #3f93a659 !important;
+}
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi :is(.sk-navl, .sk-navs) { color: #ddd2bd !important; opacity: 1; }
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] :is(.sk-navl, .sk-navs, span) { color: #f2dcaa !important; }
+/* the sidebar's open/close button: a lacquer button with a champagne ring, not a cream square */
+html[data-pack="deco"] .sk-app .sk-side .sk-slimtoggle {
+  color: #e6d6b8 !important; border: 1px solid #cfbea466 !important;
+  background: radial-gradient(circle at 35% 28%, #ffffff1a, transparent 58%), linear-gradient(180deg, #1f2640, #121628) !important;
+  box-shadow: 0 2px 8px #00000066, inset 0 1px 0 #ffffff1a !important;
+}
+html[data-pack="deco"] .sk-app .sk-side .sk-slimtoggle:hover { border-color: #cfbea4 !important; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navgroup { border-top-color: #cfbea433 !important; }
 
 /* ── Gold spark when something is finished (decoSpark.ts draws into this layer) ── */
 .sk-app .dc-spark-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }

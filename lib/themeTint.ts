@@ -1,23 +1,25 @@
 /**
  * Colours set in code (dashboard accents, money kinds, schedule lanes, header pop-out columns…) follow the active
  * look. Under Art Deco (html[data-pack="deco"]) each colour moves to the Deco palette by the same rule the generated
- * stylesheet uses (scripts/build-deco-recolor.py): navy and indigo darks become onyx, bluish whites pearl, pale tints
- * cream, and every accent the nearest Gatsby jewel (ruby, gold, emerald, peacock, sapphire, amethyst), the old violet
- * accent becoming emerald. Other looks get the colour back unchanged. Randy 2026-12-30: "the whole site needs to be
+ * stylesheet uses (scripts/build-deco-recolor.py): navy and indigo darks become midnight navy, bluish whites champagne
+ * pearl, and every accent the nearest Deco colour (wine, copper, gold, emerald, parlor teal, cobalt, blush rose), the old
+ * violet accent becoming parlor teal. Other looks get the colour back unchanged. Randy 2026-12-30: "the whole site needs to be
  * themed".
  */
 
 type Jewel = [number, number]; // hue in degrees, saturation 0..1
-const JEWELS: Jewel[] = [[348, 0.72], [42, 0.72], [158, 0.66], [186, 0.62], [218, 0.66], [268, 0.58]];
+// wine, copper, Gatsby gold, the green light, parlor teal, cover cobalt, blush rose (Randy 2026-12-30)
+const JEWELS: Jewel[] = [[354, 0.5], [18, 0.52], [38, 0.52], [160, 0.58], [192, 0.46], [224, 0.58], [350, 0.42]];
 
 function jewelFor(h: number): Jewel {
-  if (h < 18 || h >= 322) return JEWELS[0];
-  if (h < 72) return JEWELS[1];
-  if (h < 170) return JEWELS[2];
-  if (h < 200) return JEWELS[3];
-  if (h < 232) return JEWELS[4];
-  if (h < 296) return JEWELS[2];
-  return JEWELS[5];
+  if (h < 10 || h >= 340) return JEWELS[0];
+  if (h < 28) return JEWELS[1];
+  if (h < 70) return JEWELS[2];
+  if (h < 170) return JEWELS[3];
+  if (h < 205) return JEWELS[4];
+  if (h < 245) return JEWELS[5];
+  if (h < 296) return JEWELS[4];
+  return JEWELS[6];
 }
 
 function parse(c: string): [number, number, number, number] | null {
@@ -76,16 +78,16 @@ export function decoColor(c: string): string {
   const hd = h * 360;
   if (s < 0.06 || l > 0.985 || l < 0.015) return c;
   if (l < 0.24) {
-    if ((hd >= 190 && hd <= 300) || s < 0.3) return fmt(fromHls(34 / 360, l, Math.min(s * 0.6, 0.2)), a);
+    if ((hd >= 190 && hd <= 300) || s < 0.3) return fmt(fromHls(228 / 360, l, Math.min(Math.max(s * 0.6, 0.12), 0.24)), a);
     const [jh, js] = jewelFor(hd);
     return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
   }
   if (l > 0.86) {
-    if ((hd >= 190 && hd <= 300) || s < 0.35) return fmt(fromHls(40 / 360, l, Math.min(0.55, Math.max(0.3, s * 0.6))), a);
+    if ((hd >= 190 && hd <= 300) || s < 0.35) return fmt(fromHls(38 / 360, l, Math.min(0.45, Math.max(0.25, s * 0.5))), a);
     const [jh, js] = jewelFor(hd);
     return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
   }
-  if (s < 0.16) return fmt(fromHls(36 / 360, l, s), a);
+  if (s < 0.16) return fmt(fromHls(34 / 360, l, s), a);
   const [jh, js] = jewelFor(hd);
   const ns = Math.max(js * 0.85, Math.min(s, js + 0.12));
   const nl = Math.min(Math.max(l, 0.3), 0.74);

@@ -9,7 +9,7 @@ const DONE_CONTROLS = ".sk-circle, .row-check, .plan-panel-done, input[type='che
 
 type Bit = { x: number; y: number; vx: number; vy: number; px: number; py: number; age: number; life: number; w: number; hot: boolean; col: string };
 /** Gold plus the Gatsby jewels: emerald, ruby, sapphire, amethyst. */
-const JEWEL = ["233,199,123", "60,210,145", "233,199,123", "240,80,110", "233,199,123", "100,160,255", "190,130,255"];
+const JEWEL = ["232,190,110", "60,200,150", "90,195,215", "230,95,110", "110,145,240", "230,140,100", "240,200,190"];
 type Ring = { x: number; y: number; age: number };
 
 export function installDecoSpark(app: HTMLElement): () => void {

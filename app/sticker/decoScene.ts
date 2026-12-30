@@ -56,7 +56,8 @@ function loadImg(name: string) {
 type Spark = { x: number; y: number; px: number; py: number; vx: number; vy: number; age: number; life: number; size: number; col: string };
 type Rocket = { x: number; y: number; vy: number; ty: number; col: string; col2: string; trail: { x: number; y: number; a: number }[] };
 /** Gold and the Gatsby jewels: emerald, ruby, sapphire, amethyst, pearl. */
-const JEWELS = ["255,206,120", "70,225,155", "245,80,110", "100,160,255", "195,130,255", "255,240,215"];
+// Deco palette (Randy Dec 30: richer than gold): Gatsby gold, emerald, parlor teal, wine, cobalt, copper, blush, champagne
+const JEWELS = ["232,190,110", "60,200,150", "90,195,215", "230,95,110", "110,145,240", "230,140,100", "240,200,190", "255,240,215"];
 
 export type DecoHandle = { setNight: (night: boolean) => void; destroy: () => void; showNow: () => void };
 

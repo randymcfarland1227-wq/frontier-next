@@ -114,8 +114,8 @@ const LOOKS = [
   { name: 'Magician · day', night: true, pack: 'magician', sels: ['.sk-app', DARK, pack('magician', '.sk-app'), pack('magician', DARK)] },
   { name: 'Magician · night', night: true, pack: 'magician', sels: ['.sk-app', DARK, pack('magician', '.sk-app'), pack('magician', DARK)] },
   // The Sword in the Stone also keeps its deep glass by day (life-hub.tsx sets the shell dark; only the sky changes).
-  { name: 'Camelot · day', night: true, pack: 'camelot', sels: ['.sk-app', DARK, pack('camelot', '.sk-app'), pack('camelot', '.frontier-shell .sk-app'), pack('camelot', DARK)] },
-  { name: 'Camelot · night', night: true, pack: 'camelot', sels: ['.sk-app', DARK, pack('camelot', '.sk-app'), pack('camelot', '.frontier-shell .sk-app'), pack('camelot', DARK)] },
+  { name: 'Camelot · day', night: true, pack: 'camelot', sels: ['.sk-app', DARK, pack('camelot', '.sk-app'), pack('camelot', '.frontier-shell[data-color-mode] .sk-app'), pack('camelot', DARK)] },
+  { name: 'Camelot · night', night: true, pack: 'camelot', sels: ['.sk-app', DARK, pack('camelot', '.sk-app'), pack('camelot', '.frontier-shell[data-color-mode] .sk-app'), pack('camelot', DARK)] },
 ];
 const parsed = CSS_ORDER.filter((f) => existsSync(join(ROOT, f))).map((f) => rules(readFileSync(join(ROOT, f), 'utf8')));
 function tokensFor(look) {

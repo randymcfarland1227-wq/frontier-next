@@ -63,7 +63,7 @@ html[data-pack="camelot"] .sk-app {
   --cm-shadow: 0 18px 50px #00000059, 0 2px 8px #00000040;
   --cm-r: 18px;
 }
-html[data-pack="camelot"] .frontier-shell .sk-app {
+html[data-pack="camelot"] .frontier-shell[data-color-mode] .sk-app {
   --tp-base: #05070d; --tp-bg: #05070d;
   --tp-side: #070b16;
   --tp-side-paint: linear-gradient(180deg, #0b1326c7 0%, #070c1ad1 100%);

@@ -157,6 +157,16 @@ def decls(body):
         prop, val = d.split(":", 1)
         prop = prop.strip(); val = val.strip()
         # corners stay as the app draws them (the 2px "forged" corners read as dated, Randy 2026-12-30)
+        # the sticker look's heavy ink outlines and hard offset shadows read as dated under glass (Randy 2026-12-30:
+        # "looks like a website made in 2001"): outlines become one fine line, hard shadows a soft drop shadow
+        if "var(--sk-edge" in val:
+            imp = " !important" if "!important" in val else ""
+            if re.fullmatch(r"border(-(top|right|bottom|left))?", prop) and re.search(r"\d(\.\d+)?px\s+solid", val):
+                out.append(f"{prop}: 1px solid var(--sk-edge){imp}")
+                continue
+            if prop == "box-shadow" and re.search(r"-?\d+px\s+-?\d+px\s+0\s+var\(--sk-edge", val):
+                out.append(f"box-shadow: 0 6px 18px #00000040{imp}")
+                continue
         if not PROPS.match(prop) or not COLOR.search(val): continue
         if prop.startswith("--") and not COLOR.fullmatch(val.replace("!important", "").strip()) and "gradient" not in val and "rgb" not in val and "#" not in val:
             continue

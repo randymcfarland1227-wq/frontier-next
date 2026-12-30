@@ -21,3 +21,12 @@ liftoff-tv-pad.webp, liftoff-tv-liftoff.webp: crops of the two photos above
 liftoff-tv-earthrise.webp: Earthrise, Apollo 8, 24 Dec 1968, NASA AS08-14-2383
 liftoff-tv-flightplan.webp, liftoff-flightplan-lines.webp: from a page of the Apollo 11 Flight Plan (NASA, public domain scan)
 Edited: night grade (blue hour), edges widened, crops for the dashboard screens.
+
+The Magician photos (magician-night.webp, magician-day.webp)
+magician-night.webp: based on Edmund Dulac's 1908 illustration for Shakespeare's The Tempest (Prospero, "We are such stuff as dreams are made on"), public domain, scan via Standard Ebooks
+https://standardebooks.org/images/artworks/871.jpg
+Edited: cropped, deep violet night grade.
+magician-day.webp: based on "White garden at Sissinghurst Castle" by nick macneill, geograph.org.uk via Wikimedia Commons, CC BY-SA 2.0
+https://commons.wikimedia.org/wiki/File:White_garden_at_Sissinghurst_Castle_-_geograph.org.uk_-_2231291.jpg
+Edited: cropped (visitor removed), warm grade, enlarged. This edited file is shared under CC BY-SA 2.0.
+Card colours and ∞ mark: the Magician of the 1909 Rider-Waite-Smith tarot by Pamela Colman Smith, public domain.

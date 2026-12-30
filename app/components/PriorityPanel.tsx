@@ -19,7 +19,7 @@ import { useInProgress } from '../../lib/inProgress';
 import { useFinLinker } from './FocusCards';
 import { addOwnItem } from '../../lib/finFindings';
 import { addSelfItem, SELF_ITEMS_EVENT } from '../../lib/adapters/self';
-import type { BillDue } from '../../lib/schedule';
+import { fromDayKey, type BillDue } from '../../lib/schedule';
 import { LinkedWorksheets } from './LinkedWorksheet';
 import { AgentRun } from './AgentRun';
 import { worksheetLinkPatch } from '../../lib/worksheets';
@@ -79,6 +79,8 @@ export function PriorityPanel({
     /** Uncheck a linked task that was checked off (none: it can only be reopened on its own site) */
     reopen?: (key: string) => void;
     canReopen?: (key: string) => boolean;
+    /** How a linked subtask reads in this round: a repeating one finished last round waits ('next') until it's back */
+    round?: (step: BeforeStep) => { state: 'done' | 'open' | 'next'; nextDay?: string };
     parent?: { key: string; title: string };
   };
   /** Its lock, worked out (open or not, and what it waits on) */
@@ -141,7 +143,8 @@ export function PriorityPanel({
   const originSteps = item.steps || [];
   const allSubs = originSteps.length + subs.length;
   const fin = useFinLinker(bills);
-  const stepDone = (b: BeforeStep) => (b.pin ? Boolean(links?.status(b.pin).done) : b.fin ? fin.status(b.fin).settled : b.done);
+  const linkRound = (b: BeforeStep) => links?.round?.(b) ?? { state: links?.status(b.pin!).done ? 'done' as const : 'open' as const };
+  const stepDone = (b: BeforeStep) => (b.pin ? linkRound(b).state === 'done' : b.fin ? fin.status(b.fin).settled : b.done);
   const subsDone = originSteps.filter(x => x.done).length + subs.filter(stepDone).length;
   const ip = useInProgress();
   // Subtasks of this task: a linked one is its own site task; the rest are keyed under this task.
@@ -486,10 +489,14 @@ export function PriorityPanel({
                 if (step.pin) {
                   const ls = links?.status(step.pin);
                   const pin = step.pin;
-                  const done = stepDone(step);
+                  const round = linkRound(step);
+                  const done = round.state === 'done';
+                  // A repeating task finished last round: unticked, and it comes back on its own next round.
+                  const waiting = round.state === 'next';
+                  const backOn = waiting && round.nextDay ? fromDayKey(round.nextDay).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '';
                   const reopenable = Boolean(links?.reopen && (links.canReopen?.(pin) ?? true));
                   return (
-                    <MenuRow key={step.id} className={`${done ? 'is-done' : ''} is-linked`} title={ls?.title || step.text}
+                    <MenuRow key={step.id} className={`${done ? 'is-done' : ''}${waiting ? ' is-waiting' : ''} is-linked`} title={ls?.title || step.text}
                       items={[
                         { label: 'Open its details', onSelect: () => openTaskPanel(pin) },
                         ...(done && reopenable ? [{ label: 'Not done yet (uncheck)', onSelect: () => links?.reopen?.(pin) }] : []),
@@ -497,15 +504,15 @@ export function PriorityPanel({
                         { label: step.locks ? '🔓 Stop locking this task' : '🔒 Lock this task until it’s done', onSelect: () => setSubs(subs.map(b => (b.id === step.id ? { ...b, locks: !b.locks || undefined } : b))) },
                         { label: 'Unlink (back to its own site)', danger: true, onSelect: () => unlinkSubtask(pin) },
                       ]}>
-                      <label className="plan-sub-tick" title={done ? (reopenable ? 'Done · uncheck to reopen it' : `Done · reopen it on ${ls?.site || 'its site'}`) : `Check off on ${ls?.site || 'its site'}`}>
-                        <input type="checkbox" className={ip.checkClass(pin, done)} checked={done} disabled={!links || (done && !reopenable)}
+                      <label className="plan-sub-tick" title={waiting ? `Repeats: it comes back ${backOn ? `on ${backOn}` : 'on its next round'}` : done ? (reopenable ? 'Done · uncheck to reopen it' : `Done · reopen it on ${ls?.site || 'its site'}`) : `Check off on ${ls?.site || 'its site'}`}>
+                        <input type="checkbox" className={ip.checkClass(pin, done)} checked={done} disabled={!links || waiting || (done && !reopenable)}
                           aria-label={`${done ? 'Uncheck' : 'Check off'} ${ls?.title || step.text}`}
                           onChange={() => (done ? links?.reopen?.(pin) : links?.finish(pin))} />
                       </label>
                       <button type="button" className="plan-sub-open" onClick={() => openTaskPanel(pin)} title="Open its details">
                         <span>{ls?.title || step.text}</span>
                       </button>
-                      <small className="plan-fin-tag">↳ linked · {ls?.site || 'site'}{step.locks && !done ? ' · 🔒 locks this task' : ''}</small>
+                      <small className="plan-fin-tag">{waiting ? `↻ next round${backOn ? ` · ${backOn}` : ''}` : `↳ linked · ${ls?.site || 'site'}`}{step.locks && !done ? ' · 🔒 locks this task' : ''}</small>
                     </MenuRow>
                   );
                 }

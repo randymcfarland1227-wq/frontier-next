@@ -71,6 +71,9 @@ export type BeforeStep = {
   pin?: string;
   /** Locks its task: until this step is done, the task stays out of the All tab (it still shows on its site) */
   locks?: boolean;
+  /** A linked repeating task: its finish that belonged to the parent's last round (lib/subRounds.ts). It reads
+   *  open, or waiting for its next round, until it's finished again after this. */
+  prevDone?: string;
 };
 
 export type LaneEntry = {
@@ -83,6 +86,8 @@ export type LaneEntry = {
   before?: BeforeStep[];
   /** Subtasks: the pieces an umbrella task is made of. Never counted in any task total. */
   subs?: BeforeStep[];
+  /** A repeating task: the finish that ended its last round, once its subtasks moved on to the next (lib/subRounds.ts) */
+  round?: string;
   /** Locked until a list / task is done or a habit is checked in N times (lib/locks.ts) */
   lock?: Lock;
   /** A day for it (YYYY-MM-DD) — Priority + calendar only, never sent back to its site */

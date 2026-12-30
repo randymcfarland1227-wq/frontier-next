@@ -6,6 +6,7 @@
  * columns: Short-term focus · Goals (by type) · Projects (no site, made in Self) · Site projects (by site).
  * Same records as Short-term focus, the Goals page and the project cards, so the counts always agree.
  */
+import { Dsky } from "./LiftoffBits";
 import { useMemo, useState } from "react";
 import type { useShortTermFocus, Entry } from "../components/FocusSection";
 import { isProject } from "../../lib/selfProjects";
@@ -97,7 +98,7 @@ export function DirectionReadout({
           {parts.map((p, i) => (
             <span key={p.label}>
               {i ? <i aria-hidden="true">/</i> : null}
-              {p.n}
+              <Dsky>{String(p.n)}</Dsky>
             </span>
           ))}
         </b>

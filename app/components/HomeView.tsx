@@ -1,5 +1,6 @@
 "use client";
 
+import { OrbitPlot } from "../sticker/LiftoffBits";
 import { inFocusPlan, useFocusLinks } from "../../lib/focusLinks";
 import { LinkDevicePrompt } from "./LinkDevicePrompt";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -715,6 +716,7 @@ export function HomeView({
         summary={todaySummary}
         actions={
           <>
+          <OrbitPlot />
           {board && !center ? <PaneZoomButtons zoom={boardZoom} set={setBoardZoom} min={50} max={ZOOM_MAX} step={ZOOM_STEP} /> : null}
           <QuickAddPlus />
           <div className="sk-seg sk-viewseg" role="group" aria-label="Today view">

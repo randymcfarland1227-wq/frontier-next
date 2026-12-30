@@ -18,6 +18,7 @@ import { mountDeco, type DecoHandle } from "./decoScene";
 import { installDecoSpark } from "./decoSpark";
 import { mountMagician, type MagicianHandle } from "./magicianScene";
 import { installMagicianSpark } from "./magicianSpark";
+import { mountTraffic } from "./liftoffTraffic";
 import { installLiftoffSpark, liftoffUrl, mountLiftoff, type LiftoffHandle } from "./liftoffScene";
 import { installCamelotSpark, mountCamelot, type CamelotHandle } from "./camelotScene";
 
@@ -28,7 +29,7 @@ export const THEME_PACKS: { id: ThemePackId; name: string; hint: string; day: st
   { id: "aurora", name: "Aurora Holiday", hint: "Snowy mountains, northern lights and a sleigh now and then", day: "#0e3a2b", night: "#062a2c" },
   { id: "comic", name: "Pop Art Comic", hint: "Halftone skies, an inked city, POW and a flying hero", day: "#e8202a", night: "#5a0f8f" },
   { id: "deco", name: "Art Deco 1927", hint: "Black and gold, the Chrysler crown, searchlights and fireworks", day: "#d9a441", night: "#14100a" },
-  { id: "liftoff", name: "Mission liftoff", hint: "Saturn V on the pad, Mission Control screens, every finish fires a stage", day: "#2b4ea6", night: "#04060b" },
+  { id: "liftoff", name: "Mission liftoff", hint: "Real Apollo craft fly past, from the pad to the Moon to splashdown; every finish fires a stage", day: "#2b4ea6", night: "#04060b" },
   { id: "magician", name: "The Magician", hint: "Cards on his velvet table under Dulac's night sky; his garden by day", day: "var(--mg-sw-day)", night: "var(--mg-sw-night)" }, // swatch colours live in theme-magician.css
   { id: "camelot", name: "The Sword in the Stone", hint: "Dawn over Tintagel, a real sword rising from the stone, Arthur's stars at night", day: "#f2b54f", night: "#0d1424" },
 ];
@@ -119,6 +120,10 @@ function Liftoff({ night }: { night: boolean }) {
     // the same two NASA photos fill the right side of the Home header
     document.documentElement.style.setProperty("--ml-photo-night", `url("${liftoffUrl("liftoff-night.webp")}")`);
     document.documentElement.style.setProperty("--ml-photo-day", `url("${liftoffUrl("liftoff-day.webp")}")`);
+    // the header timeline's two ends and the ship that travels it
+    document.documentElement.style.setProperty("--ml-orbit", `url("${liftoffUrl("liftoff-moon.webp")}")`);
+    document.documentElement.style.setProperty("--ml-return", `url("${liftoffUrl("liftoff-home.webp")}")`);
+    for (const n of ["earth", "moon", "csm"]) document.documentElement.style.setProperty(`--ml-${n}`, `url("${liftoffUrl(`liftoff-fly-${n}.webp`)}")`);
     return () => {
       handle.current?.destroy();
       handle.current = null;
@@ -129,12 +134,22 @@ function Liftoff({ night }: { night: boolean }) {
   useEffect(() => {
     handle.current?.setNight(night);
   }, [night]);
+  // craft cross the whole page too, seen in the gaps and through the clear bays at night
+  const traffic = useRef<HTMLDivElement>(null);
+  useEffect(() => (traffic.current ? mountTraffic(traffic.current, night, "page") : undefined), [night]);
   // every finish fires a stage, for as long as the pack is on
   useEffect(() => {
     const app = ref.current?.closest(".sk-app") as HTMLElement | null;
     return app ? installLiftoffSpark(app) : undefined;
   }, []);
-  return <div ref={ref} className="tp-sky tp-liftoff" aria-hidden="true" />;
+  return (
+    <>
+      <div ref={ref} className="tp-sky tp-liftoff" aria-hidden="true" />
+      {/* Home is the launch. Every other page is further along: lunar orbit at night, coming home by day. */}
+      <div className="tp-sky ml-chapter" data-mode={night ? "night" : "day"} aria-hidden="true"><i /><b /></div>
+      <div ref={traffic} className="tp-sky ml-window is-page" aria-hidden="true" />
+    </>
+  );
 }
 
 /* ── The Magician (Randy 2026-12-30) ── */

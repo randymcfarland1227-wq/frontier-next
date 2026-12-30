@@ -1,3 +1,6 @@
+/** a theme colour by name (theme-liftoff.css), for the canvases */
+export const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
 /**
  * Mission liftoff backdrop and the stage-fire spark (Randy 2026-12-30: themes built on real things, not clip art).
  * Night: the Apollo 4 Saturn V on Pad 39A under floodlights (NASA S67-50531), graded to blue hour, with stars,
@@ -70,10 +73,12 @@ function mountMode(el: HTMLElement, night: boolean): () => void {
       vapour.push({ fx: Q.x + (Math.random() - 0.5) * 0.04, fy: Q.y + (Math.random() - 0.5) * 0.03, vx: (Math.random() < 0.5 ? -1 : 1) * (Math.random() * 14 + 6), vy: -(Math.random() * 4 + 1), life: 0, max: 6 + Math.random() * 5, r: 40 + Math.random() * 60, a: 0.06 + Math.random() * 0.06 });
     }
   };
+  const app = el.closest<HTMLElement>(".sk-app");
   let last = performance.now(), acc = 0, raf = 0;
   const frame = (t: number) => {
     raf = requestAnimationFrame(frame);
-    if (document.hidden || document.documentElement.dataset.scrolling) { last = t; return; }
+    // only Home shows the pad; the other pages have their own chapter of the flight (theme-liftoff.css, 27)
+    if (document.hidden || document.documentElement.dataset.scrolling || app?.dataset.page !== "home") { last = t; return; }
     const dt = Math.min(0.05, (t - last) / 1000);
     last = t;
     ctx.clearRect(0, 0, W, H);
@@ -194,6 +199,9 @@ export function installLiftoffSpark(app: HTMLElement): () => void {
       }
     }
     ctx.restore();
+    // Mission Control's answer to every poll before launch
+    ctx.globalAlpha = k < 0.12 ? k / 0.12 : fade; ctx.fillStyle = token(night ? "--ml-go" : "--ml-go-day"); ctx.font = '700 15px Jost, Futura, sans-serif'; ctx.textAlign = "left";
+    ctx.fillText("GO", x + 20, y - 4 - k * 16);
     // the core glow on the button itself
     ctx.globalAlpha = fade * 0.9; ctx.globalCompositeOperation = "lighter";
     const c = ctx.createRadialGradient(x, y, 0, x, y, 26);

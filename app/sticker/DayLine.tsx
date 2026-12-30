@@ -1,6 +1,7 @@
 "use client";
 
 import { sunTimes, towsonHours, towsonTime } from "../../lib/sun";
+import { useThemePack } from "../components/ThemeScene";
 import { Icon } from "./Icon";
 import "./dayline.css";
 
@@ -31,6 +32,8 @@ const PEAK = 25;
 const STEPS = 48;
 
 export function DayLine({ now }: { now: Date }) {
+  // Mission liftoff: midnight to midnight is the trip out, Earth at one end and the Moon at the other
+  const trip = useThemePack() === "liftoff";
   const sun = sunTimes(now);
   const nowAt = at(hours(now));
   const riseAt = at(towsonHours(sun.rise));
@@ -84,6 +87,8 @@ export function DayLine({ now }: { now: Date }) {
           <polyline points={path.join(" ")} className="sk-dl-path" />
           {done.length > 1 ? <polyline points={done.join(" ")} className="sk-dl-path is-done" /> : null}
         </svg>
+        {trip ? <i className="sk-dl-earth" aria-hidden="true" /> : null}
+        {trip ? <i className="sk-dl-moon" aria-hidden="true" /> : null}
         <div
           className={`sk-dl-orb${daytime ? " is-sun" : " is-moon"}${left}`}
           style={{ left: `${nowAt}%`, top: `${orbTop}px` }}

@@ -1,5 +1,6 @@
 "use client";
 
+import { LampRow, Seat } from "./LiftoffBits";
 import { inFocusPlan, useFocusLinks } from "../../lib/focusLinks";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { startMotion } from "../../lib/motion";
@@ -356,6 +357,7 @@ export function StickerShell({
     >
       <Icon name="navMap" />
       <span className="sk-navl">Map</span>
+      <Seat page="map" />
     </button>
   );
 
@@ -397,6 +399,7 @@ export function StickerShell({
             <Icon name="sidebar" size={14} />
           </button>
         </div>
+        <LampRow />
         <nav className="sk-nav" aria-label="Pages">
           {PAGES.map((p) => (
             <button
@@ -409,6 +412,7 @@ export function StickerShell({
             >
               <Icon name={p.icon} />
               <span className="sk-navl">{p.label}</span>
+              <Seat page={p.id} />
             </button>
           ))}
           {mapButton}

@@ -8,9 +8,9 @@
  * - Plain or bill subtask: finished last round → dropped. Still open → carried into the new round.
  * - Linked one-off task: finished last round → dropped (unlinked; its finish stays on its own site).
  * - Linked repeating Self task (`self:self-rep-<rule>-<day>`): follows its series. Once a newer occurrence
- *   exists the link moves to it; until then the row waits as "next round · <day>", unticked.
+ *   exists the link moves to it; until then it's 'next': hidden from the pop-out and left out of the count.
  * - Linked repeating TickTick task: kept; its last-round finish is remembered in `prevDone`, so it reads open
- *   (or waiting for its next round) until it's finished again.
+ *   (or hidden while waiting for its next round) until it's finished again.
  *
  * A new round = the parent is open again with a finish recorded since its last round (`entry.round`) and its
  * current occurrence is due on or after that finish's day. A subtask added after that finish belongs to the new

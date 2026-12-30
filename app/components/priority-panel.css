@@ -688,6 +688,3 @@
 .sk-app .plan-subs-list .plan-sub-open:focus-visible { outline: 2px solid var(--pp-ui, var(--sk-tint)); outline-offset: 1px; }
 .sk-app .plan-subs-list .is-done .plan-sub-name { color: var(--sk-ink-2); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--sk-ink-2) 60%, transparent); }
 .sk-app .plan-subs-list .is-done .plan-sub-open:hover > span { text-decoration: line-through underline; }
-/* A repeating linked task finished last round: unticked and quieter until its next round comes (lib/subRounds.ts) */
-.sk-app .plan-subs-list .is-waiting .plan-sub-open > span { color: var(--sk-ink-2); }
-.sk-app .plan-subs-list .is-waiting input[type="checkbox"] { opacity: .55; cursor: default; }

@@ -72,8 +72,8 @@ import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { LOG_LABEL, useTickTickOff } from "../../lib/ticktickLog";
 import { linkedWorksheetIds, worksheetLinkPatch } from "../../lib/worksheets";
 import { useInProgress } from "../../lib/inProgress";
-import { linkedState, rollRounds, selfRepeatOf, type RoundCtx } from "../../lib/subRounds";
-import { newestRepeat, nextRepeatDay } from "../../lib/selfRepeats";
+import { linkedState, rollRounds, type RoundCtx } from "../../lib/subRounds";
+import { newestRepeat } from "../../lib/selfRepeats";
 
 /** Self's stand-in detail for starred items with no note — not worth a subtext line. */
 const FILLER_DETAIL = "Captured in Self inbox";
@@ -344,12 +344,8 @@ export function PriorityBoard({
     const next = rollRounds(loadLanes(), roundCtx);
     if (next) saveLanes(next);
   }, [roundCtx]);
-  /** A linked subtask in this round: done, open, or a repeating one waiting for its next round (with its day when known). */
-  const linkedNow = (b: BeforeStep): { state: "done" | "open" | "next"; nextDay?: string } => {
-    const state = linkedState(b, roundCtx);
-    const rep = state === "next" ? selfRepeatOf(b.pin!) : null;
-    return { state, nextDay: rep ? nextRepeatDay(rep.rule, rep.day) : undefined };
-  };
+  /** A linked subtask in this round: done, open, or a repeating one waiting for its next round (hidden then). */
+  const linkedNow = (b: BeforeStep) => ({ state: linkedState(b, roundCtx) });
   const criticals = useMemo(
     () => criticalKeys(levels).map(([s, id]) => pinKey(s, id)),
     [levels],
@@ -590,7 +586,8 @@ export function PriorityBoard({
     const level = levelOf(item.source, item.id);
     // Same count as the task's pop-out (Randy 12-26: the row said 0/3 while the pop-out had 2 done): its site's own
     // steps, then its subtasks, where a linked one is done on its site and a bill one when the bill is cleared.
-    const subs = entry?.subs || [];
+    // A repeating linked subtask waiting for its own next round isn't part of this round (same as the pop-out).
+    const subs = (entry?.subs || []).filter((b) => !b.pin || linkedState(b, roundCtx) !== "next");
     const steps = item.steps || [];
     const subTotal = steps.length + subs.length;
     const subsDone = steps.filter((x) => x.done).length + subs.filter(subDone).length;

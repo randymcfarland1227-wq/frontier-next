@@ -521,6 +521,28 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .pl
   background: linear-gradient(90deg, #c276521f, #fbf7ef 40%, #fbf7ef 60%, #2aa77e1a) !important;
 }
 
+
+/* ── Today panel (Daily Brief and every other Today tab) in dark, many-coloured gold (Randy 2026-12-30: "i want the
+   daily brief and misc tabs back to that like darker like multicolored gold color"; Doing Now & Sites keeps its blue). ── */
+html[data-pack="deco"] .sk-app #sk-brief { --dc-jewel: var(--dc-gold); }
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-brief {
+  --gl-panel-bg:
+    radial-gradient(60% 80% at 0% 0%, #c9a15a47, transparent 60%),
+    radial-gradient(45% 70% at 100% 100%, #c276523d, transparent 62%),
+    radial-gradient(40% 60% at 100% 0%, #2aa77e24, transparent 60%),
+    radial-gradient(40% 60% at 0% 100%, #c25a6324, transparent 62%),
+    linear-gradient(150deg, #211a10f2 0%, #14100bf2 45%, #0f1712f0 75%, #1c1012f2 100%);
+  --gl-panel-border: #c9a15a99;
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-brief {
+  --gl-panel-bg:
+    radial-gradient(60% 80% at 0% 0%, #c9a15a59, transparent 60%),
+    radial-gradient(45% 70% at 100% 100%, #c2765240, transparent 62%),
+    radial-gradient(40% 60% at 100% 0%, #2aa77e2e, transparent 60%),
+    linear-gradient(150deg, #e6cd96 0%, #efdfba 45%, #e4e2c2 75%, #eccfbd 100%);
+  --gl-panel-border: #a8813f;
+}
+
 /* ── Gold spark when something is finished (decoSpark.ts draws into this layer) ── */
 .sk-app .dc-spark-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }
 

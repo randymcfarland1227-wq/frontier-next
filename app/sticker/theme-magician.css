@@ -101,6 +101,7 @@ html[data-pack="magician"] .frontier-shell .sk-app .sk-side {
 
 /* ── Header: the greeting in Cormorant, the date small and clean, five glass tiles ── */
 html[data-pack="magician"] .frontier-shell .sk-app[data-page="home"] .sk-hero { padding-top: 16px !important; overflow: visible !important; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero > .sk-top { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-greet { font-family: var(--mg-font-display) !important; font-style: italic; font-weight: 600 !important; color: #fbe08a !important; letter-spacing: .01em; }
 html[data-pack="magician"] .frontier-shell .sk-app .sk-hero :is(.sk-large, .sk-date) { font-family: var(--mg-font-title) !important; letter-spacing: .08em; color: #fff8e6 !important; text-decoration: none !important; background: none !important; }
 html[data-pack="magician"] .frontier-shell .sk-app .sk-hero :is(.sk-large, .sk-date) :is(span, b, u) { text-decoration: none !important; background: none !important; box-shadow: none !important; border: 0 !important; }
@@ -135,8 +136,8 @@ html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-group, .sk-bucket, .s
   position: relative; outline: none !important;
 }
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-group, .sk-bucket, .sk-brief-section, .sk-site, .sk-all-box, .sk-alltasks)::before {
-  content: "" !important; position: absolute; left: 18px; right: 18px; top: -1px; height: 2px; border-radius: 2px; pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--skf, var(--mg-gold)), transparent) !important; width: auto !important; border: 0 !important; box-shadow: 0 0 10px var(--skf, var(--mg-gold)) !important; opacity: .9;
+  content: "" !important; position: absolute; left: 22px; width: 72px !important; top: -1px; height: 2px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(90deg, var(--skf, var(--mg-gold)), transparent) !important; border: 0 !important; box-shadow: 0 0 10px var(--skf, var(--mg-gold)) !important; opacity: .9;
 }
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-gbody, .sk-brief-sections, .sk-brief-buckets) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-ghead, .sk-listh) { background: transparent !important; border: 0 !important; box-shadow: none !important; }

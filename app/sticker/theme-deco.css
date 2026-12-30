@@ -470,6 +470,10 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk
   --sk-dl-line: rgba(207, 190, 164, 0.3); --sk-dl-line-done: rgba(207, 190, 164, 0.65); --sk-dl-ahead: rgba(231, 200, 146, 0.4);
   background: linear-gradient(180deg, #1f2640, #141a2d) !important; border-color: #cfbea466 !important;
 }
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-weather {
+  background: linear-gradient(180deg, #1f2640, #141a2d) !important; border-color: #cfbea466 !important; color: #f3ece0 !important;
+}
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-weather * { color: inherit; }
 /* section titles on the photo (not the ones inside a panel): champagne on a lacquer band, readable on any sky */
 html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section:not(#sk-brief):not(#sk-focus) > .sk-shead {
   background: linear-gradient(90deg, #121628e0 0%, #121628b3 55%, transparent 100%); border-radius: 12px;

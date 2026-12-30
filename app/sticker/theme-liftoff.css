@@ -1374,3 +1374,8 @@ html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell:not([data-c
 html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] #sk-brief .sk-group.tone-needs.sk-brief { border-image: none !important; }
 html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] #sk-brief .sk-group.tone-needs.sk-brief::before { display: none; }
 html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-rhythm-rule > span { color: #10204a !important; }
+
+/* 30. Vision (Why) over the Moon and the sea: its loose headings get a plate, and the writing prompt is readable by day. */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .vz-board > header { width: fit-content; max-width: 100%; padding: 7px 12px; border-radius: 3px; background: #f3f8ffeb; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell[data-color-mode="dark"] .sk-app .vz-board > header { background: #0a1330e6; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .why-view textarea[placeholder^="No wrong answers"]::placeholder { color: #c3d2ee !important; opacity: 1; }

@@ -132,7 +132,7 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
   /* containers: pearl and champagne paper, Deco navy ink, champagne-taupe lines */
   --sk-paper: #fbf7ef; --sk-ink: #1d2132; --sk-ink-2: #5b5666; --sk-line: #6358492e; --sk-hover: #31364c12;
   --sk-page: #f2ebde; --sk-grid: #e8dfcd; --sk-side: #f7f1e6; --sk-tint: #2b6372; --sk-edge: #8a7a62; --sk-alert: #a83a44; --sk-alert-ink: #7a1f2a;
-  --sk-needs: #d9ac62; --sk-needs-soft: #f6ead2; --sk-done: #c6e6d8; --sk-open: #d6def2; --sk-habit: #cfe3e6;
+  --sk-needs: #d9ac62; --sk-needs-soft: #f6ead2; --sk-done: #c6e6d8; --sk-open: #e9e3d6; --sk-habit: #cfe3e6;
   --sk-sched: #f0d8cc; --sk-ground: #ece2cc; --sk-marvel: #efd6d0; --sk-ops: #ead2c4; --sk-focus: #f0e0bc; --sk-role: #dcdde6; --sk-vent: #dfe6d6;
   --gl-panel-bg: linear-gradient(150deg, #fbf7efe0, #f1e6d6c2); --gl-panel-border: #8a7a6280;
   --gl-panel-shadow: 0 24px 60px #1a203429, inset 0 1px 0 #ffffffcc;

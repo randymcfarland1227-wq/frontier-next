@@ -21,6 +21,7 @@ import { DirectionReadout } from "./Direction";
 import { DoneTodayPop, HabitsTasksPop, NeedsYouPop, OpenPop, type OpenSite } from "./HeaderPops";
 import type { useShortTermFocus } from "../components/FocusSection";
 import { useThemePack } from "../components/ThemeScene";
+import { AirToGround, Dsky, SkyWindow } from "./LiftoffBits";
 
 const time = (d: Date) =>
   d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -97,7 +98,7 @@ function SplitReadout({
                   aria-label={`${pc}% of ${p.label.toLowerCase()} done`}
                   style={{ "--pc": `${pc}%` } as React.CSSProperties}
                 />
-                <b className="sk-figure">{pc}%</b>
+                <b className="sk-figure"><Dsky>{`${pc}%`}</Dsky></b>
               </span>
               <small className="sk-pie-count">
                 {p.label} · {p.done}/{p.total}
@@ -171,6 +172,7 @@ function Readout({
     <button
       type="button"
       className={`sk-ro tone-${tone}`}
+      data-lit={figure > 0 ? "" : undefined}
       onClick={onPress}
       title={hint}
     >
@@ -182,7 +184,7 @@ function Readout({
         <Icon name="chevron" className="sk-ro-chev" />
       </span>
       <b className="sk-figure">
-        {figure.toLocaleString()}
+        <Dsky>{figure.toLocaleString()}</Dsky>
         {of ? <small>{of}</small> : null}
       </b>
       {meter !== undefined ? (
@@ -395,6 +397,7 @@ export function HomeTop({
 
   return (
     <div className="sk-hero">
+      <SkyWindow kind="header" />
       <header className="sk-top">
         <div>
           <p className="sk-greet">{greeting(now)} Randy</p>
@@ -410,7 +413,14 @@ export function HomeTop({
               </span>
             ) : null}
           </div>
-          <p className="sk-status">{status}</p>
+          {pack === "liftoff" ? (
+            <div className="ml-status">
+              <p className="sk-status">{status}</p>
+              <AirToGround />
+            </div>
+          ) : (
+            <p className="sk-status">{status}</p>
+          )}
         </div>
         <DayLine now={now} />
         <div className="sk-hero-actions">

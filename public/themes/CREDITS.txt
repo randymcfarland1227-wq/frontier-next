@@ -20,6 +20,16 @@ liftoff-mocr.webp: Mission Operations Control Room, Houston, 24 Jul 1969, NASA S
 liftoff-tv-pad.webp, liftoff-tv-liftoff.webp: crops of the two photos above
 liftoff-tv-earthrise.webp: Earthrise, Apollo 8, 24 Dec 1968, NASA AS08-14-2383
 liftoff-tv-flightplan.webp, liftoff-flightplan-lines.webp: from a page of the Apollo 11 Flight Plan (NASA, public domain scan)
+liftoff-fly-csm.webp: Apollo 9 command and service module, Mar 1969, NASA AS09-24-3652
+liftoff-fly-lm.webp: Apollo 11 lunar module Eagle, 20 Jul 1969, NASA AS11-44-6581
+liftoff-fly-gemini.webp: Gemini VII, Dec 1965, NASA S65-63189
+liftoff-fly-eva.webp: Ed White, first American spacewalk, Gemini IV, 3 Jun 1965, NASA S65-34635
+liftoff-fly-moon.webp, liftoff-moon.webp: the Moon from Apollo 11, Jul 1969, NASA AS11-44-6667
+liftoff-fly-earth.webp: Earth from Apollo 11, Jul 1969, NASA AS11-36-5355
+liftoff-fly-heli.webp: Navy recovery helicopter 66, 1969, NASA S69-20621
+liftoff-fly-chutes.webp, liftoff-home.webp: Apollo 14 under its parachutes, 9 Feb 1971, NASA S71-18753
+The liftoff-fly files are cut out of their photos; the helicopter's blades, the tether and the contrails are drawn.
+The radio calls in the header are from the Apollo 11 air-to-ground transcript (Apollo Flight Journal).
 Edited: night grade (blue hour), edges widened, crops for the dashboard screens.
 
 The Magician photos (magician-night.webp, magician-day.webp)

@@ -42,7 +42,7 @@ html[data-scrolling] .sk-app .tp-liftoff > .tpl-photo { animation-play-state: pa
 /* ── Palette ── */
 html[data-pack="liftoff"] .sk-app {
   --ml-font-title: "Jost", "Futura", "Century Gothic", system-ui, sans-serif;
-  --ml-font-num: "B612 Mono", "SFMono-Regular", Menlo, monospace;
+  --ml-font-num: "ML Colon", "B612 Mono", "SFMono-Regular", Menlo, monospace;
   /* screw heads in the four corners of a console panel (Dzus fasteners), drawn small and dark */
   --ml-screws:
     radial-gradient(circle at 9px 9px, #9fb0b6 0 1.4px, #1a2226 1.6px 2.8px, transparent 3px),
@@ -1230,3 +1230,147 @@ html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app[
 html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app[data-page="home"] .sk-group.sk-brief { background: linear-gradient(165deg, #0c1a4540, #070d2240 60%, #04060b4d) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] .sk-group.sk-brief { background: linear-gradient(170deg, #f1f7ffcc, #cfe2ffcc) !important; }
 
+/* ══ The programme, in motion (Randy 2026-12-30: with the rocket photo gone you should still know what this is). ══
+   21. Spacecraft windows. The header and the dashboard clock look out on a sky of their own; craft, satellites and shooting
+   stars pass behind the words (liftoffTraffic.ts). The sky fades under the text side so nothing bright sits behind a word. */
+.sk-app .ml-window { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sk-app .ml-window i, .sk-app .ml-window img { display: block; margin: 0; padding: 0; border: 0; background: none; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero > .ml-window { position: absolute !important; z-index: -2 !important; border-radius: 3px; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-panel.hb-sky { position: relative; isolation: isolate; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-sky > .ml-window { position: absolute !important; z-index: -1 !important; }
+html[data-pack="liftoff"] .sk-app .tp-sky.ml-window.is-page { display: block; position: fixed; z-index: -1; }
+.sk-app .ml-window .mlt-lane { position: absolute !important; inset: 0 0 0 40%; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 6%, #000 30%); mask-image: linear-gradient(90deg, transparent 6%, #000 30%); }
+.sk-app .ml-window .mlt-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sk-app .ml-window .mlt-twinkle { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; box-shadow: 0 0 5px 1px #bfe0ffcc; animation: mlt-twinkle 5s ease-in-out infinite; }
+@keyframes mlt-twinkle { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+.sk-app .ml-window .mlt-moon { position: absolute; right: 446px; top: 8px; width: 64px; height: 64px; filter: drop-shadow(0 0 12px #cfe0ff59); }
+.sk-app .ml-window .mlt-craft { position: absolute; left: 0; top: 0; will-change: transform; }
+.sk-app .ml-window .mlt-craft img { height: auto; max-width: none; user-select: none; }
+.sk-app .ml-window .mlt-part { position: absolute; left: 0; top: 0; will-change: transform; }
+.sk-app .ml-window .mlt-craft > img { position: absolute; left: 0; top: 0; }
+.sk-app .ml-window .mlt-puff { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, #fff, #dcecff80 45%, transparent 70%); opacity: 0; }
+.sk-app .ml-window .mlt-cord { position: absolute; top: 0; overflow: visible; fill: none; }
+.sk-app .ml-window .mlt-cord path { stroke-linecap: round; fill: none; }
+.sk-app .ml-window .mlt-cord .is-dark { stroke: #4b3412; stroke-width: 3.4; }
+.sk-app .ml-window .mlt-cord .is-gold { stroke: #d9b05c; stroke-width: 1.8; }
+.sk-app .ml-window .mlt-sat { position: absolute; left: 0; top: 0; width: 2.5px; height: 2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px #fff; }
+.sk-app .ml-window .mlt-meteor { position: absolute; width: 90px; height: 1.6px; border-radius: 2px; background: linear-gradient(90deg, transparent, #cfe6ff 70%, #fff); opacity: 0; }
+.sk-app .ml-window .mlt-bob { animation: mlt-bob 5.5s ease-in-out infinite alternate; }
+@keyframes mlt-bob { from { transform: translate3d(0, -2px, 0) rotate(1.2deg); } to { transform: translate3d(0, 3px, 0) rotate(2.6deg); } }
+.sk-app .ml-window .mlt-sway { transform-origin: 50% 4%; animation: mlt-sway 6.5s ease-in-out infinite alternate; }
+@keyframes mlt-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+/* rotor: five blades seen almost edge on, blurred by their own speed */
+.sk-app .ml-window .mlt-rotor { position: absolute; transform: scaleY(.085); }
+.sk-app .ml-window .mlt-tail { position: absolute; transform: scaleX(.8); opacity: .7; }
+.sk-app .ml-window .mlt-blades { width: 100%; height: 100%; border-radius: 50%; animation: mlt-spin .42s linear infinite;
+  background: repeating-conic-gradient(#10182acc 0 7deg, #10182a40 7deg 20deg, #10182a1f 20deg 72deg); -webkit-mask-image: radial-gradient(circle, #000 0 70.5%, transparent 71%); mask-image: radial-gradient(circle, #000 0 70.5%, transparent 71%); }
+.sk-app .ml-window .mlt-tail .mlt-blades { animation-duration: .23s; }
+@keyframes mlt-spin { to { transform: rotate(360deg); } }
+.sk-app .ml-window .mlt-jets { transform: rotate(-7deg); transform-origin: 0 100%; height: 30px; }
+.sk-app .ml-window .mlt-trail { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; border-radius: 3px; transform-origin: 0 50%; background: linear-gradient(90deg, #fff0, #fffc 55%, #fff); filter: blur(.7px);
+  animation: mlt-trail-draw 11s linear both, mlt-trail-fade 21s ease-in both; }
+.sk-app .ml-window .mlt-trail + .mlt-trail { bottom: 12px; animation-delay: .7s, .7s; }
+@keyframes mlt-trail-draw { from { clip-path: inset(-6px 100% -6px 0); } to { clip-path: inset(-6px 0 -6px 0); } }
+@keyframes mlt-trail-fade { 0%, 45% { opacity: .95; } 100% { opacity: 0; filter: blur(4px); } }
+/* the clock's words stay clear of whatever is behind them */
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-sky .hb-dial::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; background: #050a1ac7; z-index: -1; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-sky .hb-dial { isolation: isolate; }
+
+/* 22. The header tiles count in the green-lit segments of the Apollo guidance computer (each keeps its own colour). */
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-ro .ml-dsky, html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-ro .ml-dsky span { color: inherit !important; }
+.sk-app .ml-dsky { display: inline-flex; align-items: center; vertical-align: middle; }
+.sk-app .ml-dsky > span:last-child { display: inline-flex; align-items: center; gap: 2px; }
+.sk-app .ml-dsky svg { height: 15px; width: 8.4px; margin: 0; overflow: visible; transform: skewX(-6deg); fill: currentColor; }
+.sk-app .ml-dsky polygon { opacity: .1; }
+.sk-app .ml-dsky polygon.is-lit { opacity: 1; stroke: currentColor; stroke-width: .7; filter: drop-shadow(0 0 2.5px currentColor); }
+.sk-app .ml-dsky em { font: 600 .72em/1 var(--ml-font-num); font-style: normal; padding: 0 1px; }
+/* master caution: the Needs You lamp breathes while something is waiting */
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-ro.tone-needs[data-lit]::after { box-shadow: 0 0 14px 2px #ff5a4d8c; animation: ml-caution 2.8s ease-in-out infinite; }
+@keyframes ml-caution { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* 23. Air to ground: the real calls of Apollo 11, typed out one at a time beside the status line. */
+.sk-app .ml-status { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.sk-app .ml-status .sk-status { flex: 0 1 auto; }
+.sk-app .ml-a2g { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; font: 400 11px/1 var(--ml-font-num); color: #a9ffd0; padding: 3px 7px; border-radius: 2px; background: #04060bd9; border: 1px solid #000; white-space: nowrap; }
+.sk-app .ml-a2g i { font-style: normal; color: #9fb0cc; }
+.sk-app .ml-a2g b { font: 600 10.5px/1 var(--ml-font-title); letter-spacing: .1em; color: #ffd873; }
+.sk-app .ml-a2g span { display: inline-block; animation: ml-type calc(var(--n) * 48ms) steps(var(--n)) both; }
+@keyframes ml-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* 24. The timeline is the trip out: Earth at midnight, the Moon at the next, and the command ship where the day is. */
+.sk-app .sk-dl-earth, .sk-app .sk-dl-moon { position: absolute; top: 25px; width: 15px; height: 15px; transform: translate(-50%, -50%); background: center / contain no-repeat; pointer-events: none; }
+.sk-app .sk-dl-earth { left: 0; background-image: var(--ml-earth); filter: drop-shadow(0 0 5px #7ab8ffb3); }
+.sk-app .sk-dl-moon { left: 100%; background-image: var(--ml-moon); filter: drop-shadow(0 0 4px #dfe8ff80); }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-dl .sk-dl-orb { width: 20px !important; height: 20px !important; margin: -15px 0 0 -10px !important; background: var(--ml-csm) center / contain no-repeat !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; filter: drop-shadow(0 0 5px #8fe3ffcc); }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-dl .sk-dl-orb :is(::before, ::after) { display: none; }
+
+/* 25. Orbit plot: Mission Control's front-wall wave, with the tracking station that can hear the ship right now. */
+.sk-app .ml-orbit { display: inline-flex; align-items: center; gap: 9px; height: 32px; margin-right: 6px; padding: 0 9px 0 0; border: 1px solid #000; border-radius: 3px; background: #04080f; box-shadow: inset 0 1px 0 #ffffff14, inset 0 0 14px #1c6f7d40; overflow: hidden; pointer-events: none; }
+.sk-app .ml-orbit-map { position: relative; display: block; width: 330px; height: 30px; border-right: 1px solid #8fe3ff2e; }
+.sk-app .ml-orbit svg { display: block; }
+.sk-app .ml-orbit line { stroke: #8fe3ff; stroke-opacity: .13; }
+.sk-app .ml-orbit path { fill: none; stroke: #8fe3ff; stroke-opacity: .5; stroke-width: 1; }
+.sk-app .ml-orbit circle { fill: #ffd873; }
+.sk-app .ml-orbit-blip { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 3px #8fe3ffb3; }
+.sk-app .ml-orbit b { width: 104px; font: 400 11px/1 var(--ml-font-num); color: #a9ffd0; white-space: nowrap; }
+@media (max-width: 1240px) { .sk-app .ml-orbit { display: none; } }
+@media (max-width: 1399px) { .sk-app .ml-window .mlt-moon { right: 150px; } .sk-app .ml-a2g { display: none; } }
+@media (max-width: 760px) { .sk-app .ml-window .mlt-moon { display: none; } }
+
+/* 26. Sidebar: every page is a seat in Mission Control, the lamp says which one is speaking, and a row of computer lamps
+   counts the time in binary. */
+.sk-app .sk-navi .ml-seat { margin-left: auto; padding-left: 8px; font: 600 9.5px/1 var(--ml-font-title); letter-spacing: .13em; color: #b9e6f2 !important; }
+.sk-app .sk-navi[aria-current="page"] .ml-seat, .sk-app .sk-navi[aria-current="true"] .ml-seat { color: #a9ffd0 !important; text-shadow: 0 0 8px #58ffb0b3; }
+.sk-app .sk-navi[aria-current="page"] .ml-seat::after, .sk-app .sk-navi[aria-current="true"] .ml-seat::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: #58ffb0; box-shadow: 0 0 8px 2px #58ffb099; animation: mlt-twinkle 3s ease-in-out infinite; }
+.sk-app[data-side="slim"] :is(.ml-seat, .ml-lamps) { display: none; }
+.sk-app .ml-lamps { display: flex; justify-content: space-between; margin: 2px 2px 9px; padding: 5px 8px; border: 1px solid #000; border-radius: 2px; background: #04060b; box-shadow: inset 0 1px 4px #000; }
+.sk-app .ml-lamps span { display: flex; gap: 5px; }
+.sk-app .ml-lamps i { width: 6px; height: 6px; border-radius: 50%; background: #2a2313; transition: background .12s, box-shadow .12s; }
+.sk-app .ml-lamps i.is-on { background: #ffd27a; box-shadow: 0 0 6px 1px #ffb73f99; }
+@media (prefers-reduced-motion: reduce) { .sk-app :is(.ml-window *, .ml-a2g span), .sk-app .sk-navi .ml-seat::after, html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-ro.tone-needs[data-lit]::after { animation: none !important; } }
+/* B612 Mono's colon leaves a gap after it, so clocks read "4: 52"; the colon alone comes from the device's own mono */
+@font-face { font-family: "ML Colon"; src: local("Menlo"), local("Menlo-Regular"), local("SFMono-Regular"), local("Courier New"); unicode-range: U+003A; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-sky .hb-stars { display: none; }
+
+/* 27. The flight has chapters. Home is the launch pad; every other page is further along the trip: in lunar orbit at
+   night (the Moon large at the top, Earth in the distance), coming home over a bright sea by day. */
+html[data-pack="liftoff"] .sk-app:not([data-page="home"]) .tp-liftoff { visibility: hidden; }
+html[data-pack="liftoff"] .sk-app:not([data-page="home"]) .ml-chapter { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.sk-app .ml-chapter[data-mode="night"] { background: radial-gradient(70% 60% at 78% 0%, #16306b 0%, transparent 70%), linear-gradient(180deg, #060b1c, #03050c); }
+.sk-app .ml-chapter[data-mode="night"] i { position: absolute; right: -150px; top: -400px; width: 860px; height: 860px; background: var(--ml-orbit) center / contain no-repeat; filter: brightness(.82) drop-shadow(0 0 60px #9fc4ff40); animation: ml-moon-turn 240s linear infinite alternate; }
+.sk-app .ml-chapter[data-mode="night"] b { position: absolute; left: calc(50% - 40px); bottom: 7%; width: 120px; height: 146px; background: var(--ml-earth) center / contain no-repeat; filter: drop-shadow(0 0 26px #6fb1ff80); animation: ml-earth-rise 180s ease-in-out infinite alternate; }
+@keyframes ml-moon-turn { from { transform: rotate(-6deg) scale(1); } to { transform: rotate(10deg) scale(1.05); } }
+@keyframes ml-earth-rise { from { transform: translate3d(0, 34px, 0) rotate(-4deg); } to { transform: translate3d(-60px, -46px, 0) rotate(4deg); } }
+.sk-app .ml-chapter[data-mode="day"] i { position: absolute; inset: -4%; background: var(--ml-return) 50% 20% / cover no-repeat; animation: ml-home-drift 90s ease-in-out infinite alternate; }
+@keyframes ml-home-drift { from { transform: translate3d(0, -1.4%, 0) scale(1.02); } to { transform: translate3d(1%, 1.6%, 0) scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .sk-app .ml-chapter * { animation: none !important; } }
+
+/* 28. Words that used to sit on flat paper now sit over the Moon or the sea, so each gets its own small plate; the graph
+   paper is gone where the photo shows. */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi[aria-current] .ml-seat { color: #a9ffd0 !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app:is([data-page="money"], [data-page="site"]) .sk-main { background: transparent !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(.ws-intro, .money-foot, .ar-foot, .task-list > .task-board > .featured-empty, .task-heading > div > h3) { width: fit-content; max-width: 100%; padding: 4px 9px; border-radius: 3px; background: #f3f8ffeb; color: #10204a !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .ar-foot * { color: inherit !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell[data-color-mode="dark"] .sk-app .mny-stand-meta * { color: inherit !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell[data-color-mode="dark"] .sk-app .mny-stand-meta { padding: 4px 9px; border-radius: 3px; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell[data-color-mode="dark"] .sk-app .mnx-switch { background: #0a1330e6 !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell[data-color-mode="dark"] .sk-app :is(.ws-intro, .money-foot, .ar-foot, .mny-stand-meta, .task-list > .task-board > .featured-empty, .task-heading > div > h3) { background: #0a1330e6; color: #dbe6fb !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .mb-finance-toolbar > .sk-large { width: fit-content; padding: 5px 13px; border-radius: 3px; background: #0b1a3f; box-shadow: inset 0 1px 0 #ffffff26; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell[data-color-mode="dark"] .sk-app .mnx-answer { width: max-content; max-width: 100%; padding: 5px 12px; border-radius: 3px; background: #0a1330e6; }
+
+/* colours the sky canvases read (liftoffTraffic.ts, liftoffScene.ts) */
+html[data-pack="liftoff"] { --ml-star: #f2f6ff; --ml-star-blue: #bfe0ff; --ml-star-warm: #ffe9c4; --ml-moon-dark: rgba(3, 6, 16, .93); --ml-go: #a9ffd0; --ml-go-day: #0b4a39; }
+/* everything decorative holds still while the page scrolls (the craft themselves keep gliding: they cost nothing) */
+html[data-scrolling] .sk-app :is(.ml-window *, .ml-chapter *), html[data-scrolling] .sk-app .sk-ro::after, html[data-scrolling] .sk-app .ml-seat::after { animation-play-state: paused !important; }
+
+/* 29. By day the launch shows through Today the way the pad does at night, in place of a white wall. Loose words get a plate. */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] #sk-brief.sk-section { background: linear-gradient(165deg, #cfe2ff52, #9cc2ff2e) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] #sk-brief .sk-group.tone-needs.sk-brief, html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] #sk-brief .sk-group.tone-needs.sk-brief > .sk-gbody { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] #sk-brief .sk-splitwrap.has-more::after { background: linear-gradient(#d6e5ff00, #d6e5ffb3); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] #sk-brief :is(.sk-brief-empty, .sk-panezoom, .sk-todaybar-slot .sk-ghead-actions > .sk-link) { width: fit-content; padding: 3px 8px; border-radius: 3px; background: #f3f8ffeb; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] #sk-brief .sk-splitwrap.has-more::after { display: none; }
+
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] #sk-brief .sk-group.tone-needs.sk-brief { border-image: none !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] #sk-brief .sk-group.tone-needs.sk-brief::before { display: none; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-rhythm-rule > span { color: #10204a !important; }

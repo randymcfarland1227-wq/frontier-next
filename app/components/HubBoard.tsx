@@ -20,6 +20,7 @@ import { ThemeScene, useThemePack, worldFor, type SceneAct } from "./ThemeScene"
 import { MissionControl, type MissionData } from "./MissionControl";
 import { tint } from "../../lib/themeTint";
 import { Icon, type IconName } from "../sticker/Icon";
+import { SkyWindow } from "../sticker/LiftoffBits";
 
 /**
  * Today › Dashboard: the always-on second screen. A living wall, not a list: a sky that follows the
@@ -478,6 +479,7 @@ function SkyClock({ now, events }: { now: Date; events: CalEvent[] }) {
   return (
     <section className={`hb-panel hb-sky${pref.closed ? " is-closed" : ""}${skyDrop}`} data-phase={phase} style={skyStyle} {...skyDropProps}>
       <i className="hb-fx-light" aria-hidden="true" />
+      <SkyWindow kind="clock" />
       <div className="hb-stars" aria-hidden="true" />
       <div className="hb-sky-top">
         <Grip id="Sky clock" />

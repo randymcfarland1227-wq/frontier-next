@@ -94,7 +94,7 @@ const hex = (c) => '#' + c.slice(0, 3).map((v) => Math.round(v).toString(16).pad
 // ── Token sets per look ──────────────────────────────────────────────────────────────────────────────────
 // Files in the order life-hub.tsx imports them; within each, the selectors that set tokens for that look,
 // from least to most specific. Later wins, like the browser.
-const CSS_ORDER = ['app/sticker/sticker.css', 'app/sticker/themes.css', 'app/sticker/theme-deco-recolor.css', 'app/sticker/theme-deco.css'];
+const CSS_ORDER = ['app/sticker/sticker.css', 'app/sticker/themes.css', 'app/sticker/theme-deco-recolor.css', 'app/sticker/theme-deco.css', 'app/sticker/theme-magician-recolor.css', 'app/sticker/theme-magician.css'];
 const DARK = '.frontier-shell[data-color-mode="dark"] .sk-app';
 const DAY = '.frontier-shell:not([data-color-mode="dark"]) .sk-app';
 const pack = (p, s) => `html[data-pack="${p}"] ${s}`;
@@ -107,6 +107,10 @@ const LOOKS = [
   { name: 'Comic · night', night: true, pack: 'comic', sels: ['.sk-app', DARK, pack('comic', DARK)] },
   { name: 'Art Deco · day', night: false, pack: 'deco', sels: ['.sk-app', pack('deco', '.sk-app'), pack('deco', DAY)] },
   { name: 'Art Deco · night', night: true, pack: 'deco', sels: ['.sk-app', DARK, pack('deco', '.sk-app'), pack('deco', DARK)] },
+  // The Magician keeps its deep cards in day mode (life-hub.tsx sets the shell dark; only the backdrop turns to the
+  // garden), so its day look is read from the dark rules too.
+  { name: 'Magician · day', night: true, pack: 'magician', sels: ['.sk-app', DARK, pack('magician', '.sk-app'), pack('magician', DARK)] },
+  { name: 'Magician · night', night: true, pack: 'magician', sels: ['.sk-app', DARK, pack('magician', '.sk-app'), pack('magician', DARK)] },
 ];
 const parsed = CSS_ORDER.filter((f) => existsSync(join(ROOT, f))).map((f) => rules(readFileSync(join(ROOT, f), 'utf8')));
 function tokensFor(look) {
@@ -201,7 +205,7 @@ const walk = (dir, test, out = []) => {
   return out;
 };
 // Theme files are where palettes live; the generated recolour file is rebuilt by a script.
-const PALETTE_FILES = new Set(['app/sticker/themes.css', 'app/sticker/theme-deco.css', 'app/sticker/theme-deco-recolor.css']);
+const PALETTE_FILES = new Set(['app/sticker/themes.css', 'app/sticker/theme-deco.css', 'app/sticker/theme-deco-recolor.css', 'app/sticker/theme-magician.css', 'app/sticker/theme-magician-recolor.css']);
 function hardCoded() {
   const counts = {};
   for (const p of walk(join(ROOT, 'app'), (f) => f.endsWith('.css'))) {

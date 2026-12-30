@@ -16,14 +16,17 @@ import { useEffect, useRef, type ReactElement } from "react";
 import { mountAurora, type AuroraHandle } from "./auroraScene";
 import { mountDeco, type DecoHandle } from "./decoScene";
 import { installDecoSpark } from "./decoSpark";
+import { mountMagician, type MagicianHandle } from "./magicianScene";
+import { installMagicianSpark } from "./magicianSpark";
 
-export type ThemePackId = "classic" | "aurora" | "comic" | "deco";
+export type ThemePackId = "classic" | "aurora" | "comic" | "deco" | "magician";
 
 export const THEME_PACKS: { id: ThemePackId; name: string; hint: string; day: string; night: string }[] = [
   { id: "classic", name: "Classic", hint: "The original park day and starry night", day: "#6cbcf0", night: "#3a2f6b" },
   { id: "aurora", name: "Aurora Holiday", hint: "Snowy mountains, northern lights and a sleigh now and then", day: "#0e3a2b", night: "#062a2c" },
   { id: "comic", name: "Pop Art Comic", hint: "Halftone skies, an inked city, POW and a flying hero", day: "#e8202a", night: "#5a0f8f" },
   { id: "deco", name: "Art Deco 1927", hint: "Black and gold, the Chrysler crown, searchlights and fireworks", day: "#d9a441", night: "#14100a" },
+  { id: "magician", name: "The Magician", hint: "Cards on his velvet table under Dulac's night sky; his garden by day", day: "var(--mg-sw-day)", night: "var(--mg-sw-night)" }, // swatch colours live in theme-magician.css
 ];
 
 export const PACK_KEY = "lifehub-theme-pack";
@@ -86,6 +89,42 @@ function Deco({ night }: { night: boolean }) {
     return app ? installDecoSpark(app) : undefined;
   }, []);
   return <div ref={ref} className="tp-sky tp-deco" aria-hidden="true" />;
+}
+
+/* ── The Magician (Randy 2026-12-30) ── */
+
+const MAGICIAN_FONTS = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Marcellus&display=swap";
+
+function Magician({ night }: { night: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const handle = useRef<MagicianHandle | null>(null);
+  useEffect(() => {
+    if (document.querySelector("link[data-magician-fonts]")) return;
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = MAGICIAN_FONTS;
+    l.dataset.magicianFonts = "1";
+    document.head.appendChild(l);
+  }, []);
+  useEffect(() => {
+    if (!ref.current) return;
+    handle.current = mountMagician(ref.current, night);
+    return () => {
+      handle.current?.destroy();
+      handle.current = null;
+    };
+    // mount once; mode changes go through setNight below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    handle.current?.setNight(night);
+  }, [night]);
+  // the gold ∞ on finishing something lives as long as the pack does
+  useEffect(() => {
+    const app = ref.current?.closest(".sk-app") as HTMLElement | null;
+    return app ? installMagicianSpark(app) : undefined;
+  }, []);
+  return <div ref={ref} className="tp-sky tp-mage" aria-hidden="true" />;
 }
 
 /* ── Pop Art Comic ── */
@@ -253,5 +292,6 @@ export function ThemeSky({ pack, night }: { pack: ThemePackId; night: boolean })
   if (pack === "aurora") return <Aurora night={night} />;
   if (pack === "comic") return <Comic />;
   if (pack === "deco") return <Deco night={night} />;
+  if (pack === "magician") return <Magician night={night} />;
   return null;
 }

@@ -3,7 +3,8 @@
  * look. Under Art Deco (html[data-pack="deco"]) each colour moves to the Deco palette by the same rule the generated
  * stylesheet uses (scripts/build-deco-recolor.py): navy and indigo darks become midnight navy, bluish whites champagne
  * pearl, and every accent the nearest Deco colour (wine, copper, gold, emerald, parlor teal, cobalt, blush rose), the old
- * violet accent becoming parlor teal. Other looks get the colour back unchanged. Randy 2026-12-30: "the whole site needs to be
+ * violet accent becoming parlor teal. Under The Magician the same idea uses the card's colours (magicianColor). Other
+ * looks get the colour back unchanged. Randy 2026-12-30: "the whole site needs to be
  * themed".
  */
 
@@ -94,13 +95,53 @@ export function decoColor(c: string): string {
   return fmt(fromHls(jh / 360, nl, ns), a);
 }
 
-const cache = new Map<string, string>();
+/** The Magician version of one colour: the card's palette (Randy 2026-12-30), same rule as theme-magician-recolor.css
+ *  (scripts/build-magician-recolor.py): darks become violet-black, pale fills lily, each accent the nearest card colour
+ *  (crimson, scarlet, gold, leaf, quicksilver, lapis, violet); pinks become crimson, never pink. */
+const MAGI: Jewel[] = [[350, 0.74], [8, 0.78], [44, 0.86], [150, 0.66], [192, 0.72], [224, 0.76], [262, 0.68]];
+function magiFor(h: number): Jewel {
+  if (h < 10 || h >= 300) return MAGI[0];
+  if (h < 28) return MAGI[1];
+  if (h < 70) return MAGI[2];
+  if (h < 170) return MAGI[3];
+  if (h < 205) return MAGI[4];
+  if (h < 245) return MAGI[5];
+  return MAGI[6];
+}
+export function magicianColor(c: string): string {
+  const p = parse(c);
+  if (!p) return c;
+  const [r, g, b, a] = p;
+  const [h, l0, s] = toHls(r / 255, g / 255, b / 255);
+  let l = l0;
+  const hd = h * 360;
+  if (s < 0.06 || l > 0.985 || l < 0.015) return c;
+  if (l < 0.24) {
+    if ((hd >= 190 && hd <= 300) || s < 0.3) return fmt(fromHls(252 / 360, l * 0.55, Math.min(Math.max(s * 0.5, 0.1), 0.3)), a);
+    const [jh, js] = magiFor(hd);
+    l *= 0.75;
+    return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
+  }
+  if (l > 0.86) {
+    if ((hd >= 190 && hd <= 300) || s < 0.35) return fmt(fromHls(46 / 360, l, Math.min(0.55, Math.max(0.3, s * 0.5))), a);
+    const [jh, js] = magiFor(hd);
+    return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
+  }
+  if (s < 0.16) return fmt(fromHls(252 / 360, l, s), a);
+  const [jh, js] = magiFor(hd);
+  return fmt(fromHls(jh / 360, Math.min(Math.max(l, 0.32), 0.68), Math.max(js * 0.85, Math.min(s, js + 0.12))), a);
+}
+
+const caches: Record<string, Map<string, string>> = { deco: new Map(), magician: new Map() };
 /** A colour set in code, in the active look's palette. Safe to call during render (no DOM writes). */
 export function tint(c: string): string;
 export function tint(c: string | undefined): string | undefined;
 export function tint(c: string | undefined): string | undefined {
-  if (!c || typeof document === "undefined" || document.documentElement.dataset.pack !== "deco") return c;
+  if (!c || typeof document === "undefined") return c;
+  const pack = document.documentElement.dataset.pack;
+  if (pack !== "deco" && pack !== "magician") return c;
+  const cache = caches[pack];
   let v = cache.get(c);
-  if (v === undefined) { v = decoColor(c); cache.set(c, v); }
+  if (v === undefined) { v = pack === "deco" ? decoColor(c) : magicianColor(c); cache.set(c, v); }
   return v;
 }

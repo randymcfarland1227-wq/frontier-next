@@ -10,3 +10,12 @@ Edited: black-and-gold colour grade, light bloom, top edge faded into the sky. T
 deco-day.webp: based on "NYC skyline-14619.jpg" (Pixabay, PublicDomainPictures), Wikimedia Commons, CC0 1.0
 https://commons.wikimedia.org/wiki/File:NYC_skyline-14619.jpg
 Edited: sky cut out, warm golden-hour grade, enlarged.
+
+The Magician photos (magician-night.webp, magician-day.webp)
+magician-night.webp: based on Edmund Dulac's 1908 illustration for Shakespeare's The Tempest (Prospero, "We are such stuff as dreams are made on"), public domain, scan via Standard Ebooks
+https://standardebooks.org/images/artworks/871.jpg
+Edited: cropped, deep violet night grade.
+magician-day.webp: based on "White garden at Sissinghurst Castle" by nick macneill, geograph.org.uk via Wikimedia Commons, CC BY-SA 2.0
+https://commons.wikimedia.org/wiki/File:White_garden_at_Sissinghurst_Castle_-_geograph.org.uk_-_2231291.jpg
+Edited: cropped (visitor removed), warm grade, enlarged. This edited file is shared under CC BY-SA 2.0.
+Card colours and ∞ mark: the Magician of the 1909 Rider-Waite-Smith tarot by Pamela Colman Smith, public domain.

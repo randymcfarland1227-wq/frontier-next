@@ -1,0 +1,938 @@
+/* ══ The Magician (built from the Art Deco coverage, Randy 2026-12-30) ══ */
+
+/* ── Scenery (photo and fireflies in magicianScene.ts) ── */
+html[data-pack="magician"] .sk-app .tp-mage {
+  display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: var(--tp-bg);
+}
+.sk-app .tp-mage > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.sk-app .tp-mage > .tpm-photo {
+  opacity: 0; transition: opacity 1.6s ease; transform-origin: var(--tpm-fx, 50%) var(--tpm-fy, 45%);
+  animation: tpm-drift 70s ease-in-out infinite alternate;
+}
+.sk-app .tp-mage > .tpm-photo.is-in { opacity: 1; }
+.sk-app .tp-mage > .tpm-light { mix-blend-mode: screen; }
+html[data-scrolling] .sk-app .tp-mage > .tpm-photo { animation-play-state: paused; }
+/* film grain over everything (static), then a vignette that also darkens the top a little so the header reads */
+.sk-app .tp-mage::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .09; mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.sk-app .tp-mage::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(180deg, #00000066 0%, transparent 22%), radial-gradient(130% 100% at 55% 45%, transparent 50%, #000000a6 100%);
+}
+.sk-app .tp-mage[data-mode="day"]::after {
+  background: linear-gradient(180deg, #1a06104d 0%, transparent 22%), radial-gradient(130% 100% at 55% 45%, transparent 55%, #1a061080 100%);
+}
+@keyframes tpm-drift { from { transform: scale(1); } to { transform: scale(1.035); } }
+
+/* ── Palette: the --tp-* paint the shared pack rules use, plus the Magician's own --mg-* ── */
+html[data-pack="magician"] .sk-app {
+  --mg-gold: #f0be3c; --mg-gold-hi: #fbe08a; --mg-gold-lo: #a17d19; --mg-onyx: #08070e;
+  --mg-metal: linear-gradient(180deg, #fbe08a 0%, #f0be3c 55%, #b68d1c 100%);
+  /* Deco palette (Randy 2026-12-30: "art deco has such a rich color palette", from the Gatsby palettes he sent):
+     midnight and Deco navy for the lacquer, parlor teal, the green light, wine, copper, cover cobalt, blush and
+     champagne beside the gold. Gold is one accent among them, not the whole look. */
+  --mg-midnight: #0d0b18; --mg-navy: #2a2244; --mg-parlor: #7b4fe0; --mg-parlor-deep: #3a2378; --mg-emerald: #22a866;
+  --mg-wine: #d81f45; --mg-wine-deep: #6b0f22; --mg-copper: #e0442a; --mg-copper-deep: #6a1a10; --mg-cobalt: #3266e6;
+  --mg-blush: #c9b2ff; --mg-champagne: #d9ab45; --mg-pearl: #fbf6e6;
+  --mg-type: #f4ecd6;
+  /* the older names, kept so every rule below follows the new palette */
+  --mg-peacock: var(--mg-parlor); --mg-sapphire: var(--mg-cobalt); --mg-ruby: var(--mg-wine); --mg-amethyst: var(--mg-blush);
+  --mg-jewel: var(--mg-emerald);
+  --mg-rule: color-mix(in srgb, var(--mg-champagne) 50%, transparent);
+  --mg-rule-soft: color-mix(in srgb, var(--mg-champagne) 20%, transparent);
+  --mg-font-title: "Josefin Sans", "DM Sans", system-ui, sans-serif;
+  --mg-font-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  /* stepped corner fan, drawn for the top-left corner; mirrored copies via the four background layers below */
+  --mg-fan: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/svg%3E");
+  --mg-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(-1 0 0 1 40 0)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
+  --mg-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(1 0 0 -1 0 40)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
+  --mg-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(-1 0 0 -1 40 40)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
+  /* a short double rule with a diamond, after each section title */
+  --mg-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 10'%3E%3Cg stroke='%23d9b26a' stroke-width='1' fill='none'%3E%3Cpath d='M0 3.5h24M0 6.5h24M40 3.5h24M40 6.5h24' opacity='.75'/%3E%3C/g%3E%3Cpath d='M32 0l5 5-5 5-5-5z' fill='%23e9c77b'/%3E%3Cpath d='M32 2.6l2.4 2.4-2.4 2.4-2.4-2.4z' fill='%230c0a07'/%3E%3C/svg%3E");
+  /* stepped ziggurat cap on each header tile */
+  --mg-step: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 8'%3E%3Cpath d='M0 8V6h8V4h8V2h12v2h8v2h8v2z' fill='%23d9b26a'/%3E%3C/svg%3E");
+}
+
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app {
+  --tp-base: #07060d; --tp-bg: #07060d;
+  --tp-side: #0d0b18;
+  --tp-side-paint:
+    repeating-linear-gradient(90deg, transparent 0 13px, #d9ab450a 13px 14px),
+    radial-gradient(120% 34% at 50% 0%, #3a23784d 0%, transparent 70%),
+    radial-gradient(120% 30% at 50% 100%, #6b0f2240 0%, transparent 70%),
+    linear-gradient(180deg, #15141b 0%, #100d1d 55%, #09080f 100%);
+  --tp-side-tx: #f0e6cc; --tp-side-edge: #a07a1c;
+  --tp-side-glow: inset -1px 0 0 #fbe08a1f, inset -5px 0 0 #0d0b18, inset -6px 0 0 #d9ab4533, 8px 0 34px #000000a6;
+  --tp-nav-on: linear-gradient(180deg, #7b4fe0 0%, #2e1c64 100%); --tp-nav-on-tx: #f7f0dc; --tp-accent: #f0be3c;
+  --tp-hero:
+    radial-gradient(45% 120% at 10% 120%, #3a237866 0%, transparent 62%),
+    radial-gradient(45% 120% at 90% 120%, #6b0f2259 0%, transparent 62%),
+    radial-gradient(50% 120% at 50% 130%, #f0be3c26 0%, transparent 62%),
+    linear-gradient(180deg, #14121af2 0%, #0d0b18f2 60%, #09080ff5 100%);
+  --tp-hero-edge: #b8902e; --tp-hero-tx: #f7f0dc;
+  --tp-hero-shadow: inset 0 0 0 4px #0d0b18, inset 0 0 0 5px #d9ab4540, inset 0 1px 0 #fbe08a2e, 0 18px 48px #000000c0;
+  --tp-hero-sheen: linear-gradient(100deg, transparent 32%, #fbe08a1a 44%, #fff2c426 50%, #fbe08a1a 56%, transparent 68%);
+  --tp-greet-glow: 0 1px 0 #000, 0 0 24px #00000099;
+  --tp-ro-base: #0e0c19; --tp-ro-mix: 26%; --tp-ro-tx: #f7f0dc; --tp-ro-shadow: #000000b3;
+  /* tiles: wine, the green light, Gatsby gold, cobalt, parlor teal */
+  --tp-t1: #d81f45; --tp-t2: #22a866; --tp-t3: #e0442a; --tp-t4: #3266e6; --tp-t5: #7b4fe0;
+  --tp-head-tx: #f4ecd6; --tp-head-glow: none;
+  /* containers: midnight-navy paper, pearl ink, champagne-lined glass with a parlor and wine glow */
+  --sk-page: #07060d; --sk-grid: #100d1d; --sk-paper: #110f16; --sk-side: #0d0b18; --sk-wash: #07060d38;
+  --sk-ink: #f5eedc; --sk-ink-2: #e2d6b8; --sk-line: #d9ab452b; --sk-hover: #d9ab4514;
+  --sk-tint: #a684f5; --sk-edge: #d9ab4559; --sk-alert: #e06479; --sk-alert-ink: #f6c1ca; --sk-on-fill: #08070e;
+  --sk-needs: #d23b54; --sk-needs-soft: #2b1519; --sk-done: #23965d; --sk-open: #3963d5; --sk-habit: #288ca5;
+  --sk-sched: #d0402a; --sk-ground: #b78e1d; --sk-marvel: #cc2e49; --sk-ops: #ba3a26; --sk-focus: #deae2a; --sk-role: #2b55c9; --sk-vent: #30ac6e;
+  --gl-panel-bg: linear-gradient(150deg, #171422d9, #100f15e0 52%, #111015d9); --gl-panel-border: #d9ab4552;
+  --gl-panel-shadow: 0 24px 60px #000000b8, inset 0 1px 0 #fbe08a26;
+  --gl-group-a: #14131c14; --gl-group-b: #07060d0d; --gl-group-mixa: 14%; --gl-group-mixb: 6%; --gl-group-border: #d9ab4533;
+  --gl-group-shadow: 0 8px 26px #0000005c;
+  --gl-row-bg: linear-gradient(145deg, #d9ab4512, #ffffff05); --gl-row-border: #d9ab452b; --gl-row-shadow: 0 4px 14px #00000052;
+  --sk-glass-rim: #d9ab4540; --sk-glass-shadow: 0 6px 16px #00000066, inset 0 1px 0 #fbe08a1f;
+  --sk-glass-lift: 0 10px 24px #0000007a, 0 0 0 1px #d9ab4540, inset 0 1px 0 #fbe08a2e;
+  --sk-glass-disc: #d9ab4526; --sk-glass-track: #d9ab4514; --sk-glass-on: #f5eedc;
+  --sk-primary-fill: linear-gradient(180deg, #22a86659, #0f5a3647); --sk-primary-fill-hi: linear-gradient(180deg, #2fc0786e, #1a895259);
+  --sk-primary-rim: #d9ab458c; --sk-primary-tx: #f7f0dc; --sk-primary-glow: 0 4px 16px #22a86633;
+  /* dashboard ambient colours (DashMotion reads these) */
+  --hb-fx-1: #f0be3c; --hb-fx-2: #7b4fe0; --hb-fx-3: #d81f45;
+}
+
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --tp-base: #8aa05a; --tp-bg: #8aa05a;
+  --tp-side: #15112a;
+  --tp-side-paint:
+    repeating-linear-gradient(90deg, transparent 0 13px, #d9ab450d 13px 14px),
+    radial-gradient(120% 34% at 50% 0%, #7b4fe04d 0%, transparent 70%),
+    radial-gradient(120% 30% at 50% 100%, #d81f4533 0%, transparent 70%),
+    linear-gradient(180deg, #221a3c 0%, #15112a 60%, #0d0b18 100%);
+  --tp-side-tx: #f2ead4; --tp-side-edge: #a07a1c;
+  --tp-side-glow: inset -1px 0 0 #fbe08a33, inset -5px 0 0 #15112a, inset -6px 0 0 #d9ab454d, 8px 0 30px #15112a55;
+  --tp-nav-on: linear-gradient(180deg, #7b4fe0 0%, #2e1c64 100%); --tp-nav-on-tx: #f7f0dc; --tp-accent: #f0be3c;
+  --tp-hero:
+    radial-gradient(45% 120% at 10% 120%, #7b4fe04d 0%, transparent 62%),
+    radial-gradient(45% 120% at 90% 120%, #d81f4540 0%, transparent 62%),
+    linear-gradient(180deg, #221a3cf0 0%, #15112af0 60%, #0d0b18f2 100%);
+  --tp-hero-edge: #b8902e; --tp-hero-tx: #f7f0dc;
+  --tp-hero-shadow: inset 0 0 0 4px #15112a, inset 0 0 0 5px #d9ab454d, inset 0 1px 0 #fbe08a40, 0 16px 40px #15112a66;
+  --tp-hero-sheen: linear-gradient(100deg, transparent 32%, #fbe08a22 44%, #fff2c433 50%, #fbe08a22 56%, transparent 68%);
+  --tp-greet-glow: 0 1px 0 #000, 0 0 24px #00000099;
+  --tp-ro-base: #15112a; --tp-ro-mix: 26%; --tp-ro-tx: #f7f0dc; --tp-ro-shadow: #15112a66;
+  --tp-t1: #d81f45; --tp-t2: #22a866; --tp-t3: #e0442a; --tp-t4: #3266e6; --tp-t5: #7b4fe0;
+  --tp-head-tx: #1c1530; --tp-head-glow: 0 1px 0 #fff6e080;
+  /* containers: pearl and champagne paper, Deco navy ink, champagne-taupe lines */
+  --sk-paper: #fbf6e6; --sk-ink: #17121f; --sk-ink-2: #595666; --sk-line: #4e49632e; --sk-hover: #2a224412;
+  --sk-page: #f3ecd8; --sk-grid: #e9c972; --sk-side: #f7f2e6; --sk-tint: #3a2378; --sk-edge: #6b5a2a; --sk-alert: #b82a42; --sk-alert-ink: #851e2f;
+  --sk-needs: #f0be3c; --sk-needs-soft: #f6ecd2; --sk-done: #80dbad; --sk-open: #e9e5d6; --sk-habit: #7bcbdf;
+  --sk-sched: #f0d1cc; --sk-ground: #f0e6cc; --sk-marvel: #efd4d0; --sk-ops: #e48677; --sk-focus: #e9c972; --sk-role: #eae6d8; --sk-vent: #e8e3d4;
+  --gl-panel-bg: linear-gradient(150deg, #fbf6e6e0, #f1ead6c2); --gl-panel-border: #6b5a2a80;
+  --gl-panel-shadow: 0 24px 60px #15112a29, inset 0 1px 0 #ffffffcc;
+  --gl-group-border: #6b5a2a4d; --gl-row-border: #6b5a2a40;
+  --sk-glass-rim: #6b5a2a66;
+  --sk-primary-fill: linear-gradient(180deg, #7b4fe0e6, #3a2378e6); --sk-primary-fill-hi: linear-gradient(180deg, #9168ecf0, #237a90f0);
+  --sk-primary-rim: #1c1928; --sk-primary-tx: #f7f0dc; --sk-primary-glow: 0 4px 14px #3a237840;
+  --hb-fx-1: #fbe08a; --hb-fx-2: #e17969; --hb-fx-3: #fdf5de;
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section > .sk-shead .sk-title {
+  background: none; -webkit-text-fill-color: currentColor; color: #1c1530; text-shadow: 0 1px 0 #fff6e080, 0 0 10px #fbf6e6cc;
+}
+
+/* ── Sidebar: lacquer with a gold inner rule, the brand in Deco capitals ── */
+html[data-pack="magician"] .sk-app .sk-side .sk-brand {
+  font-family: var(--mg-font-display); letter-spacing: .02em; font-weight: 500; color: var(--mg-type) !important; text-shadow: none;
+}
+html[data-pack="magician"] .sk-app .sk-side .sk-navi { border-radius: 6px !important; transition: background .25s ease, box-shadow .25s ease, transform .2s ease; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not([aria-current="page"]) { border-color: #d9ab4526 !important; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not([aria-current="page"]):hover { background: #d9ab451f !important; box-shadow: inset 2px 0 0 var(--mg-parlor) !important; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi[aria-current="page"] {
+  box-shadow: inset 0 1px 0 #d8c8ff66, 0 0 0 1px #d9ab45, 0 4px 14px #00000080, 0 0 18px #7b4fe040 !important;
+}
+html[data-pack="magician"] .sk-app .sk-sidefoot { border-top: 1px solid #d9ab4540 !important; box-shadow: 0 -4px 0 -3px #d9ab4526; }
+html[data-pack="magician"] .sk-app .sk-tabbar { border-top: 1px solid var(--mg-champagne) !important; box-shadow: 0 -3px 0 -2px #d9ab4540; }
+
+/* ── Header (Home): lacquer panel, double gold rule, a fan in each corner and a sunburst rising behind ── */
+html[data-pack="magician"] .frontier-shell .sk-app[data-page="home"] .sk-hero { border-width: 1px !important; border-radius: 10px; }
+html[data-pack="magician"] .frontier-shell .sk-app[data-page="home"] .sk-hero::after {
+  content: ""; position: absolute; inset: 7px; pointer-events: none; z-index: 0;
+  background: var(--mg-fan) left top / 26px 26px no-repeat, var(--mg-tr) right top / 26px 26px no-repeat,
+    var(--mg-bl) left bottom / 26px 26px no-repeat, var(--mg-br) right bottom / 26px 26px no-repeat;
+  animation: mg-fans-in 1.1s cubic-bezier(.2, .8, .2, 1) both;
+}
+html[data-pack="magician"] .frontier-shell .sk-app[data-page="home"] .sk-hero::before { animation-duration: 14s; opacity: .6; }
+html[data-pack="magician"] .frontier-shell .sk-app[data-page="home"] .sk-hero :is(.sk-greet, .sk-hero-greet) {
+  font-family: var(--mg-font-display) !important; font-weight: 500 !important; font-style: italic; letter-spacing: .005em;
+  color: var(--mg-type) !important; -webkit-text-fill-color: currentColor;
+}
+html[data-pack="magician"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-large { font-family: var(--mg-font-title); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+html[data-pack="magician"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-status { color: #efe6cf !important; }
+@keyframes mg-fans-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+
+/* ── Header tiles: lacquer plaques with a stepped gold cap, a double rule and a gold sheen on hover ── */
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro {
+  position: relative; overflow: hidden; border-radius: 7px !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--skf) 30%, transparent) 0, transparent 3px),
+    linear-gradient(170deg, color-mix(in srgb, var(--skf) var(--tp-ro-mix), var(--tp-ro-base)) 0%, var(--tp-ro-base) 85%) !important;
+  border: 1px solid color-mix(in srgb, var(--mg-champagne) 45%, var(--skf)) !important;
+  box-shadow: inset 0 0 0 2px var(--tp-ro-base), inset 0 0 0 3px color-mix(in srgb, var(--skf) 45%, transparent), 0 8px 20px var(--tp-ro-shadow) !important;
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s ease;
+  animation: mg-tile-in .7s cubic-bezier(.2, .8, .2, 1) both;
+}
+/* no stepped cap: it sat on the tile titles (Randy Dec 30, "the accents in the top dashboard are off") */
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro::before { content: none !important; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(105deg, transparent 35%, #fff2c433 48%, #f1cd6955 50%, #fff2c433 52%, transparent 65%);
+}
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--tp-ro-base), inset 0 0 0 3px color-mix(in srgb, var(--skf) 70%, transparent), 0 0 0 1px var(--mg-champagne), 0 12px 26px var(--tp-ro-shadow), 0 0 22px color-mix(in srgb, var(--skf) 40%, transparent) !important; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro:hover::after { transform: translateX(120%); transition: transform .9s ease; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-figure { font-family: var(--mg-font-title); font-weight: 700; letter-spacing: .02em; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-ro-top { letter-spacing: .08em; text-transform: uppercase; font-size: .78em; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter { background: #00000066; box-shadow: inset 0 0 0 1px #d9ab4533; border-radius: 0; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i { background: linear-gradient(90deg, color-mix(in srgb, var(--skf) 70%, #000), var(--skf), color-mix(in srgb, var(--skf) 50%, #fff)); border-radius: 0; }
+html[data-pack="magician"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(2) { animation-delay: .07s; }
+html[data-pack="magician"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(3) { animation-delay: .14s; }
+html[data-pack="magician"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(4) { animation-delay: .21s; }
+html[data-pack="magician"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(5) { animation-delay: .28s; }
+html[data-pack="magician"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(6) { animation-delay: .35s; }
+@keyframes mg-tile-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ── Section titles: spaced gold capitals with a double-rule flourish ── */
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title {
+  font-family: var(--mg-font-title) !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .14em !important;
+  font-size: 14.5px !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section > .sk-shead .sk-title {
+  color: var(--mg-type) !important; -webkit-text-fill-color: currentColor; text-shadow: 0 1px 0 #000000b3 !important;
+}
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title::after {
+  content: ""; display: inline-block; width: 52px; height: 9px; margin-left: 12px; vertical-align: .1em;
+  background: var(--mg-flourish) center / contain no-repeat; -webkit-text-fill-color: initial;
+}
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead:hover { background: color-mix(in srgb, var(--mg-jewel) 10%, transparent); }
+
+/* ── Containers: the big glass panels get a second gold rule just inside the edge (works with their round corners) ── */
+html[data-pack="magician"] .sk-app :is(#sk-brief, #sk-focus) { outline: 1px solid var(--mg-rule-soft); outline-offset: -6px; }
+html[data-pack="magician"] .sk-app :is(#sk-brief, #sk-focus) .sk-group { box-shadow: var(--gl-group-shadow), inset 0 1px 0 #fbe08a1a; }
+html[data-pack="magician"] .sk-app #sk-board { outline: 1px solid var(--mg-rule-soft); outline-offset: -6px; }
+html[data-pack="magician"] .sk-app .sk-dialog { border-color: var(--mg-rule) !important; outline: 1px solid var(--mg-rule-soft); outline-offset: -6px; }
+
+/* ── Dashboard scene caption in Deco type ── */
+html[data-pack="magician"] .sk-app .ol-cap b { font-family: var(--mg-font-title); letter-spacing: .08em; text-transform: uppercase; }
+
+
+/* ── Gatsby jewels: each section, page symbol and tile carries its own colour beside the gold ── */
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 1) { --mg-jewel: var(--mg-parlor); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 2) { --mg-jewel: var(--mg-wine); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 3) { --mg-jewel: var(--mg-emerald); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 4) { --mg-jewel: var(--mg-copper); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 5) { --mg-jewel: var(--mg-cobalt); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 6) { --mg-jewel: var(--mg-gold); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 7) { --mg-jewel: var(--mg-blush); }
+/* a jewel set in front of each section title, and the title's rule picks up the same colour */
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 11px 0 2px; vertical-align: .12em; transform: rotate(45deg);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--mg-jewel) 55%, #fff) 0%, var(--mg-jewel) 45%, color-mix(in srgb, var(--mg-jewel) 60%, #000) 100%);
+  box-shadow: 0 0 0 1px var(--mg-champagne), 0 0 12px color-mix(in srgb, var(--mg-jewel) 70%, transparent);
+}
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead { box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--mg-jewel) 35%, transparent); }
+/* sidebar symbols: a jewel colour each, gold rim on the chip */
+/* sidebar symbols: see "Sidebar buttons" at the end */
+/* tiles: the jewel shows as a lit top edge and a soft glow on hover */
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro { border-top: 2px solid color-mix(in srgb, var(--skf) 85%, #fff) !important; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-figure { color: color-mix(in srgb, var(--skf) 30%, #f7f0dc); }
+
+
+/* ── Every pop-out, menu and sheet: Deco lacquer with gold rules (the recolour layer moves their own colours; these
+   add the Deco finish on top). ── */
+html[data-pack="magician"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact, .sk-itempop, .row-menu, .tlm-pop, .sk-sheet-wrap, dialog.finance-drawer, .gr-pop, .day-pop, .energy-pop, .focus-drawer, .sites-pop) {
+  border: 1px solid #d9ab458c !important;
+  box-shadow: 0 26px 70px #000000b3, inset 0 1px 0 #fbe08a2e, inset 0 0 0 5px #0000001a, inset 0 0 0 6px #d9ab4526 !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact) {
+  background: linear-gradient(165deg, #1a1238f7 0%, #0e0c19fa 50%, #260a14f7 100%) !important; color: var(--sk-ink);
+}
+html[data-pack="magician"] .sk-app .sk-dialog-back { background: #07060da6 !important; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+/* pop-out titles in the Deco display face */
+html[data-pack="magician"] .sk-app :is(.sk-dialog .sk-dialog-head .sk-title, .plan-panel-compact h2, .sk-dialog h2) {
+  font-family: var(--mg-font-display) !important; font-weight: 500 !important; letter-spacing: .005em; color: var(--mg-type);
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.plan-panel-compact h2) { color: #1c1530; }
+/* the task pop-out: emerald Done with a gold rim, emerald progress, gold-edged boxes */
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-done {
+  background: linear-gradient(180deg, #2ab872, #1a8952) !important; color: #f7f0dc !important; border: 1px solid #d9ab45 !important;
+  box-shadow: inset 0 1px 0 #78e3ad66, 0 4px 14px #22a86640 !important;
+}
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-subs-meter > span { background: linear-gradient(90deg, #7b4fe0, #2ab872) !important; }
+html[data-pack="magician"] .sk-app .plan-panel-compact :is(input[type="checkbox"], input[type="radio"]) { accent-color: #22a866; }
+html[data-pack="magician"] .sk-app :is(input, textarea, select):focus-visible { outline-color: #a684f5; }
+/* the + quick add: an emerald jewel with a gold rim */
+html[data-pack="magician"] .sk-app .qa-plus {
+  color: #f7f0dc; border: 1px solid #d9ab45;
+  background: radial-gradient(circle at 30% 25%, #ffffff55, transparent 55%), linear-gradient(140deg, #2fc078, #0f5a36) !important;
+  box-shadow: 0 0 0 3px #d9ab452e, 0 6px 16px #00000073, inset 0 1px 0 #ffffff4d !important;
+}
+/* chunk colours inside the quick add and Money quick add: one jewel each */
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 1) { --c: #a684f5 !important; }
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 2) { --c: #f0be3c !important; }
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 3) { --c: #ff5a78 !important; }
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 4) { --c: #3cc77f !important; }
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 5) { --c: #6f93ff !important; }
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 6) { --c: #ff7a5c !important; }
+html[data-pack="magician"] .sk-app .qa-self { --sk-ink: #f5eedc; --sk-ink-2: #e2d6b8; }
+html[data-pack="magician"] .sk-app .qa-pop textarea { color: #f5eedc; border-color: #d9ab454d; background: #08070ea6; }
+html[data-pack="magician"] .sk-app .subs-avatar { background: linear-gradient(140deg, #7b4fe0, #2e1c64); box-shadow: inset 0 0 0 1px #d9ab4580; }
+
+
+/* ── Sidebar buttons (Randy 2026-12-30: "in night mode the sidebar buttons get completely flushed out").
+   The shared pack rules gave the slim rail a pale box per button, a white disc behind the current page's pale
+   symbol (so it vanished) and a gold offset edge. Here each symbol sits on a lacquer disc with a fine ring in its
+   own colour; the current page is a filled parlor-teal disc with a champagne ring; no offset edge anywhere.
+   Selectors start with html[data-pack]:not(...) .frontier-shell so they outrank the shared pack rules. ── */
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site) { --mg-nav: #3cc8e8; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 1) { --mg-nav: #3cc77f; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 2) { --mg-nav: #6f93ff; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 3) { --mg-nav: #ff5a78; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 4) { --mg-nav: #3cc8e8; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 5) { --mg-nav: #f6cc55; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 6) { --mg-nav: #ff7a5c; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 7) { --mg-nav: #efe5c8; }
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:not(.is-site) > .sk-icon { color: var(--mg-nav) !important; }
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi[aria-current="page"] {
+  box-shadow: inset 0 1px 0 #d8c8ff66, 0 0 0 1px #d9ab45, 0 4px 14px #00000080, 0 0 18px #7b4fe040 !important;
+}
+/* wide sidebar: lacquer chips with a ring in the symbol's colour */
+html[data-pack="magician"] .sk-app:not([data-side="slim"]) .sk-side .sk-navi:not(.is-site) > .sk-icon {
+  background: radial-gradient(circle at 35% 28%, #ffffff17, transparent 60%), #0a0914 !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mg-nav) 55%, transparent), inset 0 1px 0 #ffffff1f !important;
+}
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app:not([data-side="slim"]) .sk-side .sk-navi[aria-current="page"]:not(.is-site) > .sk-icon {
+  color: #f7f0dc !important; background: #0a091466 !important; box-shadow: inset 0 0 0 1px #d9ab45a6 !important;
+}
+/* slim rail: no box around each button, just the disc and its label */
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi,
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi:hover,
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] {
+  background: none !important; border-color: transparent !important; box-shadow: none !important; transform: none;
+}
+html[data-pack="magician"] .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi > .sk-icon,
+html[data-pack="magician"] .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-siteico {
+  width: 32px; height: 32px;
+  background: radial-gradient(circle at 35% 28%, #ffffff1a, transparent 58%), linear-gradient(180deg, #14131a, #09080f) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mg-nav, #d9ab45) 60%, transparent), 0 2px 6px #00000066 !important;
+}
+html[data-pack="magician"] .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi:hover > .sk-icon,
+html[data-pack="magician"] .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi:hover .sk-siteico {
+  box-shadow: inset 0 0 0 1.5px var(--mg-nav, #d9ab45), 0 0 14px color-mix(in srgb, var(--mg-nav, #d9ab45) 45%, transparent) !important;
+}
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] > .sk-icon,
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] .sk-siteico {
+  color: #f7f0dc !important;
+  background: radial-gradient(circle at 35% 28%, #ffffff40, transparent 58%), linear-gradient(160deg, #9168ec, #2e1c64) !important;
+  box-shadow: 0 0 0 1.5px #d9ab45, 0 0 0 4px #d9ab4526, 0 4px 14px #7b4fe059 !important;
+}
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi :is(.sk-navl, .sk-navs) { color: #e9c972 !important; opacity: 1; }
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] :is(.sk-navl, .sk-navs, span) { color: #e9c971 !important; }
+/* the sidebar's open/close button: a lacquer button with a champagne ring, not a cream square */
+html[data-pack="magician"] .sk-app .sk-side .sk-slimtoggle {
+  color: #f4ecd6 !important; border: 1px solid #d9ab4566 !important;
+  background: radial-gradient(circle at 35% 28%, #ffffff1a, transparent 58%), linear-gradient(180deg, #1a1630, #0d0b18) !important;
+  box-shadow: 0 2px 8px #00000066, inset 0 1px 0 #ffffff1a !important;
+}
+html[data-pack="magician"] .sk-app .sk-side .sk-slimtoggle:hover { border-color: #d9ab45 !important; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navgroup { border-top-color: #d9ab4533 !important; }
+
+
+/* ── Colour spread (Randy 2026-12-30: "ur not making full use of the colors, overall its like 90 percent the same
+   colors"). Each big panel takes its section's colour as lacquer over the midnight navy, groups inside show their own
+   tone clearly, and the header tiles are solid jewel plaques. ── */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section {
+  --gl-panel-bg: linear-gradient(150deg, color-mix(in srgb, var(--mg-jewel) 46%, #0d0b12) 0%, color-mix(in srgb, var(--mg-jewel) 20%, #0d0a1e) 55%, color-mix(in srgb, var(--mg-jewel) 34%, #08070f) 100%);
+  --gl-panel-border: color-mix(in srgb, var(--mg-jewel) 50%, #d9ab4566);
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section {
+  --gl-panel-bg: linear-gradient(150deg, color-mix(in srgb, var(--mg-jewel) 22%, #fbf6e6) 0%, color-mix(in srgb, var(--mg-jewel) 8%, #fbf6e6) 60%, color-mix(in srgb, var(--mg-jewel) 16%, #f3ecd8) 100%);
+  --gl-panel-border: color-mix(in srgb, var(--mg-jewel) 55%, #6b5a2a);
+}
+html[data-pack="magician"] .frontier-shell .sk-app .sk-section > .sk-shead .sk-title::after { filter: none; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section > .sk-shead .sk-sec { color: color-mix(in srgb, var(--mg-jewel) 35%, #efe6cf) !important; }
+/* groups: their own tone shows, not a hint of it */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group { --gl-group-mixa: 30%; --gl-group-mixb: 14%; --gl-group-a: #0d0a1ee6; --gl-group-b: #08070fcc; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group {
+  border-color: color-mix(in srgb, var(--skf) 50%, #d9ab4540) !important;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--skf) 42%, #09080f) 0%, color-mix(in srgb, var(--skf) 16%, #09080f) 70%) !important;
+  --gl-row-bg: linear-gradient(145deg, color-mix(in srgb, var(--skf) 18%, #07060db3), #07060d99);
+  --gl-row-border: color-mix(in srgb, var(--skf) 35%, #d9ab451f);
+}
+/* Daily Brief lists: each list its own colour, rows edged in it */
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 1) { --mgb: var(--mg-parlor); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 2) { --mgb: var(--mg-wine); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 3) { --mgb: var(--mg-gold); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 4) { --mgb: var(--mg-emerald); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 5) { --mgb: var(--mg-cobalt); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 6) { --mgb: var(--mg-copper); }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-brief-section .sk-brief-entry {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mgb, var(--skf)) 22%, #07060dc7), #07060da6) !important;
+  border-color: color-mix(in srgb, var(--mgb, var(--skf)) 30%, #d9ab451a) !important; border-left-color: var(--mgb, var(--skf)) !important;
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group { --gl-group-mixa: 24%; --gl-group-mixb: 10%; }
+/* header tiles: solid jewel plaques with a lit top edge and champagne rule */
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro {
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--skf) 45%, transparent) 0%, transparent 60%),
+    linear-gradient(165deg, color-mix(in srgb, var(--skf) 62%, #0a0914) 0%, color-mix(in srgb, var(--skf) 36%, #07060d) 100%) !important;
+  border: 1px solid color-mix(in srgb, var(--skf) 60%, #d9ab45) !important;
+  border-top: 2px solid color-mix(in srgb, var(--skf) 70%, #fff) !important;
+  box-shadow: inset 0 0 0 2px #07060d66, inset 0 0 0 3px color-mix(in srgb, #d9ab45 40%, transparent), 0 8px 20px #000000a6 !important;
+}
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro :is(.sk-ro-top, .sk-figure, .sk-ro-note, span, b, small) { color: #f7f0dc !important; }
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro .sk-ro-top { color: color-mix(in srgb, var(--skf) 25%, #f7f0dc) !important; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i { background: linear-gradient(90deg, #f7f0dc99, #f7f0dc) !important; }
+
+
+/* ── Task pop-out in colour (Randy 2026-12-30 screenshot of Weekly Finances Review: nearly all navy and grey). Each
+   part keeps its own Deco colour: Day cobalt, Locked parlor teal, Before copper, Notes blush, Subtasks the green
+   light, Worksheet gold; the header carries a parlor and wine glow. ── */
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-property:first-child { --mgj: var(--mg-cobalt); }
+html[data-pack="magician"] .sk-app .plan-panel-compact [aria-labelledby="plan-lock"] { --mgj: var(--mg-parlor); }
+html[data-pack="magician"] .sk-app .plan-panel-compact [aria-labelledby="plan-before"] { --mgj: var(--mg-copper); }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-property.plan-panel-note { --mgj: var(--mg-blush); }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-subtasks { --mgj: var(--mg-emerald); }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-worksheet { --mgj: var(--mg-gold); }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact .plan-panel-header {
+  background:
+    radial-gradient(90% 160% at 0% 0%, color-mix(in srgb, var(--pp-accent, #7b4fe0) 34%, transparent), transparent 60%),
+    radial-gradient(70% 160% at 100% 0%, #6b0f2273, transparent 62%),
+    linear-gradient(180deg, #14121b, #100d1d) !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact .plan-panel-property {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mgj) 22%, #0e0c19) 0%, color-mix(in srgb, var(--mgj) 7%, #0e0c19) 55%) !important;
+  border-color: color-mix(in srgb, var(--mgj) 35%, #d9ab452b) !important;
+  box-shadow: inset 3px 0 0 var(--mgj);
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact :is(.plan-panel-subtasks, .plan-panel-worksheet) {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--mgj) 18%, #0e0c19) 0%, color-mix(in srgb, var(--mgj) 5%, #0e0c19) 60%) !important;
+  border: 1px solid color-mix(in srgb, var(--mgj) 38%, #d9ab452b) !important; border-radius: 14px; box-shadow: inset 0 3px 0 -1px var(--mgj);
+}
+html[data-pack="magician"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) > h3 {
+  color: color-mix(in srgb, var(--mgj) 55%, #f5eedc) !important;
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) > h3 {
+  color: color-mix(in srgb, var(--mgj) 70%, #17121f) !important;
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-property {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mgj) 16%, #fbf6e6) 0%, #fbf6e6 60%) !important; box-shadow: inset 3px 0 0 var(--mgj);
+}
+html[data-pack="magician"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks) :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  border-color: color-mix(in srgb, var(--mgj) 40%, #d9ab4533) !important;
+}
+html[data-pack="magician"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks) :is(input, textarea):focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--mgj) 55%, transparent) !important; }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-before-add .plan-panel-action {
+  background: color-mix(in srgb, var(--mgj) 38%, #0e0c19) !important; color: #f7f0dc !important; border: 1px solid color-mix(in srgb, var(--mgj) 70%, #d9ab45) !important;
+}
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-lock-kinds button.is-on {
+  background: linear-gradient(180deg, #7b4fe0, #2e1c64) !important; color: #f7f0dc !important; box-shadow: inset 0 0 0 1px #d9ab4580;
+}
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-subs-meter { background: #22a86633 !important; }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-detail { border-left-color: var(--mg-wine) !important; background: linear-gradient(90deg, #6b0f2240, #6b0f2212) !important; }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-where { background: #d81f4526 !important; box-shadow: inset 0 0 0 1px #d81f4555; }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-levels { background: #2a224499 !important; box-shadow: inset 0 0 0 1px #d9ab4533; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact .plan-panel-actions {
+  background: linear-gradient(90deg, #6a1a1059, #0e0c19 40%, #0e0c19 60%, #22a86626) !important; border-top-color: #d9ab4533 !important;
+}
+html[data-pack="magician"] .sk-app .plan-panel-actions .plan-panel-skip { color: #e2798a !important; border: 1px solid #d81f4580 !important; background: #6b0f2240 !important; }
+html[data-pack="magician"] .sk-app .plan-panel-actions > .plan-panel-action:first-child { color: #e58475 !important; }
+
+/* other pop-outs: their head picks up a parlor and wine glow so they aren't plain navy either */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-dialog:not(.sk-ref-view) > .sk-dialog-head {
+  padding: 8px 12px; border-radius: 12px;
+  background: radial-gradient(90% 180% at 0% 0%, #3a237880, transparent 60%), radial-gradient(70% 180% at 100% 0%, #6b0f2266, transparent 62%);
+  box-shadow: inset 0 0 0 1px #d9ab452b;
+}
+
+
+/* ── Day mode pass (2026-12-30, checked on the live page in day): the header stays navy lacquer in day, so its parts
+   keep their night colours; section titles that sit on the photo get a lacquer band; groups and lists carry real
+   colour instead of plain cream; pop-outs stay solid and their buttons readable. ── */
+/* header: no pale strip behind the greeting, and the day line keeps its night panel and light ink */
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-top { background: none !important; }
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dl {
+  --sk-dl-dawn: #e38273; --sk-dl-day: #e9c972; --sk-dl-dusk: #e1798b; --sk-dl-ink: #f5eedc;
+  --sk-dl-line: rgba(207, 190, 164, 0.3); --sk-dl-line-done: rgba(207, 190, 164, 0.65); --sk-dl-ahead: rgba(231, 200, 146, 0.4);
+  background: linear-gradient(180deg, #1a1630, #100d1d) !important; border-color: #d9ab4566 !important;
+}
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-weather {
+  background: linear-gradient(180deg, #1a1630, #100d1d) !important; border-color: #d9ab4566 !important; color: #f5eedc !important;
+}
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-weather * { color: inherit; }
+/* section titles on the photo (not the ones inside a panel): champagne on a lacquer band, readable on any sky */
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section:not(#sk-brief):not(#sk-focus) > .sk-shead {
+  background: linear-gradient(90deg, #0d0b18e0 0%, #0d0b18b3 55%, transparent 100%); border-radius: 12px;
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section:not(#sk-brief):not(#sk-focus) > .sk-shead .sk-title {
+  color: #f4ecd6 !important; text-shadow: 0 1px 0 #000000b3 !important;
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section:not(#sk-brief):not(#sk-focus) > .sk-shead :is(.sk-sec, .sk-chev) { color: #efe6cf !important; }
+/* groups in day: a deep jewel head band in the section's colour, a body tinted by the group's own tone */
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--skf) 75%, #fbf6e6) 0%, color-mix(in srgb, var(--skf) 40%, #fbf6e6) 70%) !important;
+  border-color: color-mix(in srgb, var(--mg-jewel) 45%, #6b5a2a) !important;
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group > .sk-ghead {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mg-jewel) 85%, #0d0b18), color-mix(in srgb, var(--mg-jewel) 55%, #0d0b18)) !important;
+  color: #f7f0dc !important; border-radius: 14px 14px 0 0; border-bottom-color: #d9ab4566 !important;
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group > .sk-ghead :is(h2, h3, .sk-gtitle, .sk-gsub, .sk-chev, span, small, b) { color: #f7f0dc !important; }
+/* day tones: light but clearly coloured, one colour per meaning */
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --sk-needs: #efc9cf; --sk-done: #80dbad; --sk-open: #e7e2d2; --sk-habit: #7bcbdf; --sk-sched: #e48677; --sk-ground: #e9c972;
+  --sk-marvel: #e17a8b; --sk-ops: #e48677; --sk-focus: #e9c972; --sk-role: #7995e2; --sk-vent: #80dbad;
+}
+/* Daily Brief rows in day: edged and washed in their list's colour */
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-brief-section .sk-brief-entry {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mgb, var(--skf)) 20%, #fbf6e6), #fbf6e6e6) !important;
+  border-color: color-mix(in srgb, var(--mgb, var(--skf)) 35%, #6b5a2a40) !important; border-left-color: var(--mgb, var(--skf)) !important;
+}
+/* pop-outs that are dark by design stay solid (the + quick add let the page show through) */
+html[data-pack="magician"] .sk-app :is(.qa-pop, .mqa-pop) {
+  background: linear-gradient(165deg, #1a1238 0%, #0e0c19 50%, #260a14 100%) !important;
+}
+/* task pop-out in day: readable priority switch and footer buttons */
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-levels { background: #2a22441a !important; box-shadow: inset 0 0 0 1px #6b5a2a59; }
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-level:not(.is-on) { color: #17121f !important; }
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-actions .plan-panel-skip { color: #861e30 !important; background: #d81f451f !important; border-color: #d81f4580 !important; }
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-actions > .plan-panel-action:first-child { color: #882a1b !important; }
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-actions {
+  background: linear-gradient(90deg, #e0442a1f, #fbf6e6 40%, #fbf6e6 60%, #22a8661a) !important;
+}
+
+/* ── Gold spark when something is finished (magicianSpark.ts draws into this layer) ── */
+.sk-app .mg-spark-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-pack="magician"] .sk-app :is(.sk-brand, .sk-navi, .sk-greet, .sk-hero-greet, .sk-ro, .sk-hero)::after,
+  html[data-pack="magician"] .sk-app :is(.sk-brand, .sk-navi, .sk-greet, .sk-hero-greet, .sk-ro) { animation: none !important; transition: none !important; }
+  .sk-app .tp-mage > .tpm-photo { animation: none; }
+}
+
+
+/* ══ The Magician: what changes on top of the shared coverage ═════════════════════════════════════════════════════
+   Story: "As above, so below" (Waite's Magician, card I, 1909). The page is his table at night under Dulac's 1908
+   Prospero sky, and his garden of roses and lilies by day. Every container is a tarot card: near-black lacquer, a
+   black edge, a fine gold inner frame like the card's own border, and its colour lit from one corner like candlelight.
+   One colour, one meaning, taken from the card:
+     gold (the ∞ over his head)     = done, finishing, the main line of the page
+     crimson (his roses)            = needs you
+     scarlet (his robe, the Wand)   = open / doing
+     lapis (the Cup, water)         = habits and routines
+     quicksilver (the Sword, air)   = direction and plans
+     leaf (the Pentacle, the garden)= money and the main button
+     violet (Dulac's night sky)     = where you are (current page, headers)                                       */
+
+html[data-pack="magician"] .sk-app {
+  --mg-gold: #f0be3c; --mg-gold-hi: #fbe08a; --mg-gold-lo: #9a6e14;
+  --mg-crimson: #d81f45; --mg-scarlet: #e0442a; --mg-lapis: #3266e6; --mg-quick: #22b4d8; --mg-leaf: #22a866;
+  --mg-violet: #7b4fe0; --mg-lily: #f4ecd6; --mg-black: #050409;
+  /* the shared names from the coverage below, pointed at the card's colours */
+  --mg-parlor: var(--mg-violet); --mg-wine: var(--mg-crimson); --mg-emerald: var(--mg-leaf); --mg-copper: var(--mg-scarlet);
+  --mg-cobalt: var(--mg-lapis); --mg-blush: var(--mg-quick); --mg-type: var(--mg-lily);
+  --mg-font-title: "Marcellus", "Cinzel", Georgia, serif;
+  --mg-font-display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --mg-frame: color-mix(in srgb, var(--mg-gold) 34%, transparent);
+  /* the lemniscate as a mask, used as the section mark, the header crown and the title flourish */
+  --mg-lemn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'%3E%3Cpath d='M20 10C16 3 4 2 4 10s12 7 16 0 12-7 16 0-12 7-16 0z' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --mg-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 10'%3E%3Cpath d='M0 5h20M44 5h20' stroke='%23f0be3c' stroke-width='1' opacity='.7'/%3E%3Cpath d='M32 5c-2.4-3.6-8-4-8 0s5.6 3.6 8 0 8-4 8 0-5.6 3.6-8 0z' fill='none' stroke='%23fbe08a' stroke-width='1.3'/%3E%3C/svg%3E");
+  --mg-fan: none; --mg-tr: none; --mg-bl: none; --mg-br: none; --mg-step: none;
+}
+
+/* ── Night tokens: near-black, black edges, saturated colour, no grey text ── */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app {
+  --tp-base: #050409; --tp-bg: #050409; --tp-side: #0a0814;
+  --tp-side-paint:
+    radial-gradient(120% 30% at 50% 0%, #7b4fe033 0%, transparent 70%),
+    radial-gradient(120% 26% at 50% 100%, #f0be3c1a 0%, transparent 70%),
+    linear-gradient(180deg, #110d22 0%, #0a0814 55%, #060510 100%);
+  --tp-side-tx: #f4ecd6; --tp-side-edge: #000;
+  --tp-side-glow: inset -1px 0 0 #000, inset -2px 0 0 #f0be3c1f, 8px 0 34px #000000b3;
+  --tp-nav-on: linear-gradient(180deg, #6a3fd8 0%, #4a2a9e 100%); --tp-nav-on-tx: #fff8e6; --tp-accent: #f0be3c;
+  --tp-hero:
+    radial-gradient(60% 140% at 50% -30%, #7b4fe04d 0%, transparent 62%),
+    radial-gradient(40% 120% at 0% 120%, #d81f4526 0%, transparent 62%),
+    radial-gradient(40% 120% at 100% 120%, #22a86622 0%, transparent 62%),
+    linear-gradient(180deg, #120e26f5 0%, #0b0918f7 100%);
+  --tp-hero-edge: #000; --tp-hero-tx: #fff8e6;
+  --tp-hero-shadow: inset 0 0 0 1px #000, inset 0 0 0 5px #0b0918, inset 0 0 0 6px var(--mg-frame), 0 18px 48px #000000d0;
+  --tp-ro-base: #0b0918; --tp-ro-mix: 30%; --tp-ro-tx: #fff8e6; --tp-ro-shadow: #000000c0;
+  /* tiles in the header: needs crimson, done gold, open scarlet, direction quicksilver, habits lapis */
+  --tp-t1: #d81f45; --tp-t2: #f0be3c; --tp-t3: #e0442a; --tp-t4: #22b4d8; --tp-t5: #3266e6;
+  --tp-head-tx: #f4ecd6; --tp-head-glow: none;
+  --sk-page: #050409; --sk-grid: #0d0b18; --sk-paper: #0f0c1c; --sk-side: #0a0814; --sk-wash: #05040938;
+  --sk-ink: #fff8e6; --sk-ink-2: #e8dcc0; --sk-line: #000000b3; --sk-hover: #f0be3c14;
+  --sk-tint: #a684f5; --sk-edge: #000; --sk-alert: #ff3d63; --sk-alert-ink: #ffc2cf; --sk-on-fill: #08060f;
+  --sk-needs: #ea3a4f; --sk-needs-soft: #3a0716; --sk-done: #d9a52a; --sk-open: #d23c22; --sk-habit: #2c5ad6;
+  --sk-sched: #22a3c4; --sk-ground: #b8901f; --sk-marvel: #b8183a; --sk-ops: #c2361e; --sk-focus: #d9a52a; --sk-role: #6a44d0; --sk-vent: #1f9a5e;
+  --gl-panel-bg: linear-gradient(160deg, #15102cf0, #0b0918f5 60%, #07060ef7); --gl-panel-border: #000;
+  --gl-panel-shadow: 0 24px 60px #000000d9, inset 0 1px 0 #f0be3c26;
+  --gl-group-border: #000; --gl-group-shadow: 0 8px 22px #000000a6;
+  --gl-row-bg: linear-gradient(145deg, #1a1530e6, #0c0a17e6); --gl-row-border: #000; --gl-row-shadow: 0 3px 10px #00000080, inset 0 1px 0 #ffffff0d;
+  --sk-glass-rim: #000; --sk-glass-shadow: 0 6px 16px #00000080, inset 0 1px 0 #f0be3c1f;
+  --sk-glass-lift: 0 10px 24px #00000099, 0 0 0 1px #000, inset 0 1px 0 #f0be3c33;
+  --sk-glass-disc: #f0be3c1f; --sk-glass-track: #ffffff12; --sk-glass-on: #fff8e6;
+  --sk-primary-fill: linear-gradient(180deg, #127a46, #0b5530); --sk-primary-fill-hi: linear-gradient(180deg, #168a50, #0c5c34);
+  --sk-primary-rim: #000; --sk-primary-tx: #fff8e6; --sk-primary-glow: 0 4px 16px #22a86640, inset 0 1px 0 #ffffff40;
+  --hb-fx-1: #f0be3c; --hb-fx-2: #7b4fe0; --hb-fx-3: #d81f45;
+}
+
+/* ── Day tokens: the card's own daylight. Lily paper, deep ink, a yellow-sky header edge; the header stays night ── */
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --tp-base: #c9b25a; --tp-bg: #c9b25a; --tp-side: #120e24;
+  --tp-side-paint: radial-gradient(120% 30% at 50% 0%, #7b4fe040 0%, transparent 70%), linear-gradient(180deg, #1a1434 0%, #120e24 60%, #0c0a1a 100%);
+  --tp-side-tx: #f4ecd6; --tp-side-edge: #000; --tp-side-glow: inset -1px 0 0 #000, 6px 0 24px #120e2455;
+  --tp-nav-on: linear-gradient(180deg, #6a3fd8 0%, #4a2a9e 100%); --tp-nav-on-tx: #fff8e6; --tp-accent: #f0be3c;
+  --tp-hero: radial-gradient(60% 140% at 50% -30%, #7b4fe059 0%, transparent 62%), linear-gradient(180deg, #1a1434f2 0%, #120e24f2 100%);
+  --tp-hero-edge: #000; --tp-hero-tx: #fff8e6;
+  --tp-hero-shadow: inset 0 0 0 1px #000, inset 0 0 0 5px #120e24, inset 0 0 0 6px var(--mg-frame), 0 16px 40px #120e2466;
+  --tp-ro-base: #120e24; --tp-ro-shadow: #120e2466;
+  --tp-t1: #d81f45; --tp-t2: #f0be3c; --tp-t3: #e0442a; --tp-t4: #22b4d8; --tp-t5: #3266e6;
+  --tp-head-tx: #1a1226; --tp-head-glow: 0 1px 0 #fff8e680;
+  --sk-paper: #fdf8ea; --sk-ink: #17101f; --sk-ink-2: #3a2e44; --sk-line: #2a1f3a3d; --sk-hover: #7b4fe012;
+  --sk-page: #f6efda; --sk-grid: #ece2c4; --sk-side: #f8f1de; --sk-tint: #5a32c8; --sk-edge: #2a1f3a; --sk-alert: #b0102e; --sk-alert-ink: #7a0a20;
+  --gl-panel-bg: linear-gradient(160deg, #fdf8eaeb, #f4ead0e0); --gl-panel-border: #2a1f3a;
+  --gl-panel-shadow: 0 20px 50px #2a1f3a33, inset 0 1px 0 #ffffffcc;
+  --gl-group-border: #2a1f3a80; --gl-row-border: #2a1f3a4d; --sk-glass-rim: #2a1f3a66;
+  --sk-primary-fill: linear-gradient(180deg, #127a46, #0b5530); --sk-primary-fill-hi: linear-gradient(180deg, #168a50, #0c5c34);
+  --sk-primary-rim: #0a3a20; --sk-primary-tx: #fff8e6; --sk-primary-glow: 0 4px 14px #0f6a3c40;
+  --hb-fx-1: #f0be3c; --hb-fx-2: #d81f45; --hb-fx-3: #fff2c4;
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --sk-needs: #f6c2cc; --sk-done: #f6dc8c; --sk-open: #f7c2b4; --sk-habit: #c2d2fa; --sk-sched: #bfe8f2; --sk-ground: #f0dc9c;
+  --sk-marvel: #f4bcc8; --sk-ops: #f6c4b4; --sk-focus: #f6dc8c; --sk-role: #d6c8fa; --sk-vent: #bfe8cf;
+}
+
+/* ── Section colours: the seven of the card, in order down the page ── */
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 1) { --mg-jewel: var(--mg-violet); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 2) { --mg-jewel: var(--mg-crimson); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 3) { --mg-jewel: var(--mg-leaf); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 4) { --mg-jewel: var(--mg-scarlet); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 5) { --mg-jewel: var(--mg-lapis); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 6) { --mg-jewel: var(--mg-gold); }
+html[data-pack="magician"] .sk-app .sk-section:nth-of-type(7n + 7) { --mg-jewel: var(--mg-quick); }
+
+/* ── Containers are cards: black edge, gold inner frame, colour lit from the top-left corner ── */
+html[data-pack="magician"] .sk-app :is(#sk-brief, #sk-focus) { border-radius: 18px !important; outline: 1px solid var(--mg-frame) !important; outline-offset: -5px !important; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section {
+  --gl-panel-bg:
+    radial-gradient(70% 90% at 0% 0%, color-mix(in srgb, var(--mg-jewel) 40%, transparent) 0%, transparent 70%),
+    radial-gradient(50% 60% at 100% 100%, color-mix(in srgb, var(--mg-jewel) 16%, transparent) 0%, transparent 70%),
+    linear-gradient(165deg, #120e24f5 0%, #09071af7 60%, #050409fa 100%);
+  --gl-panel-border: #000;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section {
+  --gl-panel-bg:
+    radial-gradient(70% 90% at 0% 0%, color-mix(in srgb, var(--mg-jewel) 40%, transparent) 0%, transparent 70%),
+    radial-gradient(50% 60% at 100% 100%, color-mix(in srgb, var(--mg-jewel) 16%, transparent) 0%, transparent 70%),
+    linear-gradient(165deg, #120e24f5 0%, #09071af7 60%, #050409fa 100%);
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(#sk-brief, #sk-focus) {
+  box-shadow: 0 0 0 1px #000, 0 24px 60px #000000d9, inset 0 1px 0 color-mix(in srgb, var(--mg-jewel, #f0be3c) 45%, transparent) !important;
+}
+/* groups: the section's card holds smaller cards, each lit in its own tone, black-edged */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group {
+  border-color: #000 !important; border-radius: 14px !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--skf) 55%, transparent) 0, color-mix(in srgb, var(--skf) 55%, transparent) 2px, transparent 2px),
+    radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--skf) 34%, transparent) 0%, transparent 65%),
+    linear-gradient(160deg, #110d22 0%, #09071a 100%) !important;
+  box-shadow: 0 8px 22px #000000a6, inset 0 0 0 1px color-mix(in srgb, var(--skf) 22%, transparent) !important;
+  --gl-row-bg: linear-gradient(145deg, color-mix(in srgb, var(--skf) 14%, #0c0a18), #08070fe6);
+  --gl-row-border: #000;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group .sk-row:not(.sk-fc-row) { border-radius: 9px !important; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group .sk-row:not(.sk-fc-row):hover {
+  box-shadow: 0 0 0 1px #000, inset 3px 0 0 var(--skf), 0 0 18px color-mix(in srgb, var(--skf) 30%, transparent) !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-brief-section .sk-brief-entry {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mgb, var(--skf)) 24%, #0c0a18), #08070fe6) !important;
+  border-color: #000 !important; border-left: 3px solid var(--mgb, var(--skf)) !important;
+}
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 1) { --mgb: var(--mg-crimson); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 2) { --mgb: var(--mg-scarlet); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 3) { --mgb: var(--mg-gold); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 4) { --mgb: var(--mg-leaf); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 5) { --mgb: var(--mg-lapis); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 6) { --mgb: var(--mg-quick); }
+/* day: lily cards with a deep frame, groups headed in their section's colour (from the shared day pass) */
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section {
+  --gl-panel-bg: radial-gradient(70% 90% at 0% 0%, color-mix(in srgb, var(--mg-jewel) 26%, transparent) 0%, transparent 70%), linear-gradient(160deg, #fdf8ea 0%, #f4ead0 100%);
+  --gl-panel-border: #2a1f3a;
+}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(#sk-brief, #sk-focus) { outline-color: color-mix(in srgb, var(--mg-gold) 70%, #6b4a00) !important; }
+
+/* ── Section titles: Marcellus capitals, a lemniscate in the section's colour, the ∞ flourish after ── */
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title { font-family: var(--mg-font-title) !important; font-weight: 400 !important; letter-spacing: .16em !important; font-size: 15px !important; }
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title::before {
+  width: 20px; height: 10px; margin: 0 10px 0 0; transform: none; vertical-align: .05em;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mg-jewel) 70%, #fff), var(--mg-jewel)) !important;
+  -webkit-mask: var(--mg-lemn) center / contain no-repeat; mask: var(--mg-lemn) center / contain no-repeat;
+  box-shadow: none !important; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--mg-jewel) 80%, transparent));
+}
+
+/* ── Header: the ∞ crown above the greeting (the card's lemniscate), Cormorant greeting, card-black tiles ── */
+html[data-pack="magician"] .frontier-shell .sk-app[data-page="home"] .sk-hero::after {
+  inset: -1px auto auto 50% !important; width: 46px; height: 18px; transform: translateX(-50%);
+  background: linear-gradient(90deg, #fbe08a, #f0be3c 50%, #fbe08a) !important;
+  -webkit-mask: var(--mg-lemn) center / contain no-repeat; mask: var(--mg-lemn) center / contain no-repeat;
+  filter: drop-shadow(0 0 8px #f0be3c99); animation: mg-crown 6s ease-in-out infinite !important;
+}
+@keyframes mg-crown { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+html[data-pack="magician"] .frontier-shell .sk-app[data-page="home"] .sk-hero :is(.sk-greet, .sk-hero-greet) { font-weight: 600 !important; font-style: italic; letter-spacing: .01em; }
+html[data-pack="magician"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-large { font-family: var(--mg-font-title); font-weight: 400; letter-spacing: .1em; }
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro {
+  border: 1px solid #000 !important; border-top: 2px solid var(--skf) !important; border-radius: 10px !important;
+  background:
+    radial-gradient(110% 120% at 0% 0%, color-mix(in srgb, var(--skf) 55%, transparent) 0%, transparent 62%),
+    linear-gradient(165deg, color-mix(in srgb, var(--skf) 40%, #0b0918) 0%, #0b0918 100%) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--skf) 30%, transparent), 0 8px 20px #000000b3 !important;
+}
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-figure { font-family: var(--mg-font-title); font-weight: 400; letter-spacing: .02em; color: #fff8e6 !important; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter { background: #000000a6; box-shadow: inset 0 0 0 1px #000; border-radius: 3px; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--skf) 70%, #000), var(--skf)) !important; border-radius: 3px;
+  box-shadow: 0 0 10px var(--skf), 2px 0 0 #fff8e6;
+}
+
+/* ── Sidebar: violet night lacquer; each page symbol on a black disc ringed in its colour; current page violet ── */
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 1) { --mg-nav: #f6cc55; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 2) { --mg-nav: #ff5a78; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 3) { --mg-nav: #3cc77f; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 4) { --mg-nav: #6f93ff; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 5) { --mg-nav: #ff7a5c; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 6) { --mg-nav: #3cc8e8; }
+html[data-pack="magician"] .sk-app .sk-side .sk-navi:not(.is-site):nth-child(7n + 7) { --mg-nav: #b08cff; }
+html[data-pack="magician"] .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi > .sk-icon,
+html[data-pack="magician"] .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-siteico {
+  background: radial-gradient(circle at 35% 28%, #ffffff14, transparent 58%), #07060e !important;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1.5px color-mix(in srgb, var(--mg-nav, #f0be3c) 70%, transparent), 0 2px 6px #00000080 !important;
+}
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] > .sk-icon,
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] .sk-siteico {
+  color: #fff8e6 !important; background: radial-gradient(circle at 35% 28%, #ffffff40, transparent 58%), linear-gradient(160deg, #6a3fd8, #3a2378) !important;
+  box-shadow: 0 0 0 1px #000, 0 0 0 3px #f0be3c8c, 0 0 16px #7b4fe099 !important;
+}
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi :is(.sk-navl, .sk-navs) { color: #f4ecd6 !important; }
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] :is(.sk-navl, .sk-navs, span) { color: #fbe08a !important; }
+html[data-pack="magician"] .sk-app .sk-side .sk-slimtoggle { color: #f4ecd6 !important; border: 1px solid #000 !important; background: linear-gradient(180deg, #1a1434, #0c0a1a) !important; box-shadow: inset 0 0 0 1px #f0be3c40, 0 2px 8px #00000080 !important; }
+
+/* ── Every pop-out and menu is a card too: black edge, gold frame, violet-night body; heads lit violet and crimson ── */
+html[data-pack="magician"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact, .sk-itempop, .row-menu, .tlm-pop, .sk-sheet-wrap, dialog.finance-drawer, .gr-pop, .day-pop, .energy-pop, .focus-drawer, .sites-pop, .qa-pop, .mqa-pop, .hp-pop, .sk-dir-pop) {
+  border: 1px solid #000 !important; border-radius: 16px;
+  box-shadow: 0 26px 70px #000000d0, inset 0 1px 0 #f0be3c33, inset 0 0 0 5px #00000033, inset 0 0 0 6px var(--mg-frame) !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact) {
+  background: radial-gradient(80% 50% at 0% 0%, #7b4fe033, transparent 60%), linear-gradient(170deg, #120e26fa 0%, #0a0816fc 60%, #07060efc 100%) !important;
+}
+html[data-pack="magician"] .sk-app :is(.qa-pop, .mqa-pop) {
+  background: radial-gradient(80% 50% at 100% 0%, #22a86626, transparent 60%), linear-gradient(170deg, #120e26 0%, #0a0816 60%, #07060e 100%) !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-dialog:not(.sk-ref-view) > .sk-dialog-head {
+  background: radial-gradient(90% 180% at 0% 0%, #7b4fe066, transparent 60%), radial-gradient(70% 180% at 100% 0%, #d81f4540, transparent 62%) !important;
+  box-shadow: inset 0 0 0 1px #000 !important;
+}
+html[data-pack="magician"] .sk-app :is(.sk-dialog .sk-dialog-head .sk-title, .plan-panel-compact h2, .sk-dialog h2) { font-weight: 600 !important; font-size: 1.18em; }
+/* the task pop-out: each part a card in its colour (Day lapis, Locked violet, Before scarlet, Notes quicksilver,
+   Subtasks gold, Worksheet leaf); Done is the gold ∞ itself */
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-property:first-child { --mgj: var(--mg-lapis); }
+html[data-pack="magician"] .sk-app .plan-panel-compact [aria-labelledby="plan-lock"] { --mgj: var(--mg-violet); }
+html[data-pack="magician"] .sk-app .plan-panel-compact [aria-labelledby="plan-before"] { --mgj: var(--mg-scarlet); }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-property.plan-panel-note { --mgj: var(--mg-quick); }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-subtasks { --mgj: var(--mg-gold); }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-worksheet { --mgj: var(--mg-leaf); }
+html[data-pack="magician"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) { border-color: #000 !important; }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-done {
+  background: linear-gradient(180deg, #fbe08a, #f0be3c 45%, #b8860f) !important; color: #1a1000 !important; border: 1px solid #000 !important;
+  box-shadow: inset 0 1px 0 #fff6cc, 0 4px 16px #f0be3c55 !important; font-weight: 700;
+}
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-subs-meter > span { background: linear-gradient(90deg, #b8860f, #f0be3c, #fbe08a) !important; box-shadow: 0 0 10px #f0be3c99; }
+html[data-pack="magician"] .sk-app .plan-panel-compact :is(input[type="checkbox"], input[type="radio"]) { accent-color: #f0be3c; }
+/* the + quick add: a leaf-green jewel (the Pentacle's garden), black-edged with a gold ring */
+html[data-pack="magician"] .sk-app .qa-plus {
+  color: #fff8e6; border: 1px solid #000;
+  background: radial-gradient(circle at 30% 25%, #ffffff55, transparent 55%), linear-gradient(140deg, #31cc80, #0f6a3c) !important;
+  box-shadow: 0 0 0 2px #f0be3c80, 0 6px 16px #00000080, inset 0 1px 0 #ffffff4d !important;
+}
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 1) { --c: #b08cff !important; }
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 2) { --c: #f6cc55 !important; }
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 3) { --c: #ff5a78 !important; }
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 4) { --c: #3cc77f !important; }
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 5) { --c: #6f93ff !important; }
+html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 6) { --c: #3cc8e8 !important; }
+
+/* ── Buttons and progress everywhere ── */
+html[data-pack="magician"] .sk-app :is(.sk-meter, .plan-subs-meter, progress) { border-radius: 3px; }
+html[data-pack="magician"] .sk-app .sk-btn:not(.is-prominent) { border-color: #000 !important; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-btn:not(.is-prominent) { background: linear-gradient(180deg, #1c1638, #100c22) !important; color: #fff8e6 !important; box-shadow: inset 0 1px 0 #f0be3c26; }
+html[data-pack="magician"] .sk-app .sk-btn.is-prominent { border: 1px solid #000 !important; }
+html[data-pack="magician"] .sk-app :is(input, textarea, select):focus-visible { outline-color: #f0be3c; }
+
+/* ── Scenery: Dulac's Prospero sky at night, the garden by day; fireflies and a slow lemniscate of light ── */
+html[data-pack="magician"] .sk-app .tp-mage { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: #050409; }
+.sk-app .tp-mage > .tpm-photo { position: absolute; inset: 0; background: var(--mg-sky) center 30% / cover no-repeat; animation: tpm-drift 80s ease-in-out infinite alternate; }
+.sk-app .tp-mage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sk-app .tp-mage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #05040980 0%, transparent 26%), radial-gradient(130% 100% at 55% 45%, transparent 45%, #050409c0 100%); }
+.sk-app .tp-mage[data-mode="day"]::after { background: linear-gradient(180deg, #120e2440 0%, transparent 22%), radial-gradient(130% 100% at 55% 45%, transparent 55%, #120e2466 100%); }
+@keyframes tpm-drift { from { transform: scale(1); } to { transform: scale(1.04) translateY(-1%); } }
+html[data-pack="magician"] .sk-app .tp-deco { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .sk-app .tp-mage > .tpm-photo { animation: none; } html[data-pack="magician"] .sk-app .sk-hero::after { animation: none !important; } }
+
+/* ── Fixes found on the live page (2026-12-30, checked in night and day) ── */
+/* the view switches (Single/Split/Dashboard, Tasks/Projects): the chosen one is violet, never a white chip */
+html[data-pack="magician"] .sk-app .sk-seg>button[aria-pressed="true"],html[data-pack="magician"] .sk-app .sk-seg>button[aria-selected="true"]{background:radial-gradient(circle at 30% 20%,#ffffff33,transparent 60%),linear-gradient(180deg,#6a3fd8,#4a2a9e)!important;color:#fff8e6!important;box-shadow:0 0 0 1px #000,0 0 12px #7b4fe066!important}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-seg{background:#07060ecc!important;box-shadow:inset 0 0 0 1px #000,inset 0 1px 0 #f0be3c1f!important}
+/* night sky: Dulac's plate graded deeper and more violet */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .tp-mage>.tpm-photo{filter:brightness(.62) contrast(1.12) saturate(1.45)}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .tp-mage::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#2a1a6a66,#07060e33 60%,#3a0a2a40);mix-blend-mode:color}
+/* pop-outs: black edge outside, the gold frame as a fine line 6px inside (no gold band) */
+html[data-pack="magician"] .sk-app :is(.sk-dialog:not(.sk-ref-view),.plan-panel-compact,.sk-itempop,.row-menu,.tlm-pop,.sk-sheet-wrap,dialog.finance-drawer,.gr-pop,.day-pop,.energy-pop,.focus-drawer,.sites-pop,.qa-pop,.mqa-pop,.hp-pop,.sk-dir-pop){box-shadow:0 0 0 1px #000,0 26px 70px #000000d0,inset 0 1px 0 #f0be3c40!important;outline:1px solid #f0be3c38!important;outline-offset:-6px!important}
+/* + quick add: Self violet, Catch a thought quicksilver (air, thought), Money leaf green (the Pentacle); black-edged tiles */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.qa-pop,.mqa-pop) :is(.qa-side,.mqa-chunk,.qa-self,.qa-chunk,.qa-group,.qa-opt,button,details,section,[class*="chunk"],[class*="tile"],[class*="card"]){border-color:#000!important}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.qa-pop,.mqa-pop) :is(small,p,.sk-sub,[class*="sub"],[class*="hint"],[class*="note"]){color:#e8dcc0!important}
+html[data-pack="magician"] .sk-app :is(.qa-pop,.mqa-pop) .qa-side.is-money,html[data-pack="magician"] .sk-app :is(.qa-pop,.mqa-pop) .qa-side.is-money :is(.qa-chunk,.mqa-chunk){--c:#3cc77f!important}
+html[data-pack="magician"] .sk-app :is(.qa-pop,.mqa-pop) .qa-side:not(.is-money),html[data-pack="magician"] .sk-app :is(.qa-pop,.mqa-pop) .qa-side:not(.is-money) :is(.qa-chunk,.mqa-chunk){--c:#b08cff!important}
+html[data-pack="magician"] .sk-app :is(.qa-pop,.mqa-pop) .qa-side:not(.is-money) .qa-chunk:not(.is-open){--c:#3cc8e8!important}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.qa-pop,.mqa-pop) [class*="tile"]:not([class*="tiles"]){background:radial-gradient(120% 110% at 0% 0%,color-mix(in srgb,var(--c) 34%,transparent),transparent 65%),linear-gradient(160deg,#141030,#0a0816)!important;border:1px solid #000!important;box-shadow:inset 0 2px 0 color-mix(in srgb,var(--c) 80%,transparent),0 4px 12px #00000080!important}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.qa-pop,.mqa-pop) :is(.qa-chunk,.mqa-chunk,.qa-side){background:linear-gradient(170deg,color-mix(in srgb,var(--c) 14%,#0c0a1a),#08070f)!important}
+/* tick circles: black inside, ringed in the row's colour */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-circle{background:#07060e!important;border-color:color-mix(in srgb,var(--skf,#f0be3c) 75%,#fff)!important}
+/* each section is a card in the spread: its Roman numeral on a small gold plaque after the title */
+html[data-pack="magician"] .sk-app{counter-reset:mg-arc}
+html[data-pack="magician"] .sk-app .sk-section{counter-increment:mg-arc}
+html[data-pack="magician"] .sk-app .sk-section>.sk-shead .sk-title::after{content:counter(mg-arc,upper-roman)!important;display:inline-block;width:auto!important;height:auto!important;margin-left:14px;padding:3px 8px 2px;background:#07060e!important;border:1px solid #f0be3c80;border-radius:3px;box-shadow:0 0 10px #f0be3c33;font:400 11px/1 "Marcellus",Georgia,serif;letter-spacing:.2em;color:#fbe08a;-webkit-text-fill-color:#fbe08a;vertical-align:.18em}
+
+      Default day ("Deep", recommended) keeps the night cards over the garden, so colour stays rich. ── */
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-seg{background:#fff8e6e6!important;box-shadow:inset 0 0 0 1px #2a1f3a59!important}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-seg>button:not([aria-pressed="true"]):not([aria-selected="true"]){color:#17101f!important;background:none!important}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dl :is(span,small,b,i,div,time,em){color:#f4ecd6!important}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(input:not([type=checkbox]):not([type=radio]),textarea,select){color:#17101f!important;background:#fffdf6!important;border-color:#2a1f3a59!important}
+html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(input,textarea)::placeholder{color:#5a4a66!important;opacity:1}
+
+/* ══ Box shapes (Randy 2026-12-30: "looks identical to the current, not a thing changed besides the text and
+   background"). The Magician's boxes are not Art Deco's glass panels: they are his table and the cards laid on it.
+   html  The Spread: velvet table panels with a double gold rule, gilded-edge tarot cards for
+                               groups and tiles, ledger lines for rows, name plates for titles.
+   html    The Arbor: the same, but every card has the arched top of the rose arbour over him. */
+html[data-pack="magician"] .sk-app {
+  --mg-velvet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62 0 0 0 0 .42 0 0 0 0 1 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23v)'/%3E%3C/svg%3E");
+  --mg-gild: linear-gradient(135deg, #fbe08a 0%, #b8860f 22%, #fff2c4 45%, #9a6e14 68%, #f0be3c 100%);
+}
+/* the table: velvet panels, small corners, a double gold rule inside a black edge */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(#sk-brief, #sk-focus, .sk-hero) {
+  border: 2px solid #000 !important; border-radius: 8px !important; outline: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background:
+    radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--mg-jewel, #7b4fe0) 30%, transparent), transparent 70%),
+    radial-gradient(120% 90% at 75% 20%, #ffffff0d, transparent 60%),
+    var(--mg-velvet) 0 0 / 240px 240px,
+    linear-gradient(165deg, #1c1036 0%, #0e0820 55%, #07040f 100%) !important;
+  box-shadow: inset 0 0 0 7px #00000059, inset 0 0 0 8px #f0be3cb3, inset 0 0 0 10px #00000099, inset 0 0 0 11px #f0be3c59, 0 26px 60px #000000e0 !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(#sk-brief, #sk-focus) { padding: 18px 20px 20px !important; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-hero::after { top: -2px !important; }
+/* the cards on it: a gilded edge, a black keyline inside, the card's colour rising from its top */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(#sk-brief, #sk-focus) :is(.sk-group, .sk-bucket),
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-hero .sk-ro {
+  border: 3px solid transparent !important; border-radius: 12px !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--skf, #f0be3c) 34%, #140c26) 0%, #0d0819 42%, #08060f 100%) padding-box,
+    var(--mg-gild) border-box !important;
+  box-shadow: inset 0 0 0 4px #08060f, inset 0 0 0 5px color-mix(in srgb, var(--skf, #f0be3c) 75%, #000), 0 12px 26px #000000c0, 0 2px 0 #000 !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-hero .sk-ro { border-width: 2px !important; border-radius: 9px !important; box-shadow: inset 0 0 0 3px #08060f, inset 0 0 0 4px color-mix(in srgb, var(--skf) 75%, #000), 0 8px 18px #000000c0 !important; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group > .sk-ghead {
+  background: linear-gradient(180deg, #00000052, transparent) !important; border-bottom: 1px solid #f0be3c47 !important; box-shadow: 0 1px 0 #000;
+}
+/* rows: no boxes, ruled like a ledger, a short tick in the row's colour; the row lights on hover */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(#sk-brief, #sk-focus) .sk-group .sk-row:not(.sk-fc-row),
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-brief-section .sk-brief-entry {
+  background: transparent !important; border: 0 !important; border-bottom: 1px solid #f0be3c29 !important; border-radius: 0 !important;
+  box-shadow: inset 3px 0 0 -0px color-mix(in srgb, var(--mgb, var(--skf)) 85%, transparent) !important; margin: 0 !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(#sk-brief, #sk-focus) .sk-group .sk-row:not(.sk-fc-row):hover,
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-brief-section .sk-brief-entry:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mgb, var(--skf)) 26%, transparent), transparent 75%) !important;
+}
+/* titles: a name plate, like the card's own title strip */
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title {
+  padding: 7px 14px 6px !important; border-radius: 4px; background: #07050d !important;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 2px #07050d, inset 0 0 0 3px #f0be3c99, 0 6px 14px #00000099 !important;
+}
+/* pop-outs: the same velvet with the double rule */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact, .qa-pop, .mqa-pop) {
+  border-radius: 10px !important;
+  background: radial-gradient(80% 40% at 0% 0%, #7b4fe040, transparent 60%), var(--mg-velvet) 0 0 / 240px 240px, linear-gradient(170deg, #1a0f33, #0b0718 60%, #07040f) !important;
+  box-shadow: 0 0 0 2px #000, inset 0 0 0 7px #00000059, inset 0 0 0 8px #f0be3cb3, inset 0 0 0 10px #00000099, inset 0 0 0 11px #f0be3c59, 0 26px 70px #000000e0 !important;
+  outline: none !important;
+}
+/* the task pop-out's parts and the quick add's chunks become cards too */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact :is(.plan-panel-subtasks, .plan-panel-worksheet),
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.qa-pop, .mqa-pop) .qa-side {
+  border: 3px solid transparent !important; border-radius: 12px !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mgj, var(--c, #f0be3c)) 30%, #140c26) 0%, #0d0819 45%, #08060f 100%) padding-box, var(--mg-gild) border-box !important;
+  box-shadow: inset 0 0 0 4px #08060f, inset 0 0 0 5px color-mix(in srgb, var(--mgj, var(--c, #f0be3c)) 70%, #000), 0 10px 22px #000000b3 !important;
+}
+/* ── The Arbor: arched tops, like the arbour of roses over the Magician ── */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(#sk-brief, #sk-focus) :is(.sk-group, .sk-bucket),
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact :is(.plan-panel-subtasks, .plan-panel-worksheet),
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.qa-pop, .mqa-pop) .qa-side {
+  border-radius: 46% 46% 12px 12px / 34px 34px 12px 12px !important; padding-top: 14px !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-hero .sk-ro { border-radius: 46% 46% 9px 9px / 20px 20px 9px 9px !important; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group > .sk-ghead { text-align: center; justify-content: center; }
+
+/* ── Doing Now and the task pop-out's fields (found trying it on the live page, Dec 30) ── */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section>.sk-sbody>.sk-group:is(.sk-doing){border:2px solid #000!important;border-radius:8px!important;padding:18px 20px 20px!important;backdrop-filter:none!important;background:radial-gradient(90% 70% at 0% 0%,color-mix(in srgb,var(--mg-jewel,#7b4fe0) 30%,transparent),transparent 70%),radial-gradient(120% 90% at 75% 20%,#ffffff0d,transparent 60%),var(--mg-velvet) 0 0/240px 240px,linear-gradient(165deg,#1c1036 0%,#0e0820 55%,#07040f 100%)!important;box-shadow:inset 0 0 0 7px #00000059,inset 0 0 0 8px #f0be3cb3,inset 0 0 0 10px #00000099,inset 0 0 0 11px #f0be3c59,0 26px 60px #000000e0!important}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-doing :is(.sk-site,.sk-all-box,.sk-alltasks){border:3px solid transparent!important;border-radius:46% 46% 12px 12px/30px 30px 12px 12px!important;padding-top:12px!important;background:linear-gradient(180deg,color-mix(in srgb,var(--skf,var(--sc,#f0be3c)) 30%,#140c26) 0%,#0d0819 42%,#08060f 100%) padding-box,var(--mg-gild) border-box!important;box-shadow:inset 0 0 0 4px #08060f,inset 0 0 0 5px color-mix(in srgb,var(--skf,#f0be3c) 70%,#000),0 12px 26px #000000c0!important}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-doing .sk-all-box{border-width:2px!important}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-doing .sk-row{background:transparent!important;border:0!important;border-bottom:1px solid #f0be3c29!important;border-radius:0!important;box-shadow:none!important}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-doing .sk-row:hover{background:linear-gradient(90deg,#f0be3c1f,transparent 75%)!important}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact .plan-panel-property{background:linear-gradient(90deg,color-mix(in srgb,var(--mgj) 16%,transparent),transparent 45%)!important;border:0!important;border-bottom:1px solid #f0be3c33!important;border-radius:0!important;box-shadow:inset 3px 0 0 var(--mgj)!important}
+/* The finish spark's canvas sits over everything and never takes a press */
+.sk-app .mg-spark-layer{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000}
+
+/* Look-menu swatch (shown whichever look is on) and the four tools' colours on the dashboard card */
+.sk-app { --mg-sw-day: #1fa362; --mg-sw-night: #3a2378; }
+html[data-pack="magician"] .sk-app { --mg-wand: #ff6a4a; --mg-cup: #6f93ff; --mg-pent: #3cc77f; --mg-sword: #3cc8e8; --mg-lemn: #fbe08a; }
+
+/* ── Dashboard: the Magician's table (MagicianTable.tsx). The real card stands in an arched gilt frame on the velvet,
+   under the night sky; each tool glows in its colour when it has something, and the one taking its turn pulses. ── */
+.sk-app #sk-board .mg-table {
+  display: flex; align-items: center; justify-content: center; padding: 16px 16px 64px;
+  background: radial-gradient(60% 80% at 50% 40%, #3a237866, transparent 70%), var(--mg-velvet, none) 0 0 / 240px 240px, linear-gradient(180deg, #120a2a 0%, #07050f 100%);
+}
+.sk-app #sk-board .mg-table::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background: var(--mg-table-sky) center 30% / cover no-repeat; filter: brightness(.5) saturate(1.3);
+  -webkit-mask: radial-gradient(70% 90% at 50% 30%, #000 30%, transparent 80%); mask: radial-gradient(70% 90% at 50% 30%, #000 30%, transparent 80%);
+}
+.sk-app #sk-board .mg-table-card {
+  position: relative; height: 100%; max-height: 520px; aspect-ratio: 795 / 1300; z-index: 1;
+  border: 4px solid transparent; border-radius: 46% 46% 12px 12px / 18% 18% 12px 12px; overflow: hidden;
+  background: var(--mg-gild, linear-gradient(180deg, #fbe08a, #f0be3c 55%, #b68d1c)) border-box;
+  box-shadow: 0 0 0 2px #000, 0 0 40px #f0be3c40, 0 24px 50px #000000d0;
+}
+.sk-app #sk-board .mg-table-card img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; user-select: none; }
+.sk-app #sk-board .mg-tool {
+  position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; padding: 0; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ol-tint) 0%, transparent) 40%, transparent 70%);
+  transition: background .5s, box-shadow .5s;
+}
+.sk-app #sk-board .mg-tool.is-lit { background: radial-gradient(circle, color-mix(in srgb, var(--ol-tint) 34%, transparent) 0%, transparent 68%); }
+.sk-app #sk-board .mg-tool.is-on { box-shadow: 0 0 0 2px var(--ol-tint), 0 0 26px 6px color-mix(in srgb, var(--ol-tint) 70%, transparent); background: radial-gradient(circle, color-mix(in srgb, var(--ol-tint) 46%, transparent) 0%, transparent 70%); }
+.sk-app #sk-board .mg-fx-lively .mg-tool.is-on { animation: mg-tool-pulse 2.4s ease-in-out infinite; }
+.sk-app #sk-board .mg-fx-calm .mg-tool.is-on { animation: mg-tool-pulse 4s ease-in-out infinite; }
+.sk-app #sk-board .mg-tool:hover, .sk-app #sk-board .mg-tool:focus-visible { outline: 2px solid var(--ol-tint); outline-offset: 2px; }
+@keyframes mg-tool-pulse { 50% { box-shadow: 0 0 0 2px var(--ol-tint), 0 0 40px 12px color-mix(in srgb, var(--ol-tint) 80%, transparent); } }
+.sk-app #sk-board .mg-table .ol-cap { z-index: 2; border-radius: 12px; border: 2px solid #000; background: linear-gradient(180deg, #1c1036, #0b0716) padding-box; box-shadow: inset 0 0 0 1px var(--ol-tint), 0 0 22px -4px var(--ol-tint), 0 12px 26px #000000c0; }
+.sk-app #sk-board .mg-table .ol-cap-text b { font-family: "Marcellus", serif; }
+.sk-app #sk-board .mg-table .ol-dots { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .sk-app #sk-board .mg-tool.is-on { animation: none !important; } }

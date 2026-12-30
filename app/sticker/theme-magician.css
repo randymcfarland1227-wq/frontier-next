@@ -339,7 +339,7 @@ html[data-pack="magician"] .frontier-shell .sk-app .sk-side { border-right: 1.5p
    They sit above the frame's top edge so they never cover a title or a button. */
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::before,
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::after {
-  content: "" !important; position: absolute; inset: auto; top: -40px; width: 170px; height: 50px; z-index: 3; pointer-events: none;
+  content: "" !important; position: absolute; inset: auto; top: -20px; width: 120px; height: 32px; z-index: 3; pointer-events: none;
   border: 0 !important; box-shadow: none !important; display: block !important; opacity: 1 !important; -webkit-mask: none !important; mask: none !important;
   filter: drop-shadow(0 4px 6px #0000008c); animation: mg-sway 9s ease-in-out infinite alternate;
 }

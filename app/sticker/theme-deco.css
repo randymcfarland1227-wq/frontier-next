@@ -505,6 +505,12 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk
 /* pop-outs that are dark by design stay solid (the + quick add let the page show through) */
 html[data-pack="deco"] .sk-app :is(.qa-pop, .mqa-pop) {
   background: linear-gradient(165deg, #172a3c 0%, #131829 50%, #24161e 100%) !important;
+  /* always dark, so its text uses the night inks in day too (the chosen type tab was navy on navy) */
+  --sk-ink: #f3ece0; --sk-ink-2: #ddd3c1; --sk-line: #cfbea433; --sk-hover: #cfbea414; --sk-paper: #161b2d; --sk-edge: #cfbea459;
+  --sk-tint: #5fb6c8; --sk-on-fill: #0c0f1a;
+  --sk-primary-fill: linear-gradient(180deg, #2b6a7cf2, #1d4652f2); --sk-primary-fill-hi: linear-gradient(180deg, #307588f5, #214f5cf5);
+  --sk-primary-rim: #cfbea48c; --sk-primary-tx: #f6efe0;
+  color: var(--sk-ink);
 }
 /* task pop-out in day: readable priority switch and footer buttons */
 html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-levels { background: #31364c1a !important; box-shadow: inset 0 0 0 1px #8a7a6259; }

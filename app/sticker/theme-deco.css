@@ -459,6 +459,62 @@ html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-dialo
   box-shadow: inset 0 0 0 1px #cfbea42b;
 }
 
+
+/* ── Day mode pass (2026-12-30, checked on the live page in day): the header stays navy lacquer in day, so its parts
+   keep their night colours; section titles that sit on the photo get a lacquer band; groups and lists carry real
+   colour instead of plain cream; pop-outs stay solid and their buttons readable. ── */
+/* header: no pale strip behind the greeting, and the day line keeps its night panel and light ink */
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-top { background: none !important; }
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dl {
+  --sk-dl-dawn: #e19575; --sk-dl-day: #e7c892; --sk-dl-dusk: #d9818f; --sk-dl-ink: #f3ece0;
+  --sk-dl-line: rgba(207, 190, 164, 0.3); --sk-dl-line-done: rgba(207, 190, 164, 0.65); --sk-dl-ahead: rgba(231, 200, 146, 0.4);
+  background: linear-gradient(180deg, #1f2640, #141a2d) !important; border-color: #cfbea466 !important;
+}
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-weather {
+  background: linear-gradient(180deg, #1f2640, #141a2d) !important; border-color: #cfbea466 !important; color: #f3ece0 !important;
+}
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-weather * { color: inherit; }
+/* section titles on the photo (not the ones inside a panel): champagne on a lacquer band, readable on any sky */
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section:not(#sk-brief):not(#sk-focus) > .sk-shead {
+  background: linear-gradient(90deg, #121628e0 0%, #121628b3 55%, transparent 100%); border-radius: 12px;
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section:not(#sk-brief):not(#sk-focus) > .sk-shead .sk-title {
+  color: #e6d6b8 !important; text-shadow: 0 1px 0 #000000b3 !important;
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section:not(#sk-brief):not(#sk-focus) > .sk-shead :is(.sk-sec, .sk-chev) { color: #e6dcc8 !important; }
+/* groups in day: a deep jewel head band in the section's colour, a body tinted by the group's own tone */
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--skf) 75%, #fbf7ef) 0%, color-mix(in srgb, var(--skf) 40%, #fbf7ef) 70%) !important;
+  border-color: color-mix(in srgb, var(--dc-jewel) 45%, #8a7a62) !important;
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group > .sk-ghead {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--dc-jewel) 85%, #121628), color-mix(in srgb, var(--dc-jewel) 55%, #121628)) !important;
+  color: #f6efe0 !important; border-radius: 14px 14px 0 0; border-bottom-color: #cfbea466 !important;
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group > .sk-ghead :is(h2, h3, .sk-gtitle, .sk-gsub, .sk-chev, span, small, b) { color: #f6efe0 !important; }
+/* day tones: light but clearly coloured, one colour per meaning */
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --sk-needs: #efc9cc; --sk-done: #bfe3d3; --sk-open: #c9d3f0; --sk-habit: #bfdfe6; --sk-sched: #f0cdb8; --sk-ground: #ead9b0;
+  --sk-marvel: #ecc3c8; --sk-ops: #e8c6b6; --sk-focus: #efdcae; --sk-role: #cfd3e6; --sk-vent: #cfe0c6;
+}
+/* Daily Brief rows in day: edged and washed in their list's colour */
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-brief-section .sk-brief-entry {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--dcb, var(--skf)) 20%, #fbf7ef), #fbf7efe6) !important;
+  border-color: color-mix(in srgb, var(--dcb, var(--skf)) 35%, #8a7a6240) !important; border-left-color: var(--dcb, var(--skf)) !important;
+}
+/* pop-outs that are dark by design stay solid (the + quick add let the page show through) */
+html[data-pack="deco"] .sk-app :is(.qa-pop, .mqa-pop) {
+  background: linear-gradient(165deg, #172a3c 0%, #131829 50%, #24161e 100%) !important;
+}
+/* task pop-out in day: readable priority switch and footer buttons */
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-levels { background: #31364c1a !important; box-shadow: inset 0 0 0 1px #8a7a6259; }
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-level:not(.is-on) { color: #1d2132 !important; }
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-actions .plan-panel-skip { color: #7a2a34 !important; background: #c25a631f !important; border-color: #c25a6380 !important; }
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-actions > .plan-panel-action:first-child { color: #6a3a26 !important; }
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-actions {
+  background: linear-gradient(90deg, #c276521f, #fbf7ef 40%, #fbf7ef 60%, #2aa77e1a) !important;
+}
+
 /* ── Gold spark when something is finished (decoSpark.ts draws into this layer) ── */
 .sk-app .dc-spark-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }
 

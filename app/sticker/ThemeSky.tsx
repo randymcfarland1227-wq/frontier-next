@@ -99,7 +99,7 @@ function Deco({ night }: { night: boolean }) {
 /* ── Mission liftoff ── */
 
 /** Jost (close to the Futura used on Apollo) and B612 Mono (made for cockpit displays) load once the pack is used. */
-const LIFTOFF_FONTS = "https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=B612+Mono:wght@400;700&display=swap";
+const LIFTOFF_FONTS = "https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=B612+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Michroma&family=Red+Hat+Text:wght@400;500;600&family=League+Spartan:wght@500;600;700&family=Albert+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap";
 
 function Liftoff({ night }: { night: boolean }) {
   const ref = useRef<HTMLDivElement>(null);

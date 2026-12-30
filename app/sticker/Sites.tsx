@@ -1742,6 +1742,7 @@ export function SitesTabs({
             id: sid as SourceId | "all" | "jots",
             label: sourceById[sid].shortName,
             count: shownMetric(sid, snapshots[sid], lanes, (k, t) => inFocusPlan(focusLinks, k, t), shipCover).value || 0,
+            className: `sk-tab-${sid}`,
           })),
         ]}
       />

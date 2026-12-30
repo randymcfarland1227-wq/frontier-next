@@ -47,8 +47,8 @@ html[data-pack="magician"] .sk-app :is(.tp-deco, .tp-liftoff, .tp-camelot) { dis
 html[data-pack="magician"] .sk-app {
   --mg-gold: #f0be3c; --mg-gold-hi: #fbe08a; --mg-crimson: #ea3a4f; --mg-scarlet: #e85a3a; --mg-lapis: #5b84ff;
   --mg-quick: #2ec4e6; --mg-leaf: #2fc078; --mg-violet: #8b5cf6; --mg-lily: #fbf3df;
-  --mg-glass: linear-gradient(160deg, #1d1342a6 0%, #120b2c9e 55%, #0b0720ad 100%);
-  --mg-glass-2: linear-gradient(165deg, #241750a8, #140d30b3);
+  --mg-glass: linear-gradient(160deg, #1d1342b8 0%, #120b2cb3 55%, #0b0720bf 100%);
+  --mg-glass-2: linear-gradient(165deg, #22164ddb, #120b2ce0);
   --mg-glass-solid: linear-gradient(165deg, #1c1340f5, #0e0924f7);
   --mg-hair: #f0be3c47; --mg-hair-hi: #f0be3c99; --mg-blur: blur(18px) saturate(1.35);
   --mg-font-title: "Marcellus", "Cinzel", Georgia, serif;
@@ -259,7 +259,7 @@ html[data-pack="magician"] .sk-app :is(.qa-pop, .mqa-pop) [class*="tile"]:hover 
 
 /* ── Every page, not only Home: the world shows behind (no grid or flat fill), and each page's own boxes are glass ── */
 html[data-pack="magician"] .frontier-shell .sk-app .sk-main { background: transparent !important; background-image: none !important; }
-html[data-pack="magician"] .frontier-shell .sk-app .sk-main :is(.mnx-tabs, .mnx-subbar, .mnx-tiles, .cs-card, .dbt-sum-total, .lp-strip, .sk-page-head) {
+html[data-pack="magician"] .frontier-shell .sk-app .sk-main :is(.mnx-tabs, .mnx-subbar, .mnx-tiles, .cs-card, .dbt-sum-total, .lp-strip, .sk-page-head, .sksite-tasks) {
   background: var(--mg-glass) !important; border: 1px solid var(--mg-hair) !important; border-radius: 18px !important;
   box-shadow: 0 16px 40px #00000059, inset 0 1px 0 #fff2c41a !important; -webkit-backdrop-filter: var(--mg-blur); backdrop-filter: var(--mg-blur);
 }

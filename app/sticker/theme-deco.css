@@ -85,14 +85,14 @@ html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app {
   --tp-greet-glow: 0 1px 0 #000, 0 0 24px #00000099;
   --tp-ro-base: #121729; --tp-ro-mix: 26%; --tp-ro-tx: #f6efe0; --tp-ro-shadow: #000000b3;
   /* tiles: wine, the green light, Gatsby gold, cobalt, parlor teal */
-  --tp-t1: #c25a63; --tp-t2: #2aa77e; --tp-t3: #c9a15a; --tp-t4: #5b7fd8; --tp-t5: #3f93a6;
+  --tp-t1: #c25a63; --tp-t2: #2aa77e; --tp-t3: #c27652; --tp-t4: #5b7fd8; --tp-t5: #3f93a6;
   --tp-head-tx: #e6d6b8; --tp-head-glow: none;
   /* containers: midnight-navy paper, pearl ink, champagne-lined glass with a parlor and wine glow */
   --sk-page: #0b0e19; --sk-grid: #141a2c; --sk-paper: #161b2d; --sk-side: #121628; --sk-wash: #0000004d;
   --sk-ink: #f3ece0; --sk-ink-2: #c9bfae; --sk-line: #cfbea42b; --sk-hover: #cfbea414;
   --sk-tint: #5fb6c8; --sk-edge: #cfbea459; --sk-alert: #e0646c; --sk-alert-ink: #ffb8bd; --sk-on-fill: #0c0f1a;
-  --sk-needs: #d9ac62; --sk-needs-soft: #3a2e1a; --sk-done: #1f7a5e; --sk-open: #2e4a8a; --sk-habit: #2b6372;
-  --sk-sched: #6a3e30; --sk-ground: #4a3a26; --sk-marvel: #7a3b3f; --sk-ops: #5d372e; --sk-focus: #7a5a2c; --sk-role: #31364c; --sk-vent: #3b4a3a;
+  --sk-needs: #d9ac62; --sk-needs-soft: #3a2e1a; --sk-done: #23966f; --sk-open: #4a6cc4; --sk-habit: #2f8a9e;
+  --sk-sched: #b0664a; --sk-ground: #9a7a3a; --sk-marvel: #b04a58; --sk-ops: #a05a40; --sk-focus: #c09048; --sk-role: #5a6a9a; --sk-vent: #5a8a52;
   --gl-panel-bg: linear-gradient(150deg, #19324ad9, #151a2ce0 52%, #2a1a24d9); --gl-panel-border: #cfbea452;
   --gl-panel-shadow: 0 24px 60px #000000b8, inset 0 1px 0 #ecd3a026;
   --gl-group-a: #1a223a14; --gl-group-b: #0b0e190d; --gl-group-mixa: 14%; --gl-group-mixb: 6%; --gl-group-border: #cfbea433;
@@ -127,7 +127,7 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
   --tp-hero-sheen: linear-gradient(100deg, transparent 32%, #ecd3a022 44%, #fff4d833 50%, #ecd3a022 56%, transparent 68%);
   --tp-greet-glow: 0 1px 0 #000, 0 0 24px #00000099;
   --tp-ro-base: #1a2034; --tp-ro-mix: 26%; --tp-ro-tx: #f6efe0; --tp-ro-shadow: #1a203466;
-  --tp-t1: #c25a63; --tp-t2: #2aa77e; --tp-t3: #c9a15a; --tp-t4: #5b7fd8; --tp-t5: #3f93a6;
+  --tp-t1: #c25a63; --tp-t2: #2aa77e; --tp-t3: #c27652; --tp-t4: #5b7fd8; --tp-t5: #3f93a6;
   --tp-head-tx: #1f2438; --tp-head-glow: 0 1px 0 #fff6e680;
   /* containers: pearl and champagne paper, Deco navy ink, champagne-taupe lines */
   --sk-paper: #fbf7ef; --sk-ink: #1d2132; --sk-ink-2: #5b5666; --sk-line: #6358492e; --sk-hover: #31364c12;
@@ -187,10 +187,8 @@ html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro {
   transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s ease;
   animation: dc-tile-in .7s cubic-bezier(.2, .8, .2, 1) both;
 }
-html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro::before {
-  content: ""; position: absolute; top: 0; left: 50%; width: 44px; height: 8px; margin-left: -22px; pointer-events: none;
-  background: var(--dc-step) center / contain no-repeat; opacity: .9;
-}
+/* no stepped cap: it sat on the tile titles (Randy Dec 30, "the accents in the top dashboard are off") */
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro::before { content: none !important; }
 html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
   background: linear-gradient(105deg, transparent 35%, #fff4d833 48%, #f6dc9c55 50%, #fff4d833 52%, transparent 65%);
@@ -233,12 +231,12 @@ html[data-pack="deco"] .sk-app .ol-cap b { font-family: var(--dc-font-title); le
 
 
 /* ── Gatsby jewels: each section, page symbol and tile carries its own colour beside the gold ── */
-html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 1) { --dc-jewel: var(--dc-emerald); }
-html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 2) { --dc-jewel: var(--dc-cobalt); }
-html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 3) { --dc-jewel: var(--dc-wine); }
-html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 4) { --dc-jewel: var(--dc-parlor); }
-html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 5) { --dc-jewel: var(--dc-gold); }
-html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 6) { --dc-jewel: var(--dc-copper); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 1) { --dc-jewel: var(--dc-parlor); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 2) { --dc-jewel: var(--dc-wine); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 3) { --dc-jewel: var(--dc-emerald); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 4) { --dc-jewel: var(--dc-copper); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 5) { --dc-jewel: var(--dc-cobalt); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 6) { --dc-jewel: var(--dc-gold); }
 html[data-pack="deco"] .sk-app .sk-section:nth-of-type(7n + 7) { --dc-jewel: var(--dc-blush); }
 /* a jewel set in front of each section title, and the title's rule picks up the same colour */
 html[data-pack="deco"] .sk-app .sk-section > .sk-shead .sk-title::before {
@@ -352,6 +350,98 @@ html[data-pack="deco"] .sk-app .sk-side .sk-slimtoggle {
 }
 html[data-pack="deco"] .sk-app .sk-side .sk-slimtoggle:hover { border-color: #cfbea4 !important; }
 html[data-pack="deco"] .sk-app .sk-side .sk-navgroup { border-top-color: #cfbea433 !important; }
+
+
+/* ── Colour spread (Randy 2026-12-30: "ur not making full use of the colors, overall its like 90 percent the same
+   colors"). Each big panel takes its section's colour as lacquer over the midnight navy, groups inside show their own
+   tone clearly, and the header tiles are solid jewel plaques. ── */
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section {
+  --gl-panel-bg: linear-gradient(150deg, color-mix(in srgb, var(--dc-jewel) 34%, #0f1326) 0%, color-mix(in srgb, var(--dc-jewel) 14%, #10142a) 55%, color-mix(in srgb, var(--dc-jewel) 26%, #0b0e1c) 100%);
+  --gl-panel-border: color-mix(in srgb, var(--dc-jewel) 50%, #cfbea466);
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section {
+  --gl-panel-bg: linear-gradient(150deg, color-mix(in srgb, var(--dc-jewel) 22%, #fbf7ef) 0%, color-mix(in srgb, var(--dc-jewel) 8%, #fbf7ef) 60%, color-mix(in srgb, var(--dc-jewel) 16%, #f2ebde) 100%);
+  --gl-panel-border: color-mix(in srgb, var(--dc-jewel) 55%, #8a7a62);
+}
+html[data-pack="deco"] .frontier-shell .sk-app .sk-section > .sk-shead .sk-title::after { filter: none; }
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section > .sk-shead .sk-sec { color: color-mix(in srgb, var(--dc-jewel) 35%, #e6dcc8) !important; }
+/* groups: their own tone shows, not a hint of it */
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group { --gl-group-mixa: 30%; --gl-group-mixb: 14%; --gl-group-a: #10142ae6; --gl-group-b: #0b0e1ccc; }
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group { border-color: color-mix(in srgb, var(--skf) 45%, #cfbea440) !important; }
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group { --gl-group-mixa: 24%; --gl-group-mixb: 10%; }
+/* header tiles: solid jewel plaques with a lit top edge and champagne rule */
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro {
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--skf) 45%, transparent) 0%, transparent 60%),
+    linear-gradient(165deg, color-mix(in srgb, var(--skf) 62%, #0e1222) 0%, color-mix(in srgb, var(--skf) 36%, #0b0e19) 100%) !important;
+  border: 1px solid color-mix(in srgb, var(--skf) 60%, #cfbea4) !important;
+  border-top: 2px solid color-mix(in srgb, var(--skf) 70%, #fff) !important;
+  box-shadow: inset 0 0 0 2px #0b0e1966, inset 0 0 0 3px color-mix(in srgb, #cfbea4 40%, transparent), 0 8px 20px #000000a6 !important;
+}
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro :is(.sk-ro-top, .sk-figure, .sk-ro-note, span, b, small) { color: #f6efe0 !important; }
+html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro .sk-ro-top { color: color-mix(in srgb, var(--skf) 25%, #f6efe0) !important; }
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i { background: linear-gradient(90deg, #f6efe099, #f6efe0) !important; }
+
+
+/* ── Task pop-out in colour (Randy 2026-12-30 screenshot of Weekly Finances Review: nearly all navy and grey). Each
+   part keeps its own Deco colour: Day cobalt, Locked parlor teal, Before copper, Notes blush, Subtasks the green
+   light, Worksheet gold; the header carries a parlor and wine glow. ── */
+html[data-pack="deco"] .sk-app .plan-panel-compact .plan-panel-property:first-child { --dcj: var(--dc-cobalt); }
+html[data-pack="deco"] .sk-app .plan-panel-compact [aria-labelledby="plan-lock"] { --dcj: var(--dc-parlor); }
+html[data-pack="deco"] .sk-app .plan-panel-compact [aria-labelledby="plan-before"] { --dcj: var(--dc-copper); }
+html[data-pack="deco"] .sk-app .plan-panel-compact .plan-panel-property.plan-panel-note { --dcj: var(--dc-blush); }
+html[data-pack="deco"] .sk-app .plan-panel-compact .plan-panel-subtasks { --dcj: var(--dc-emerald); }
+html[data-pack="deco"] .sk-app .plan-panel-compact .plan-panel-worksheet { --dcj: var(--dc-gold); }
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact .plan-panel-header {
+  background:
+    radial-gradient(90% 160% at 0% 0%, color-mix(in srgb, var(--pp-accent, #3f93a6) 34%, transparent), transparent 60%),
+    radial-gradient(70% 160% at 100% 0%, #7a3b3f73, transparent 62%),
+    linear-gradient(180deg, #1a2238, #141a2c) !important;
+}
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact .plan-panel-property {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--dcj) 22%, #121729) 0%, color-mix(in srgb, var(--dcj) 7%, #121729) 55%) !important;
+  border-color: color-mix(in srgb, var(--dcj) 35%, #cfbea42b) !important;
+  box-shadow: inset 3px 0 0 var(--dcj);
+}
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact :is(.plan-panel-subtasks, .plan-panel-worksheet) {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--dcj) 18%, #121729) 0%, color-mix(in srgb, var(--dcj) 5%, #121729) 60%) !important;
+  border: 1px solid color-mix(in srgb, var(--dcj) 38%, #cfbea42b) !important; border-radius: 14px; box-shadow: inset 0 3px 0 -1px var(--dcj);
+}
+html[data-pack="deco"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) > h3 {
+  color: color-mix(in srgb, var(--dcj) 55%, #f3ece0) !important;
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) > h3 {
+  color: color-mix(in srgb, var(--dcj) 70%, #1d2132) !important;
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-property {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--dcj) 16%, #fbf7ef) 0%, #fbf7ef 60%) !important; box-shadow: inset 3px 0 0 var(--dcj);
+}
+html[data-pack="deco"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks) :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  border-color: color-mix(in srgb, var(--dcj) 40%, #cfbea433) !important;
+}
+html[data-pack="deco"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks) :is(input, textarea):focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--dcj) 55%, transparent) !important; }
+html[data-pack="deco"] .sk-app .plan-panel-compact .plan-before-add .plan-panel-action {
+  background: color-mix(in srgb, var(--dcj) 38%, #121729) !important; color: #f6efe0 !important; border: 1px solid color-mix(in srgb, var(--dcj) 70%, #cfbea4) !important;
+}
+html[data-pack="deco"] .sk-app .plan-panel-compact .plan-lock-kinds button.is-on {
+  background: linear-gradient(180deg, #3f93a6, #235463) !important; color: #f6efe0 !important; box-shadow: inset 0 0 0 1px #cfbea480;
+}
+html[data-pack="deco"] .sk-app .plan-panel-compact .plan-subs-meter { background: #2aa77e33 !important; }
+html[data-pack="deco"] .sk-app .plan-panel-compact .plan-panel-detail { border-left-color: var(--dc-wine) !important; background: linear-gradient(90deg, #7a3b3f40, #7a3b3f12) !important; }
+html[data-pack="deco"] .sk-app .plan-panel-compact .plan-panel-where { background: #c25a6326 !important; box-shadow: inset 0 0 0 1px #c25a6355; }
+html[data-pack="deco"] .sk-app .plan-panel-compact .plan-levels { background: #31364c99 !important; box-shadow: inset 0 0 0 1px #cfbea433; }
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact .plan-panel-actions {
+  background: linear-gradient(90deg, #5d372e59, #121729 40%, #121729 60%, #2aa77e26) !important; border-top-color: #cfbea433 !important;
+}
+html[data-pack="deco"] .sk-app .plan-panel-actions .plan-panel-skip { color: #f0b9bd !important; border: 1px solid #c25a6380 !important; background: #7a3b3f40 !important; }
+html[data-pack="deco"] .sk-app .plan-panel-actions > .plan-panel-action:first-child { color: #f0c6ae !important; }
+
+/* other pop-outs: their head picks up a parlor and wine glow so they aren't plain navy either */
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-dialog:not(.sk-ref-view) > .sk-dialog-head {
+  padding: 8px 12px; border-radius: 12px;
+  background: radial-gradient(90% 180% at 0% 0%, #2b637280, transparent 60%), radial-gradient(70% 180% at 100% 0%, #7a3b3f66, transparent 62%);
+  box-shadow: inset 0 0 0 1px #cfbea42b;
+}
 
 /* ── Gold spark when something is finished (decoSpark.ts draws into this layer) ── */
 .sk-app .dc-spark-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }

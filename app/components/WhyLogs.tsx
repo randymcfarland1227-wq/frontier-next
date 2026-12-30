@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { readSaved, writeSaved } from '../../lib/storage';
 import {
   EVERY_LABEL,
-  STARTERS,
-  dueState,
   headingText,
   isHeading,
+  newId,
   newOverview,
   prettyDate,
   questionCount,
@@ -17,7 +16,6 @@ import {
   saveEntry,
   saveItem,
   saveOverview,
-  startEntry,
   todayIso,
   useBeing,
   type BeingEntry,
@@ -25,24 +23,59 @@ import {
   type BeingItem,
   type BeingOverview,
 } from '../../lib/being';
+import { RHYTHM_GROUP, RHYTHM_ORDER, buildLogRows, docLink, dueText, shortDay, type LogRow } from '../../lib/intervalLogs';
+import { latestOpenTickTick, TICKTICK_OPEN_EVENT, type OpenTickTickTask } from '../../lib/ticktickLive';
+import type { CompletionLedger } from '../../lib/completions';
+import type { SpaceId } from '../../lib/types';
 import { Icon } from './BeingView';
 import { useRowMenu } from './RowMenu';
+import { useFold } from './Collapsible';
 import { WeeklyReviewHabits } from './HabitReview';
 import './being.css';
 import './logs.css';
 
 /**
- * Why › Logs: the same glass page as Being, without its @-links and catches. Two kinds of log:
- *  - Guided: a routine (Next Step Awareness, …) that comes round on its rhythm; each question gets its own answer box.
- *  - Overview: a big step back (a long talk with an agent, a deep think) — the write-up plus the findings it landed on.
- * Data: the `lifehub-being` map (lib/being.ts), the same one Flow's old Logs page used, so every past entry is here.
+ * Why › Logs: every interval log in one list (Randy, Dec 30). Logs are prompted and routine: set questions that come
+ * round on a rhythm. Being is the opposite, an unprompted journal.
+ *  - The list: each log's name, rhythm, when it was last done and when it's next due, grouped by rhythm (folding groups).
+ *  - A log: its questions as a form for this round, plus every past round in the rail (open one to read it back).
+ *  - Logs kept elsewhere (music doc, Marvel's Den, Goals & Effort) show in the list with their dates and open there.
+ *  - Step back (the overview: a long talk, a deep think) is one entry in the list, as before.
+ * Data: `lifehub-being` (lib/being.ts); the logs themselves come from lib/intervalLogs.ts.
  */
 const OPEN_KEY = 'lifehub-logs-open';
-type Open = { kind: 'entry' | 'overview'; id: string } | { kind: 'item'; id: string | null } | null;
+type Open =
+  | { kind: 'entry' | 'overview'; id: string; from?: string }
+  | { kind: 'item'; id: string | null; seed?: string }
+  | { kind: 'log'; key: string }
+  | null;
 const EVERY_ORDER: BeingEvery[] = ['daily', 'weekly', 'biweekly', 'monthly', 'quarterly', 'yearly', 'any'];
 
-export function WhyLogs() {
+/** The open TickTick list Life Hub already reads (no extra fetch): next due dates. */
+function useOpenTickTick(): OpenTickTickTask[] | null {
+  const [open, setOpen] = useState(() => latestOpenTickTick());
+  useEffect(() => {
+    const reload = () => setOpen(latestOpenTickTick());
+    window.addEventListener(TICKTICK_OPEN_EVENT, reload);
+    return () => window.removeEventListener(TICKTICK_OPEN_EVENT, reload);
+  }, []);
+  return open;
+}
+
+export function WhyLogs({
+  ledger,
+  enter,
+  onBeing,
+  onGoals,
+}: {
+  ledger: CompletionLedger | null;
+  enter: (id: SpaceId) => void;
+  onBeing: () => void;
+  onGoals: () => void;
+}) {
   const { items, entries, overviews } = useBeing();
+  const ttOpen = useOpenTickTick();
+  const rows = useMemo(() => buildLogRows(items, entries, overviews, ledger, ttOpen), [items, entries, overviews, ledger, ttOpen]);
   const [open, setOpenState] = useState<Open>(() => readSaved<Open>(OPEN_KEY, null));
   const [toast, setToast] = useState('');
   const setOpen = (o: Open) => {
@@ -56,16 +89,35 @@ export function WhyLogs() {
   const entry = open?.kind === 'entry' ? entries.find((e) => e.id === open.id) : undefined;
   const overview = open?.kind === 'overview' ? overviews.find((o) => o.id === open.id) : undefined;
   const editing = open?.kind === 'item' ? (open.id ? items.find((i) => i.id === open.id) || null : null) : undefined;
-  const view = entry ? 'entry' : overview ? 'overview' : editing !== undefined ? 'item' : 'home';
-  const tone = view === 'overview' ? 'bright' : view === 'item' ? 'tender' : 'calm';
+  const seed = open?.kind === 'item' && open.seed ? rows.find((r) => r.key === open.seed) : undefined;
+  const row = open?.kind === 'log' ? rows.find((r) => r.key === open.key) : undefined;
+  const from = open && 'from' in open && open.from ? rows.find((r) => r.key === open.from) : undefined;
+  const view = entry ? 'entry' : overview ? 'overview' : editing !== undefined ? 'item' : row ? 'log' : 'home';
+  const tone = view === 'overview' || row?.kind === 'overview' ? 'bright' : view === 'item' ? 'tender' : 'calm';
   const itemOf = (e: BeingEntry) => items.find((i) => i.id === e.item);
+  const rowOfItem = (id: string) => rows.find((r) => r.item?.id === id)?.key || `item:${id}`;
+  const back = () => setOpen(from ? { kind: 'log', key: from.key } : null);
 
-  const start = (it: BeingItem) => setOpen({ kind: 'entry', id: startEntry(it) });
-  const startOverview = () => {
+  const startOverview = (fromKey?: string) => {
     const o = newOverview();
     saveOverview(o);
-    setOpen({ kind: 'overview', id: o.id });
+    setOpen({ kind: 'overview', id: o.id, from: fromKey });
   };
+  const late = rows.filter((r) => r.state === 'late' || r.state === 'today').length;
+  const headline =
+    view === 'overview'
+      ? 'What did you land on?'
+      : view === 'entry'
+        ? 'Read it back, or add to it'
+        : view === 'item'
+          ? 'Set the questions'
+          : row
+            ? row.kind === 'elsewhere'
+              ? 'Kept somewhere else'
+              : row.kind === 'overview'
+                ? 'Step back and see it whole'
+                : 'Answer this round'
+            : 'Your check-ins on a rhythm';
 
   return (
     <div className={`mr-page lg-page is-${tone}`}>
@@ -78,8 +130,17 @@ export function WhyLogs() {
 
       <header className="mr-top">
         <div>
-          <p className="mr-eyebrow">Logs</p>
-          <h2 className="mr-headline">{view === 'overview' ? 'What did you land on?' : view === 'entry' ? 'Check in, one question at a time' : 'What are you logging?'}</h2>
+          <p className="mr-eyebrow">Logs{view === 'home' && late ? ` · ${late} due` : ''}</p>
+          <h2 className="mr-headline">{headline}</h2>
+          {view === 'home' ? (
+            <p className="lg-lede">
+              Set questions that come round on a schedule. For free writing with no prompt, use{' '}
+              <button type="button" className="lg-link" onClick={onBeing}>
+                Being
+              </button>
+              .
+            </p>
+          ) : null}
         </div>
         <div className="mr-top-tools">
           {view !== 'home' ? (
@@ -87,9 +148,16 @@ export function WhyLogs() {
               All logs
             </button>
           ) : null}
-          <button type="button" className="mr-pill" onClick={startOverview}>
-            <Icon name="plus" /> New overview
-          </button>
+          {from && view !== 'log' ? (
+            <button type="button" className="mr-pill" onClick={back}>
+              Back to {from.title}
+            </button>
+          ) : null}
+          {view === 'home' ? (
+            <button type="button" className="mr-pill" onClick={() => setOpen({ kind: 'item', id: null })}>
+              <Icon name="plus" /> New log
+            </button>
+          ) : null}
         </div>
       </header>
 
@@ -100,8 +168,8 @@ export function WhyLogs() {
             entry={entry}
             item={itemOf(entry)}
             onDone={(kept) => {
-              setOpen(null);
-              if (kept) flash(`${itemOf(entry)?.title || 'Log'} logged`);
+              back();
+              if (kept) flash(`${itemOf(entry)?.title || 'Log'} saved`);
             }}
           />
         ) : overview ? (
@@ -109,16 +177,38 @@ export function WhyLogs() {
             key={overview.id}
             overview={overview}
             onDone={(kept) => {
-              setOpen(null);
-              if (kept) flash('Overview logged');
+              back();
+              if (kept) flash('Step back logged');
             }}
           />
         ) : editing !== undefined ? (
-          <RoutineEditor key={editing?.id || 'new'} item={editing} entries={entries} onDone={() => setOpen(null)} />
+          <RoutineEditor
+            key={editing?.id || seed?.key || 'new'}
+            item={editing}
+            seed={seed}
+            entries={entries}
+            onDone={(id) => setOpen(id ? { kind: 'log', key: rowOfItem(id) } : seed ? { kind: 'log', key: seed.key } : null)}
+          />
+        ) : row ? (
+          <LogPage
+            key={row.key}
+            row={row}
+            enter={enter}
+            onGoals={onGoals}
+            onEdit={() => setOpen(row.item ? { kind: 'item', id: row.item.id } : { kind: 'item', id: null, seed: row.key })}
+            onOverview={() => startOverview(row.key)}
+            onLogged={() => flash(`${row.title} logged`)}
+          />
         ) : (
-          <Home items={items} entries={entries} onStart={start} onEdit={(id) => setOpen({ kind: 'item', id })} onOverview={startOverview} />
+          <Home rows={rows} onOpen={(key) => setOpen({ kind: 'log', key })} />
         )}
-        <Rail entries={entries} overviews={overviews} itemOf={itemOf} openId={open && 'id' in open ? open.id : null} onOpen={(o) => setOpen(o)} />
+        {row ? (
+          <LogRail row={row} openId={null} onOpen={(o) => setOpen(o)} />
+        ) : from && (entry || overview) ? (
+          <LogRail row={from} openId={(entry || overview)?.id || null} onOpen={(o) => setOpen(o)} />
+        ) : (
+          <Rail entries={entries} overviews={overviews} itemOf={itemOf} openId={open && 'id' in open ? open.id : null} onOpen={(o) => setOpen(o)} />
+        )}
       </div>
 
       {toast ? (
@@ -131,88 +221,342 @@ export function WhyLogs() {
   );
 }
 
-/* ---------- Nothing open: pick a guided log or start an overview ---------- */
+/* ---------- The list: every log, grouped by rhythm ---------- */
 
-function Home({
-  items,
-  entries,
-  onStart,
-  onEdit,
-  onOverview,
-}: {
-  items: BeingItem[];
-  entries: BeingEntry[];
-  onStart: (it: BeingItem) => void;
-  onEdit: (id: string | null) => void;
-  onOverview: () => void;
-}) {
-  const rows = items
-    .map((it) => {
-      const last = entries.find((e) => e.item === it.id);
-      return { it, last, state: dueState(it, last) };
-    })
-    .sort((a, b) => (a.state === 'due' ? 0 : 1) - (b.state === 'due' ? 0 : 1));
+function Home({ rows, onOpen }: { rows: LogRow[]; onOpen: (key: string) => void }) {
+  const groups = RHYTHM_ORDER.map((every) => ({ every, rows: rows.filter((r) => r.every === every) })).filter((g) => g.rows.length);
+  let n = 0;
   return (
-    <article className="mr-journal lg-journal">
+    <article className="mr-journal lg-journal lg-home">
       <span className="mr-shine" aria-hidden="true" />
       <WeeklyReviewHabits />
-      <section className="lg-group is-guided">
-        <div className="lg-group-head">
-          <h3>Guided</h3>
-          <span>Routine check-ins: answer each question in its own box</span>
-        </div>
-        {rows.length ? (
-          <div className="lg-cards">
-            {rows.map(({ it, last, state }) => (
-              <div key={it.id} className={`lg-card is-${state}`}>
-                <div className="lg-card-main">
-                  <p className="lg-card-title">{it.title}</p>
-                  <p className="lg-card-sub">
-                    {EVERY_LABEL[it.every]} · {questionCount(it.questions)} questions · {last ? `last ${prettyDate(last.date)}` : 'never logged'}
-                  </p>
-                </div>
-                {state === 'due' ? <span className="lg-due">Due</span> : null}
-                <button type="button" className="lg-icon-btn" onClick={() => onEdit(it.id)} title="Edit questions" aria-label={`Edit ${it.title}`}>
-                  ✎
-                </button>
-                <button type="button" className="mr-pill lg-start" onClick={() => onStart(it)}>
-                  Start <Icon name="arrow" />
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="lg-empty">
-            <p>No guided logs yet.</p>
-            <button
-              type="button"
-              className="mr-pill"
-              onClick={() => STARTERS.forEach((s) => saveItem({ title: s.title, every: s.every, note: s.note, questions: [...s.questions] }))}
-            >
-              Add Next Step Awareness + Life Path
-            </button>
-          </div>
-        )}
-        <button type="button" className="lg-add" onClick={() => onEdit(null)}>
-          <Icon name="plus" /> New guided log
-        </button>
-      </section>
+      <div className="lg-colheads" aria-hidden="true">
+        <span />
+        <span>Log</span>
+        <span>Last done</span>
+        <span>Next due</span>
+        <span>Where it stands</span>
+        <span>Logged</span>
+        <span />
+      </div>
+      {groups.map((g) => (
+        <RhythmGroup key={g.every} every={g.every} rows={g.rows} start={(n += g.rows.length) - g.rows.length} onOpen={onOpen} />
+      ))}
+    </article>
+  );
+}
 
-      <section className="lg-group is-overview">
-        <div className="lg-group-head">
-          <h3>Overview</h3>
-          <span>A big step back: a long talk, a deep think. Keep the write-up and what it found.</span>
+function RhythmGroup({ every, rows, start, onOpen }: { every: BeingEvery; rows: LogRow[]; start: number; onOpen: (key: string) => void }) {
+  const [folded, toggle] = useFold(`logs-${every}`);
+  const due = rows.filter((r) => r.state === 'late' || r.state === 'today').length;
+  return (
+    <section className={`lg-group lg-rhythm is-${every}${folded ? ' is-folded' : ''}`}>
+      <button type="button" className="lg-rhythm-head" aria-expanded={!folded} onClick={toggle}>
+        <span className="lg-chev" aria-hidden="true" />
+        <h3>{RHYTHM_GROUP[every]}</h3>
+        <span className="lg-rhythm-count">{rows.length}</span>
+        {due ? <span className="lg-rhythm-due">{due} due</span> : null}
+      </button>
+      {folded ? null : (
+        <div className="lg-lines">
+          {rows.map((r, i) => (
+            <LogLine key={r.key} r={r} i={start + i} onOpen={() => onOpen(r.key)} />
+          ))}
         </div>
-        <button type="button" className="lg-overview-cta" onClick={onOverview}>
-          <Icon name="glow" />
-          <span>
-            Start an overview
-            <small>Paste a transcript or summary, then list the findings</small>
-          </span>
+      )}
+    </section>
+  );
+}
+
+function kindLine(r: LogRow): string {
+  if (r.kind === 'overview') return 'Write-up and findings';
+  if (r.kind === 'elsewhere' && r.def?.home.kind === 'elsewhere') return `In ${r.def.home.label}`;
+  const q = questionCount(r.questions);
+  return `${q} question${q === 1 ? '' : 's'}`;
+}
+
+function LogLine({ r, i, onOpen }: { r: LogRow; i: number; onOpen: () => void }) {
+  const logged = r.kind === 'overview' ? r.overviews?.length || 0 : r.cycles.length;
+  return (
+    <button type="button" className={`lg-card lg-line is-${r.state} is-${r.kind}`} style={{ ['--i' as string]: i }} onClick={onOpen}>
+      <span className="lg-dot" aria-hidden="true" />
+      <span className="lg-line-name">
+        <b>{r.title}</b>
+        <em>{kindLine(r)}</em>
+      </span>
+      <span className="lg-cell">
+        <small>Last done</small>
+        {r.last ? shortDay(r.last) : 'Not yet'}
+      </span>
+      <span className="lg-cell">
+        <small>Next due</small>
+        {r.every === 'any' ? 'Whenever' : r.next ? shortDay(r.next) : 'Now'}
+      </span>
+      <span className="lg-state">{dueText(r)}</span>
+      <span className="lg-cell is-count">
+        <small>Logged</small>
+        {r.kind === 'elsewhere' ? (r.ticked.length ? `${r.ticked.length} in TickTick` : '—') : logged}
+      </span>
+      <span className="lg-go" aria-hidden="true">
+        <Icon name="arrow" />
+      </span>
+    </button>
+  );
+}
+
+/* ---------- One log: its facts, this round's questions (or where it lives) ---------- */
+
+function LogPage({
+  row,
+  enter,
+  onGoals,
+  onEdit,
+  onOverview,
+  onLogged,
+}: {
+  row: LogRow;
+  enter: (id: SpaceId) => void;
+  onGoals: () => void;
+  onEdit: () => void;
+  onOverview: () => void;
+  onLogged: () => void;
+}) {
+  const [round, setRound] = useState(0);
+  const home = row.def?.home;
+  const logged = row.kind === 'overview' ? row.overviews?.length || 0 : row.cycles.length;
+  return (
+    <article className={`mr-journal lg-journal lg-logpage is-${row.kind}`}>
+      <span className="mr-shine" aria-hidden="true" />
+      <div className="mr-head">
+        <p className="lg-kind">
+          {RHYTHM_GROUP[row.every]} · {kindLine(row)}
+        </p>
+        <h3 className="mr-title lg-static">{row.title}</h3>
+        <div className="lg-facts">
+          <Fact label="Last done" value={row.last ? shortDay(row.last) : 'Not yet'} />
+          <Fact
+            label="Next due"
+            value={row.every === 'any' ? 'Whenever' : row.next ? shortDay(row.next) : 'Now'}
+            sub={row.every === 'any' ? undefined : row.nextFrom === 'ticktick' ? 'Date from TickTick' : row.next ? 'One round after the last' : 'Never logged'}
+            tone={row.state}
+          />
+          <Fact label={row.kind === 'overview' ? 'Step backs' : 'Logged here'} value={String(logged)} />
+          {row.ticked.length ? <Fact label="Ticked in TickTick" value={String(row.ticked.length)} sub={`Last ${shortDay(row.ticked[0].slice(0, 10))}`} /> : null}
+        </div>
+        {row.note ? <p className="lg-note">{row.note}</p> : null}
+        {row.kind === 'here' || row.def?.also ? (
+          <div className="lg-log-tools">
+            {row.kind === 'here' ? (
+              <button type="button" className="mr-pill" onClick={onEdit}>
+                ✎ Edit questions
+              </button>
+            ) : null}
+            {row.def?.also ? (
+              <button type="button" className="mr-pill" onClick={() => enter(row.def!.also!.space)}>
+                {row.def.also.label} <Icon name="arrow" />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      {row.kind === 'here' ? (
+        <LogForm
+          key={round}
+          row={row}
+          onDone={(kept) => {
+            setRound((n) => n + 1);
+            if (kept) onLogged();
+          }}
+        />
+      ) : row.kind === 'overview' ? (
+        <div className="lg-qs">
+          <button type="button" className="lg-overview-cta" onClick={onOverview}>
+            <Icon name="glow" />
+            <span>
+              Start a step back
+              <small>Paste a transcript or summary, then list the findings</small>
+            </span>
+            <Icon name="arrow" />
+          </button>
+        </div>
+      ) : home?.kind === 'elsewhere' ? (
+        <Elsewhere row={row} enter={enter} onGoals={onGoals} />
+      ) : null}
+    </article>
+  );
+}
+
+function Fact({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: string }) {
+  return (
+    <div className={`lg-fact${tone ? ` is-${tone}` : ''}`}>
+      <small>{label}</small>
+      <b>{value}</b>
+      {sub ? <span>{sub}</span> : null}
+    </div>
+  );
+}
+
+function Elsewhere({ row, enter, onGoals }: { row: LogRow; enter: (id: SpaceId) => void; onGoals: () => void }) {
+  const home = row.def?.home;
+  if (home?.kind !== 'elsewhere') return null;
+  const url = home.url || (home.urlFrom === 'doc' ? docLink(row.ttDetail) : undefined);
+  const go = () => {
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    else if (home.space === 'why') onGoals();
+    else if (home.space) {
+      for (const [k, v] of home.saved || []) writeSaved(k, v);
+      enter(home.space);
+    } else enter('musichub');
+  };
+  return (
+    <div className="lg-qs">
+      <div className="lg-elsewhere">
+        <p>{home.why}</p>
+        <button type="button" className="mr-log" onClick={go}>
+          <span>{url || home.space ? `Open ${home.label}` : 'Open Music Hub'}</span>
           <Icon name="arrow" />
         </button>
-      </section>
-    </article>
+        {home.urlFrom === 'doc' && !url ? <p className="lg-hint">The doc’s link wasn’t on the TickTick task when Life Hub last read it, so this opens Music Hub.</p> : null}
+        <p className="lg-hint">Last done and next due come from the TickTick task of the same name.</p>
+      </div>
+    </div>
+  );
+}
+
+/** This round's questions. Nothing is saved until the first answer, so opening a log never leaves a blank entry. */
+function LogForm({ row, onDone }: { row: LogRow; onDone: (kept: boolean) => void }) {
+  const rowRef = useRef(row);
+  rowRef.current = row;
+  const itemId = useRef(row.item?.id || '');
+  const saved = useRef(false);
+  const [draft, setDraft] = useState<BeingEntry>(() => ({
+    kind: 'entry',
+    id: newId(),
+    item: row.item?.id || '',
+    date: todayIso(),
+    questions: [...row.questions],
+    answers: row.questions.map(() => ''),
+    at: '',
+  }));
+  const write = useCallback((e: BeingEntry) => {
+    const has = e.answers.some((a) => a.trim());
+    if (!has && !saved.current) return;
+    if (!itemId.current) {
+      const r = rowRef.current;
+      // First round of a log that only lived in the list: save it as his log, same name and questions.
+      itemId.current = r.item?.id || saveItem({ title: r.title, every: r.every, note: r.note, questions: [...r.questions] });
+    }
+    saveEntry({ ...e, item: itemId.current });
+    saved.current = true;
+  }, []);
+  const save = useDebouncedSave(draft, write);
+  const filled = draft.answers.some((a) => a.trim());
+  let n = 0;
+  return (
+    <>
+      <div className="lg-round">
+        <span>This round</span>
+        <DateChip date={draft.date} onChange={(date) => setDraft((d) => ({ ...d, date }))} />
+      </div>
+      {row.every === 'weekly' ? <WeeklyReviewHabits compact /> : null}
+      <div className="lg-qs">
+        {draft.questions.map((q, i) =>
+          isHeading(q) ? (
+            <h4 key={i} className="lg-section">
+              {headingText(q)}
+            </h4>
+          ) : (
+            <label key={i} className="lg-q" style={{ ['--i' as string]: i }}>
+              <span className="lg-q-text">
+                <b>{++n}</b>
+                {q}
+              </span>
+              <AutoText
+                value={draft.answers[i] || ''}
+                placeholder="Your answer…"
+                onChange={(v) =>
+                  setDraft((d) => {
+                    const answers = [...d.answers];
+                    answers[i] = v;
+                    return { ...d, answers };
+                  })
+                }
+              />
+            </label>
+          ),
+        )}
+      </div>
+      <footer className="mr-foot lg-foot">
+        <button
+          type="button"
+          className="lg-ghost"
+          disabled={!filled}
+          onClick={() => {
+            save.cancel();
+            if (saved.current) removeEntry({ ...draft, item: itemId.current });
+            onDone(false);
+          }}
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          className="mr-log"
+          onClick={() => {
+            save.flush();
+            onDone(true);
+          }}
+          disabled={!filled}
+        >
+          <span>Log this round</span>
+          <Icon name="arrow" />
+        </button>
+      </footer>
+    </>
+  );
+}
+
+/* ---------- One log's past rounds ---------- */
+
+function LogRail({ row, openId, onOpen }: { row: LogRow; openId: string | null; onOpen: (o: Open) => void }) {
+  const list: PastLog[] =
+    row.kind === 'overview'
+      ? (row.overviews || []).map((o) => ({ kind: 'overview' as const, id: o.id, date: o.date, title: o.title.trim() || 'Step back', line: o.findings[0] || o.text.trim().split('\n')[0] || '', remove: () => removeOverview(o) }))
+      : row.cycles.map((e) => ({ kind: 'entry' as const, id: e.id, date: e.date, title: shortDay(e.date), line: e.answers.find((a) => a.trim()) || '', remove: () => removeEntry(e) }));
+  const ticks = row.kind === 'elsewhere' ? row.ticked : [];
+  return (
+    <aside className="mr-rail lg-rail">
+      <div className="mr-rail-head">
+        <h3>{row.kind === 'elsewhere' ? 'Past rounds' : 'Past rounds'}</h3>
+        <span className="mr-soft">{list.length || ticks.length || ''}</span>
+      </div>
+      {list.length ? (
+        <div className="mr-rail-list lg-rail-list">
+          {list.map((l, n) => (
+            <LogRowItem key={l.id} l={l} n={n} current={l.id === openId} chip={row.kind === 'overview' ? 'Step back' : RHYTHM_GROUP[row.every]} onOpen={() => onOpen({ kind: l.kind, id: l.id, from: row.key })} />
+          ))}
+        </div>
+      ) : ticks.length ? (
+        <ul className="lg-ticks">
+          {ticks.map((t) => (
+            <li key={t}>
+              <Icon name="spark" /> Ticked off in TickTick · {shortDay(t.slice(0, 10))}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mr-rail-empty">{row.kind === 'elsewhere' ? 'No check-offs read from TickTick yet.' : 'Each round you log lands here, newest first.'}</p>
+      )}
+      {list.length && row.ticked.length && row.kind === 'here' ? (
+        <p className="lg-rail-note">
+          Also ticked off in TickTick {row.ticked.length} time{row.ticked.length === 1 ? '' : 's'}, last {shortDay(row.ticked[0].slice(0, 10))}. Those rounds have no answers here.
+        </p>
+      ) : !list.length && row.ticked.length && row.kind === 'here' ? (
+        <p className="lg-rail-note">
+          Ticked off in TickTick {row.ticked.length} time{row.ticked.length === 1 ? '' : 's'} (last {shortDay(row.ticked[0].slice(0, 10))}), with no answers kept. Rounds you log here show up above.
+        </p>
+      ) : null}
+    </aside>
   );
 }
 
@@ -237,7 +581,7 @@ function GuidedPage({ entry, item, onDone }: { entry: BeingEntry; item?: BeingIt
     <article className="mr-journal lg-journal">
       <span className="mr-shine" aria-hidden="true" />
       <div className="mr-head">
-        <p className="lg-kind">Guided · {item ? EVERY_LABEL[item.every] : 'Log'}</p>
+        <p className="lg-kind">Past round · {item ? EVERY_LABEL[item.every] : 'Log'}</p>
         <h3 className="mr-title lg-static">{item?.title || 'Log'}</h3>
         <div className="mr-meta">
           <DateChip date={draft.date} onChange={(date) => patch({ date })} />
@@ -314,7 +658,7 @@ function OverviewPage({ overview, onDone }: { overview: BeingOverview; onDone: (
     <article className="mr-journal lg-journal is-overview">
       <span className="mr-shine" aria-hidden="true" />
       <div className="mr-head">
-        <p className="lg-kind">Overview</p>
+        <p className="lg-kind">Step back</p>
         <input className="mr-title" value={draft.title} placeholder="Name this step back" aria-label="Title" onChange={(e) => patch({ title: e.target.value })} />
         <div className="mr-meta">
           <DateChip date={draft.date} onChange={(date) => patch({ date })} />
@@ -450,11 +794,11 @@ function ProseView({ text }: { text: string }) {
 
 /* ---------- Make or change a guided log's questions ---------- */
 
-function RoutineEditor({ item, entries, onDone }: { item: BeingItem | null; entries: BeingEntry[]; onDone: () => void }) {
-  const [title, setTitle] = useState(item?.title || '');
-  const [every, setEvery] = useState<BeingEvery>(item?.every || 'weekly');
-  const [note, setNote] = useState(item?.note || '');
-  const [qs, setQs] = useState((item?.questions || []).join('\n'));
+function RoutineEditor({ item, seed, entries, onDone }: { item: BeingItem | null; seed?: LogRow; entries: BeingEntry[]; onDone: (id?: string) => void }) {
+  const [title, setTitle] = useState(item?.title || seed?.title || '');
+  const [every, setEvery] = useState<BeingEvery>(item?.every || seed?.every || 'weekly');
+  const [note, setNote] = useState(item?.note || seed?.note || '');
+  const [qs, setQs] = useState((item?.questions || seed?.questions || []).join('\n'));
   const questions = qs
     .split('\n')
     .map((l) => l.trim())
@@ -464,16 +808,16 @@ function RoutineEditor({ item, entries, onDone }: { item: BeingItem | null; entr
     <article className="mr-journal lg-journal">
       <span className="mr-shine" aria-hidden="true" />
       <div className="mr-head">
-        <p className="lg-kind">{item ? 'Edit guided log' : 'New guided log'}</p>
+        <p className="lg-kind">{item || seed ? 'Edit log' : 'New log'}</p>
         <input className="mr-title" value={title} placeholder="Name it" aria-label="Name" onChange={(e) => setTitle(e.target.value)} />
         <div className="mr-meta">
-          <select className="lg-select" value={every} onChange={(e) => setEvery(e.target.value as BeingEvery)} aria-label="How often">
+          <div className="lg-tabs lg-every" role="radiogroup" aria-label="How often">
             {EVERY_ORDER.map((e) => (
-              <option key={e} value={e}>
-                {EVERY_LABEL[e]}
-              </option>
+              <button key={e} type="button" role="radio" aria-checked={every === e} className={every === e ? 'is-on' : ''} onClick={() => setEvery(e)}>
+                {RHYTHM_GROUP[e]}
+              </button>
             ))}
-          </select>
+          </div>
         </div>
       </div>
       <div className="lg-qs">
@@ -501,7 +845,7 @@ function RoutineEditor({ item, entries, onDone }: { item: BeingItem | null; entr
             Delete
           </button>
         ) : (
-          <button type="button" className="lg-ghost" onClick={onDone}>
+          <button type="button" className="lg-ghost" onClick={() => onDone()}>
             Cancel
           </button>
         )}
@@ -510,8 +854,8 @@ function RoutineEditor({ item, entries, onDone }: { item: BeingItem | null; entr
           className="mr-log"
           disabled={!ok}
           onClick={() => {
-            saveItem({ id: item?.id, created: item?.created, title: title.trim(), every, note: note.trim() || undefined, questions });
-            onDone();
+            const id = saveItem({ id: item?.id, created: item?.created, title: title.trim(), every, note: note.trim() || undefined, questions });
+            onDone(id);
           }}
         >
           <span>Save</span>
@@ -553,7 +897,7 @@ function Rail({
       })),
     ...overviews
       .filter((o) => o.title.trim() || o.text.trim() || o.findings.length)
-      .map((o) => ({ kind: 'overview' as const, id: o.id, date: o.date, title: o.title.trim() || 'Overview', line: o.findings[0] || o.text.trim().split('\n')[0] || '', remove: () => removeOverview(o) })),
+      .map((o) => ({ kind: 'overview' as const, id: o.id, date: o.date, title: o.title.trim() || 'Step back', line: o.findings[0] || o.text.trim().split('\n')[0] || '', remove: () => removeOverview(o) })),
   ].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   const shown = all ? list : list.slice(0, 10);
   return (
@@ -565,7 +909,7 @@ function Rail({
       {list.length ? (
         <div className="mr-rail-list">
           {shown.map((l, n) => (
-            <LogRow key={l.id} l={l} n={n} current={l.id === openId} onOpen={() => onOpen({ kind: l.kind, id: l.id })} />
+            <LogRowItem key={l.id} l={l} n={n} current={l.id === openId} onOpen={() => onOpen({ kind: l.kind, id: l.id })} />
           ))}
         </div>
       ) : (
@@ -580,7 +924,7 @@ function Rail({
   );
 }
 
-function LogRow({ l, n, current, onOpen }: { l: PastLog; n: number; current: boolean; onOpen: () => void }) {
+function LogRowItem({ l, n, current, chip, onOpen }: { l: PastLog; n: number; current: boolean; chip?: string; onOpen: () => void }) {
   const { bind, menu } = useRowMenu(
     () => [
       { label: 'Open', onSelect: onOpen },
@@ -593,7 +937,7 @@ function LogRow({ l, n, current, onOpen }: { l: PastLog; n: number; current: boo
       <article className={`mr-row lg-row is-${l.kind}${current ? ' is-current' : ''}`} style={{ ['--i' as string]: n }} {...bind} role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === 'Enter' && onOpen()}>
         <div className="mr-row-top">
           <span className="mr-row-date">{prettyDate(l.date)}</span>
-          <span className="lg-chip">{l.kind === 'overview' ? 'Overview' : 'Guided'}</span>
+          <span className="lg-chip">{chip || (l.kind === 'overview' ? 'Step back' : 'Log')}</span>
         </div>
         <p className="mr-row-title is-titled">{l.title}</p>
         {l.line ? <p className="mr-row-text">{l.line}</p> : null}

@@ -41,7 +41,7 @@ function put(key: string, value: BeingItem | BeingEntry | BeingOverview) {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(BEING_EVENT));
 }
 
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

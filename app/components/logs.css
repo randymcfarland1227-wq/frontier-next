@@ -132,3 +132,101 @@
 .sk-app .lg-prose li { margin-bottom: 0.4em; }
 .sk-app .mr-page.lg-page .lg-prose .lg-section { margin: 1.1em 0 0.4em; font-size: 19px; }
 .sk-app .mr-page.lg-page .lg-prose .lg-section:first-child { margin-top: 0; }
+
+/* ---------- Dec 30: Logs as a list of every interval log (WhyLogs Home / LogPage / LogRail) ----------
+   Only --mr-* colours (being.css), so every look's recolour of the Being page reaches these too. */
+.sk-app .lg-page { --lg-late: var(--mr-stormy); --lg-today: var(--mr-bright); --lg-soon: var(--mr-tender); --lg-done: var(--mr-calm); --lg-later: var(--mr-ink-3); --lg-free: var(--mr-violet); }
+.sk-app .lg-lede { margin: 10px 0 0; font-size: 15px; line-height: 1.45; color: var(--mr-ink-2); }
+.sk-app .lg-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--mr-tender); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sk-app .lg-link:hover, .sk-app .lg-link:focus-visible { color: var(--mr-ink); }
+
+/* One line per log: dot · name · last done · next due · where it stands · logged · arrow */
+.sk-app .lg-home { padding-bottom: clamp(12px, 1.6vw, 20px); }
+.sk-app .lg-colheads,
+.sk-app .lg-line { display: grid; grid-template-columns: 12px minmax(200px, 2fr) minmax(96px, 1fr) minmax(96px, 1fr) minmax(130px, 1.1fr) minmax(70px, 0.6fr) 18px; align-items: center; gap: 14px; }
+.sk-app .lg-colheads { padding: 16px calc(clamp(20px, 2.8vw, 38px) + 16px) 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mr-ink-3); }
+.sk-app .lg-rhythm { padding-top: clamp(10px, 1.2vw, 16px); padding-bottom: 4px; }
+.sk-app .lg-rhythm + .lg-rhythm { padding-bottom: 4px; }
+.sk-app .lg-rhythm-head { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 8px; padding: 4px 2px; border: 0; background: none; color: var(--mr-ink); text-align: left; cursor: pointer; }
+.sk-app .mr-page.lg-page .lg-rhythm-head h3 { margin: 0; font: italic 600 22px/1.2 Fraunces, Georgia, serif; color: var(--mr-calm); }
+.sk-app .mr-page.lg-page .lg-rhythm.is-biweekly .lg-rhythm-head h3 { color: var(--mr-tender); }
+.sk-app .mr-page.lg-page .lg-rhythm.is-monthly .lg-rhythm-head h3 { color: var(--mr-violet); }
+.sk-app .mr-page.lg-page .lg-rhythm:is(.is-quarterly, .is-yearly, .is-any) .lg-rhythm-head h3 { color: var(--mr-bright); }
+.sk-app .lg-chev { width: 9px; height: 9px; border-right: 2px solid var(--mr-ink-3); border-bottom: 2px solid var(--mr-ink-3); transform: rotate(45deg) translate(-2px, -2px); transition: transform 0.35s var(--mr-ease); }
+.sk-app .lg-rhythm.is-folded .lg-chev { transform: rotate(-45deg); }
+.sk-app .lg-rhythm-count { min-width: 22px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; text-align: center; color: var(--mr-ink-2); background: color-mix(in srgb, var(--mr-ink) 10%, transparent); }
+.sk-app .lg-rhythm-due { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mr-ink); background: color-mix(in srgb, var(--lg-late) 34%, transparent); border: 1px solid color-mix(in srgb, var(--lg-late) 60%, transparent); }
+.sk-app .lg-rhythm-head:hover h3 { filter: brightness(1.15); }
+.sk-app .lg-lines { display: flex; flex-direction: column; gap: 6px; }
+.sk-app .lg-card.lg-line {
+  width: 100%;
+  padding: 11px 14px 11px 16px;
+  color: var(--mr-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-left-width: 3px;
+  border-left-color: color-mix(in srgb, var(--lg-tone, var(--mr-calm)) 70%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lg-tone, var(--mr-calm)) 13%, transparent), color-mix(in srgb, var(--mr-ink) 3%, transparent) 55%);
+  animation: mr-rise 0.55s var(--mr-ease) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+.sk-app .lg-card.lg-line:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--lg-tone, var(--mr-calm)) 22%, transparent), color-mix(in srgb, var(--mr-ink) 6%, transparent) 60%); }
+.sk-app .lg-card.lg-line:focus-visible { outline: 2px solid var(--mr-tender); outline-offset: 2px; }
+.sk-app .lg-line.is-late { --lg-tone: var(--lg-late); }
+.sk-app .lg-line.is-today { --lg-tone: var(--lg-today); }
+.sk-app .lg-line.is-soon { --lg-tone: var(--lg-soon); }
+.sk-app .lg-line.is-done { --lg-tone: var(--lg-done); }
+.sk-app .lg-line.is-later { --lg-tone: var(--lg-later); }
+.sk-app .lg-line.is-free { --lg-tone: var(--lg-free); }
+.sk-app .lg-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--lg-tone); box-shadow: 0 0 12px var(--lg-tone); }
+.sk-app .lg-line.is-late .lg-dot, .sk-app .lg-line.is-today .lg-dot { animation: lg-beat 2.4s ease-in-out infinite; }
+@keyframes lg-beat { 50% { box-shadow: 0 0 2px var(--lg-tone); transform: scale(0.8); } }
+.sk-app .lg-line-name { display: flex; flex-direction: column; min-width: 0; }
+.sk-app .lg-line-name b { font: 600 16px/1.25 Fraunces, Georgia, serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .lg-line-name em { font-style: normal; font-size: 12.5px; color: var(--mr-ink-3); }
+.sk-app .lg-line.is-elsewhere .lg-line-name em { color: var(--mr-tender); }
+.sk-app .lg-cell { display: flex; flex-direction: column; font-size: 14px; font-weight: 600; color: var(--mr-ink-2); white-space: nowrap; }
+.sk-app .lg-cell small { display: none; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mr-ink-3); }
+.sk-app .lg-state { justify-self: start; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; color: var(--mr-ink); background: color-mix(in srgb, var(--lg-tone) 26%, transparent); border: 1px solid color-mix(in srgb, var(--lg-tone) 55%, transparent); }
+.sk-app .lg-go { color: var(--mr-ink-3); transition: transform 0.3s var(--mr-ease), color 0.3s ease; }
+.sk-app .lg-line:hover .lg-go { color: var(--mr-ink); transform: translateX(3px); }
+@media (max-width: 760px) {
+  .sk-app .lg-colheads { display: none; }
+  .sk-app .lg-line { grid-template-columns: 12px minmax(0, 1fr) auto; row-gap: 6px; }
+  .sk-app .lg-line-name { grid-column: 2; }
+  .sk-app .lg-state { grid-column: 3; grid-row: 1; }
+  .sk-app .lg-cell { grid-column: 2 / -1; flex-direction: row; gap: 6px; align-items: baseline; font-size: 13px; }
+  .sk-app .lg-cell small { display: inline; }
+  .sk-app .lg-go { display: none; }
+}
+
+/* One log: facts strip, tools, this round, where it lives */
+.sk-app .lg-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 6px; }
+.sk-app .lg-fact { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--mr-edge); background: color-mix(in srgb, var(--mr-ink) 4%, transparent); animation: mr-pop 0.5s var(--mr-ease) both; }
+.sk-app .lg-fact small { font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mr-ink-3); }
+.sk-app .lg-fact b { font: 600 19px/1.2 Fraunces, Georgia, serif; color: var(--mr-ink); }
+.sk-app .lg-fact span { font-size: 12px; color: var(--mr-ink-3); }
+.sk-app .lg-fact:is(.is-late, .is-today) { border-color: color-mix(in srgb, var(--lg-late) 55%, transparent); background: color-mix(in srgb, var(--lg-late) 16%, transparent); }
+.sk-app .lg-fact.is-done { border-color: color-mix(in srgb, var(--lg-done) 50%, transparent); background: color-mix(in srgb, var(--lg-done) 12%, transparent); }
+.sk-app .lg-log-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.sk-app .lg-round { display: flex; align-items: center; gap: 12px; padding: 14px clamp(20px, 2.8vw, 38px) 0; font-size: 11.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mr-lead); }
+.sk-app .lg-round::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--mr-lead) 45%, transparent), transparent); }
+.sk-app .lg-round .mr-date { text-transform: none; letter-spacing: 0; }
+.sk-app .lg-logpage .lg-q { animation: mr-rise 0.5s var(--mr-ease) both; animation-delay: calc(var(--i, 0) * 30ms); }
+.sk-app .lg-elsewhere { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px 20px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--mr-tender) 40%, transparent); background: linear-gradient(120deg, color-mix(in srgb, var(--mr-tender) 14%, transparent), color-mix(in srgb, var(--mr-violet) 6%, transparent)); }
+.sk-app .lg-elsewhere p { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.5; color: var(--mr-ink-2); }
+.sk-app .lg-elsewhere .lg-hint { font-size: 12.5px; color: var(--mr-ink-3); }
+.sk-app .lg-every { flex-wrap: wrap; margin-top: 0; }
+
+/* Past rounds rail for one log */
+.sk-app .lg-rail-list { max-height: min(70vh, 720px); overflow-y: auto; padding-right: 2px; }
+.sk-app .lg-rail .mr-row-title.is-titled { font-size: 14px; }
+.sk-app .lg-rail-note { margin: 2px 6px 0; font-size: 12.5px; line-height: 1.45; color: var(--mr-ink-3); }
+.sk-app .lg-ticks { margin: 0; padding: 0 6px; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--mr-ink-2); }
+.sk-app .lg-ticks li { display: flex; align-items: center; gap: 8px; }
+.sk-app .lg-ticks .mr-icon { color: var(--mr-calm); }
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .lg-card.lg-line, .sk-app .lg-fact, .sk-app .lg-logpage .lg-q { animation: none; }
+  .sk-app .lg-line .lg-dot { animation: none !important; }
+}

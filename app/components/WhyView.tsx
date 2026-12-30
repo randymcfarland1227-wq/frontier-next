@@ -25,14 +25,14 @@ const TAB_KEY = 'lifehub-why-tab';
 const PANE_KEY = 'lifehub-why-goals-pane';
 
 /**
- * Why: Summary (last month's reviews + goals overview), Vision (the life he wants and what it takes, lib/vision.ts), Goals & Effort (one tab, a switch top-right between the goals-with-attached-work
+ * Why: Summary (last month's reviews + goals overview), 2027 Vision (shown as "2027 Vision", Randy Dec 30; the life he wants and what it takes, lib/vision.ts), Goals & Effort (one tab, a switch top-right between the goals-with-attached-work
  * view — the structure items link to for review — and the whole Flow site embedded), Logs (guided recurring logs + big overviews,
  * lib/being.ts, LogsView) and Being (freeform reflections, lib/reflections.ts). The chosen tab and pane are remembered per device.
  */
 type WhyTab = 'summary' | 'vision' | 'goals' | 'logs' | 'being';
 type GoalsPane = 'goals' | 'flow';
 const TABS: WhyTab[] = ['summary', 'vision', 'goals', 'logs', 'being'];
-const TAB_LABEL: Record<WhyTab, string> = { summary: 'Summary', vision: 'Vision', goals: 'Goals & Effort', logs: 'Logs', being: 'Being' };
+const TAB_LABEL: Record<WhyTab, string> = { summary: 'Summary', vision: '2027 Vision', goals: 'Goals & Effort', logs: 'Logs', being: 'Being' };
 
 export function WhyView({
   goalsPanel,
@@ -131,7 +131,15 @@ export function WhyView({
       ) : tab === 'being' ? (
         <BeingView catalog={catalog} onOpenRef={openRef} onOpenLogs={() => pick('logs')} />
       ) : tab === 'logs' ? (
-        <WhyLogs />
+        <WhyLogs
+          ledger={ledger}
+          enter={enter}
+          onBeing={() => pick('being')}
+          onGoals={() => {
+            pickPane('goals');
+            pick('goals');
+          }}
+        />
       ) : pane === 'flow' ? (
         <iframe className="why-flow-frame" src={FLOW_URL} title="Flow — goals and routines" loading="lazy" />
       ) : (

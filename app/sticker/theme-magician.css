@@ -809,7 +809,6 @@ html[data-pack="magician"] .sk-app{counter-reset:mg-arc}
 html[data-pack="magician"] .sk-app .sk-section{counter-increment:mg-arc}
 html[data-pack="magician"] .sk-app .sk-section>.sk-shead .sk-title::after{content:counter(mg-arc,upper-roman)!important;display:inline-block;width:auto!important;height:auto!important;margin-left:14px;padding:3px 8px 2px;background:#07060e!important;border:1px solid #f0be3c80;border-radius:3px;box-shadow:0 0 10px #f0be3c33;font:400 11px/1 "Marcellus",Georgia,serif;letter-spacing:.2em;color:#fbe08a;-webkit-text-fill-color:#fbe08a;vertical-align:.18em}
 
-      Default day ("Deep", recommended) keeps the night cards over the garden, so colour stays rich. ── */
 html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-seg{background:#fff8e6e6!important;box-shadow:inset 0 0 0 1px #2a1f3a59!important}
 html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-seg>button:not([aria-pressed="true"]):not([aria-selected="true"]){color:#17101f!important;background:none!important}
 html[data-pack="magician"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dl :is(span,small,b,i,div,time,em){color:#f4ecd6!important}

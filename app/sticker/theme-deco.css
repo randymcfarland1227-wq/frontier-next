@@ -543,6 +543,20 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk
   --gl-panel-border: #a8813f;
 }
 
+/* inside it, the groups let the gold show through and the rows sit as dark lacquer with their own colour edge */
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-brief .sk-group {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--skf) 14%, #c9a15a1f) 0%, #0a080614 70%) !important;
+  border-color: color-mix(in srgb, var(--skf) 35%, #c9a15a66) !important;
+}
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-brief .sk-brief-section .sk-brief-entry {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--dcb, var(--skf)) 16%, #14100bd9), #120e0abf) !important;
+  border-color: color-mix(in srgb, var(--dcb, var(--skf)) 28%, #c9a15a2e) !important;
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-brief .sk-group {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--skf) 35%, #f3e3bf) 0%, #f6ead0cc 70%) !important;
+  border-color: color-mix(in srgb, var(--skf) 35%, #a8813f) !important;
+}
+
 /* ── Gold spark when something is finished (decoSpark.ts draws into this layer) ── */
 .sk-app .dc-spark-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }
 

@@ -5,6 +5,7 @@ import { AGENTS, CHECKED_ON, SYNC, clockText, daysText, etClock, etDay, nextRun,
 import { Dialog } from "../sticker/Dialog";
 import { Icon } from "../sticker/Icon";
 import "./agent-runs.css";
+import { tint } from "../../lib/themeTint";
 
 /**
  * Map › Agent runs (Randy, Dec 23): a 24-hour dial with noon at the top and night at the bottom,
@@ -79,7 +80,7 @@ function Dial({ runs, now, next }: { runs: Run[]; now: Date; next: Run | null })
         const done = r.at.getTime() <= now.getTime();
         const isNext = next?.at.getTime() === r.at.getTime() && next.agent.id === r.agent.id;
         return (
-          <g key={`${r.agent.id}-${r.at.getTime()}`} className={`ar-run${done ? " is-done" : ""}${isNext ? " is-next" : ""}`} style={{ color: r.agent.color }}>
+          <g key={`${r.agent.id}-${r.at.getTime()}`} className={`ar-run${done ? " is-done" : ""}${isNext ? " is-next" : ""}`} style={{ color: tint(r.agent.color) }}>
             {isNext ? <circle cx={p.x} cy={p.y} r={13} className="ar-halo" /> : null}
             <circle cx={p.x} cy={p.y} r={8} className="ar-pin" />
             <title>{`${r.agent.name} · ${clockText(r.at)}${done ? " · ran" : ""}`}</title>
@@ -90,7 +91,7 @@ function Dial({ runs, now, next }: { runs: Run[]; now: Date; next: Run | null })
       {next ? (
         <>
           <text x={C} y={C - 24} className="ar-hub-k" textAnchor="middle">Next up</text>
-          <text x={C} y={C - 3} className="ar-hub-name" textAnchor="middle" style={{ fill: next.agent.color }}>{next.agent.name}</text>
+          <text x={C} y={C - 3} className="ar-hub-name" textAnchor="middle" style={{ fill: tint(next.agent.color) }}>{next.agent.name}</text>
           <text x={C} y={C + 17} className="ar-hub-time" textAnchor="middle">{clockText(next.at)}</text>
           <text x={C} y={C + 34} className="ar-hub-k" textAnchor="middle">{untilText(now, next.at)}</text>
         </>
@@ -106,7 +107,7 @@ function AgentPop({ agent, now, onClose }: { agent: Agent; now: Date; onClose: (
   return (
     <Dialog label={agent.name} onClose={onClose} className="ar-pop">
       <header className="sk-dialog-head">
-        <span className="ar-swatch" style={{ background: agent.color }} aria-hidden="true" />
+        <span className="ar-swatch" style={{ background: tint(agent.color) }} aria-hidden="true" />
         <h2 className="ar-pop-title">{agent.name}</h2>
         <button type="button" className="sk-btn is-small is-icon" onClick={onClose} aria-label="Close" data-autofocus>
           <Icon name="close" size={16} />
@@ -115,7 +116,7 @@ function AgentPop({ agent, now, onClose }: { agent: Agent; now: Date; onClose: (
       <p className="ar-pop-what">{agent.what}</p>
       <div className="ar-pop-times">
         {today.map((r) => (
-          <span key={r.at.getTime()} className={`ar-chip${r.at.getTime() <= now.getTime() ? " is-done" : ""}`} style={{ "--ar-c": agent.color } as CSSProperties}>
+          <span key={r.at.getTime()} className={`ar-chip${r.at.getTime() <= now.getTime() ? " is-done" : ""}`} style={{ "--ar-c": tint(agent.color) } as CSSProperties}>
             {clockText(r.at)}
           </span>
         ))}
@@ -182,7 +183,7 @@ function Week({ now, open }: { now: Date; open: (a: Agent) => void }) {
                       key={`${r.agent.id}-${r.at.getTime()}`}
                       type="button"
                       className={`ar-col-run${done ? " is-done" : ""}`}
-                      style={{ top: `${(r.min / 1440) * 100}%`, left: LANE_X[lane[i]], "--ar-c": r.agent.color } as CSSProperties}
+                      style={{ top: `${(r.min / 1440) * 100}%`, left: LANE_X[lane[i]], "--ar-c": tint(r.agent.color) } as CSSProperties}
                       title={`${r.agent.name} · ${clockText(r.at)}`}
                       aria-label={`${r.agent.name} at ${clockText(r.at)}`}
                       onClick={() => open(r.agent)}
@@ -196,7 +197,7 @@ function Week({ now, open }: { now: Date; open: (a: Agent) => void }) {
       </div>
       <div className="ar-week-key">
         {AGENTS.map((a) => (
-          <span key={a.id} style={{ "--ar-c": a.color } as CSSProperties}><i aria-hidden="true" />{a.name}</span>
+          <span key={a.id} style={{ "--ar-c": tint(a.color) } as CSSProperties}><i aria-hidden="true" />{a.name}</span>
         ))}
       </div>
     </section>
@@ -226,7 +227,7 @@ export function AgentRuns() {
                 const done = r.at.getTime() <= now.getTime();
                 const isNext = next?.at.getTime() === r.at.getTime() && next.agent.id === r.agent.id;
                 return (
-                  <li key={`${r.agent.id}-${r.at.getTime()}`} className={`ar-step${done ? " is-done" : ""}${isNext ? " is-next" : ""}`} style={{ "--ar-c": r.agent.color } as CSSProperties}>
+                  <li key={`${r.agent.id}-${r.at.getTime()}`} className={`ar-step${done ? " is-done" : ""}${isNext ? " is-next" : ""}`} style={{ "--ar-c": tint(r.agent.color) } as CSSProperties}>
                     <span className="ar-step-time">{clockText(r.at)}</span>
                     <span className="ar-step-dot" aria-hidden="true" />
                     <button type="button" className="ar-step-name" onClick={() => setOpen(r.agent)}>{r.agent.name}</button>
@@ -241,7 +242,7 @@ export function AgentRuns() {
             {AGENTS.map((a) => {
               const mine = runs.filter((r) => r.agent.id === a.id);
               return (
-                <button key={a.id} type="button" className="ar-card" style={{ "--ar-c": a.color } as CSSProperties} onClick={() => setOpen(a)}>
+                <button key={a.id} type="button" className="ar-card" style={{ "--ar-c": tint(a.color) } as CSSProperties} onClick={() => setOpen(a)}>
                   <span className="ar-card-top">
                     <span className="ar-swatch" aria-hidden="true" />
                     <b>{a.name}</b>

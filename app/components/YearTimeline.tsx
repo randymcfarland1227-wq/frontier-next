@@ -10,6 +10,7 @@ import { Dialog } from "../sticker/Dialog";
 import { Icon } from "../sticker/Icon";
 import { SegTabs } from "../sticker/SegTabs";
 import "./year-timeline.css";
+import { tint } from "../../lib/themeTint";
 
 /**
  * Map › 2027 (Randy, Dec 24): the whole year as one moving bar graph. Categories down the side, dates
@@ -47,7 +48,7 @@ function PackedLane({ items, px, open }: { items: Item[]; px: number; open: (p: 
     <div className="yt-track" style={{ height: count * rowH + 4 }}>
       {items.map((it) => {
         const top = (rows.get(it.id) || 0) * rowH + 2;
-        const style = { left: it.start * px, top, "--c": it.tone, "--d": `${(it.start / DAYS) * 0.5}s` } as CSSProperties;
+        const style = { left: it.start * px, top, "--c": tint(it.tone), "--d": `${(it.start / DAYS) * 0.5}s` } as CSSProperties;
         const aria = `${it.title}, ${it.facts[0]?.[1] || ""}`;
         if (it.end == null) {
           return (
@@ -92,7 +93,7 @@ function StripLane({ items, px, open }: { items: Item[]; px: number; open: (p: P
             key={it.id}
             type="button"
             className="yt-seg"
-            style={{ left: it.start * px, width: w, "--c": it.tone, "--d": `${(it.start / DAYS) * 0.5}s` } as CSSProperties}
+            style={{ left: it.start * px, width: w, "--c": tint(it.tone), "--d": `${(it.start / DAYS) * 0.5}s` } as CSSProperties}
             onClick={() => open(popOf(it))}
             aria-label={`${it.title}, ${it.facts[0][1]}`}
             title={`${it.title} · ${it.facts[0][1]}`}
@@ -229,7 +230,7 @@ function ItemPop({ pop, onClose }: { pop: Pop; onClose: () => void }) {
   return (
     <Dialog label={pop.title} onClose={onClose} className="yt-pop" backClassName="yt-pop-back">
       <header className="yt-pop-head">
-        <span className="yt-pop-dot" style={{ background: pop.tone, color: pop.tone }} aria-hidden="true" />
+        <span className="yt-pop-dot" style={{ background: tint(pop.tone), color: tint(pop.tone) }} aria-hidden="true" />
         <h2 className="yt-pop-title">{pop.title}</h2>
         <button type="button" className="yt-x" onClick={onClose} aria-label="Close" data-autofocus>
           <Icon name="close" size={14} />
@@ -257,7 +258,7 @@ function ItemPop({ pop, onClose }: { pop: Pop; onClose: () => void }) {
 
 function CategoryBlock({ cat, px, open }: { cat: Category; px: number; open: (p: Pop) => void }) {
   return (
-    <div className="yt-cat" style={{ "--cat": cat.tone } as CSSProperties}>
+    <div className="yt-cat" style={{ "--cat": tint(cat.tone) } as CSSProperties}>
       <div className="yt-cat-head">
         <div className="yt-lab">
           <b>{cat.name}</b>
@@ -365,7 +366,7 @@ export function YearTimeline() {
         </div>
         <div className="yt-chips" role="group" aria-label="Show or hide rows">
           {CATEGORIES.map((c) => (
-            <button key={c.id} type="button" className="yt-chip" aria-pressed={!hidden.has(c.id)} onClick={() => toggle(c.id)} style={{ "--cat": c.tone } as CSSProperties}>
+            <button key={c.id} type="button" className="yt-chip" aria-pressed={!hidden.has(c.id)} onClick={() => toggle(c.id)} style={{ "--cat": tint(c.tone) } as CSSProperties}>
               <i aria-hidden="true" />
               {c.name}
             </button>

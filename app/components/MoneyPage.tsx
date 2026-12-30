@@ -73,6 +73,7 @@ import { applyMoneyMethods, last4Of, withLast4 } from '../../lib/moneyMethods';
 import { addCustomItem, METHOD_LABEL, mondayOf, setBalancePicks, setPickLanded, srcKey, paySrc, NO_ACCT, updatePick, useBalancePicks, type BalancePlan, type CustomItem, type PayMethod } from '../../lib/balancePicks';
 import { addIncoming, incomingDues, updateIncoming, useIncoming, type Incoming, type IncomingDue } from '../../lib/incoming';
 import { CoverRail, DueDeck, FigureTiles, MoneyDesignSwitch, MoneyGlance, NewAnswer, NewChips, NewMoneyTabs, NEW_TAB_IDS, coverText, dueBuckets, useMoneyDesign, type NewTabId } from './MoneyNew';
+import { tint } from '../../lib/themeTint';
 
 const ERRORS: Record<string, string> = {
   changed: 'That cell changed in the sheet since Life Hub last read it — showing the latest now. Try again if it still needs changing.',
@@ -1546,7 +1547,7 @@ function DueRow({ d, onPaid, showDay }: { d: BillDue; onPaid: (d: BillDue) => vo
   ], d.bill.name);
   return (
     <>
-      <li className={`mny-compact-row${d.skipped ? ' is-skipped' : d.days < 0 ? ` is-overdue${d.bill.nonCritical ? ' is-noncritical' : ''}${d.bill.priority ? ' is-priority' : ''}` : ''}`} style={{ '--ev': kind ? MONEY_KINDS[kind].color : '#a8632a' } as React.CSSProperties} {...bind}>
+      <li className={`mny-compact-row${d.skipped ? ' is-skipped' : d.days < 0 ? ` is-overdue${d.bill.nonCritical ? ' is-noncritical' : ''}${d.bill.priority ? ' is-priority' : ''}` : ''}`} style={{ '--ev': tint(kind ? MONEY_KINDS[kind].color : '#a8632a') } as React.CSSProperties} {...bind}>
         <BrandMark name={`${d.bill.name} ${d.bill.notes || ''}`} size={18} />
         <span className="mny-due-name">
           <ItemName id={d.key}>{d.bill.name}</ItemName>
@@ -1590,7 +1591,7 @@ function useFoldedDays(): [Set<string>, (day: string) => void] {
 
 function IncomingRow({ d, showDay }: { d: IncomingDue; showDay: boolean }) {
   return (
-    <li className="is-incoming" style={{ '--ev': '#14b8a6' } as React.CSSProperties}>
+    <li className="is-incoming" style={{ '--ev': tint('#14b8a6') } as React.CSSProperties}>
       {showDay ? <span className="mny-due-day">{fromDayKey(d.due).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</span> : null}
       <span className="mny-due-kind">Incoming</span>
       <span className="mny-due-name">
@@ -1798,7 +1799,7 @@ function MonthRow({ d, paidAt, onPaid, fullDate = false }: { d: BillDue; paidAt:
     { label: 'Undo paid', onSelect: () => requestUnpayBill(d.key), hidden: !canUndo },
   ], d.bill.name);
   return (
-    <li className={`mm-row is-${state}${d.bill.nonCritical ? ' is-noncritical' : ''}${d.bill.priority ? ' is-priority' : ''}`} style={{ '--ev': d.bill.kind ? MONEY_KINDS[d.bill.kind].color : '#a8632a' } as React.CSSProperties} {...bind}>
+    <li className={`mm-row is-${state}${d.bill.nonCritical ? ' is-noncritical' : ''}${d.bill.priority ? ' is-priority' : ''}`} style={{ '--ev': tint(d.bill.kind ? MONEY_KINDS[d.bill.kind].color : '#a8632a') } as React.CSSProperties} {...bind}>
       <span className="mm-day" aria-label={day.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}>
         <b>{day.getDate()}</b>
         <small>{day.toLocaleDateString([], fullDate ? { month: 'short' } : { weekday: 'short' })}</small>
@@ -1905,14 +1906,14 @@ function MonthView({
           </div>
           <div className="mm-bar" role="img" aria-label={`${pct}% of ${monthName}'s payments done`}>
             {byKind.map(x => (
-              <i key={x.k} style={{ width: `${(x.sum / (total || 1)) * 100}%`, background: MONEY_KINDS[x.k].color }} />
+              <i key={x.k} style={{ width: `${(x.sum / (total || 1)) * 100}%`, background: tint(MONEY_KINDS[x.k].color) }} />
             ))}
             <em style={{ width: `${pct}%` }} />
           </div>
           <div className="mm-legend">
             {byKind.map(x => (
               <span key={x.k}>
-                <i style={{ background: MONEY_KINDS[x.k].color }} />
+                <i style={{ background: tint(MONEY_KINDS[x.k].color) }} />
                 {MONEY_KINDS[x.k].plural} {money(x.sum)}
               </span>
             ))}
@@ -3318,7 +3319,7 @@ function BalancingSheet({ period, book, model, onSave, tasks }: { period: 'week'
               key={l.key}
               type="button"
               className={`bal-led-row is-item is-${l.kind}${l.kind === 'in' && !l.landed ? ' is-coming' : ''}${l.landed ? ' is-landed' : ''}${l.overdue ? ` is-overdue${l.nonCritical ? ' is-noncritical' : ''}` : ''}${l.priority ? ' is-priority' : ''}`}
-              style={{ '--ev': l.color } as React.CSSProperties}
+              style={{ '--ev': tint(l.color) } as React.CSSProperties}
               onClick={() => panels.openLine(l.key)}
               title="Details"
             >
@@ -3442,7 +3443,7 @@ function BalancingSheet({ period, book, model, onSave, tasks }: { period: 'week'
             <li
               key={l.key}
               className={`bal-line is-${l.kind}${l.overdue ? ` is-overdue${l.nonCritical ? ' is-noncritical' : ''}` : ''}${l.priority ? ' is-priority' : ''}`}
-              style={{ '--ev': l.color } as React.CSSProperties}
+              style={{ '--ev': tint(l.color) } as React.CSSProperties}
               draggable
               onDragStart={e => {
                 e.dataTransfer.setData(DRAG_KEY, l.key);
@@ -4189,7 +4190,7 @@ function PayLaterCards({ model, paidAt }: { model: MoneyModel; paidAt: Record<st
         type="button"
         role="listitem"
         className={`pl-card${isBusy ? '' : ' is-clear'}${v.late.length ? ' is-late' : ''}`}
-        style={{ ['--pl-tint' as string]: PL_TINT[metaName(v.provider)] || '#e6e1d4' }}
+        style={{ ['--pl-tint' as string]: tint(PL_TINT[metaName(v.provider)] || '#e6e1d4') }}
         onClick={() => openPayLater(v.provider)}
         title={`Open ${v.provider}: balance, spending power, plans and purchases`}
       >
@@ -4264,7 +4265,7 @@ function PayLaterPanel({ provider, model, paidAt, onBack, onClose }: { provider:
   const purchases = [...v.plans, ...(showDone ? v.done : [])];
   return (
     <Modal label={provider} onClose={onClose} onBack={onBack}>
-      <div className="bal-drw-head pl-head" style={{ ['--pl-tint' as string]: PL_TINT[metaName(v.provider)] || '#e6e1d4' }}>
+      <div className="bal-drw-head pl-head" style={{ ['--pl-tint' as string]: tint(PL_TINT[metaName(v.provider)] || '#e6e1d4') }}>
         <FinanceType>Pay later</FinanceType>
         <h3>
           <BrandLogo name={v.provider} size={22} /> {v.provider}
@@ -4658,7 +4659,7 @@ function AccountPanel({ name, book, model, onSave, onBack, onClose }: { name: st
   const label = wi === 'month' ? 'this month' : wi === 0 ? 'this week' : book.weeks[wi].label;
   const lineRow = (l: RegLine) => (
     <li key={l.key}>
-      <button type="button" className={`bal-rl is-${l.kind}${l.kind === 'in' && !l.landed ? ' is-coming' : ''}${l.landed ? ' is-landed' : ''}${l.overdue ? ` is-overdue${l.nonCritical ? ' is-noncritical' : ''}` : ''}${l.priority ? ' is-priority' : ''}`} style={{ '--ev': l.color } as React.CSSProperties} onClick={() => panels.openLine(l.key)}>
+      <button type="button" className={`bal-rl is-${l.kind}${l.kind === 'in' && !l.landed ? ' is-coming' : ''}${l.landed ? ' is-landed' : ''}${l.overdue ? ` is-overdue${l.nonCritical ? ' is-noncritical' : ''}` : ''}${l.priority ? ' is-priority' : ''}`} style={{ '--ev': tint(l.color) } as React.CSSProperties} onClick={() => panels.openLine(l.key)}>
         <span className="bal-day">{dayNum(l.when)}</span>
         <span className="bal-name">
           {l.incomingId ? <FinanceLabel id={`incoming:${l.incomingId}`} name={l.name} /> : l.name}
@@ -4851,7 +4852,7 @@ function LedgerByCategory({ dues, paidAt, model, onPaid, hidePaid, month, strike
         const leftAmt = list.filter(d => !done.includes(d)).reduce((s, d) => s + (d.bill.amount || 0), 0);
         const all_done = list.length > 0 && done.length === list.length;
         return (
-          <section key={kind} className={`ledger-cat${all_done ? ' is-done' : ''}`} style={{ '--ev': MONEY_KINDS[kind as keyof typeof MONEY_KINDS].color } as React.CSSProperties}>
+          <section key={kind} className={`ledger-cat${all_done ? ' is-done' : ''}`} style={{ '--ev': tint(MONEY_KINDS[kind as keyof typeof MONEY_KINDS].color) } as React.CSSProperties}>
             <header>
               <h3>{label}</h3>
               <span className="ledger-cat-count">

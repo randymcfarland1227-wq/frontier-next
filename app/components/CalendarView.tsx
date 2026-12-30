@@ -18,6 +18,7 @@ import {
   type BillDue,
   type CalTask,
 } from '../../lib/schedule';
+import { tint } from "../../lib/themeTint";
 
 /** One thing on the calendar: a Google event, a maybe-plan, or a bill's due date. */
 export type CalItem = {
@@ -179,7 +180,7 @@ export function CalendarView({
       key={it.id}
       type="button"
       className={`cal-chip kind-${it.kind}${selectedId === it.id ? ' is-selected' : ''}${extra}`}
-      style={it.color ? ({ '--ev': it.color } as React.CSSProperties) : undefined}
+      style={it.color ? ({ '--ev': tint(it.color) } as React.CSSProperties) : undefined}
       onClick={() => onSelect(it)}
       title={[it.title, it.allDay ? 'All day' : rangeLabel(it), it.sub].filter(Boolean).join(' · ')}
     >
@@ -278,7 +279,7 @@ export function CalendarView({
                               height,
                               left: `calc(${(lane / lanes) * 100}% + 2px)`,
                               width: `calc(${100 / lanes}% - 4px)`,
-                              '--ev': it.color || undefined,
+                              '--ev': tint(it.color) || undefined,
                             } as React.CSSProperties
                           }
                           onClick={() => onSelect(it)}

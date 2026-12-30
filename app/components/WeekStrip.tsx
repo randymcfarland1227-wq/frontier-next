@@ -13,6 +13,7 @@ import {
   timeLabel,
 } from "../../lib/schedule";
 import type { CalItem } from "./CalendarView";
+import { tint } from "../../lib/themeTint";
 
 function weekTitle(a: Date, b: Date) {
   const left = a.toLocaleDateString([], { month: "short", day: "numeric" });
@@ -119,7 +120,7 @@ export function WeekStrip({
                         className={`sk-wit kind-${it.kind}${selectedId === it.id ? " is-selected" : ""}`}
                         style={
                           it.color
-                            ? ({ "--ev": it.color } as React.CSSProperties)
+                            ? ({ "--ev": tint(it.color) } as React.CSSProperties)
                             : undefined
                         }
                         onClick={() => onSelect(it)}

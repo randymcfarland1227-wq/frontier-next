@@ -40,6 +40,7 @@ import { Icon } from '../sticker/Icon';
 import { isOverdue } from '../../lib/billEdits';
 import { type CalItem } from './CalendarView';
 import { WeekStrip } from './WeekStrip';
+import { tint } from '../../lib/themeTint';
 
 const PLAN_COLOR = '#7b4a68';
 const EVENT_COLOR = '#b4532a';
@@ -333,7 +334,7 @@ function awayText(days: number) {
 
 /** The item's own colour (Google calendar, bill kind, task) as the row's lead. */
 function EvDot({ color }: { color?: string }) {
-  return <span className="sk-evdot" style={color ? ({ '--ev': color } as React.CSSProperties) : undefined} aria-hidden="true" />;
+  return <span className="sk-evdot" style={color ? ({ '--ev': tint(color) } as React.CSSProperties) : undefined} aria-hidden="true" />;
 }
 
 /** A bill in Upcoming: name, kind, amount. Pay ↗ / Pin live on right-click (long-press). */
@@ -827,7 +828,7 @@ function sortDay(a: CalItem, b: CalItem) {
 
 /** One line in a day cell: all-day things as a soft colour pill, timed ones as "time · title", bills with their amount. */
 function CellItem({ it }: { it: CalItem }) {
-  const style = it.color ? ({ '--ev': it.color } as React.CSSProperties) : undefined;
+  const style = it.color ? ({ '--ev': tint(it.color) } as React.CSSProperties) : undefined;
   const amount = it.bill?.bill.amount;
   return (
     <span className={`sk-cm-item kind-${it.kind}${it.allDay ? ' is-allday' : ''}${it.task?.done ? ' is-done' : ''}`} style={style}>
@@ -928,7 +929,7 @@ function MonthMini({ month, rolling, items, picked, onPick }: { month: Date; rol
             </span>
             <span className="sk-cm-dots" aria-hidden="true">
               {dayItems.slice(0, 4).map(it => (
-                <i key={it.id} style={it.color ? ({ '--ev': it.color } as React.CSSProperties) : undefined} />
+                <i key={it.id} style={it.color ? ({ '--ev': tint(it.color) } as React.CSSProperties) : undefined} />
               ))}
             </span>
           </button>
@@ -1480,7 +1481,7 @@ export function ScheduleSection({
         <div className="sched-grid is-stacked">
           <div className="sched-cal">
             {selected ? (
-              <div className={`cal-detail kind-${selected.kind}`} style={selected.color ? ({ '--ev': selected.color } as React.CSSProperties) : undefined}>
+              <div className={`cal-detail kind-${selected.kind}`} style={selected.color ? ({ '--ev': tint(selected.color) } as React.CSSProperties) : undefined}>
                 <div className="cal-detail-main">
                   <strong>{selected.title}</strong>
                   <span>

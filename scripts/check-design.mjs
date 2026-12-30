@@ -3,6 +3,7 @@
 //   node scripts/check-design.mjs            report + fail on anything worse than scripts/design-baseline.json
 //   node scripts/check-design.mjs --report   print the full report, never fail
 //   node scripts/check-design.mjs --write-baseline   ONLY when Randy has okayed a change that adds colours
+//   node scripts/check-design.mjs --json     tokens per look + results, for the design-system preview page
 //
 // What it checks (each one is a rule Randy has given more than once):
 //  1. Contrast: every text/background token pair, in every look (Classic, Christmas, Comic, Art Deco) and both
@@ -178,7 +179,7 @@ function contrastReport() {
         const b = over(b0, backdrop), f = over(f0, b), r = ratio(f, b);
         if (r < worst) { worst = r; wf = f; wb = b; }
       }
-      rows.push({ id: `${look.name} | ${label}`, look: look.name, label, ratio: Math.round(worst * 100) / 100, min, ok: worst >= min, fg: hex(wf), bg: hex(wb) });
+      rows.push({ id: `${look.name} | ${label}`, look: look.name, label, ratio: Math.floor(worst * 100) / 100, min, ok: worst >= min, fg: hex(wf), bg: hex(wb) });
     }
     if (look.night) for (const b of ['--gl-panel-border', '--gl-group-border', '--gl-row-border']) {
       const c = colorsOf(resolve(t, b))[0];
@@ -265,6 +266,17 @@ const now = {
   bodyPortals: portals,
 };
 
+if (args.has('--json')) {
+  // For the design-system preview page: each look's resolved tokens and its contrast results.
+  const KEYS = ['--sk-ink', '--sk-ink-2', '--sk-page', '--sk-paper', '--sk-side', '--sk-line', '--sk-edge', '--sk-tint', '--sk-on-fill', '--sk-alert', '--sk-alert-ink',
+    '--sk-needs', '--sk-done', '--sk-open', '--sk-habit', '--sk-sched', '--sk-focus', '--sk-ground', '--sk-marvel', '--sk-ops', '--sk-role', '--sk-vent',
+    '--gl-panel-bg', '--gl-panel-border', '--gl-group-border', '--gl-row-bg', '--gl-row-border', '--sk-primary-fill', '--sk-primary-tx', '--sk-primary-rim',
+    '--tp-base', '--tp-side', '--tp-side-tx', '--tp-nav-on', '--tp-nav-on-tx', '--tp-accent', '--tp-hero', '--tp-hero-tx', '--tp-ro-base', '--tp-ro-mix', '--tp-ro-tx',
+    '--tp-t1', '--tp-t2', '--tp-t3', '--tp-t4', '--tp-t5', '--tp-head', '--tp-head-tx'];
+  const looks = LOOKS.map((l) => { const t = tokensFor(l); return { name: l.name, night: l.night, pack: l.pack || 'classic', tokens: Object.fromEntries(KEYS.map((k) => [k, resolve(t, k)]).filter(([, v]) => v)) }; });
+  console.log(JSON.stringify({ looks, contrast, colorFiles: Object.keys(colors).length, colorTotal: Object.values(colors).reduce((a, b) => a + b, 0), topColors: Object.entries(colors).sort((a, b) => b[1] - a[1]).slice(0, 8) }));
+  process.exit(0);
+}
 if (args.has('--write-baseline')) {
   writeFileSync(BASELINE, JSON.stringify({ note: 'Known design debts as of this file. scripts/check-design.mjs fails on anything new or worse. Only rewrite with --write-baseline when Randy has okayed it; never to hide a regression.', ...now }, null, 2) + '\n');
   console.log(`design: baseline written (${now.contrastFails.length} contrast fails, ${Object.values(colors).reduce((a, b) => a + b, 0)} hard-coded colours in ${Object.keys(colors).length} files)`);

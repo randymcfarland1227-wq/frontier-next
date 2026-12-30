@@ -152,7 +152,11 @@ export function mountTraffic(host: HTMLElement, night: boolean, kind: SkyKind): 
   const lane = (h: number) => {
     const { H } = box();
     if (kind === "header") return [H * 0.42 - h / 2 + rnd(-6, 8), H * 0.42 - h / 2 + rnd(-8, 6)];
-    if (kind === "clock") return Math.random() < 0.5 ? [H * 0.06, H * 0.2] : [H * 0.5, H * 0.34];
+    if (kind === "clock") {
+      // between the greeting and the day's name, so nothing ever passes behind a word
+      const hi = H * 0.12, lo = Math.max(hi, H * 0.66 - h);
+      return Math.random() < 0.5 ? [hi, lo] : [lo, hi];
+    }
     const y = rnd(H * 0.24, H * 0.6);
     return [y, y - rnd(40, 170)];
   };

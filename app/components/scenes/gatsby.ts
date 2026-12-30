@@ -27,23 +27,24 @@ type Pal = {
 const NIGHT: Pal = {
   top: "#03030a", mid: "#0b0d22", hor: "#2a2030", stars: 1,
   shore: "#07070c", water: "#04060f", waterHi: "#1c2238",
-  house: "#d8d0bc", houseShade: "#6a6252", trim: "#e9c77b", win: "#ffcf6a", winA: 1,
-  lawn: "#0d1a12", lawnShade: "#050a07", stone: "#a89c84", stoneShade: "#3a3428",
+  house: "#17131a", houseShade: "#0b090d", trim: "#e2c27e", win: "#ffcf6a", winA: 1,
+  lawn: "#0a0d0b", lawnShade: "#040505", stone: "#1d1813", stoneShade: "#090705",
   rim: "#ffd88a", amb: "#0a0c22", ambA: 0.32, key: "#ffe2a8", lantern: 1,
 };
 const DUSK: Pal = {
   top: "#1b2150", mid: "#7a4a6a", hor: "#ffb070", stars: 0.2,
   shore: "#2a1a24", water: "#2a2440", waterHi: "#ffb27a",
-  house: "#f4e6cc", houseShade: "#9a8064", trim: "#e9c77b", win: "#ffd27a", winA: 0.75,
-  lawn: "#1e3a24", lawnShade: "#0c1a10", stone: "#d8c8a8", stoneShade: "#7a6a50",
+  house: "#22161f", houseShade: "#120b11", trim: "#e9c77b", win: "#ffd27a", winA: 0.9,
+  lawn: "#120d12", lawnShade: "#070507", stone: "#241a17", stoneShade: "#0e0a08",
   rim: "#ffc890", amb: "#2a1a44", ambA: 0.18, key: "#ffd2a0", lantern: 0.8,
 };
+// Day is a golden afternoon in poster colours: a warm sky over the bay, the house and guests in dark silhouette.
 const DAY: Pal = {
-  top: "#3a6ab8", mid: "#8ab4e0", hor: "#f6e2c0", stars: 0,
-  shore: "#4a5a6a", water: "#3a6a8a", waterHi: "#cfe6f4",
-  house: "#fbf6ea", houseShade: "#b8ab92", trim: "#d9b26a", win: "#fff2d0", winA: 0.25,
-  lawn: "#3e7a3a", lawnShade: "#1c3e1c", stone: "#efe4cc", stoneShade: "#a8987a",
-  rim: "#fff2dc", amb: "#2a4a8a", ambA: 0.06, key: "#fff6e4", lantern: 0.25,
+  top: "#2c3a66", mid: "#b8768a", hor: "#f4cf96", stars: 0,
+  shore: "#3a2a3a", water: "#3a3456", waterHi: "#ffd9a0",
+  house: "#2a1d22", houseShade: "#170f13", trim: "#e9c77b", win: "#ffe0a0", winA: 0.55,
+  lawn: "#18121a", lawnShade: "#0a070a", stone: "#2b201b", stoneShade: "#120d0a",
+  rim: "#ffdca0", amb: "#2a1a30", ambA: 0.1, key: "#fff0d0", lantern: 0.45,
 };
 // A party runs late: dusk from 5, night from 7 until the sun comes back.
 const KEYS: Keys<Pal> = [[0, NIGHT], [6, NIGHT], [7.5, DUSK], [9.5, DAY], [16.5, DAY], [18.5, DUSK], [20, NIGHT]];
@@ -320,8 +321,10 @@ function house(H: number, pal: Pal, dpr: number) {
   g.fillRect(w * 0.33, h * 0.175, w * 0.34, h * 0.012);
   g.globalAlpha = 1;
   // pilasters
-  g.fillStyle = "rgba(0,0,0,.12)";
-  for (let k = 0; k < 7; k++) g.fillRect(w * (0.36 + k * 0.045), h * 0.2, w * 0.008, base - h * 0.2);
+  g.fillStyle = pal.trim;
+  g.globalAlpha = 0.16;
+  for (let k = 0; k < 7; k++) g.fillRect(w * (0.36 + k * 0.045), h * 0.2, Math.max(0.6, w * 0.002), base - h * 0.2);
+  g.globalAlpha = 1;
   // windows: tall arched, lit
   const lights: [number, number, number, number][] = [];
   const win = (x: number, y: number, ww: number, hh: number) => {
@@ -484,11 +487,17 @@ function makeRun(): WorldRun {
       // floor inlay: a gold sunburst fan centred on the stage
       g.save();
       g.beginPath(); g.rect(0, ground - h * 0.02, w, h); g.clip();
-      g.strokeStyle = `rgba(217,178,106,${0.35})`;
+      g.strokeStyle = "rgba(226,194,126,.32)";
       g.lineWidth = 1;
       for (let k = -9; k <= 9; k++) {
         g.beginPath(); g.moveTo(w * 0.55, ground - h * 0.02); g.lineTo(w * 0.55 + k * w * 0.09, h + 2); g.stroke();
       }
+      // a gold edge where the floor meets the lawn, and a soft sheen on the polished floor
+      g.fillStyle = "rgba(226,194,126,.55)";
+      g.fillRect(0, ground - h * 0.02, w, Math.max(1, h * 0.003));
+      const sheen = g.createLinearGradient(0, ground - h * 0.02, 0, h);
+      sheen.addColorStop(0, "rgba(255,214,150,.10)"); sheen.addColorStop(1, "rgba(255,214,150,0)");
+      g.fillStyle = sheen; g.fillRect(0, ground - h * 0.02, w, h);
       g.restore();
       const railY = terraceY + h * 0.035;
       // the roadster runs the shore road behind the balustrade (week act)
@@ -502,16 +511,24 @@ function makeRun(): WorldRun {
         if (Math.random() < dt * 20 && k > 0.02 && k < 0.98) parts.add({ kind: "mist", x: rx + L, y: ry - L * 0.1, vx: 20, vy: -6, size: h * 0.05, life: 1.6 });
       }
       // balustrade at the water's edge
-      g.fillStyle = pal.stoneShade;
-      g.fillRect(w * 0.25, railY - h * 0.005, w * 0.75, h * 0.012);
-      g.fillStyle = pal.stone;
-      for (let x = w * 0.27; x < w; x += h * 0.05) g.fillRect(x, railY, h * 0.012, h * 0.045);
-      g.fillRect(w * 0.25, railY + h * 0.045, w * 0.75, h * 0.01);
+      g.fillStyle = pal.houseShade;
+      for (let x = w * 0.27; x < w; x += h * 0.034) {
+        // slim Deco balusters: a dark shaft with a hairline of gold on the lit side
+        g.fillRect(x, railY, h * 0.008, h * 0.045);
+      }
+      g.fillStyle = pal.trim;
+      g.globalAlpha = 0.45;
+      for (let x = w * 0.27; x < w; x += h * 0.034) g.fillRect(x + h * 0.0065, railY, Math.max(0.6, h * 0.0015), h * 0.045);
+      g.globalAlpha = 0.9;
+      g.fillRect(w * 0.25, railY - h * 0.004, w * 0.75, Math.max(1, h * 0.004));
+      g.globalAlpha = 0.55;
+      g.fillRect(w * 0.25, railY + h * 0.045, w * 0.75, Math.max(1, h * 0.003));
+      g.globalAlpha = 1;
 
       // lantern string from the house to a post on the right, swaying a little
       const lanterns: [number, number][] = [];
       const ax = hx + home.w * 0.62, ay = hy + home.h * 0.45, bx2 = w * 0.98, by2 = h * 0.32;
-      g.strokeStyle = "rgba(20,16,12,.7)";
+      g.strokeStyle = "rgba(226,194,126,.35)";
       g.lineWidth = 1;
       g.beginPath();
       const N = narrow ? 9 : 14;
@@ -548,7 +565,7 @@ function makeRun(): WorldRun {
         if (slot === "week" && once("lan" + i, 0.15 + (i / Math.max(1, Math.min(lanterns.length, f.act.count))) * 0.55) && i < f.act.count) parts.burst("gold", x, y + h * 0.02, 10, 70, h * 0.02, 0.7);
       });
 
-      const light: Light = { x: 0.6, y: 0.5, z: 0.5, rim: `rgb(${rgbOf(pal.rim)})`, rimA: 0.7, amb: pal.amb, ambA: pal.ambA, key: `rgba(${rgbOf(pal.key)},1)` };
+      const light: Light = { x: 0.6, y: 0.5, z: 0.5, rim: `rgb(${rgbOf(pal.rim)})`, rimA: 1, amb: pal.amb, ambA: pal.ambA, key: `rgba(${rgbOf(pal.key)},1)` };
       const enter = Math.min(1, p / 0.05) * (1 - step(p, 0.95, 1));
       const contact = (x: number, r: number) => {
         g.fillStyle = "rgba(10,8,4,.3)";
@@ -558,7 +575,7 @@ function makeRun(): WorldRun {
         const fg = fig(id, make);
         const foot = fg.body.thigh + fg.body.shin + fg.body.ankle;
         contact(x, sc * 1.1);
-        return drawFigure(g, fg, q, { x, y: ground - foot * sc - lift, scale: sc, light, t, dt, alpha: enter, wind: 0.08, ...extra }, f.dpr);
+        return drawFigure(g, fg, q, { x, y: ground - foot * sc - lift, scale: sc, light, t, dt, alpha: enter, wind: 0.08, ink: pal.houseShade as string, inkA: 0.93, ...extra }, f.dpr);
       };
       green = Math.max(0, green - dt * 0.5);
 

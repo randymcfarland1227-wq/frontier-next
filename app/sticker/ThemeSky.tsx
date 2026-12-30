@@ -50,7 +50,8 @@ function Aurora({ night }: { night: boolean }) {
 /* ── Art Deco 1927 ── */
 
 /** The Deco fonts (display + spaced capitals) load only once the pack is first used. */
-const DECO_FONTS = "https://fonts.googleapis.com/css2?family=Limelight&family=Josefin+Sans:wght@500;600;700&family=Poiret+One&display=swap";
+const DECO_FONTS =
+  "https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&family=Josefin+Sans:wght@400;600;700&display=swap";
 function useDecoFonts() {
   useEffect(() => {
     if (document.querySelector("link[data-deco-fonts]")) return;

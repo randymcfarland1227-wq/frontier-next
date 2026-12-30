@@ -4,39 +4,50 @@
    shared colour tokens (paper, ink, glass panels, groups, rows, pop-outs, the main button) so each tab matches, and it
    adds Deco ornament: double gold rules, stepped corner fans, a sunburst behind the header and a gold spark on every
    finish (decoSpark.ts). Night = onyx and gold. Day = the same lacquer over a golden-hour sky with cream panels.
-   Fonts: Limelight (greeting), Josefin Sans (spaced capitals for titles); body text keeps the app's own font. */
+   Fonts: Bodoni Moda (greeting), Josefin Sans (spaced capitals for titles); body text keeps the app's own font.
+   Refined 2026-12-30 (Randy: "looks cheap"): no painted sunburst, no shimmering gold text, quieter tile colours, one
+   solid champagne gold for type, thin double rules instead of heavy fills. */
 
 /* ── Scenery (canvas engine in decoScene.ts) ── */
 html[data-pack="deco"] .sk-app .tp-deco {
   display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: var(--tp-bg);
 }
 .sk-app .tp-deco > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
-.sk-app .tp-deco > .tpd-rays { width: auto; height: auto; transform-origin: 50% 50%; animation: tpd-turn 300s linear infinite; mix-blend-mode: screen; }
-.sk-app .tp-deco[data-mode="day"] > .tpd-rays { mix-blend-mode: normal; animation-duration: 220s; }
-.sk-app .tp-deco > .tpd-photo { opacity: 0; transition: opacity 1.4s ease; }
+.sk-app .tp-deco > .tpd-photo {
+  opacity: 0; transition: opacity 1.6s ease; transform-origin: var(--tpd-fx, 50%) var(--tpd-fy, 45%);
+  animation: tpd-drift 70s ease-in-out infinite alternate;
+}
 .sk-app .tp-deco > .tpd-photo.is-in { opacity: 1; }
 .sk-app .tp-deco > .tpd-light { mix-blend-mode: screen; }
-/* a soft vignette and a hairline Deco frame just inside the screen edge */
-.sk-app .tp-deco::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(120% 95% at 55% 45%, transparent 55%, #00000073 100%);
+html[data-scrolling] .sk-app .tp-deco > .tpd-photo { animation-play-state: paused; }
+/* film grain over everything (static), then a vignette that also darkens the top a little so the header reads */
+.sk-app .tp-deco::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .09; mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.sk-app .tp-deco[data-mode="day"]::after { background: radial-gradient(120% 95% at 55% 45%, transparent 60%, #3a1d0a40 100%); }
-@keyframes tpd-turn { to { transform: rotate(360deg); } }
+.sk-app .tp-deco::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(180deg, #00000066 0%, transparent 22%), radial-gradient(130% 100% at 55% 45%, transparent 50%, #000000a6 100%);
+}
+.sk-app .tp-deco[data-mode="day"]::after {
+  background: linear-gradient(180deg, #1a0e1e4d 0%, transparent 22%), radial-gradient(130% 100% at 55% 45%, transparent 55%, #1a0e1e80 100%);
+}
+@keyframes tpd-drift { from { transform: scale(1); } to { transform: scale(1.035); } }
 
 /* ── Palette: the --tp-* paint the shared pack rules use, plus Deco's own --dc-* ── */
 html[data-pack="deco"] .sk-app {
   --dc-gold: #d9b26a; --dc-gold-hi: #f6dc9c; --dc-gold-lo: #8f6a2b; --dc-onyx: #0c0a07;
-  --dc-metal: linear-gradient(100deg, #8a6528 0%, #e9c77b 22%, #fff0c4 38%, #c9973f 58%, #f3d995 80%, #9c7432 100%);
+  --dc-metal: linear-gradient(180deg, #efd7a0 0%, #d8b46c 55%, #b98f48 100%);
+  --dc-type: #e8cf96;
   --dc-rule: color-mix(in srgb, var(--dc-gold) 55%, transparent);
   --dc-rule-soft: color-mix(in srgb, var(--dc-gold) 22%, transparent);
   --dc-font-title: "Josefin Sans", "DM Sans", system-ui, sans-serif;
-  --dc-font-display: "Limelight", "Josefin Sans", Georgia, serif;
+  --dc-font-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
   /* stepped corner fan, drawn for the top-left corner; mirrored copies via the four background layers below */
-  --dc-fan: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1.2'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/svg%3E");
-  --dc-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(-1 0 0 1 40 0)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1.2'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
-  --dc-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(1 0 0 -1 0 40)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1.2'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
-  --dc-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(-1 0 0 -1 40 40)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1.2'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
+  --dc-fan: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/svg%3E");
+  --dc-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(-1 0 0 1 40 0)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
+  --dc-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(1 0 0 -1 0 40)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
+  --dc-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(-1 0 0 -1 40 40)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
   /* a short double rule with a diamond, after each section title */
   --dc-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 10'%3E%3Cg stroke='%23d9b26a' stroke-width='1' fill='none'%3E%3Cpath d='M0 3.5h24M0 6.5h24M40 3.5h24M40 6.5h24' opacity='.75'/%3E%3C/g%3E%3Cpath d='M32 0l5 5-5 5-5-5z' fill='%23e9c77b'/%3E%3Cpath d='M32 2.6l2.4 2.4-2.4 2.4-2.4-2.4z' fill='%230c0a07'/%3E%3C/svg%3E");
   /* stepped ziggurat cap on each header tile */
@@ -54,18 +65,16 @@ html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app {
   --tp-side-glow: inset -1px 0 0 #f6dc9c22, inset -5px 0 0 #0b0906, inset -6px 0 0 #d9b26a3d, 8px 0 34px #000000a6;
   --tp-nav-on: var(--dc-metal); --tp-nav-on-tx: #1a1206; --tp-accent: #e9c77b;
   --tp-hero:
-    repeating-conic-gradient(from -90deg at 50% 118%, #e9c77b14 0deg 4deg, transparent 4deg 9deg),
-    radial-gradient(70% 140% at 50% 120%, #c9973f40 0%, transparent 60%),
-    radial-gradient(60% 120% at 50% -30%, #f6dc9c1f 0%, transparent 60%),
-    linear-gradient(180deg, #14100a 0%, #0b0906 55%, #050403 100%);
+    radial-gradient(60% 120% at 50% 130%, #c9973f2b 0%, transparent 62%),
+    linear-gradient(180deg, #120e09f2 0%, #0b0906f2 60%, #070604f5 100%);
   --tp-hero-edge: #c9a057; --tp-hero-tx: #fbf1da;
   --tp-hero-shadow: inset 0 0 0 4px #0b0906, inset 0 0 0 5px #d9b26a44, inset 0 1px 0 #f6dc9c33, 0 18px 48px #000000c0;
   --tp-hero-sheen: linear-gradient(100deg, transparent 32%, #f6dc9c1c 44%, #fff4d82a 50%, #f6dc9c1c 56%, transparent 68%);
-  --tp-greet-glow: 0 0 18px #e9c77b55, 0 1px 0 #000;
-  --tp-ro-base: #0d0b08; --tp-ro-mix: 26%; --tp-ro-tx: #fbf1da; --tp-ro-shadow: #000000b3;
+  --tp-greet-glow: 0 1px 0 #000, 0 0 24px #00000099;
+  --tp-ro-base: #0d0b08; --tp-ro-mix: 12%; --tp-ro-tx: #fbf1da; --tp-ro-shadow: #000000b3;
   /* jewel tones: ruby, emerald, champagne, sapphire, amethyst */
-  --tp-t1: #c23a52; --tp-t2: #1f9a6e; --tp-t3: #d9a441; --tp-t4: #3a78c2; --tp-t5: #8a5cc8;
-  --tp-head-tx: #ecca83; --tp-head-glow: 0 0 14px #d9b26a40;
+  --tp-t1: #b4505c; --tp-t2: #4a9c80; --tp-t3: #d4ab57; --tp-t4: #6189b2; --tp-t5: #8c72ab;
+  --tp-head-tx: #e8cf96; --tp-head-glow: none;
   /* containers: warm onyx paper, cream ink, gold-lined glass */
   --sk-page: #050403; --sk-grid: #120e09; --sk-paper: #15110c; --sk-side: #0b0906; --sk-wash: #0000004d;
   --sk-ink: #f6ecd6; --sk-ink-2: #d9c9a6; --sk-line: #d9b26a2b; --sk-hover: #f6dc9c12;
@@ -94,15 +103,14 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
   --tp-side-glow: inset -1px 0 0 #f6dc9c33, inset -5px 0 0 #120e09, inset -6px 0 0 #d9b26a4d, 8px 0 30px #3a1d0a55;
   --tp-nav-on: var(--dc-metal); --tp-nav-on-tx: #1a1206; --tp-accent: #f3d995;
   --tp-hero:
-    repeating-conic-gradient(from -90deg at 50% 118%, #f6dc9c1c 0deg 4deg, transparent 4deg 9deg),
-    radial-gradient(70% 140% at 50% 120%, #e9a64a4d 0%, transparent 60%),
-    linear-gradient(180deg, #1d160c 0%, #120e09 60%, #0b0906 100%);
+    radial-gradient(60% 120% at 50% 130%, #e9a64a33 0%, transparent 62%),
+    linear-gradient(180deg, #1a130bf0 0%, #120e09f0 60%, #0b0906f2 100%);
   --tp-hero-edge: #b8913f; --tp-hero-tx: #fff6e0;
   --tp-hero-shadow: inset 0 0 0 4px #120e09, inset 0 0 0 5px #d9b26a4d, inset 0 1px 0 #f6dc9c40, 0 16px 40px #3a1d0a73;
   --tp-hero-sheen: linear-gradient(100deg, transparent 32%, #f6dc9c22 44%, #fff4d833 50%, #f6dc9c22 56%, transparent 68%);
-  --tp-greet-glow: 0 0 16px #f3d99555, 0 1px 0 #000;
-  --tp-ro-base: #120e09; --tp-ro-mix: 28%; --tp-ro-tx: #fff6e0; --tp-ro-shadow: #3a1d0a66;
-  --tp-t1: #c23a52; --tp-t2: #1f9a6e; --tp-t3: #d9a441; --tp-t4: #3a78c2; --tp-t5: #8a5cc8;
+  --tp-greet-glow: 0 1px 0 #000, 0 0 24px #00000099;
+  --tp-ro-base: #120e09; --tp-ro-mix: 13%; --tp-ro-tx: #fff6e0; --tp-ro-shadow: #3a1d0a66;
+  --tp-t1: #b4505c; --tp-t2: #4a9c80; --tp-t3: #d4ab57; --tp-t4: #6189b2; --tp-t5: #8c72ab;
   --tp-head-tx: #3a2408; --tp-head-glow: 0 1px 0 #fff3d680;
   /* containers: cream paper, dark brown ink, amber-lined glass */
   --sk-paper: #fdf6e6; --sk-ink: #1f170c; --sk-ink-2: #5a4628; --sk-line: #8f6a2b2e; --sk-hover: #8f6a2b12;
@@ -120,35 +128,29 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk
 
 /* ── Sidebar: lacquer with a gold inner rule, the brand in Deco capitals ── */
 html[data-pack="deco"] .sk-app .sk-side .sk-brand {
-  font-family: var(--dc-font-display); letter-spacing: .04em; font-weight: 400;
-  background: var(--dc-metal); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  animation: dc-shimmer 9s ease-in-out infinite; text-shadow: none;
+  font-family: var(--dc-font-display); letter-spacing: .02em; font-weight: 500; color: var(--dc-type) !important; text-shadow: none;
 }
 html[data-pack="deco"] .sk-app .sk-side .sk-navi { border-radius: 6px !important; transition: background .25s ease, box-shadow .25s ease, transform .2s ease; }
 html[data-pack="deco"] .sk-app .sk-side .sk-navi:not([aria-current="page"]) { border-color: #d9b26a26 !important; }
 html[data-pack="deco"] .sk-app .sk-side .sk-navi:not([aria-current="page"]):hover { background: #d9b26a1f !important; box-shadow: inset 2px 0 0 var(--dc-gold) !important; }
 html[data-pack="deco"] .sk-app .sk-side .sk-navi[aria-current="page"] {
-  background-size: 220% 100% !important; animation: dc-shimmer 7s ease-in-out infinite;
-  box-shadow: 0 0 0 1px #f6dc9c, 0 0 0 3px #0b0906, 0 0 0 4px #d9b26a80, 0 6px 18px #d9b26a40 !important;
+  box-shadow: inset 0 1px 0 #fff3d080, 0 0 0 1px #8f6a2b, 0 4px 14px #00000080 !important;
 }
 html[data-pack="deco"] .sk-app .sk-sidefoot { border-top: 1px solid #d9b26a40 !important; box-shadow: 0 -4px 0 -3px #d9b26a26; }
 html[data-pack="deco"] .sk-app .sk-tabbar { border-top: 1px solid var(--dc-gold) !important; box-shadow: 0 -3px 0 -2px #d9b26a40; }
-@keyframes dc-shimmer { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
 
 /* ── Header (Home): lacquer panel, double gold rule, a fan in each corner and a sunburst rising behind ── */
 html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero { border-width: 1px !important; border-radius: 10px; }
 html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero::after {
   content: ""; position: absolute; inset: 7px; pointer-events: none; z-index: 0;
-  background: var(--dc-fan) left top / 34px 34px no-repeat, var(--dc-tr) right top / 34px 34px no-repeat,
-    var(--dc-bl) left bottom / 34px 34px no-repeat, var(--dc-br) right bottom / 34px 34px no-repeat;
+  background: var(--dc-fan) left top / 26px 26px no-repeat, var(--dc-tr) right top / 26px 26px no-repeat,
+    var(--dc-bl) left bottom / 26px 26px no-repeat, var(--dc-br) right bottom / 26px 26px no-repeat;
   animation: dc-fans-in 1.1s cubic-bezier(.2, .8, .2, 1) both;
 }
-html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero::before { animation-duration: 11s; }
+html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero::before { animation-duration: 14s; opacity: .6; }
 html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero :is(.sk-greet, .sk-hero-greet) {
-  font-family: var(--dc-font-display) !important; font-weight: 400 !important; letter-spacing: .03em;
-  background: var(--dc-metal); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  animation: dc-shimmer 10s ease-in-out infinite;
-  text-shadow: none !important; filter: drop-shadow(0 0 14px #e9c77b4d) drop-shadow(0 1px 0 #000000aa);
+  font-family: var(--dc-font-display) !important; font-weight: 500 !important; font-style: italic; letter-spacing: .005em;
+  color: var(--dc-type) !important; -webkit-text-fill-color: currentColor;
 }
 html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-large { font-family: var(--dc-font-title); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-status { color: #e9dcbc !important; }
@@ -189,11 +191,10 @@ html[data-pack="deco"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(6) { ani
 /* ── Section titles: spaced gold capitals with a double-rule flourish ── */
 html[data-pack="deco"] .sk-app .sk-section > .sk-shead .sk-title {
   font-family: var(--dc-font-title) !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .14em !important;
-  font-size: 15.5px !important;
+  font-size: 14.5px !important;
 }
 html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section > .sk-shead .sk-title {
-  background: linear-gradient(180deg, #fff0c4 0%, #e9c77b 55%, #b88a3e 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  text-shadow: none !important; filter: drop-shadow(0 0 10px #d9b26a40);
+  color: var(--dc-type) !important; -webkit-text-fill-color: currentColor; text-shadow: 0 1px 0 #000000b3 !important;
 }
 html[data-pack="deco"] .sk-app .sk-section > .sk-shead .sk-title::after {
   content: ""; display: inline-block; width: 52px; height: 9px; margin-left: 12px; vertical-align: .1em;
@@ -216,5 +217,5 @@ html[data-pack="deco"] .sk-app .ol-cap b { font-family: var(--dc-font-title); le
 @media (prefers-reduced-motion: reduce) {
   html[data-pack="deco"] .sk-app :is(.sk-brand, .sk-navi, .sk-greet, .sk-hero-greet, .sk-ro, .sk-hero)::after,
   html[data-pack="deco"] .sk-app :is(.sk-brand, .sk-navi, .sk-greet, .sk-hero-greet, .sk-ro) { animation: none !important; transition: none !important; }
-  .sk-app .tp-deco > .tpd-rays { animation: none; }
+  .sk-app .tp-deco > .tpd-photo { animation: none; }
 }

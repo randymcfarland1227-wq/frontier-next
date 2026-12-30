@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import './vision.css';
 import type { Capture } from '../../lib/captures';
 import type { CompletionLedger } from '../../lib/completions';
+import { copyText } from '../../lib/copyText';
 import { effortWeek } from '../../lib/effortWeek';
 import type { GoalLink, GoalsData } from '../../lib/goals';
 import { loadSelfItems, SELF_ITEMS_EVENT } from '../../lib/adapters/self';
@@ -102,7 +103,7 @@ export function VisionView({ goals: hub, links, ledger, captures, onGoals }: {
 
 function CopyOut() {
   const [said, say] = useState('');
-  const copy = () => navigator.clipboard.writeText(copyOut()).then(() => say('Copied'), () => say("Couldn't copy"));
+  const copy = () => void copyText(copyOut()).then((ok) => say(ok ? 'Copied' : "Couldn't copy"));
   return <button type="button" className="vz-link" onClick={copy}>{said || 'Copy everything out'}</button>;
 }
 

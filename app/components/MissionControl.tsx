@@ -201,6 +201,7 @@ function Room({ data }: { data: MissionData }) {
   }, [k]);
   const start = new Date(now);
   start.setHours(6, 0, 0, 0);
+  if (+start > now) start.setDate(start.getDate() - 1); // before 6 AM the clock still counts the day you're in, not 00:00:00
   const lit = slot === "focus" ? "left" : slot === "next" ? "next" : "center";
 
   return (

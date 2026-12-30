@@ -79,8 +79,8 @@ html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app {
   --sk-page: #04060b; --sk-grid: #0a1020; --sk-paper: #0d1428; --sk-side: #070b16; --sk-wash: #04060b40;
   --sk-ink: #f3ecda; --sk-ink-2: #d9d2c1; --sk-line: #000000; --sk-hover: #2fd6b614;
   --sk-tint: #2fd6b6; --sk-edge: #000; --sk-alert: #ff4d4d; --sk-alert-ink: #ffc2c2; --sk-on-fill: #04060b;
-  --sk-needs: #e65252; --sk-needs-soft: #2a0d10; --sk-done: #c99a24; --sk-open: #3a6fe0; --sk-habit: #4fb8d8;
-  --sk-sched: #3a6fe0; --sk-ground: #c99a24; --sk-marvel: #d63a3a; --sk-ops: #8a98b0; --sk-focus: #2fd6b6; --sk-role: #7f8fb0; --sk-vent: #2aa58f;
+  --sk-needs: #f05252; --sk-needs-soft: #2a0d10; --sk-done: #e0ac33; --sk-open: #4a80f0; --sk-habit: #4fb8d8;
+  --sk-sched: #4a80f0; --sk-ground: #e0ac33; --sk-marvel: #d63a3a; --sk-ops: #8a98b0; --sk-focus: #2fd6b6; --sk-role: #7f8fb0; --sk-vent: #2aa58f;
   --gl-panel-bg: linear-gradient(160deg, #0f1932e6, #080d1aeb 60%, #05080ff0); --gl-panel-border: #000;
   --gl-panel-shadow: 0 24px 60px #000000d0, inset 0 1px 0 #ffffff12;
   --gl-group-a: #0d1530e0; --gl-group-b: #070b16d9; --gl-group-mixa: 22%; --gl-group-mixb: 8%; --gl-group-border: #000;
@@ -95,37 +95,37 @@ html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app {
   --hb-fx-1: #4a86ff; --hb-fx-2: #2fd6b6; --hb-fx-3: #f0bd3e;
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
-  --ml-void: #dfe6f2; --ml-hull: #f4efe2; --ml-hull-2: #ebe3d0; --ml-cream: #14203a; --ml-cream-2: #33405c;
-  --ml-teal: #0f8f7d; --ml-blue: #2b4ea6; --ml-gold: #a87a0c; --ml-red: #c8302a; --ml-frost: #1f7fa3; --ml-silver: #56637d;
-  --ml-flame: #ff8a1e; --ml-console: #8fa6a0; --ml-edge: #1b2540;
+  --ml-void: #dfe6f2; --ml-hull: #f1f7ff; --ml-hull-2: #dbe8fd; --ml-cream: #10204a; --ml-cream-2: #2c3d68;
+  --ml-teal: #0a8a78; --ml-blue: #1f4fd0; --ml-gold: #f2b01e; --ml-red: #d92b1f; --ml-frost: #0e7fae; --ml-silver: #4d6190;
+  --ml-flame: #ff8a1e; --ml-console: #8fa6a0; --ml-edge: #14296b;
   --tp-base: #2b4ea6; --tp-bg: #2b4ea6;
   --tp-side: #1b2a33;
   /* the sidebar by day is MOCR console paint: grey-green steel */
   --tp-side-paint:
     repeating-linear-gradient(180deg, transparent 0 3px, #ffffff06 3px 4px),
     linear-gradient(180deg, #4f6a66 0%, #3b524f 55%, #2c3f3d 100%);
-  --tp-side-tx: #f4efe2; --tp-side-edge: #1b2540;
-  --tp-side-glow: inset -1px 0 0 #1b2540, 8px 0 30px #0b1a3a40;
-  --tp-nav-on: linear-gradient(180deg, #f4efe2 0%, #e2d8bf 100%); --tp-nav-on-tx: #14203a; --tp-accent: #0f8f7d;
-  --tp-hero: linear-gradient(180deg, #f6f1e4f2 0%, #ece4d0f2 100%);
-  --tp-hero-edge: #1b2540; --tp-hero-tx: #14203a;
-  --tp-hero-shadow: inset 0 1px 0 #ffffffcc, 0 0 0 1px #1b254040, 0 16px 40px #0b1a3a4d;
+  --tp-side-tx: #f1f7ff; --tp-side-edge: #14296b;
+  --tp-side-glow: inset -1px 0 0 #14296b, 8px 0 30px #0b1a3a40;
+  --tp-nav-on: linear-gradient(180deg, #f1f7ff 0%, #c9dcfb 100%); --tp-nav-on-tx: #10204a; --tp-accent: #0f8f7d;
+  --tp-hero: linear-gradient(90deg, #0d2f8c 0%, #1246bd 42%, #1246bd99 62%, #1246bd1a 86%);
+  --tp-hero-edge: #14296b; --tp-hero-tx: #ffffff;
+  --tp-hero-shadow: inset 0 1px 0 #ffffffcc, 0 0 0 1px #14296b40, 0 16px 40px #0b1a3a4d;
   --tp-hero-sheen: none;
-  --tp-greet-glow: none;
-  --tp-ro-base: #10182c; --tp-ro-mix: 14%; --tp-ro-tx: #f4efe2; --tp-ro-shadow: #0b1a3a59;
+  --tp-greet-glow: 0 1px 10px #061a5480;
+  --tp-ro-base: #10182c; --tp-ro-mix: 14%; --tp-ro-tx: #f1f7ff; --tp-ro-shadow: #0b1a3a59;
   --tp-t1: #ff4d4d; --tp-t2: #f0bd3e; --tp-t3: #5d93ff; --tp-t4: #c9d3e2; --tp-t5: #8fe3ff;
   --tp-head-tx: #f3ecda; --tp-head-glow: none; --tp-head: #0a0f1b;
-  --sk-paper: #f6f1e4; --sk-ink: #14203a; --sk-ink-2: #33405c; --sk-line: #1b25402e; --sk-hover: #0f8f7d14;
-  --sk-page: #ece4d0; --sk-grid: #e2d8bf; --sk-side: #f6f1e4; --sk-tint: #0b6b5e; --sk-edge: #33405c; --sk-alert: #c8302a; --sk-alert-ink: #8a1c17;
-  --sk-needs: #e9a29a; --sk-needs-soft: #f8e1dc; --sk-done: #ecd08c; --sk-open: #c7d5f2; --sk-habit: #c3e6f1;
-  --sk-sched: #c7d5f2; --sk-ground: #ecd08c; --sk-marvel: #f0c3bc; --sk-ops: #dde2ea; --sk-focus: #bfe5dc; --sk-role: #d6dbe8; --sk-vent: #c9e6dd;
-  --gl-panel-bg: linear-gradient(160deg, #f8f4e9eb, #eee6d3e0); --gl-panel-border: #1b254040;
+  --sk-paper: #f1f7ff; --sk-ink: #10204a; --sk-ink-2: #2c3d68; --sk-line: #14296b2e; --sk-hover: #0a8a7817;
+  --sk-page: #d6e5ff; --sk-grid: #c9dcfb; --sk-side: #f1f7ff; --sk-tint: #07604f; --sk-edge: #2c3d68; --sk-alert: #d92b1f; --sk-alert-ink: #8f1710;
+  --sk-needs: #ff9484; --sk-needs-soft: #ffdcd5; --sk-done: #ffcd3f; --sk-open: #97bbff; --sk-habit: #76d8f6;
+  --sk-sched: #97bbff; --sk-ground: #ffcd3f; --sk-marvel: #ffa595; --sk-ops: #bccdec; --sk-focus: #5bd9c1; --sk-role: #b1c4ea; --sk-vent: #78dcc1;
+  --gl-panel-bg: linear-gradient(160deg, #f4f9ffeb, #dceaffe0); --gl-panel-border: #14296b40;
   --gl-panel-shadow: 0 24px 60px #0b1a3a33, inset 0 1px 0 #ffffffd9;
-  --gl-group-border: #1b254033; --gl-row-border: #1b254026;
-  --sk-glass-rim: #1b254040;
+  --gl-group-border: #14296b33; --gl-row-border: #14296b26;
+  --sk-glass-rim: #14296b40;
   --sk-primary-fill: linear-gradient(180deg, #0c7363, #084a40); --sk-primary-fill-hi: linear-gradient(180deg, #0e8371, #0a574b);
-  --sk-primary-rim: #0a4f46; --sk-primary-tx: #f6f1e4; --sk-primary-glow: 0 4px 14px #0f8f7d40, inset 0 1px 0 #ffffff40;
-  --hb-fx-1: #f6f1e4; --hb-fx-2: #ff8a1e; --hb-fx-3: #2b4ea6;
+  --sk-primary-rim: #0a4f46; --sk-primary-tx: #f1f7ff; --sk-primary-glow: 0 4px 14px #0f8f7d40, inset 0 1px 0 #ffffff40;
+  --hb-fx-1: #f1f7ff; --hb-fx-2: #ff8a1e; --hb-fx-3: #2b4ea6;
 }
 
 /* ── Sidebar: the console. Each page is a square backlit push-button key; the current page is lit ── */
@@ -166,7 +166,7 @@ html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk
 }
 html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi[aria-current="page"]::before { background: var(--ml-key); box-shadow: 0 0 8px var(--ml-key), inset 0 0 0 1px #000; }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-side .sk-navi {
-  background: linear-gradient(180deg, #2a3b3a, #1d2b2a) !important; border-color: #121c1b !important;
+  background: linear-gradient(180deg, #0d3f63, #0a2a4e) !important; border-color: #061a35 !important;
 }
 html[data-pack="liftoff"] .sk-app .sk-sidefoot { border-top: 1px solid #000 !important; }
 html[data-pack="liftoff"] .sk-app .sk-side .sk-btn { font-family: var(--ml-font-title); letter-spacing: .06em; border-radius: 4px; border: 1px solid #000 !important; }
@@ -276,8 +276,8 @@ html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-se
   --gl-panel-border: #000;
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section {
-  --gl-panel-bg: radial-gradient(90% 60% at 0% 0%, color-mix(in srgb, var(--ml-sec) 14%, transparent), transparent 70%), linear-gradient(160deg, #f8f4e9eb, #eee6d3e6);
-  --gl-panel-border: #1b254040;
+  --gl-panel-bg: radial-gradient(90% 60% at 0% 0%, color-mix(in srgb, var(--ml-sec) 14%, transparent), transparent 70%), linear-gradient(160deg, #f4f9ffeb, #dceaffe6);
+  --gl-panel-border: #14296b40;
 }
 /* groups (Needs you, Do today…): their own tone shows clearly; row edges black at night */
 html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group {
@@ -294,7 +294,7 @@ html[data-pack="liftoff"] .sk-app .sk-circle {
 }
 html[data-pack="liftoff"] .sk-app .sk-circle:hover { box-shadow: inset 0 1px 2px #000, 0 0 0 1px #000, 0 0 10px color-mix(in srgb, var(--ml-teal) 50%, transparent) !important; }
 html[data-pack="liftoff"] .sk-app .sk-circle.is-on { background: radial-gradient(circle, #ffe08a, var(--ml-gold)) !important; color: #04060b !important; border-color: #000 !important; }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-circle { background: #f6f1e4 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-circle { background: #f1f7ff !important; }
 
 /* ── Main buttons (sk-btn is-prominent) take the shared --sk-primary-* above: a lit teal key, black rim ── */
 html[data-pack="liftoff"] .sk-app .sk-btn { font-family: var(--ml-font-title); letter-spacing: .04em; }
@@ -309,7 +309,7 @@ html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.s
   color: var(--sk-ink);
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact, .sk-itempop, .row-menu, .sites-pop) {
-  background: linear-gradient(170deg, #f8f4e9fc, #efe8d6fc) !important; color: var(--sk-ink); border-color: #1b254059 !important;
+  background: linear-gradient(170deg, #f4f9fffc, #dfecfffc) !important; color: var(--sk-ink); border-color: #14296b59 !important;
 }
 html[data-pack="liftoff"] .sk-app .sk-dialog-back { background: #02040ab3 !important; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
 html[data-pack="liftoff"] .sk-app :is(.sk-dialog .sk-dialog-head .sk-title, .sk-dialog h2) {
@@ -354,7 +354,7 @@ html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-
   background: linear-gradient(90deg, color-mix(in srgb, var(--mlj) 16%, #0a1020) 0%, #070b16 55%) !important;
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--mlj) 12%, #f8f4e9) 0%, #f8f4e9 60%) !important; border-color: #1b254033 !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mlj) 12%, #f4f9ff) 0%, #f4f9ff 60%) !important; border-color: #14296b33 !important;
 }
 html[data-pack="liftoff"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) > h3 {
   font: 600 12px/1.2 var(--ml-font-title) !important; letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, var(--mlj) 60%, var(--ml-cream)) !important;
@@ -365,7 +365,7 @@ html[data-pack="liftoff"] .sk-app .plan-panel-compact :is(input:not([type="check
 html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
   background: #04060b !important; color: var(--ml-cream) !important;
 }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { border-color: #1b254066 !important; background: #fffdf7 !important; box-shadow: inset 0 1px 2px #1b25401f; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { border-color: #14296b66 !important; background: #fafdff !important; box-shadow: inset 0 1px 2px #14296b1f; }
 html[data-pack="liftoff"] .sk-app .plan-panel-compact :is(input, textarea):focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--mlj, var(--ml-teal)) 55%, transparent) !important; }
 html[data-pack="liftoff"] .sk-app .plan-panel-compact .plan-before-add .plan-panel-action {
   border: 1px solid #000 !important; border-radius: 4px !important; color: #f3ecda !important;
@@ -384,7 +384,7 @@ html[data-pack="liftoff"] .sk-app .plan-panel-compact .plan-level { border-radiu
 html[data-pack="liftoff"] .sk-app .plan-panel-compact .plan-level.is-on.is-red { background: var(--ml-red) !important; color: #fff !important; }
 /* Done = fire the stage: gold foil key. Won't do = abort red outline. */
 html[data-pack="liftoff"] .sk-app .plan-panel-compact .plan-panel-actions { border-top: 1px solid #000 !important; background: #04060b80 !important; }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-actions { background: #e2d8bf80 !important; border-top-color: #1b254033 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-actions { background: #c9dcfb80 !important; border-top-color: #14296b33 !important; }
 html[data-pack="liftoff"] .sk-app .plan-panel-compact .plan-panel-done {
   border: 1px solid #000 !important; border-radius: 4px !important; color: #04060b !important; font-family: var(--ml-font-title); letter-spacing: .08em; font-weight: 600;
   background: linear-gradient(180deg, #ffe08a, #f0bd3e 50%, #b88a1c) !important;
@@ -396,11 +396,11 @@ html[data-pack="liftoff"] .sk-app .plan-panel-actions .plan-panel-skip {
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-actions .plan-panel-skip { color: #8a1c17 !important; }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-header {
-  background: var(--ml-fplines, none) right -40px top -30px / 360px auto no-repeat, linear-gradient(180deg, #fbf8f0, #f1ead9) !important;
-  background-blend-mode: difference, normal; border-bottom-color: #1b254033 !important;
+  background: var(--ml-fplines, none) right -40px top -30px / 360px auto no-repeat, linear-gradient(180deg, #f6faff, #e3eefe) !important;
+  background-blend-mode: difference, normal; border-bottom-color: #14296b33 !important;
 }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-header::before { background: linear-gradient(180deg, #2b4ea6, #1d3a82); color: #f6f1e4; }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-header::after { background: radial-gradient(circle at 5px 5px, #f6f1e4 0 4px, transparent 4.5px) 0 0 / 32px 10px repeat-x; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-header::before { background: linear-gradient(180deg, #2b4ea6, #1d3a82); color: #f1f7ff; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-header::after { background: radial-gradient(circle at 5px 5px, #f1f7ff 0 4px, transparent 4.5px) 0 0 / 32px 10px repeat-x; }
 
 /* ── + Quick add = the launch console: each side a steel panel, each chunk a push-button key with a lamp ── */
 html[data-pack="liftoff"] .sk-app .qa-plus {
@@ -416,7 +416,7 @@ html[data-pack="liftoff"] .sk-app .qa-side {
   box-shadow: inset 0 1px 0 #ffffff12, 0 10px 24px #00000080 !important;
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .qa-side {
-  background: var(--ml-screws), linear-gradient(180deg, #5c7773, #3f5653) !important; color: #f4efe2;
+  background: var(--ml-screws), linear-gradient(180deg, #5c7773, #3f5653) !important; color: #f1f7ff;
 }
 html[data-pack="liftoff"] .sk-app .qa-side-head b { font-family: var(--ml-font-title); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }
 html[data-pack="liftoff"] .sk-app .qa-side-badge { border-radius: 4px !important; background: #04060b !important; color: var(--c, var(--ml-teal)) !important; box-shadow: inset 0 0 0 1px #000, 0 0 10px color-mix(in srgb, var(--c, var(--ml-teal)) 40%, transparent); }
@@ -448,7 +448,7 @@ html[data-pack="liftoff"] .sk-app .sk-dialog.sk-dir-pop {
   border: 1px solid #000 !important; border-radius: 10px !important;
   background: radial-gradient(70% 50% at 100% 0%, #4a86ff1f, transparent 70%), linear-gradient(170deg, #0f1730f7, #04060bfa) !important;
 }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dialog.sk-dir-pop { background: linear-gradient(170deg, #f8f4e9fa, #ece4d0fa) !important; color: #14203a; color-scheme: light; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dialog.sk-dir-pop { background: linear-gradient(170deg, #f4f9fffa, #d6e5fffa) !important; color: #10204a; color-scheme: light; }
 html[data-pack="liftoff"] .sk-app .sk-dir-title { font: 600 14.5px/1.2 var(--ml-font-title) !important; letter-spacing: .14em; text-transform: uppercase; }
 html[data-pack="liftoff"] .sk-app .sk-dir-sum { font-family: var(--ml-font-num) !important; font-size: 11.5px !important; opacity: 1 !important; color: var(--ml-cream-2); }
 html[data-pack="liftoff"] .sk-app .sk-dir-x { border-radius: 4px !important; border: 1px solid #000 !important; background: #04060b !important; color: #f3ecda !important; }
@@ -456,7 +456,7 @@ html[data-pack="liftoff"] .sk-app .sk-dir-col {
   border: 1px solid #000 !important; border-radius: 6px !important;
   background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 16%, #0a1020), #070b16) !important; box-shadow: inset 0 3px 0 var(--tone) !important;
 }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dir-col { background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 14%, #f8f4e9), #f8f4e9) !important; border-color: #1b254033 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dir-col { background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 14%, #f4f9ff), #f4f9ff) !important; border-color: #14296b33 !important; }
 html[data-pack="liftoff"] .sk-app .sk-dir-colhead { font: 600 12px/1.2 var(--ml-font-title) !important; letter-spacing: .14em !important; border-bottom-color: #000 !important; }
 html[data-pack="liftoff"] .sk-app .sk-dir-col li { font-size: 13px !important; color: inherit !important; }
 html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-dir-col li { color: #f3ecda !important; }
@@ -559,7 +559,7 @@ html[data-pack="liftoff"] .sk-app .ol-cap b { font-family: var(--ml-font-title);
 
 /* ── Hardware: the shapes every box, container and button takes (theme-liftoff-shapes.css uses these) ── */
 html[data-pack="liftoff"] {
-  --ml-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23465374'/%3E%3Cstop offset='1' stop-color='%23141a28'/%3E%3C/linearGradient%3E %3CradialGradient id='s' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23d4dce8'/%3E%3Cstop offset='1' stop-color='%235d6a80'/%3E%3C/radialGradient%3E%3C/defs%3E %3Crect x='.5' y='.5' width='35' height='35' rx='3' fill='none' stroke='%23000'/%3E %3Crect x='2.5' y='2.5' width='31' height='31' rx='2' fill='none' stroke='url%28%23g%29' stroke-width='3'/%3E %3Crect x='4.4' y='4.4' width='27.2' height='27.2' rx='1.2' fill='none' stroke='%23000' stroke-width='.8'/%3E %3Cg fill='url%28%23s%29' stroke='%23000' stroke-width='.6'%3E%3Ccircle cx='5' cy='5' r='2.5'/%3E%3Ccircle cx='31' cy='5' r='2.5'/%3E%3Ccircle cx='5' cy='31' r='2.5'/%3E%3Ccircle cx='31' cy='31' r='2.5'/%3E%3C/g%3E %3Cg stroke='%23000' stroke-width='.7' stroke-linecap='round'%3E%3Cpath d='M3.6 6.4l2.8-2.8M29.6 6.4l2.8-2.8M3.6 32.4l2.8-2.8M29.6 32.4l2.8-2.8'/%3E%3C/g%3E%3C/svg%3E") 12 / 12px / 5px stretch;
+  --ml-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231c2740'/%3E%3Cstop offset='1' stop-color='%2305070d'/%3E%3C/linearGradient%3E %3CradialGradient id='s' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23d4dce8'/%3E%3Cstop offset='1' stop-color='%235d6a80'/%3E%3C/radialGradient%3E%3C/defs%3E %3Crect x='.5' y='.5' width='35' height='35' rx='3' fill='none' stroke='%23000'/%3E %3Crect x='2.5' y='2.5' width='31' height='31' rx='2' fill='none' stroke='url%28%23g%29' stroke-width='3'/%3E %3Crect x='4.4' y='4.4' width='27.2' height='27.2' rx='1.2' fill='none' stroke='%23000' stroke-width='.8'/%3E %3Cg fill='url%28%23s%29' stroke='%23000' stroke-width='.6'%3E%3Ccircle cx='5' cy='5' r='2.5'/%3E%3Ccircle cx='31' cy='5' r='2.5'/%3E%3Ccircle cx='5' cy='31' r='2.5'/%3E%3Ccircle cx='31' cy='31' r='2.5'/%3E%3C/g%3E %3Cg stroke='%23000' stroke-width='.7' stroke-linecap='round'%3E%3Cpath d='M3.6 6.4l2.8-2.8M29.6 6.4l2.8-2.8M3.6 32.4l2.8-2.8M29.6 32.4l2.8-2.8'/%3E%3C/g%3E%3C/svg%3E") 12 / 12px / 5px stretch;
   --ml-well: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E %3Crect x='.5' y='.5' width='23' height='23' rx='2.5' fill='none' stroke='%23000'/%3E %3Cpath d='M1.6 21V2.6Q1.6 1.6 2.6 1.6H21' fill='none' stroke='%23000000b3' stroke-width='1.2'/%3E %3Cpath d='M2.6 22.4H21.4V3' fill='none' stroke='%23ffffff1c' stroke-width='.8'/%3E%3C/svg%3E") 8 / 8px / 1px stretch;
   --ml-readout: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E %3Crect x='.5' y='.5' width='23' height='23' rx='2.5' fill='none' stroke='%23000'/%3E %3Cpath d='M2 22V2.6Q2 2 2.6 2H22' fill='none' stroke='%23000000cc' stroke-width='2.2'/%3E %3Cpath d='M2.6 22.6H22.6V2.6' fill='none' stroke='%23ffffff24' stroke-width='.8'/%3E%3C/svg%3E") 8 / 8px / 0 stretch;
   --ml-rim: #000; --ml-lip: #000;
@@ -571,7 +571,7 @@ html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) {
   --ml-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a4d7c'/%3E%3Cstop offset='1' stop-color='%231a2440'/%3E%3C/linearGradient%3E %3CradialGradient id='s' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23f2f5fa'/%3E%3Cstop offset='1' stop-color='%238e9ab0'/%3E%3C/radialGradient%3E%3C/defs%3E %3Crect x='.5' y='.5' width='35' height='35' rx='3' fill='none' stroke='%230e1528'/%3E %3Crect x='2.5' y='2.5' width='31' height='31' rx='2' fill='none' stroke='url%28%23g%29' stroke-width='3'/%3E %3Crect x='4.4' y='4.4' width='27.2' height='27.2' rx='1.2' fill='none' stroke='%230e1528' stroke-width='.8'/%3E %3Cg fill='url%28%23s%29' stroke='%230e1528' stroke-width='.6'%3E%3Ccircle cx='5' cy='5' r='2.5'/%3E%3Ccircle cx='31' cy='5' r='2.5'/%3E%3Ccircle cx='5' cy='31' r='2.5'/%3E%3Ccircle cx='31' cy='31' r='2.5'/%3E%3C/g%3E %3Cg stroke='%230e1528' stroke-width='.7' stroke-linecap='round'%3E%3Cpath d='M3.6 6.4l2.8-2.8M29.6 6.4l2.8-2.8M3.6 32.4l2.8-2.8M29.6 32.4l2.8-2.8'/%3E%3C/g%3E%3C/svg%3E") 12 / 12px / 5px stretch;
   --ml-well: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E %3Crect x='.5' y='.5' width='23' height='23' rx='2.5' fill='none' stroke='%231b254080'/%3E %3Cpath d='M1.6 21V2.6Q1.6 1.6 2.6 1.6H21' fill='none' stroke='%231b254052' stroke-width='1.2'/%3E %3Cpath d='M2.6 22.4H21.4V3' fill='none' stroke='%23ffffffd9' stroke-width='.8'/%3E%3C/svg%3E") 8 / 8px / 1px stretch;
   --ml-readout: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E %3Crect x='.5' y='.5' width='23' height='23' rx='2.5' fill='none' stroke='%231b25409e'/%3E %3Cpath d='M2 22V2.6Q2 2 2.6 2H22' fill='none' stroke='%231b254047' stroke-width='2.2'/%3E %3Cpath d='M2.6 22.6H22.6V2.6' fill='none' stroke='%23ffffffe6' stroke-width='.8'/%3E%3C/svg%3E") 8 / 8px / 0 stretch;
-  --ml-rim: #1b2540b3; --ml-lip: #1b254066; --ml-teal: #0f8f7d;
+  --ml-rim: #14296bb3; --ml-lip: #14296b66; --ml-teal: #0f8f7d;
 }
 
 
@@ -600,16 +600,6 @@ html[data-pack="liftoff"] .sk-app .sk-section > .sk-shead .sk-title {
   box-shadow: inset 0 1px 0 #ffffff1f, inset 0 -1px 0 #00000080, 0 1px 0 #000, 0 0 0 1px #ffffff08;
   color: #f3ecda !important; -webkit-text-fill-color: #f3ecda;
 }
-/* an engraved double rule runs from the plate to the panel edge */
-html[data-pack="liftoff"] .sk-app .sk-section > .sk-shead { position: relative; }
-html[data-pack="liftoff"] .sk-app .sk-section > .sk-shead::after {
-  content: ""; position: absolute; left: 0; right: 14px; top: 50%; height: 4px; margin-top: -2px; z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg, #000 0 1px, color-mix(in srgb, var(--ml-sec) 30%, transparent) 1px 2px, transparent 2px 3px, #ffffff0d 3px 4px);
-}
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section > .sk-shead::after {
-  background: linear-gradient(180deg, #1b254066 0 1px, transparent 1px 3px, #ffffffcc 3px 4px);
-}
-
 /* ── Groups (Needs you, Do today …): a recessed sub-panel. Its tone shows as a lit status strip down the left, and
    its name sits on a small stencilled tab ── */
 html[data-pack="liftoff"] .sk-app .sk-group {
@@ -619,10 +609,10 @@ html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-gr
   box-shadow: inset 4px 0 0 var(--skf), inset 6px 0 14px -6px color-mix(in srgb, var(--skf) 70%, transparent), inset 0 2px 8px #00000099, 0 1px 0 #ffffff0a !important;
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group {
-  box-shadow: inset 4px 0 0 var(--skf), inset 0 2px 6px #1b254026 !important;
+  box-shadow: inset 4px 0 0 var(--skf), inset 0 2px 6px #14296b26 !important;
 }
 html[data-pack="liftoff"] .sk-app .sk-ghead { position: relative; border-bottom: 1px solid #000 !important; box-shadow: 0 1px 0 #ffffff0a; }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-ghead { border-bottom-color: #1b254033 !important; box-shadow: 0 1px 0 #ffffffb3; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-ghead { border-bottom-color: #14296b33 !important; box-shadow: 0 1px 0 #ffffffb3; }
 html[data-pack="liftoff"] .sk-app .sk-ghead .sk-hl {
   display: inline-flex; align-items: center; gap: 8px; padding: 3px 10px 3px 8px; border-radius: 2px;
   background: color-mix(in srgb, var(--skf) 22%, #05080f); border: 1px solid #000; box-shadow: inset 0 1px 0 #ffffff14;
@@ -654,9 +644,9 @@ html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.s
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-row, .sk-all-row, .sk-brief-entry, .task-row, .priority-row) {
   background:
-    repeating-linear-gradient(180deg, transparent 0 6px, #1b25402e 6px 7px) 3px 0 / 4px 100% no-repeat,
-    linear-gradient(180deg, #fffdf7, #f6f0e2) !important;
-  border: 1px solid #1b254040 !important; box-shadow: inset 0 1px 0 #fff, 0 1px 0 #1b25401a !important;
+    repeating-linear-gradient(180deg, transparent 0 6px, #14296b2e 6px 7px) 3px 0 / 4px 100% no-repeat,
+    linear-gradient(180deg, #fafdff, #e6f0ff) !important;
+  border: 1px solid #14296b40 !important; box-shadow: inset 0 1px 0 #fff, 0 1px 0 #14296b1a !important;
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-row, .sk-all-row, .sk-brief-entry, .task-row, .priority-row):hover {
   box-shadow: inset 0 0 0 1px #0f8f7d59, inset 3px 0 0 #0f8f7d !important;
@@ -691,8 +681,8 @@ html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-bt
   box-shadow: inset 0 1px 0 #ffffff21, inset 0 -2px 0 #00000080, inset 0 0 0 1px #2fd6b680, 0 0 12px #2fd6b633 !important;
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-btn:not(.is-prominent):not(.is-danger) {
-  background: linear-gradient(180deg, #ffffff, #ebe4d3) !important; color: #14203a !important; border: 1px solid #1b25404d !important;
-  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 #1b25401f !important;
+  background: linear-gradient(180deg, #ffffff, #dbe8fd) !important; color: #10204a !important; border: 1px solid #14296b4d !important;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 #14296b1f !important;
 }
 /* the lit key: frosted legend over a teal lamp, with the lamp's hot spot showing through at the top */
 html[data-pack="liftoff"] .sk-app .sk-btn.is-prominent {
@@ -701,7 +691,7 @@ html[data-pack="liftoff"] .sk-app .sk-btn.is-prominent {
   box-shadow: inset 0 1px 0 #ffffffa6, inset 0 -2px 0 #0000004d, 0 0 16px #2fd6b659 !important;
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-btn.is-prominent {
-  background: radial-gradient(120% 70% at 50% 0%, #6fe0c866 0%, transparent 55%), linear-gradient(180deg, #0c7363, #084a40) !important; color: #f6f1e4 !important; text-shadow: 0 1px 0 #0000004d;
+  background: radial-gradient(120% 70% at 50% 0%, #6fe0c866 0%, transparent 55%), linear-gradient(180deg, #0c7363, #084a40) !important; color: #f1f7ff !important; text-shadow: 0 1px 0 #0000004d;
 }
 html[data-pack="liftoff"] .sk-app .sk-btn.is-danger {
   background: repeating-linear-gradient(135deg, #ff4d4d29 0 4px, transparent 4px 8px), linear-gradient(180deg, #3a0f14, #22070b) !important;
@@ -717,7 +707,7 @@ html[data-pack="liftoff"] .sk-app :is(.sk-seg, .mqa-seg, .lw-seg, .seg, .mnx-tab
   border: 1px solid #000 !important; box-shadow: inset 0 2px 6px #000, 0 1px 0 #ffffff0d !important;
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-seg, .mqa-seg, .lw-seg, .seg, .mnx-tabs, .mny-tabs, .lg-tabs, .sk-tabs, .sk-subtabs) {
-  background: #d9d2c1 !important; border-color: #1b25404d !important; box-shadow: inset 0 2px 4px #1b254033 !important;
+  background: #c4d8f7 !important; border-color: #14296b4d !important; box-shadow: inset 0 2px 4px #14296b33 !important;
 }
 html[data-pack="liftoff"] .sk-app :is(.sk-seg, .mqa-seg, .lw-seg, .seg, .mnx-tabs, .mny-tabs, .lg-tabs, .sk-tabs, .sk-subtabs) > :is(button, a, label) {
   border-radius: 2px !important; font-family: var(--ml-font-title); letter-spacing: .06em;
@@ -725,9 +715,6 @@ html[data-pack="liftoff"] .sk-app :is(.sk-seg, .mqa-seg, .lw-seg, .seg, .mnx-tab
 html[data-pack="liftoff"] .sk-app :is(.sk-seg, .mqa-seg, .lw-seg, .seg, .mnx-tabs, .mny-tabs, .lg-tabs, .sk-tabs, .sk-subtabs) > :is([aria-pressed="true"], [aria-selected="true"], .is-on, .is-active, .active, .on) {
   background: linear-gradient(180deg, #1f3550, #122236) !important; color: #f3ecda !important;
   box-shadow: inset 0 2px 0 var(--ml-teal), inset 0 0 0 1px #000, 0 0 12px #2fd6b633 !important;
-}
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-seg, .mqa-seg, .lw-seg, .seg, .mnx-tabs, .mny-tabs, .lg-tabs, .sk-tabs, .sk-subtabs) > :is([aria-pressed="true"], [aria-selected="true"], .is-on, .is-active, .active, .on) {
-  background: linear-gradient(180deg, #ffffff, #f1ebdc) !important; color: #14203a !important; box-shadow: inset 0 2px 0 var(--ml-teal), inset 0 0 0 1px #1b25404d !important;
 }
 
 /* ── Fields: recessed readout windows. Numbers type in the cockpit-display face; focus lights the bezel teal ── */
@@ -788,7 +775,7 @@ html[data-pack="liftoff"] .sk-app #sk-board .hb-panel {
   border-radius: 4px !important; border-image: var(--ml-frame) !important;
   background: repeating-linear-gradient(90deg, #ffffff04 0 1px, transparent 1px 4px), linear-gradient(160deg, #0d1630f2, #04060bf5) !important;
 }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-panel { background: linear-gradient(160deg, #f8f4e9f2, #ece4d0f2) !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-panel { background: linear-gradient(160deg, #f4f9fff2, #d6e5fff2) !important; }
 html[data-pack="liftoff"] .sk-app #sk-board .hb-panel .hb-head .hb-title-t {
   display: inline-block; padding: 4px 11px; border-radius: 2px; background: linear-gradient(180deg, #1b2438, #0a0f1b); border: 1px solid #000;
   color: #f3ecda !important; font-family: var(--ml-font-title); letter-spacing: .14em; text-transform: uppercase; font-size: 12px !important;
@@ -829,9 +816,9 @@ html[data-pack="liftoff"] .frontier-shell .sk-app[data-page="home"] .sk-hero::be
 html[data-pack="liftoff"] .sk-app .sk-hero .sk-top { background: none !important; border-image: none !important; box-shadow: none !important; border: 0 !important; }
 /* header pop-out columns: a lit strip of the column's colour across the top, solid behind the words */
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dir-col {
-  background: linear-gradient(180deg, #fffdf7, #f6f0e2) !important; box-shadow: inset 0 3px 0 var(--tone), inset 0 0 0 1px #1b254026 !important; border-image: var(--ml-well) !important;
+  background: linear-gradient(180deg, #fafdff, #e6f0ff) !important; box-shadow: inset 0 3px 0 var(--tone), inset 0 0 0 1px #14296b26 !important; border-image: var(--ml-well) !important;
 }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dir-colhead { color: color-mix(in srgb, var(--tone) 55%, #14203a) !important; border-bottom-color: #1b254033 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dir-colhead { color: color-mix(in srgb, var(--tone) 55%, #10204a) !important; border-bottom-color: #14296b33 !important; }
 html[data-pack="liftoff"] .sk-app .sk-dir-head .sk-dir-sum { color: #c9d3e2 !important; }
 html[data-pack="liftoff"] .sk-app .sk-dir-colhead b {
   font-family: var(--ml-font-num); border-radius: 2px; padding: 1px 6px; background: #04060b !important; color: #f3ecda !important; box-shadow: inset 0 0 0 1px #000;
@@ -845,24 +832,24 @@ html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app select
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Crect x='.5' y='.5' width='21' height='21' rx='2' fill='%231b2540' stroke='%23000'/%3E%3Cpath d='M7 9l4 4 4-4' fill='none' stroke='%232fd6b6' stroke-width='1.6'/%3E%3C/svg%3E") right 4px center / 22px 22px no-repeat, linear-gradient(180deg, #03050a, #070b16) !important;
 }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app select {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Crect x='.5' y='.5' width='21' height='21' rx='2' fill='%23ebe4d3' stroke='%231b254066'/%3E%3Cpath d='M7 9l4 4 4-4' fill='none' stroke='%230f8f7d' stroke-width='1.6'/%3E%3C/svg%3E") right 4px center / 22px 22px no-repeat, linear-gradient(180deg, #fffdf7, #f6f0e2) !important; color: #14203a !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Crect x='.5' y='.5' width='21' height='21' rx='2' fill='%23dbe8fd' stroke='%231b254066'/%3E%3Cpath d='M7 9l4 4 4-4' fill='none' stroke='%230f8f7d' stroke-width='1.6'/%3E%3C/svg%3E") right 4px center / 22px 22px no-repeat, linear-gradient(180deg, #fafdff, #e6f0ff) !important; color: #10204a !important;
 }
 html[data-pack="liftoff"] .sk-app .sk-ghead-meta { max-width: max-content !important; min-width: 0 !important; }
 /* day: legend plates take a navy edge, not black */
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-chip, .mny-chip, .mnx-chip, .hb-chip, .lg-chip, .gr-chip, .fc-chip, .sk-btag, .plan-due-chip, .sk-goalchip, .mr-pill, .mqa-pill, .bg-pill) {
-  box-shadow: inset 0 0 0 1px #1b254052, inset 0 1px 0 #ffffffb3 !important; outline: 0 !important; filter: none !important;
+  box-shadow: inset 0 0 0 1px #14296b52, inset 0 1px 0 #ffffffb3 !important; outline: 0 !important; filter: none !important;
 }
 html[data-pack="liftoff"] .sk-app :is(.sk-chip, .mny-chip, .mnx-chip, .hb-chip, .lg-chip, .gr-chip, .fc-chip, .sk-btag, .plan-due-chip, .sk-goalchip, .mr-pill, .mqa-pill, .bg-pill) { outline: 0 !important; filter: none !important; padding: 2px 7px; font-size: 12px; }
 /* day groups: cream sub-panel, the tone as the lit strip and the tab, not the whole fill */
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--skf) 12%, #fbf7ec), #f6f0e2) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--skf) 12%, #f4f9ff), #e6f0ff) !important;
 }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-ghead { background: color-mix(in srgb, var(--skf) 18%, #f6f0e2) !important; }
-/* the day sidebar: MOCR console paint, the deep blue-green of the 1969 consoles */
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-ghead { background: color-mix(in srgb, var(--skf) 18%, #e6f0ff) !important; }
+/* the day sidebar: console turquoise running into launch-sky cobalt (the first green read as grey) */
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
-  --tp-side-paint: repeating-linear-gradient(180deg, transparent 0 3px, #ffffff07 3px 4px), linear-gradient(180deg, #2f5d58 0%, #22474a 55%, #173238 100%);
+  --tp-side-paint: repeating-linear-gradient(180deg, transparent 0 3px, #ffffff07 3px 4px), linear-gradient(180deg, #0b7d84 0%, #0b5794 52%, #0c2f74 100%);
 }
-html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-hp-check { background: #fffdf7 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-hp-check { background: #fafdff !important; }
 
 /* ── Mission Control screens are buttons: they open what they read from ── */
 .sk-app button.ml-scr { padding: 0; border: 0; border-radius: 0; text-align: left; font: inherit; cursor: pointer; outline-offset: -2px; filter: none; }
@@ -872,3 +859,374 @@ html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app 
 .sk-app .ml-mocr .ml-dots span.is-on { background: #8fe3ff; box-shadow: 0 0 0 1px #000, 0 0 8px #8fe3ff; }
 .sk-app .mlw-center, .sk-app .mlw-left { animation: mlw-feed-in .8s ease both; }
 html[data-pack="liftoff"] .sk-app #sk-board .hb-olympus .hb-body { padding: 0 !important; }
+
+/* ══ Design audit (Randy, Dec 30: "go through and do a ui and design audit… not skip any details") ═════════════════
+   Every part was opened in night and day and measured on screen. What each block fixes is said above it. ══════════ */
+
+/* 1. Jewel panels. A tone mixed into navy turned gold to khaki and red to maroon mud. Each tone now has its own deep
+   version, so panels read crimson, cobalt, teal and ice. Gold and orange have no dark version that isn't brown, so those
+   panels are hull navy with a lit gold strip: gold stays metal, never a wall of orange at night. */
+html[data-pack="liftoff"] .sk-app :is(.sk-group, .sk-bucket, .sk-habit-group) { --ml-tone: var(--skf); }
+html[data-pack="liftoff"] .sk-app #sk-brief-buckets .sk-bucket { --skf: var(--bk); --ml-tone: var(--bk); } /* Do today red, This week gold, Focus blue: they had all turned red */
+html[data-pack="liftoff"] .sk-app .sk-dir-col { --ml-tone: var(--tone); }
+html[data-pack="liftoff"] .sk-app #sk-board .hb-panel { --ml-tone: var(--acc, var(--ml-blue)); }
+html[data-pack="liftoff"] .sk-app #sk-rhythm .sk-group { --ml-tone: var(--bk, var(--skf)); }
+html[data-pack="liftoff"] .sk-app :is(.sk-group, .sk-bucket, .sk-habit-group, .sk-dir-col, #sk-board .hb-panel) {
+  --ml-deep: color-mix(in srgb, var(--ml-tone) 14%, #0b1740); --ml-deep-2: color-mix(in srgb, var(--ml-tone) 6%, #070d22); --ml-wash: #f4f9ff; --ml-wash-2: #dfebff;
+}
+@supports (color: oklch(from red l c h)) {
+  html[data-pack="liftoff"] .sk-app :is(.sk-group, .sk-bucket, .sk-habit-group, .sk-dir-col, #sk-board .hb-panel) {
+    --ml-deep: oklch(from var(--ml-tone) .285 calc(c * .62) calc(h + (264 - h) * clamp(0, (32 - max(h - 76, 76 - h)) / 3, 1)));
+    --ml-deep-2: oklch(from var(--ml-tone) .165 calc(c * .34) calc(h + (264 - h) * clamp(0, (32 - max(h - 76, 76 - h)) / 3, 1)));
+    --ml-wash: oklch(from var(--ml-tone) .95 calc(c * .3) calc(h + (258 - h) * clamp(0, (32 - max(h - 76, 76 - h)) / 3, 1)));
+    --ml-wash-2: oklch(from var(--ml-tone) .91 calc(c * .42) calc(h + (258 - h) * clamp(0, (32 - max(h - 76, 76 - h)) / 3, 1)));
+  }
+}
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.sk-group, .sk-bucket, .sk-dir-col, .money-view .skm-sec) {
+  background: radial-gradient(70% 90% at 0% 0%, color-mix(in srgb, var(--ml-deep) 70%, transparent), transparent 75%), linear-gradient(165deg, var(--ml-deep) 0%, var(--ml-deep-2) 62%, #04060b 130%) !important;
+  --gl-row-bg: linear-gradient(145deg, #04060ba6, #04060b80);
+}
+/* the Daily Brief holds every kind of thing, so it is hull navy; red stays for what needs you */
+html[data-pack="liftoff"] .sk-app .sk-group.sk-brief { --ml-tone: var(--ml-blue); }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-group.sk-brief { --skf-strip: var(--ml-blue); }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group.sk-brief {
+  background: linear-gradient(165deg, #0c1a45, #070d22 60%, #04060b) !important; box-shadow: inset 0 2px 8px #00000099 !important;
+}
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group.sk-brief { background: linear-gradient(170deg, #eaf3ff, #d3e4ff) !important; box-shadow: none !important; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-gbody { background: transparent !important; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-habit-group { background: linear-gradient(170deg, var(--ml-deep), var(--ml-deep-2)) !important; }
+
+/* 2. Day: sunlit 1960s primaries. Each group is a clear block of its own colour, with navy ink; no beige. */
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section,
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section.is-open {
+  --gl-panel-bg: linear-gradient(165deg, #f0f7fff2 0%, #cfe1ffeb 100%); --gl-panel-border: #14296b59;
+}
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-group, .sk-bucket):not(.sk-brief) {
+  background: linear-gradient(180deg, var(--ml-wash), var(--ml-wash-2)) !important;
+}
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group:not(.sk-brief) > .sk-ghead { background: linear-gradient(180deg, color-mix(in srgb, var(--skf) 82%, #fff), var(--skf)) !important; color: #10204a !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-bucket > .sk-bucket-head { background: linear-gradient(180deg, color-mix(in srgb, var(--skf) 82%, #fff), var(--skf)) !important; color: #10204a !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-bucket > .sk-bucket-head :not(.sk-bucket-count):not(.sk-bucket-count *) { color: #10204a !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-habit-group { background: linear-gradient(180deg, var(--ml-wash), var(--ml-wash-2)) !important; }
+
+/* 3. Sections are one solid panel, title included. The photo was showing through behind each title as a stray strip,
+   and a rule was drawn through the words like a strike-through. */
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-section { background: var(--gl-panel-bg) !important; }
+html[data-pack="liftoff"] .sk-app .sk-section > .sk-shead { background: none !important; box-shadow: none !important; border: 0 !important; }
+html[data-pack="liftoff"] .sk-app .sk-section > .sk-shead::after { content: none !important; }
+html[data-pack="liftoff"] .sk-app .sk-section > .sk-shead .sk-sec { font-size: 13px !important; letter-spacing: .03em; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section > .sk-shead .sk-sec { color: #10204a !important; }
+html[data-pack="liftoff"] .sk-app .sk-section::after { content: none !important; }
+
+/* 4. Tabs. They ran together as one sentence. Every tab is its own key with room around it. */
+html[data-pack="liftoff"] .sk-app .sk-today-tabs { gap: 2px !important; padding: 3px !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-seg.sk-today-tabs.sk-today-tabs > button {
+  padding: 5px 10px !important; min-height: 26px !important; font: 500 12.5px/1.2 var(--ml-font-title) !important; letter-spacing: .03em !important; border-radius: 2px !important; opacity: 1 !important;
+}
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.sk-seg, .mqa-seg, .lw-seg, .seg, .mnx-tabs, .mny-tabs, .lg-tabs, .sk-tabs, .sk-subtabs) > :is(button, a, label):not([aria-pressed="true"]):not([aria-selected="true"]):not(.is-on):not(.is-active):not(.active):not(.on) {
+  background: linear-gradient(180deg, #121c36, #0a1122) !important; color: #d6deee !important; box-shadow: inset 0 1px 0 #ffffff12 !important;
+}
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-seg, .mqa-seg, .lw-seg, .seg, .mnx-tabs, .mny-tabs, .lg-tabs, .sk-tabs, .sk-subtabs) > :is(button, a, label):not([aria-pressed="true"]):not([aria-selected="true"]):not(.is-on):not(.is-active):not(.active):not(.on) {
+  background: linear-gradient(180deg, #eef5ff, #d8e6ff) !important; color: #1c2f63 !important; box-shadow: inset 0 1px 0 #ffffffcc, 0 0 0 1px #14296b1f !important;
+}
+/* the chosen key is lit the same way everywhere, night and day: cobalt with a teal lamp line (some were plain cream boxes) */
+html[data-pack="liftoff"] .frontier-shell:is([data-color-mode], *) .sk-app :is(.sk-seg, .mqa-seg, .lw-seg, .seg, .mnx-tabs, .mny-tabs, .lg-tabs, .sk-tabs, .sk-subtabs) > :is([aria-pressed="true"], [aria-selected="true"], .is-on, .is-active, .active, .on),
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-periods button, .sk-lookpop button, .sk-chips > button, .sk-disp button)[aria-pressed="true"],
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-chips > button, .plan-level).is-on:not(.is-red) {
+  background: linear-gradient(180deg, #2a5fd6, #173c9c) !important; color: #fff !important; -webkit-text-fill-color: #fff;
+  box-shadow: inset 0 2px 0 #4ff0d0, inset 0 0 0 1px #00000059, 0 0 14px #4a86ff40 !important;
+}
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-seg, .mnx-tabs, .sk-periods) > [aria-pressed="true"] :is(b, span, small, .sk-tabn), html[data-pack="liftoff"] .frontier-shell .sk-app .sk-seg > [aria-selected="true"] :is(b, span) { color: #fff !important; }
+html[data-pack="liftoff"] .sk-app .sk-seg .sk-tabn { background: #04060b !important; color: #f3ecda !important; border-radius: 2px !important; padding: 1px 5px !important; font: 700 10.5px/1.3 var(--ml-font-num) !important; opacity: 1 !important; }
+/* the period tiles are readouts, not grey boxes */
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-periods button[aria-pressed="false"] { background: linear-gradient(180deg, #101a34, #070b16) !important; border-color: #000 !important; color: #f3ecda !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-periods button[aria-pressed="false"] { background: linear-gradient(180deg, #f4f9ff, #dbe8fd) !important; }
+html[data-pack="liftoff"] .sk-app .sk-periods b { font-family: var(--ml-font-num) !important; }
+
+/* 5. Header. The Saturn V stands full height in the empty space beside the tiles, on the pad at night and at ignition by
+   day. The name plate no longer hides under Motivate, the timeline gets its room (the countdown had squeezed the time off
+   its edge), and the marker stripe behind the weekday is gone. */
+html[data-pack="liftoff"] .frontier-shell .sk-app[data-page="home"] .sk-hero { position: relative; isolation: isolate; --ml-rk: 355px; }
+html[data-pack="liftoff"] .frontier-shell .sk-app[data-page="home"] .sk-hero::after {
+  content: "" !important; display: block !important; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 1; animation: none !important; transform: none !important;
+  background: var(--ml-photo-night) right calc(var(--ml-rk) - 206px) top -62px / auto 270px no-repeat !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(100% - var(--ml-rk) - 205px), #000 calc(100% - var(--ml-rk) - 70px), #000 calc(100% - var(--ml-rk) + 60px), transparent calc(100% - var(--ml-rk) + 200px));
+  mask-image: linear-gradient(90deg, transparent calc(100% - var(--ml-rk) - 205px), #000 calc(100% - var(--ml-rk) - 70px), #000 calc(100% - var(--ml-rk) + 60px), transparent calc(100% - var(--ml-rk) + 200px));
+}
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] .sk-hero::after { background: var(--ml-photo-day) right calc(var(--ml-rk) - 168px) top -2px / auto 196px no-repeat !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(100% - var(--ml-rk) - 160px), #000 calc(100% - var(--ml-rk) - 40px), #000 calc(100% - var(--ml-rk) + 40px), transparent calc(100% - var(--ml-rk) + 160px));
+  mask-image: linear-gradient(90deg, transparent calc(100% - var(--ml-rk) - 160px), #000 calc(100% - var(--ml-rk) - 40px), #000 calc(100% - var(--ml-rk) + 40px), transparent calc(100% - var(--ml-rk) + 160px)); }
+html[data-pack="liftoff"] .frontier-shell .sk-app[data-page="home"] .sk-hero::before { content: "LC-39A" !important; inset: 14px 206px auto auto !important; z-index: 0; font-size: 11px; letter-spacing: .16em; }
+@media (min-width: 1400px) {
+  html[data-pack="liftoff"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-top { position: static; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-dl { position: absolute; right: 14px; bottom: 9px; width: 300px; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-hero-actions { grid-column: 3; align-self: start; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-readouts { max-width: calc(100% - 326px); }
+}
+@media (max-width: 1399px) {
+  html[data-pack="liftoff"] .frontier-shell .sk-app[data-page="home"] .sk-hero::before { content: none !important; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app[data-page="home"] .sk-hero { --ml-rk: 90px; }
+}
+/* the time label stays inside the panel early in the morning and late at night */
+html[data-pack="liftoff"] .sk-app .sk-dl-orb.is-moon.is-early .sk-dl-say { left: -4px; right: auto; transform: none; }
+html[data-pack="liftoff"] .sk-app .sk-dl-orb.is-moon.is-left .sk-dl-say { left: auto; right: -4px; transform: none; }
+html[data-pack="liftoff"] .sk-app .sk-large span { background: none !important; }
+html[data-pack="liftoff"] .sk-app .ml-tminus { margin-left: 0; font-size: 11.5px; max-width: 300px; white-space: nowrap; overflow: hidden; }
+html[data-pack="liftoff"] .sk-app .ml-tminus .ml-tm-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--ml-font-title); letter-spacing: .02em; font-weight: 500; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-dl { flex: 0 1 330px; min-width: 300px; background: linear-gradient(180deg, #0b1430f2, #04060bf2) !important; border: 1px solid #000 !important; border-radius: 3px !important;
+  --sk-dl-ink: #f3ecda; --sk-dl-soft: #c9d3e2; --sk-dl-line: #8fe3ff40; --sk-dl-line-done: #8fe3ffb3; --sk-dl-day: #f0bd3e; --sk-dl-dawn: #ff8d6b; --sk-dl-dusk: #7aa4ff; --sk-dl-ahead: #f0bd3e73; color: #f3ecda; }
+html[data-pack="liftoff"] .sk-app .sk-hero .sk-dl :is(.sk-dl-say, .sk-dl-marks span) { color: #dbe3f1 !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] .sk-hero .sk-status { color: #fff !important; }
+html[data-pack="liftoff"] .sk-app .sk-hero .sk-figure i, html[data-pack="liftoff"] .sk-app .sk-hero .sk-figure span i { opacity: 1 !important; color: #9fb0cc !important; }
+
+/* 6. Small parts lose their corner screws: on tiles, cards and columns they landed on top of the words. Screws stay on the
+   big bays (sections, dashboard panels, pop-outs). */
+html[data-pack="liftoff"] .sk-app :is(.sk-ro-openpop, .hb-card, .hb-tot-card, .map-card, .sk-fcard, .sk-aff-card, .qa-side, .ar-card, .mny-card, .pl-card, .hr-card, .lg-card) { border-image: var(--ml-well) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-ro::before { content: none !important; }
+html[data-pack="liftoff"] .sk-app .sk-ro-openpop { border-image: none !important; }
+html[data-pack="liftoff"] .sk-app .qa-side { background: linear-gradient(180deg, color-mix(in srgb, var(--c, var(--ml-teal)) 14%, #0e1a3a), #070b16) !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .qa-side { background: linear-gradient(180deg, #17336f, #0d1f4a) !important; color: #fff; }
+html[data-pack="liftoff"] .sk-app .qa-side-head :is(b, small) { color: #f1f7ff !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .sk-app .qa-chunk-face b { color: color-mix(in srgb, var(--c, #8fe3ff) 45%, #fff) !important; }
+
+/* 7. Header pop-outs. By day every task name was cream on cream, so the lists looked empty. */
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hp-row > span { color: var(--sk-ink) !important; font-size: 13px; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hp-row > small { color: var(--sk-ink-2) !important; opacity: 1; font-size: 11.5px; }
+html[data-pack="liftoff"] .frontier-shell .sk-app li.is-late .sk-hp-row > small { color: var(--sk-alert-ink) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-dir-empty, .sk-dir-sub) { color: var(--sk-ink-2) !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hp-foot { background: linear-gradient(180deg, #2a5fd6, #173c9c) !important; color: #fff !important; border: 1px solid #000 !important; border-radius: 3px !important; opacity: 1; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dir-col { background: linear-gradient(180deg, var(--ml-wash), var(--ml-wash-2)) !important; box-shadow: inset 0 4px 0 var(--tone), inset 0 0 0 1px #14296b26 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dir-colhead { color: #10204a !important; }
+
+/* 8. Dashboard. Mint and khaki title bars become deep fascia with a lit strip of the panel's colour; the clock is a
+   mission event timer that clears its 6a and 6p marks; drifting lights stay behind the words. */
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-board .hb-panel:not(.hb-sky) { background: linear-gradient(170deg, var(--ml-deep-2), #04060b 85%) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-panel > .hb-head {
+  background: radial-gradient(60% 160% at 0% 0%, color-mix(in srgb, var(--ml-tone) 26%, transparent), transparent 72%), linear-gradient(180deg, var(--ml-deep), var(--ml-deep-2)) !important;
+  border-bottom: 1px solid #000 !important; box-shadow: inset 0 3px 0 var(--ml-tone), inset 0 14px 20px -16px var(--ml-tone) !important; flex-wrap: nowrap;
+}
+html[data-pack="liftoff"] .sk-app #sk-board .hb-panel > .hb-head::after, html[data-pack="liftoff"] .sk-app #sk-board .hb-panel > .hb-head::before { content: none !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-head :is(.hb-chip, .hb-meta, .hb-tools button) { background: #04060bb3 !important; color: #f3ecda !important; border: 0 !important; box-shadow: inset 0 0 0 1px #000, inset 0 1px 0 #ffffff1a !important; text-shadow: none !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-head .hb-chip { color: color-mix(in srgb, var(--ml-tone) 55%, #fff) !important; border-radius: 3px; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-head .hb-meta { font: 600 12px/1.3 var(--ml-font-num) !important; letter-spacing: 0; min-width: 0; flex: 0 1 auto; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; border-radius: 2px; }
+html[data-pack="liftoff"] .sk-app #sk-board .hb-head .hb-title { flex: 0 0 auto; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-grip { color: #c9d3e2 !important; opacity: 1; }
+html[data-pack="liftoff"] .sk-app #sk-board .hb-fx-dots { z-index: 0 !important; }
+html[data-pack="liftoff"] .sk-app #sk-board > .hb-panel { z-index: 1; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-panel.hb-sky { background: radial-gradient(90% 80% at 50% 0%, #17357f 0%, transparent 70%), linear-gradient(180deg, #0a1638, #04060b) !important; --ink: #f3ecda; --mute: #c9d3e2; color: #f3ecda !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-panel.hb-sky { background: linear-gradient(180deg, #0d2f8c 0%, #1c59cf 62%, #2f7be0 100%) !important; --ink: #fff; --mute: #e8f1ff; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-sky :is(.hb-greet, .hb-time, .hb-date, .hb-date b, .hb-date span, .hb-sun, .hb-sun span, .hb-wx, .hb-phase, .hb-sun-note, .hb-tools button, .hb-grip) { color: #fff !important; opacity: 1; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-sky :is(.hb-wx, .hb-phase, .hb-sun-note, .hb-tools button) { background: #04060b8c !important; border: 1px solid #00000080 !important; }
+html[data-pack="liftoff"] .sk-app #sk-board .hb-sky .hb-time { font: 700 clamp(38px, 3.3vw, 54px)/1 var(--ml-font-num) !important; letter-spacing: -.02em !important; text-shadow: 0 0 22px #8fe3ff73 !important; }
+html[data-pack="liftoff"] .sk-app #sk-board .hb-sky .hb-date b { font: 600 clamp(22px, 2vw, 32px)/1.05 var(--ml-font-title) !important; letter-spacing: .06em !important; text-transform: uppercase; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-panel:not(.hb-sky):not(.hb-olympus) { background: linear-gradient(175deg, var(--ml-wash), var(--ml-wash-2)) !important; }
+html[data-pack="liftoff"] .sk-app #sk-board .hb-ring-in b { font-family: var(--ml-font-num) !important; letter-spacing: 0; }
+
+/* 9. Site pages (TickTick, Radall, Self, Repair…): numbers read again, and the Done key is gold foil with dark letters. */
+html[data-pack="liftoff"] .frontier-shell .sk-app .room-metrics :is(strong, .metric-actionable strong) { background: none !important; -webkit-text-fill-color: currentColor; color: var(--sk-ink) !important; font-family: var(--ml-font-num) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .room-metrics .metric-actionable :is(strong, span) { color: var(--sk-tint) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .row-action:not(.ghost), html[data-pack="liftoff"] .frontier-shell .sk-app .sk-rz-tag, html[data-pack="liftoff"] .frontier-shell .sk-app .bt-btn {
+  background: linear-gradient(180deg, #ffe08a, #f0bd3e 55%, #d59f22) !important; color: #1a1204 !important; border: 1px solid #000 !important; text-shadow: none; font-family: var(--ml-font-title); font-weight: 600;
+}
+
+/* 10. The night-before box was a slab of bright mint. */
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hu { background: radial-gradient(60% 130% at 100% 0%, #2a63e066, transparent 70%), linear-gradient(120deg, #0b3f3a 0%, #0c2454 60%, #0a1638 100%) !important; border: 1px solid #000 !important; border-radius: 4px !important; box-shadow: inset 0 3px 0 #2fd6b6 !important; color: #fff; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hu :is(.sk-hu-sub, .sk-hu-eyebrow) { color: #dbe8fd !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .sk-app .sk-hu-tile span:first-child { background: #c8201a !important; color: #fff !important; }
+
+/* 11. Quiet words stay readable: nothing greyed below the 4.5 to 1 line. */
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.mnx-dayhead, .mnx-ans-sub, .mnx-gl-date, .mnx-day small, .mnx-tool i, .sk-bulklink, .sk-fdone-chev, .lp-spark-empty, .map-card-name span, .sk-gr-words small, .sk-hp-row small) { color: var(--sk-ink-2) !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-cm-day .sk-cm-dnum strong, .sk-cm-item) { opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-cm-amt, .sk-brow-when, .sk-btag) { color: color-mix(in srgb, var(--ml-gold) 62%, var(--sk-ink)) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-chips > button:not([aria-pressed="true"]):not(.is-on) { color: var(--sk-ink) !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-sitepick-count, .mnx-tab-f.is-hot) { background: #c8201a !important; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .mnx-tag { color: color-mix(in srgb, currentColor 40%, var(--sk-ink)) !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.mnx-gl-m, .mnx-gl-tile.is-late b, .mnx-gl-tile b, .mnx-day b) { color: #a3190f !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .mnx-gl-tile:not(.is-late) b { color: #10204a !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-brow-focus, .ws-points dt, .sk-all-boxh span, .sk-tab-jots, .sk-habit-head strong, .ws-link, .sk-spark-kind) { color: #0a4f63 !important; }
+/* page titles that sit straight on the photo get their own engraved plate */
+html[data-pack="liftoff"] .sk-app :is(.map-head > div:first-child, .why-tabs > .sk-title, .ws-block > h2) {
+  display: inline-block; width: max-content; max-width: 100%; padding: 6px 14px; border-radius: 3px; border: 1px solid #000; background: linear-gradient(180deg, #17274f, #0a1126) !important; box-shadow: inset 0 1px 0 #ffffff1f;
+}
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.map-head > div:first-child, .why-tabs > .sk-title, .ws-block > h2), html[data-pack="liftoff"] .frontier-shell .sk-app .map-head > div:first-child * { color: #f3ecda !important; -webkit-text-fill-color: #f3ecda; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-cdlist li:not(.hb-allclear) { background: #ffffffb3; border-color: #14296b33; }
+/* 13. Labels and callouts were see-through tints, which turn brown and grey on navy. They are solid enamel badges now. */
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tag { border-radius: 2px; border: 1px solid #000 !important; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-tag { background: linear-gradient(180deg, #1a2a55, #101b3a) !important; color: #dbe8fd !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-tag { background: linear-gradient(180deg, #e9f2ff, #c9dcfb) !important; color: #10204a !important; border-color: #14296b59 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tag.tone-done { background: linear-gradient(180deg, #ffd76a, #eab22e) !important; color: #1a1204 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tag:is(.tone-alert, .tone-needs) { background: linear-gradient(180deg, #d3271f, #a5150f) !important; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tag:is(.tone-open, .tone-sched) { background: linear-gradient(180deg, #2a5fd6, #173c9c) !important; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tag:is(.tone-habit, .tone-focus) { background: linear-gradient(180deg, #0c7a6c, #075348) !important; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-callout { background: linear-gradient(120deg, #7d0f18, #4a0a14) !important; border: 1px solid #000 !important; box-shadow: inset 3px 0 0 #ff5a4d !important; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-callout :is(.sk-hl, span, small, p, b) { color: #fff !important; opacity: 1 !important; }
+/* 14. The shared surface colours behind Why, Money, the logs and the task lists were charcoal at night, parchment by day, with khaki
+   small print. They are hull navy and capsule white-blue, with steel-blue small print. */
+html[data-pack="liftoff"]:not([data-pack="classic"]), html[data-pack="liftoff"]:not([data-pack="classic"])[data-theme="light"], html[data-pack="liftoff"]:not([data-pack="classic"]) [data-theme="light"], html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell:not([data-color-mode="dark"]) {
+  --surface: #f4f9ff; --surface-2: #dfebff; --ink: #10204a; --muted: #2c3d68; --line: #14296b40; --glass: #f4f9ff; --glass-card: #f4f9ff; --row: #e6f0ff; --row-line: #14296b33; --page-muted: #dbe8fd; --page-chip: #14296b;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"])[data-theme="dark"], html[data-pack="liftoff"]:not([data-pack="classic"]) [data-theme="dark"], html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell[data-color-mode="dark"] {
+  --surface: #0b1531; --surface-2: #13214a; --ink: #f3ecda; --muted: #b9c6de; --line: #8fb4ff2e; --glass: #0b1531; --glass-card: #0b1531; --row: #0e1a3d; --row-line: #1c2d5c; --page-muted: #c9d3e2; --page-chip: #0e1a3d;
+}
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-display-choices button, .sk-cm-navbtn.is-add, .tp-look-pack)[aria-pressed="true"], html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-cm-navbtn.is-add, .sk-cm-navbtn.is-text) {
+  background: linear-gradient(180deg, #2a5fd6, #173c9c) !important; color: #fff !important; border-color: #000 !important;
+}
+/* small date and source stamps: engraved, not khaki tape */
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.sk-btag, .sk-brow-when) { background: #04060b !important; border: 1px solid #ffffff1a !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-btag, .sk-brow-when) { background: #10204a !important; color: #ffe08a !important; border: 1px solid #10204a !important; }
+html[data-pack="liftoff"] .sk-app .sk-ghead > .sk-hl, html[data-pack="liftoff"] .sk-app .mg-title { background: linear-gradient(180deg, #17274f, #0a1126) !important; }
+
+/* 15. What the on-screen measurements still caught: grey-green Money headers, washed-out weekday columns, controls and small
+   words too faint to read. */
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .money-view :is(.skm-sec, .sk-group) > .sk-ghead { background: linear-gradient(180deg, var(--ml-deep), var(--ml-deep-2)) !important; box-shadow: inset 0 3px 0 var(--ml-tone) !important; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .money-view :is(.pl-card, .skw-day, .skw-line, .mny-table td:first-child, .bal-led-head, .mg-head) { background: linear-gradient(180deg, #13224c, #0b1531) !important; border-color: #000 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .money-view :is(.pl-card, .skw-day, .skw-line, .mg-head) { background: linear-gradient(180deg, #f6faff, #dfebff) !important; border-color: #14296b40 !important; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.skw-strip-wrap, .plan-panel-subtasks, .ar-step, .yt-cat-head .yt-lab) { background: linear-gradient(180deg, #111f47, #0a1330) !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.plan-panel-subtasks, .ws-carry, .sk-fcard.has-site, .card-mini, .featured-fold-icon) { background: linear-gradient(180deg, #f4f9ff, #dfebff) !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .yt-cat-head .yt-lab { background: #14296b !important; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .mnx-row.is-late { background: #ffe3de !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .card-stat.is-main { background: linear-gradient(180deg, #2a5fd6, #173c9c) !important; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .card-stat.is-main * { color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .bal-led-row.is-balanced { border-color: var(--ml-teal) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .bal-led > .bal-led-row:first-child { background: linear-gradient(180deg, #17336f, #0d1f4a) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .bal-led > .bal-led-row:first-child * { color: #f3ecda !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.shop-more, .bal-del, .sk-fd-buy, .subs-tools button, .hb-fold, .sk-fd-rowtools button) { opacity: 1 !important; color: var(--sk-ink-2) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-sky .hb-fold { color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.subs-meta, .subs-state, .subs-amt small, .subs-status-pill, .skw-dayhead small, .ar-col:not(.is-today) .ar-col-name, .ar-col:not(.is-today) .ar-col-name b, .ar-kept, .skm-fig .sk-cap, .mny-item-link, .sk-fd-kinds button, .sk-ftg-pin span) { opacity: 1 !important; color: var(--sk-ink) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .subs-row { opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .subs-row :is(.subs-state.is-late, .is-late) { color: var(--sk-alert-ink) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-ghead-meta { background: #04060b !important; color: #f3ecda !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-fd-cat { background: linear-gradient(180deg, #0c7a6c, #075348) !important; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .task-count { background: #0a5f50 !important; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .yt-bar.is-shadowed span { color: #fff !important; text-shadow: 0 1px 2px #000a; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .qa-side .qa-chunk .qa-chunk-face b.qa-chunk-face b, html[data-pack="liftoff"] .frontier-shell .sk-app .qa-chunk .qa-chunk-face > b { color: #f1f7ff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .qa-side-head small { color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-fd-count, .sk-fd-count *) { color: #f3ecda !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .plan-level:not([aria-pressed="true"]):not(.is-on) { background: var(--surface-2) !important; color: var(--sk-ink) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .plan-before-add .plan-panel-action { background: linear-gradient(180deg, #2a5fd6, #173c9c) !important; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-fcard-site { background: #0b5470 !important; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-weather { background: #04060ba6 !important; color: #f1f7ff !important; border-color: #000 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-cm-item, .sk-cm-item *) { opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-cm-amt, .is-soon, .hb-sub, .hb-bar14 small) { color: #7d4300 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board :is(.is-soon, .hb-sub, .hb-bar14 small) { color: #7d4300 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board :is(.is-late time, .hb-zone-tag) { color: #a3190f !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-zone-tag { color: #07493d !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .money-view :is(.is-paid b, .bal-num) { color: #07604f !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.mnx-tile b, .mnx-tile span) { opacity: 1; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .mnx-tiles .mnx-tile { background: linear-gradient(180deg, #f6faff, #dfebff) !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .mnx-tiles .mnx-tile :is(b, span) { color: #10204a !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .mnx-tiles .mnx-tile:is(.is-red, .is-late, .is-alert, .is-bad) :is(b, span) { color: #a3190f !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-brief-buckets .sk-bucket.is-today { --skf: #ff8f80; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-brief-buckets .sk-bucket-hint { opacity: 1; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-board .sk-gymday-row a { color: #a9c6ff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .lp-spark-empty { color: #dbe8fd !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.lg-group-head span, .mr-pill, .mr-eyebrow, .mr-rail-empty, .lp-spark-empty) { color: #f1f7ff !important; opacity: 1 !important; }
+/* Money's page name and its one-line answer sat straight on the photo: they get a plate */
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .mnx-answer { width: max-content; max-width: 100%; padding: 5px 12px; border-radius: 3px; background: #f4f9fff5; box-shadow: 0 0 0 1px #14296b40; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.mnx-ans, .mnx-ans-loud, .mnx-ans-sub) { color: #10204a !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .mb-finance-toolbar > .sk-large { color: #f3ecda !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .mnx-dayhead { background: #14296b !important; color: #fff !important; }
+html[data-pack="liftoff"] .sk-app .tone-plan { --ml-tone: var(--ml-blue) !important; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .money-view :is(.sk-group, .skm-sec).tone-plan { --ml-tone: #4a80f0; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .money-view .mny-panel table tbody tr > td:first-child { background: #0f1d44 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .money-view .sk-ghead.mg-head { background: linear-gradient(180deg, #e3eefe, #c9dcfb) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .qa-chunk { background-color: #0d1a3d !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .qa-side { background: linear-gradient(180deg, #17336f, #0d1f4a) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-cm-item, html[data-pack="liftoff"] .frontier-shell .sk-app .sk-cm-item :is(.sk-cm-title, .sk-cm-amt) { opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-cm-item .sk-cm-title { color: #f3ecda !important; } html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-cm-item .sk-cm-amt { color: #ffd76a !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-cm-item .sk-cm-title { color: #10204a !important; } html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-cm-item .sk-cm-amt { color: #7d4300 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-ftg-pin > span { color: var(--sk-ink) !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-sky .hb-tools .hb-fold.hb-fold { color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .mnx-chip small { color: inherit !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board :is(.hb-gtile small, .hb-card-body small:not(.is-soon)) { color: #22335f !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .mnx-gl-tile small { color: #22335f !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .bal-led-row .bal-num :is(.mcell, small) { color: #07604f !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-board .hb-panel.hb-sky { background: linear-gradient(180deg, #0d2f8c 0%, #1a50be 62%, #2262cc 100%) !important; }
+/* the task card: the label no longer runs into its Task / List / Habit keys, and its Add keys are the same blue as every other */
+html[data-pack="liftoff"] .sk-app .plan-panel-sec > h3, html[data-pack="liftoff"] .plan-panel h3 { letter-spacing: .03em !important; font-size: 11.5px !important; }
+html[data-pack="liftoff"] .sk-app .plan-panel .plan-panel-action:not(.ghost):not([class*="is-"]) { background: linear-gradient(180deg, #2a5fd6, #173c9c) !important; color: #fff !important; border-color: #000 !important; }
+
+/* 16. Phone. One readout that could not wrap made the whole page 46px wider than the screen, so the bottom bar and every
+   pop-out were cut off on the right. */
+html[data-pack="liftoff"] .sk-app .sk-ghead .sk-ghead-meta.sk-ghead-meta { max-width: 100% !important; box-sizing: border-box; }
+@media (max-width: 760px) {
+  html[data-pack="liftoff"] .sk-app .sk-ghead .sk-ghead-meta.sk-ghead-meta { flex: 0 1 auto !important; white-space: normal !important; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tabbar button { min-width: 0; }
+  /* the rocket stands clear of the words */
+  html[data-pack="liftoff"] .frontier-shell .sk-app[data-page="home"] .sk-hero { --ml-rk: 42px; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero :is(.sk-status, .sk-dateline) { max-width: calc(100% - 78px); }
+  /* Money's five tabs ran into each other */
+  html[data-pack="liftoff"] .frontier-shell .sk-app .mnx-tabs > .mnx-tab { padding-inline: 3px !important; min-width: 0; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app .mnx-tabs .mnx-tab-l { font-size: 11.5px !important; letter-spacing: 0 !important; }
+  /* the heads-up words were squeezed into a one-word column */
+  html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hu-top { flex-wrap: wrap; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hu-hl { flex: 1 1 calc(100% - 90px); }
+}
+/* the footer and the backup note sit on the photo: they get a plate */
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.home-footer, .ldp) { background: #070d22f2 !important; border-radius: 4px; padding-inline: 12px; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.home-footer, .ldp) { background: #f4f9fff5 !important; border-radius: 4px; padding-inline: 12px; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .home-footer span { color: var(--sk-ink) !important; }
+
+/* 17. Red means late, and only late: Money's other tab totals had turned red too. Filter chips match the tabs. */
+html[data-pack="liftoff"] .frontier-shell .sk-app .mnx-tab-f:not(.is-hot) { background: #04060b !important; color: #f3ecda !important; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.mnx-chip, .sk-fd-kinds > button):not(.is-on):not([aria-pressed="true"]) { background: linear-gradient(180deg, #121c36, #0a1122) !important; color: #d6deee !important; border-color: #000 !important; border-radius: 2px; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.mnx-chip, .sk-fd-kinds > button):not(.is-on):not([aria-pressed="true"]) { background: linear-gradient(180deg, #eef5ff, #d8e6ff) !important; color: #1c2f63 !important; border-color: #14296b40 !important; border-radius: 2px; }
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.mnx-chip, .sk-fd-kinds > button):is(.is-on, [aria-pressed="true"]) { background: linear-gradient(180deg, #2a5fd6, #173c9c) !important; color: #fff !important; border-color: #000 !important; border-radius: 2px; box-shadow: inset 0 2px 0 #4ff0d0 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hp-act { background: linear-gradient(180deg, #17274f, #0a1126) !important; color: #f3ecda !important; border: 1px solid #000 !important; border-radius: 3px; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-tabbar { background: linear-gradient(180deg, #0c2f74, #0a2458) !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-tabbar button { color: #dbe8fd !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-tabbar button:is([aria-current="page"], .is-on, [aria-pressed="true"]) { color: #4ff0d0 !important; }
+html[data-pack="liftoff"] .sk-app .plan-panel .plan-panel-action { border-radius: 3px !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .qa-side.qa-side .qa-chunk.qa-chunk .qa-chunk-face.qa-chunk-face { background: linear-gradient(180deg, #17336f, #0d1f4a) !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .qa-side.qa-side .qa-chunk.qa-chunk .qa-chunk-face.qa-chunk-face b { color: #f1f7ff !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .qa-side.qa-side { background: linear-gradient(180deg, #17336f, #0d1f4a) !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .qa-side.qa-side .qa-side-head.qa-side-head :is(b, small) { color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-fd-box .sk-fd-kinds.sk-fd-kinds > button:is(.is-on, [aria-pressed="true"]) { color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .yt-bar.yt-bar.is-shadowed span { color: #fff !important; text-shadow: 0 1px 2px #000a !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .yt-tools .yt-when .yt-count { color: #ffe9a8 !important; background: #04060bb3 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .ar-week-grid .ar-col:not(.is-today) :is(.ar-col-name, .ar-col-name b) { color: #10204a !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .mnx-gl-tiles .mnx-gl-tile > small { color: #22335f !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .money-view thead tr > th { color: #10204a !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-ftg-pins .sk-ftg-pin > span { color: #10204a !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-panel.hb-sky .hb-sky-top .hb-tools .hb-fold { color: #fff !important; opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-cm-day { opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-cm-items .sk-cm-item { opacity: 1 !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-fd-ql, .plan-panel-sec > h3, .sk-listh .sk-hl) { color: #10204a !important; }
+
+/* 18. Search boxes had a second frame inside the first, which showed as two blank blocks at the ends. One frame now. */
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-search.sk-search > input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) { border: 0 !important; border-image: none !important; background: none !important; box-shadow: none !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-search { padding-inline: 8px !important; }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-search { background: linear-gradient(180deg, #03050a, #070b16) !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-search { background: #fafdff !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-todaybar-refresh { background: linear-gradient(180deg, #17274f, #0a1126) !important; color: #f3ecda !important; border: 1px solid #000 !important; border-image: none !important; border-radius: 3px; box-shadow: inset 0 1px 0 #ffffff1f !important; text-shadow: none !important; }
+
+/* 19. Center: the clouds behind the figure are deep space blue in this look, not purple. The chakra colours keep their meaning. */
+html[data-pack="liftoff"] .frontier-shell .sk-app .ctr { background: #0a1638 !important; border-radius: 4px; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .ctr .ctr-glow { filter: hue-rotate(-46deg) saturate(1.15); }
+html[data-pack="liftoff"] .frontier-shell .sk-app .ctr .ctr-pan { background: linear-gradient(160deg, rgba(10, 22, 58, .82), rgba(5, 10, 26, .78)) !important; border-radius: 4px; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .ctr .ctr-stage::after { background: linear-gradient(#04060b8c, transparent); }
+/* the info dot beside a task-card label keeps clear of the keys next to it */
+html[data-pack="liftoff"] .sk-app .plan-panel-sec > h3 { font-size: 11px !important; letter-spacing: .01em !important; gap: 4px !important; white-space: nowrap; }
+/* fading a whole block dimmed its words too: past days, done rows and spare keys stay quiet but readable */
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-cm-day.sk-cm-day .sk-cm-items { opacity: .88 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.ar-col, .sk-ftg-pin, .sk-ftg-pins, #sk-board .hb-sky .hb-tools) { opacity: 1 !important; }
+@supports (color: oklch(from red l c h)) {
+  html[data-pack="liftoff"] .frontier-shell .sk-app .yt-bar.yt-bar:not(.is-stars):not(.is-shadowed) span { color: oklch(from var(--c) clamp(.16, (.72 - l) * 100, .99) .02 h) !important; }
+}
+html[data-pack="liftoff"] .frontier-shell .sk-app .yt-bar.yt-bar.is-stars span { padding: 3px 6px; border-radius: 2px; background: #04060bcc; color: #fff !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .ar-week-grid.ar-week-grid .ar-col:not(.is-today) .ar-col-name.ar-col-name, html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .ar-week-grid.ar-week-grid .ar-col:not(.is-today) .ar-col-name.ar-col-name b { color: #10204a !important; opacity: 1 !important; filter: none; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-fd-box { background: linear-gradient(180deg, #f4f9ff, #dfebff) !important; }
+@media (max-width: 760px) {
+  /* the Habits & Tasks pop-out squashed every list to one row on a phone; now each list is full height and the card scrolls */
+  html[data-pack="liftoff"] .frontier-shell .sk-app .sk-dir-cols { grid-auto-rows: max-content !important; align-content: start; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app .sk-dir-cols > .sk-dir-col { flex: 0 0 auto; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-dir, .sk-dialog) .sk-dir-sub { font: 500 11.5px/1.3 "DM Sans", sans-serif !important; letter-spacing: 0 !important; }
+}
+html[data-pack="liftoff"] .frontier-shell .sk-app #sk-board .hb-count .hb-head .hb-meta { font: 500 11px/1.3 "DM Sans", sans-serif !important; padding-inline: 7px; }
+
+/* 20. The launch shows through. The big bays were solid, so the pad was hidden everywhere on Home; the boxes that hold words stay solid. */
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app[data-page="home"] .sk-section { --gl-panel-bg: linear-gradient(165deg, #0e1c4694, #070d2299 60%, #04060bb3); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] .sk-section { --gl-panel-bg: linear-gradient(165deg, #eef6fff0, #cfe1ffe6); }
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app[data-page="home"] .sk-group.sk-brief { background: linear-gradient(165deg, #0c1a4540, #070d2240 60%, #04060b4d) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] .sk-group.sk-brief { background: linear-gradient(170deg, #f1f7ffcc, #cfe2ffcc) !important; }
+

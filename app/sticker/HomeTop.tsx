@@ -406,7 +406,7 @@ export function HomeTop({
             {tMinus && next ? (
               <span className="ml-tminus" title={`Next: ${next.title} at ${time(eventStart(next))}`}>
                 <i>T–</i>
-                <b>{tMinus}</b> {next.title}
+                <b>{tMinus}</b> <span className="ml-tm-t">{next.title}</span>
               </span>
             ) : null}
           </div>

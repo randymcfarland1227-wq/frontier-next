@@ -191,6 +191,46 @@
 .sk-app .sk-wst-preview.is-day { color: #1f2328; border-color: rgba(0, 0, 0, .1); }
 .sk-app .sk-wst-note { margin: 0; font: 500 11.5px/1.3 "DM Sans", system-ui, sans-serif; opacity: .65; }
 
+/* Saved grids (Randy, Dec 30): the strip above a split or square, the Grids section in the list, the Save pop-out.
+   Colours come from the shared tokens (--sk-ink, --sk-line, --sk-paper) so every theme paints them. */
+.sk-app .sk-ws-gridbar {
+  display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 8px 6px 12px; border-radius: 14px;
+  border: 1px solid var(--sk-line); background: color-mix(in srgb, var(--sk-paper) 82%, transparent);
+  animation: sk-pane-in .28s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+.sk-app .sk-ws-gridbar.is-saved { border-color: color-mix(in srgb, #b49cff 45%, var(--sk-line)); }
+.sk-app .sk-ws-gridmark { flex: none; color: var(--sk-ink-2); }
+.sk-app .sk-ws-gridbar.is-saved .sk-ws-gridmark { color: #b49cff; }
+.sk-app .sk-ws-gridtitle { flex: none; font: 700 13px/1.2 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); }
+.sk-app .sk-ws-gridname {
+  flex: 0 1 280px; min-width: 120px; padding: 5px 9px; border-radius: 9px; border: 1px solid transparent; background: transparent;
+  color: var(--sk-ink); font: 700 14px/1.2 "DM Sans", system-ui, sans-serif; transition: border-color .18s ease, background .18s ease;
+}
+.sk-app .sk-ws-gridname:hover { border-color: var(--sk-line); }
+.sk-app .sk-ws-gridname:focus { outline: none; border-color: color-mix(in srgb, #b49cff 60%, var(--sk-line)); background: color-mix(in srgb, var(--sk-paper) 92%, transparent); }
+.sk-app .sk-ws-gridnote { flex: 1; min-width: 0; font: var(--sk-caption); font-size: 11.5px; color: var(--sk-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .sk-ws-gridbar .sk-btn { flex: none; }
+
+/* Grids section in the worksheet list: folds from its header, stays as left (this device). */
+.sk-app .sk-ws-grids { display: grid; gap: 4px; padding: 6px; border-radius: 12px; border: 1px solid var(--sk-line); background: color-mix(in srgb, var(--sk-ink) 3%, transparent); }
+.sk-app .sk-ws-gridshead { all: unset; cursor: pointer; display: flex; align-items: baseline; gap: 6px; padding: 3px 4px; border-radius: 8px; }
+.sk-app .sk-ws-gridshead:focus-visible { outline: 2px solid var(--sk-ink); outline-offset: 1px; }
+.sk-app .sk-ws-gridshead b { font: 700 12.5px/1.2 "DM Sans", system-ui, sans-serif; color: var(--sk-ink); }
+.sk-app .sk-ws-gridshead small { font: var(--sk-caption); font-size: 11px; color: var(--sk-ink-2); }
+.sk-app .sk-ws-gridshead .sk-ws-fold { display: inline-block; width: 10px; color: var(--sk-ink-2); transform: rotate(90deg); transition: transform .2s ease; }
+.sk-app .sk-ws-grids.is-folded .sk-ws-fold { transform: rotate(0deg); }
+.sk-app .sk-ws-gridlist { max-height: 30vh; }
+.sk-app .sk-ws-gridlist .sk-ws-open b { display: flex; align-items: center; gap: 7px; }
+.sk-app .sk-ws-gridlist .sk-ws-glyph { flex: none; color: #b49cff; }
+
+/* Save grid pop-out (Direction's glass, like the other worksheet pop-outs). */
+.sk-app .sk-dialog.sk-wsg-pop { width: min(460px, calc(100vw - 24px)); }
+.sk-app .sk-wsg-body { display: grid; gap: 10px; }
+.sk-app .sk-wsg-body label { display: grid; gap: 5px; }
+.sk-app .sk-wsg-body label small { font: 600 11.5px/1.2 "DM Sans", system-ui, sans-serif; opacity: .7; }
+.sk-app .sk-wsg-acts { display: flex; justify-content: flex-end; gap: 8px; }
+.sk-app .sk-dir-title .sk-ws-gridmark { margin-right: 8px; color: #cbbdff; }
+
 /* Narrow screens: squares stack in one column. */
 @media (max-width: 860px) {
   .sk-app .sk-ws-grid.is-2, .sk-app .sk-ws-grid.is-4 { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; }
@@ -198,4 +238,6 @@
   .sk-app .sk-ws-grid.is-2 .sk-ws-pempty, .sk-app .sk-ws-grid.is-4 .sk-ws-pempty { min-height: 200px; }
   .sk-app .sk-wsp-list ul { grid-template-columns: minmax(0, 1fr); }
   .sk-app .sk-wst-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sk-app .sk-ws-gridbar { flex-wrap: wrap; }
+  .sk-app .sk-ws-gridnote { flex-basis: 100%; order: 5; white-space: normal; }
 }

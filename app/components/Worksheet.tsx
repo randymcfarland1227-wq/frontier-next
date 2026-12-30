@@ -6,12 +6,15 @@
  * Saves as you type (lib/worksheets.ts), and cloud sync carries it to other devices.
  * Shows 1, 2 (left/right) or 4 (2×2) worksheets at once, each square with its own night and day
  * background (lib/worksheetPanes.ts). With more than one, the active square's toolbar sits in one shared bar.
+ * A split or square can be saved as a grid (lib/worksheetGrids.ts) and reopened with the same worksheets; going from
+ * one worksheet to a split or square starts a fresh grid with the other squares empty.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cleanHtml, deleteWorksheet, newWorksheet, OPEN_WORKSHEET_EVENT, saveWorksheet, useWorksheets, type Worksheet } from "../../lib/worksheets";
-import { DAY_TINTS, NIGHT_TINTS, ZOOMS, zoomStep, paneIds, placeIn, readPanes, relayout, savePanes, tintOf, type PaneLayout, type PaneTint, type PanesState } from "../../lib/worksheetPanes";
+import { DAY_TINTS, NIGHT_TINTS, ZOOMS, zoomStep, freshGrid, paneIds, placeIn, readPanes, relayout, savePanes, tintOf, type PaneLayout, type PaneTint, type PanesState } from "../../lib/worksheetPanes";
+import { deleteGrid, gridName, newGrid, saveGrid, useWorksheetGrids, type WorksheetGrid } from "../../lib/worksheetGrids";
 import { Dialog } from "../sticker/Dialog";
 import { readSaved, writeSaved } from "../../lib/storage";
 import { Icon } from "../sticker/Icon";
@@ -68,6 +71,7 @@ export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]
   const [openId, setOpenIdState] = useState<string>(() => readSaved<string>("sk-worksheet-open", ""));
   // Squares 2–4, the layout and each square's colours (lib/worksheetPanes.ts).
   const [panes, setPanesState] = useState<PanesState>(() => readPanes());
+  const grids = useWorksheetGrids();
   const setPanes = (next: PanesState) => {
     setPanesState(next);
     savePanes(next);
@@ -108,6 +112,7 @@ export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]
     setFoldedState(v);
     writeSaved("sk-worksheet-folded", v);
   };
+  const shownGrids = q.trim() ? grids.filter((g) => (g.title || "Untitled grid").toLowerCase().includes(q.trim().toLowerCase())) : grids;
   const shown = q.trim() ? sheets.filter((s) => `${s.title} ${plainOf(s.html)} ${sheetText(s.sheet)}`.toLowerCase().includes(q.trim().toLowerCase())) : sheets;
   // Pop-outs: which square is picking a worksheet / a colour.
   const [picking, setPicking] = useState<number | null>(null);
@@ -128,8 +133,39 @@ export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]
     if (ids.includes(id)) setIds(ids.map((x) => (x === id ? "" : x)));
   };
   const changeLayout = (n: PaneLayout) => {
-    const { ids: next, state } = relayout(ids, { ...panes, active }, n);
-    setIds(next, state);
+    if (n === panes.layout) return;
+    // One worksheet → split or square: a fresh grid, the other squares empty (saved grids reopen from the list).
+    // Back to one: you leave the grid (a saved one stays in the list as it was).
+    const { ids: next, state } = panes.layout === 1 ? freshGrid(ids[0], panes, n) : relayout(ids, { ...panes, active }, n);
+    setIds(next, n === 1 ? { ...state, grid: undefined } : state);
+  };
+  // Saved grids: open one, save the one on screen, start a new empty one, rename, delete.
+  const curGrid = panes.layout > 1 && panes.grid ? grids.find((g) => g.id === panes.grid) : undefined;
+  const openGrid = (g: WorksheetGrid) => setIds([...g.ids], { layout: g.layout, tints: [...g.tints] as PanesState["tints"], active: 0, grid: g.id });
+  const [naming, setNaming] = useState(false);
+  const saveAsGrid = (title: string) => {
+    const layout = panes.layout === 2 ? 2 : 4;
+    const id = newGrid(title.trim() || gridName([]), layout, ids, panes.tints);
+    setPanes({ ...panes, grid: id });
+    setNaming(false);
+  };
+  const blankGrid = () => setIds(["", "", "", ""], { active: 0, grid: undefined });
+  const removeGrid = (g: WorksheetGrid) => {
+    if (!window.confirm(`Delete the grid “${g.title || "Untitled grid"}”? Its worksheets stay saved.`)) return;
+    deleteGrid(g.id);
+    if (panes.grid === g.id) setPanes({ ...panes, grid: undefined });
+  };
+  // A saved grid keeps saving as its squares, layout or colours change (saveGrid skips it when nothing changed).
+  const gridShapeKey = JSON.stringify([curGrid?.id || "", panes.layout, ids, panes.tints]);
+  useEffect(() => {
+    if (!curGrid || panes.layout === 1) return;
+    saveGrid(curGrid.id, { layout: panes.layout === 2 ? 2 : 4, ids: [ids[0] || "", ids[1] || "", ids[2] || "", ids[3] || ""], tints: panes.tints });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gridShapeKey]);
+  const [gridsFolded, setGridsFoldedState] = useState<boolean>(() => readSaved<boolean>("sk-worksheet-grids-folded", false));
+  const setGridsFolded = (v: boolean) => {
+    setGridsFoldedState(v);
+    writeSaved("sk-worksheet-grids-folded", v);
   };
   const activate = (square: number) => square !== panes.active && setPanes({ ...panes, active: square });
   const setTint = (square: number, mode: "night" | "day", tintId: string) => {
@@ -162,7 +198,35 @@ export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]
           <Icon name="plus" size={14} /> New worksheet
         </button>
         {multi ? <small className="sk-ws-into">Opens in square {active + 1}</small> : null}
-        <input type="search" className="sk-ws-find" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search worksheets" aria-label="Search worksheets" />
+        <input type="search" className="sk-ws-find" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search worksheets and grids" aria-label="Search worksheets and grids" />
+        {grids.length ? (
+          <section className={`sk-ws-grids${gridsFolded ? " is-folded" : ""}`} aria-label="Saved grids">
+            <button type="button" className="sk-ws-gridshead" aria-expanded={!gridsFolded} onClick={() => setGridsFolded(!gridsFolded)}>
+              <span className="sk-ws-fold" aria-hidden="true">›</span>
+              <b>Grids · {grids.length}</b>
+              <small>Saved splits and squares</small>
+            </button>
+            {gridsFolded ? null : (
+              <ul className="sk-ws-list sk-ws-gridlist">
+                {shownGrids.map((g) => {
+                  const inside = g.ids.slice(0, g.layout).filter((x) => x && store[x] && !store[x].gone);
+                  return (
+                    <li key={g.id} className={curGrid?.id === g.id ? "is-on" : ""}>
+                      <button type="button" className="sk-ws-open" onClick={() => openGrid(g)} aria-current={curGrid?.id === g.id}>
+                        <b><span className={`sk-ws-glyph is-${g.layout}`} aria-hidden="true">{Array.from({ length: g.layout }, (_, i) => <i key={i} />)}</span>{g.title || "Untitled grid"}</b>
+                        <small>{g.layout === 2 ? "Split" : "Square"} · {inside.length ? inside.map((x) => store[x].title || "Untitled").join(", ").slice(0, 60) : "No worksheets yet"} · {fmtWhen(g.at)}</small>
+                      </button>
+                      <button type="button" className="sk-btn is-small is-icon is-quiet" aria-label={`Delete grid ${g.title || "Untitled grid"}`} title="Delete grid (its worksheets stay saved)" onClick={() => removeGrid(g)}>
+                        <Icon name="close" size={13} />
+                      </button>
+                    </li>
+                  );
+                })}
+                {!shownGrids.length ? <li className="sk-ws-empty">No grids match.</li> : null}
+              </ul>
+            )}
+          </section>
+        ) : null}
         <ul className="sk-ws-list">
           {shown.map((s) => {
             const at = visible.indexOf(s.id);
@@ -183,6 +247,17 @@ export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]
       </aside>
       )}
       <div className="sk-ws-main">
+        {multi ? (
+          <GridBar
+            key={curGrid?.id || "unsaved"}
+            grid={curGrid}
+            layout={panes.layout}
+            filled={visible.filter(Boolean).length}
+            onSave={() => setNaming(true)}
+            onRename={(title) => curGrid && saveGrid(curGrid.id, { title })}
+            onBlank={blankGrid}
+          />
+        ) : null}
         {multi ? (
           <div className="sk-ws-dock">
             <span className="sk-ws-dockchip" style={squareVars(panes.tints[active])}>
@@ -272,10 +347,83 @@ export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]
           onClose={() => setPicking(null)}
         />
       ) : null}
+      {naming ? (
+        <SaveGridDialog
+          layout={panes.layout}
+          suggest={gridName(visible.map((id) => (id ? store[id]?.title || "" : "")))}
+          onSave={saveAsGrid}
+          onClose={() => setNaming(false)}
+        />
+      ) : null}
       {tinting !== null ? (
         <TintPicker square={tinting} multi={multi} tint={panes.tints[tinting]} onSet={(mode, tid) => setTint(tinting, mode, tid)} onClose={() => setTinting(null)} />
       ) : null}
     </div>
+  );
+}
+
+/** The strip above a split or square: the grid's name (saved) or a Save grid button (unsaved), and New grid. */
+function GridBar({ grid, layout, filled, onSave, onRename, onBlank }: {
+  grid?: WorksheetGrid;
+  layout: PaneLayout;
+  filled: number;
+  onSave: () => void;
+  onRename: (title: string) => void;
+  onBlank: () => void;
+}) {
+  const [name, setName] = useState(grid?.title || "");
+  return (
+    <div className={`sk-ws-gridbar${grid ? " is-saved" : ""}`}>
+      <span className={`sk-ws-glyph is-${layout} sk-ws-gridmark`} aria-hidden="true">{Array.from({ length: layout }, (_, i) => <i key={i} />)}</span>
+      {grid ? (
+        <>
+          <input
+            className="sk-ws-gridname"
+            value={name}
+            placeholder="Untitled grid"
+            aria-label="Grid name"
+            onChange={(e) => setName(e.target.value)}
+            onBlur={() => name.trim() !== grid.title && onRename(name.trim())}
+            onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
+          />
+          <small className="sk-ws-gridnote">Saved grid · keeps its worksheets and colours as you change them</small>
+        </>
+      ) : (
+        <>
+          <b className="sk-ws-gridtitle">Unsaved grid</b>
+          <small className="sk-ws-gridnote">{filled ? `Save it to reopen these ${filled === 1 ? "worksheet" : `${filled} worksheets`} together later` : "Fill the squares, then save it to reopen them together"}</small>
+          <button type="button" className="sk-btn is-small is-prominent" onClick={onSave}>Save grid</button>
+        </>
+      )}
+      <button type="button" className="sk-btn is-small is-quiet" title="Start an empty grid (saved grids stay in the list)" onClick={onBlank}>
+        <Icon name="plus" size={13} /> New grid
+      </button>
+    </div>
+  );
+}
+
+/** Name a grid before saving it. */
+function SaveGridDialog({ layout, suggest, onSave, onClose }: { layout: PaneLayout; suggest: string; onSave: (title: string) => void; onClose: () => void }) {
+  const [name, setName] = useState(suggest);
+  return (
+    <Dialog label="Save this grid" onClose={onClose} className="sk-dir-pop sk-wsg-pop" backClassName="sk-dir-back">
+      <header className="sk-dir-head">
+        <span className="sk-dir-title"><span className={`sk-ws-glyph is-${layout} sk-ws-gridmark`} aria-hidden="true">{Array.from({ length: layout }, (_, i) => <i key={i} />)}</span>Save this grid</span>
+        <span className="sk-dir-sum">{layout === 2 ? "Split" : "Square"}</span>
+        <button type="button" className="sk-dir-x" onClick={onClose} aria-label="Close"><Icon name="close" size={13} /></button>
+      </header>
+      <form className="sk-wsg-body" onSubmit={(e) => { e.preventDefault(); onSave(name); }}>
+        <label>
+          <small>Grid name</small>
+          <input data-autofocus className="sk-wsp-find" value={name} onChange={(e) => setName(e.target.value)} placeholder="Untitled grid" />
+        </label>
+        <p className="sk-wst-note">It keeps the worksheet in each square and each square’s colours. Open it again from Grids in the worksheet list.</p>
+        <div className="sk-wsg-acts">
+          <button type="button" className="sk-btn is-small is-quiet" onClick={onClose}>Cancel</button>
+          <button type="submit" className="sk-btn is-small is-prominent">Save grid</button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

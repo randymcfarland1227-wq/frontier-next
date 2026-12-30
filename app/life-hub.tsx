@@ -49,6 +49,7 @@ import { completeOverdueTickTick } from '../lib/ticktickCatchUp';
 import { StickerShell } from './sticker/StickerShell';
 import './sticker/sticker.css';
 import './sticker/themes.css';
+import './sticker/theme-deco.css';
 import './sticker/smooth.css';
 import { HomeView } from './components/HomeView';
 import { SourceCard } from './components/SourceCard';

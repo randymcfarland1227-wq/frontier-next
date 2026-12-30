@@ -14,13 +14,16 @@
 
 import { useEffect, useRef, type ReactElement } from "react";
 import { mountAurora, type AuroraHandle } from "./auroraScene";
+import { mountDeco, type DecoHandle } from "./decoScene";
+import { installDecoSpark } from "./decoSpark";
 
-export type ThemePackId = "classic" | "aurora" | "comic";
+export type ThemePackId = "classic" | "aurora" | "comic" | "deco";
 
 export const THEME_PACKS: { id: ThemePackId; name: string; hint: string; day: string; night: string }[] = [
   { id: "classic", name: "Classic", hint: "The original park day and starry night", day: "#6cbcf0", night: "#3a2f6b" },
   { id: "aurora", name: "Aurora Holiday", hint: "Snowy mountains, northern lights and a sleigh now and then", day: "#0e3a2b", night: "#062a2c" },
   { id: "comic", name: "Pop Art Comic", hint: "Halftone skies, an inked city, POW and a flying hero", day: "#e8202a", night: "#5a0f8f" },
+  { id: "deco", name: "Art Deco 1927", hint: "Black and gold, the Chrysler crown, searchlights and fireworks", day: "#d9a441", night: "#14100a" },
 ];
 
 export const PACK_KEY = "lifehub-theme-pack";
@@ -42,6 +45,46 @@ function Aurora({ night }: { night: boolean }) {
     handle.current?.setNight(night);
   }, [night]);
   return <div ref={ref} className="tp-sky tp-aurora" aria-hidden="true" />;
+}
+
+/* ── Art Deco 1927 ── */
+
+/** The Deco fonts (display + spaced capitals) load only once the pack is first used. */
+const DECO_FONTS = "https://fonts.googleapis.com/css2?family=Limelight&family=Josefin+Sans:wght@500;600;700&family=Poiret+One&display=swap";
+function useDecoFonts() {
+  useEffect(() => {
+    if (document.querySelector("link[data-deco-fonts]")) return;
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = DECO_FONTS;
+    l.dataset.decoFonts = "1";
+    document.head.appendChild(l);
+  }, []);
+}
+
+function Deco({ night }: { night: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const handle = useRef<DecoHandle | null>(null);
+  useDecoFonts();
+  useEffect(() => {
+    if (!ref.current) return;
+    handle.current = mountDeco(ref.current, night);
+    return () => {
+      handle.current?.destroy();
+      handle.current = null;
+    };
+    // mount once; mode changes go through setNight below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    handle.current?.setNight(night);
+  }, [night]);
+  // the gold spark on finishing something lives as long as the pack does
+  useEffect(() => {
+    const app = ref.current?.closest(".sk-app") as HTMLElement | null;
+    return app ? installDecoSpark(app) : undefined;
+  }, []);
+  return <div ref={ref} className="tp-sky tp-deco" aria-hidden="true" />;
 }
 
 /* ── Pop Art Comic ── */
@@ -208,5 +251,6 @@ function Comic() {
 export function ThemeSky({ pack, night }: { pack: ThemePackId; night: boolean }) {
   if (pack === "aurora") return <Aurora night={night} />;
   if (pack === "comic") return <Comic />;
+  if (pack === "deco") return <Deco night={night} />;
   return null;
 }

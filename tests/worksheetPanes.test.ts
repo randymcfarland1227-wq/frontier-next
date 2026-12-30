@@ -36,3 +36,24 @@ test('zoom steps up and down and stops at the ends', () => {
   assert.equal(zoomStep(2, 1), 2);
   assert.equal(zoomStep(undefined, 1), 1.15);
 });
+
+test('back to one: an empty square you are on gives way to the one square that still has a worksheet', () => {
+  // Squares 1, 2 and 4 cleared, you are on square 1 (clearing moves you there); square 3 has the worksheet.
+  const a = relayout(['', '', 'c', ''], state({ active: 0 }), 1);
+  assert.deepEqual(a.ids.slice(0, 1), ['c']);
+  assert.equal(a.state.active, 0);
+  // You are on an empty square 4.
+  const b = relayout(['', 'b', '', ''], state({ active: 3 }), 1);
+  assert.equal(b.ids[0], 'b');
+  // A deleted worksheet doesn't count as content.
+  const c = relayout(['gone', '', 'c', ''], state({ active: 0 }), 1, (id) => id !== '' && id !== 'gone');
+  assert.equal(c.ids[0], 'c');
+  // Every square empty: nothing moves.
+  assert.deepEqual(relayout(['', '', '', ''], state({ active: 2 }), 1).ids, ['', '', '', '']);
+});
+
+test('four to two keeps a filled square on screen when you are on an empty one', () => {
+  const r = relayout(['', '', '', 'd'], state({ active: 1 }), 2);
+  assert.equal(r.ids[0], 'd');
+  assert.equal(r.state.layout, 2);
+});

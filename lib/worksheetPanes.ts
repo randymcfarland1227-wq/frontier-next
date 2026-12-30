@@ -108,12 +108,20 @@ export function freshGrid(first: string, s: PanesState, layout: PaneLayout): { i
   return { ids: [first, '', '', ''], state: { ...s, layout, active: 0, more: ['', '', ''], grid: undefined } };
 }
 
-/** Changing the layout: if the active square would be hidden, it moves into square 1 so it stays on screen. */
-export function relayout(ids: string[], s: PanesState, layout: PaneLayout): { ids: string[]; state: PanesState } {
-  if (s.active < layout) return { ids, state: { ...s, layout } };
+/**
+ * Changing the layout keeps the square you're on. If that square is empty and another showing square has a
+ * worksheet, that worksheet is kept instead (Randy, Dec 30: clear every square but one, go back to one, and that
+ * one stays). A kept square that would be hidden moves into square 1, with its colour. `filled` says whether an id
+ * is a live worksheet (default: any id).
+ */
+export function relayout(ids: string[], s: PanesState, layout: PaneLayout, filled: (id: string) => boolean = Boolean): { ids: string[]; state: PanesState } {
+  const shown = ids.slice(0, s.layout);
+  const keep = filled(ids[s.active] || '') ? s.active : Math.max(0, shown.findIndex((id) => filled(id || '')));
+  const at = shown.some((id) => filled(id || '')) ? keep : s.active;
+  if (at < layout) return { ids, state: { ...s, layout, active: at } };
   const out = [...ids];
-  [out[0], out[s.active]] = [out[s.active], out[0]];
+  [out[0], out[at]] = [out[at], out[0]];
   const tints = [...s.tints] as PanesState['tints'];
-  [tints[0], tints[s.active]] = [tints[s.active], tints[0]];
+  [tints[0], tints[at]] = [tints[at], tints[0]];
   return { ids: out, state: { ...s, layout, active: 0, tints } };
 }

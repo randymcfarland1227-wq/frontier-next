@@ -218,7 +218,7 @@ html[data-pack="camelot"] .sk-app .sk-group {
   background: linear-gradient(180deg, color-mix(in srgb, var(--skf) 10%, #ffffff0a), #ffffff05) !important;
 }
 html[data-pack="camelot"] .sk-app .sk-group::before, html[data-pack="camelot"] .sk-app .sk-group::after { content: none !important; }
-html[data-pack="camelot"] .sk-app .sk-group.sk-brief { --skf: var(--cm-blue); background: transparent !important; border-color: transparent !important; }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-group.sk-group.sk-brief { --skf: var(--cm-blue); background: transparent !important; border-color: transparent !important; }
 html[data-pack="camelot"] .sk-app .sk-group .sk-hl { color: #ffffff !important; letter-spacing: .01em; font-weight: 600 !important; }
 html[data-pack="camelot"] .sk-app .sk-brief-section .sk-brief-entry {
   background: #ffffff0a !important; border: 1px solid #ffffff12 !important; border-radius: 10px !important; box-shadow: none !important;

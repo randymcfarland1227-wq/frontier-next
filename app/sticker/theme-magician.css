@@ -466,3 +466,16 @@ html[data-pack="magician"] .sk-app :is(.mb-finance-toolbar, .sk-main) > h1.sk-la
   -webkit-mask: var(--mg-i-lemn) center / contain no-repeat; mask: var(--mg-i-lemn) center / contain no-repeat; animation: mg-lemn-run 4.5s linear infinite; filter: drop-shadow(0 0 6px #f2cf3a99);
 }
 @media (prefers-reduced-motion: reduce) { html[data-pack="magician"] .sk-app :is(.mnx-tabbar, .cs-card, .sksite-box)::after, html[data-pack="magician"] .sk-app h1.sk-large::before { animation: none !important; } }
+
+/* dashboard boxes: gilt frames with a rose swag, counters as gilt-edged pills */
+html[data-pack="magician"] .frontier-shell .sk-app #sk-board .hb-panel {
+  border: 1.5px solid transparent !important; position: relative; overflow: visible !important;
+  background: radial-gradient(60% 50% at 50% 0%, #f2cf3a14, transparent 70%) padding-box, var(--mg-glass-2) padding-box, var(--mg-gilt) border-box !important;
+}
+html[data-pack="magician"] .frontier-shell .sk-app #sk-board .hb-panel::after {
+  content: ""; position: absolute; right: -10px; top: -18px; width: 120px; height: 32px; z-index: 3; pointer-events: none;
+  background: var(--mg-i-swag) right top / contain no-repeat; filter: drop-shadow(0 3px 5px #0000008c); transform-origin: 92% 0; animation: mg-sway 9s ease-in-out infinite alternate;
+}
+html[data-pack="magician"] .frontier-shell .sk-app #sk-board .hb-panel:nth-child(2n)::after { animation-delay: -4s; }
+html[data-pack="magician"] .frontier-shell .sk-app #sk-board :is(.hb-chip, .hb-stat, .hb-pill) { border: 1px solid #f2cf3a59 !important; background: #1c0f1ccc !important; }
+@media (prefers-reduced-motion: reduce) { html[data-pack="magician"] .sk-app #sk-board .hb-panel::after { animation: none !important; } }

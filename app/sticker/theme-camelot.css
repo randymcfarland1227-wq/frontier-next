@@ -403,6 +403,11 @@ html[data-pack="camelot"] .frontier-shell .sk-app :is(.mnx-answer, .mnx-ans) { t
 /* sites shown inside Life Hub (Body, Music, Marvel) keep their own design; they sit in a glass frame */
 html[data-pack="camelot"] .frontier-shell .sk-app iframe { border-radius: 16px; box-shadow: 0 0 0 1px #ffffff1f, var(--cm-shadow); }
 
+/* design review fixes: the header's own dark slab and the day line become glass; Today's tabs get room inside their pills */
+html[data-pack="camelot"] .frontier-shell .sk-app :is(.sk-top, .sk-hero .sk-top) { background: transparent !important; box-shadow: none !important; }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-dl { background: #ffffff0d !important; border: 1px solid #ffffff1f !important; border-radius: 14px !important; box-shadow: none !important; }
+html[data-pack="camelot"] .frontier-shell[data-color-mode] .sk-app .sk-seg.sk-today-tabs > button { padding: 3px 11px !important; }
+
 /* ── The finish spark (camelotScene.ts: a flash of sunlight, thrown rays, a green ring) ── */
 .sk-app .cm-spark-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2147483000; }
 

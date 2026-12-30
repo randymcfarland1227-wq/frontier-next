@@ -15,7 +15,19 @@ type Mote = { x: number; y: number; s: number; p: number; v: number };
 const GOLD = [251, 224, 138], SUN = [255, 250, 228];
 const rgba = (c: number[], a: number) => "rgba(" + c.join(",") + "," + a + ")";
 
+/** Pieces cut from the real 1909 card (public/themes/magician-*.webp), handed to the stylesheet as --mg-i-* images. */
+const PIECES = ["swag", "swag-l", "garland-r", "lemn", "wand", "md-wand", "md-cup", "md-pent", "md-sword", "md-lemn", "md-rose"];
+
 export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandle {
+  const root = document.documentElement;
+  for (const p of PIECES) root.style.setProperty(`--mg-i-${p}`, `url("${photoUrl(`magician-${p}.webp`)}")`);
+  // his symbols drifting in the sky: three ∞ of light and the raised wand
+  const syms = ["lemn", "lemn", "wand", "lemn"].map((k, i) => {
+    const d = document.createElement("i");
+    d.className = `tpm-sym tpm-sym-${k} tpm-sym-${i + 1}`;
+    host.appendChild(d);
+    return d;
+  });
   const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const photo = document.createElement("div");
   photo.className = "tpm-photo";
@@ -24,8 +36,8 @@ export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandl
   const g = cv.getContext("2d")!;
   let night = night0;
   let w = 0, h = 0, dpr = 1, raf = 0, last = 0, t = 0;
-  let lemnAt = 8 + Math.random() * 10;
-  const motes: Mote[] = Array.from({ length: 54 }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 1.2, p: Math.random() * 6.28, v: 0.004 + Math.random() * 0.01 }));
+  let lemnAt = 3 + Math.random() * 4;
+  const motes: Mote[] = Array.from({ length: 120 }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 1.2, p: Math.random() * 6.28, v: 0.004 + Math.random() * 0.01 }));
 
   // the photo fades in once loaded, and again on each switch between night and day
   let want = "";
@@ -59,7 +71,7 @@ export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandl
         m.x += Math.sin(t * 0.4 + m.p) * 0.0006;
         if (m.y < -0.03) { m.y = 1.03; m.x = Math.random(); }
       }
-      const a = ((Math.sin(t * 1.4 + m.p) + 1) / 2) * (night ? 0.75 : 0.35);
+      const a = ((Math.sin(t * 1.4 + m.p) + 1) / 2) * (night ? 0.95 : 0.6);
       const x = m.x * w, y = m.y * h, r = m.s * (night ? 2.2 : 1.6);
       const grd = g.createRadialGradient(x, y, 0, x, y, r * 5);
       grd.addColorStop(0, rgba(night ? GOLD : SUN, a));
@@ -72,10 +84,10 @@ export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandl
       lemnAt -= dt;
       if (lemnAt < 0) {
         const k = Math.min(1, -lemnAt / 3.2), fade = -lemnAt > 4.6 ? Math.max(0, 1 - (-lemnAt - 4.6) / 1.4) : 1;
-        if (-lemnAt > 6) lemnAt = 14 + Math.random() * 16;
+        if (-lemnAt > 6) lemnAt = 9 + Math.random() * 9;
         else {
           const cx = w * 0.72, cy = h * 0.16, R = Math.min(w, h) * 0.06;
-          g.strokeStyle = rgba(GOLD, 0.45 * fade);
+          g.strokeStyle = rgba(GOLD, 0.7 * fade);
           g.lineWidth = 1.6;
           g.beginPath();
           const n = Math.floor(120 * k);
@@ -110,6 +122,8 @@ export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandl
       window.removeEventListener("resize", fit);
       document.removeEventListener("visibilitychange", onVis);
       photo.remove(); cv.remove();
+      syms.forEach((d) => d.remove());
+      for (const p of PIECES) root.style.removeProperty(`--mg-i-${p}`);
     },
   };
 }

@@ -936,3 +936,27 @@ html[data-pack="magician"] .sk-app { --mg-wand: #ff6a4a; --mg-cup: #6f93ff; --mg
 .sk-app #sk-board .mg-table .ol-cap-text b { font-family: "Marcellus", serif; }
 .sk-app #sk-board .mg-table .ol-dots { z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .sk-app #sk-board .mg-tool.is-on { animation: none !important; } }
+
+/* ── Dashboard boxes (Today › Dashboard): each box is an arched gilt card on the velvet like the rest of the look,
+   its header a black name plate in the box's own colour, its number on a black plaque. ── */
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-board.hb-v7 > .hb-panel {
+  border: 3px solid transparent !important; border-radius: 46% 46% 12px 12px / 34px 34px 12px 12px !important;
+  background: radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--acc, #f0be3c) 26%, transparent), transparent 70%) padding-box, var(--mg-velvet) 0 0 / 240px 240px padding-box, linear-gradient(180deg, #160d2c 0%, #0b0716 60%, #07050f 100%) padding-box, var(--mg-gild) border-box !important;
+  box-shadow: inset 0 0 0 4px #07050f, inset 0 0 0 5px color-mix(in srgb, var(--acc, #f0be3c) 60%, #000), 0 0 0 1px #000, 0 18px 40px #000000d0 !important;
+  backdrop-filter: none !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-board.hb-v7 > .hb-panel > .hb-fx-light { display: none; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-board.hb-v7 .hb-panel:not(.hb-sky) > .hb-head {
+  margin: 14px 14px 0; padding: 8px 12px; border-radius: 6px; border: 1px solid #000;
+  background: linear-gradient(180deg, #120c1f, #07050d) !important; background-image: linear-gradient(180deg, #120c1f, #07050d) !important;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--acc, #f0be3c) 80%, #000), inset 0 0 0 1px #f0be3c40, 0 6px 14px #00000080 !important;
+}
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-board .hb-panel > .hb-head::before,
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-board .hb-panel > .hb-head::after { display: none !important; }
+html[data-pack="magician"] .sk-app #sk-board.hb-v7 .hb-head .hb-title { font-family: "Marcellus", serif; font-weight: 400; text-transform: uppercase; letter-spacing: .12em; color: color-mix(in srgb, var(--acc, #f0be3c) 45%, #fbf1d4) !important; text-shadow: 0 1px 0 #000; }
+html[data-pack="magician"] .sk-app #sk-board.hb-v7 .hb-head .hb-chip { background: radial-gradient(circle at 35% 30%, #2a1d44, #07050d 70%) !important; box-shadow: 0 0 0 1.5px var(--acc, #f0be3c), 0 0 0 3px #000, 0 0 14px color-mix(in srgb, var(--acc, #f0be3c) 50%, transparent) !important; }
+html[data-pack="magician"] .sk-app #sk-board.hb-v7 .hb-head .hb-meta { color: #fbf1d4 !important; background: #07050d !important; box-shadow: inset 0 0 0 1px #f0be3c80, 0 0 0 1px #000 !important; border-radius: 4px !important; }
+html[data-pack="magician"] .sk-app #sk-board.hb-v7 .hb-tools button { background: #07050d !important; box-shadow: inset 0 0 0 1px #f0be3c66 !important; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-board.hb-v7 :is(.hb-card, .hb-cdlist li:not(.hb-allclear)) { background: linear-gradient(180deg, color-mix(in srgb, var(--acc, #f0be3c) 14%, #120b22), #0a0714) !important; border: 1px solid #000 !important; border-radius: 8px !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc, #f0be3c) 45%, transparent), 0 6px 14px #00000080 !important; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-board.hb-v7 .hb-sum .hb-chip { background: #0b0716 !important; border: 1px solid #000 !important; border-radius: 6px !important; box-shadow: inset 0 0 0 1px #f0be3c59 !important; }
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-board .hb-olympus .ol-stage { border-radius: 0 0 9px 9px; }

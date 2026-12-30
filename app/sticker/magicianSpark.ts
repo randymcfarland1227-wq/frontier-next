@@ -1,7 +1,7 @@
 /**
- * The Magician: a gold ∞ and rising sparks wherever something gets finished (Randy 2026-12-29). Listens in the capture phase
+ * The Magician: a gold ∞ and rising sparks wherever something gets finished (Randy 2026-12-30). Listens in the capture phase
  * for a press on any completion control (round check, checkbox, Done button) that is not already done, then draws a
- * short burst on one fixed canvas: a ring of Deco rays, gold sparks with trails and a soft flash. Purely decorative:
+ * short burst on one fixed canvas: a gold ∞ drawing itself, sparks in the four tools' colours rising, a soft flash. Purely decorative:
  * it never stops or changes the press. Runs its loop only while a burst is alive; reduced motion shows a quiet glow.
  */
 

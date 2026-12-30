@@ -7,7 +7,9 @@
 
 const DONE_CONTROLS = ".sk-circle, .row-check, .plan-panel-done, input[type='checkbox'], [data-complete]";
 
-type Bit = { x: number; y: number; vx: number; vy: number; px: number; py: number; age: number; life: number; w: number; hot: boolean };
+type Bit = { x: number; y: number; vx: number; vy: number; px: number; py: number; age: number; life: number; w: number; hot: boolean; col: string };
+/** Gold plus the Gatsby jewels: emerald, ruby, sapphire, amethyst. */
+const JEWEL = ["233,199,123", "60,210,145", "233,199,123", "240,80,110", "233,199,123", "100,160,255", "190,130,255"];
 type Ring = { x: number; y: number; age: number };
 
 export function installDecoSpark(app: HTMLElement): () => void {
@@ -39,7 +41,7 @@ export function installDecoSpark(app: HTMLElement): () => void {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
       const sp = 90 + Math.random() * 150;
-      bits.push({ x, y, px: x, py: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, age: 0, life: 0.55 + Math.random() * 0.45, w: 1.2 + Math.random() * 1.3, hot: i % 3 === 0 });
+      bits.push({ x, y, px: x, py: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, age: 0, life: 0.55 + Math.random() * 0.45, w: 1.2 + Math.random() * 1.3, hot: i % 3 === 0, col: JEWEL[i % JEWEL.length] });
     }
     if (!raf) { last = 0; raf = requestAnimationFrame(loop); }
   }
@@ -84,7 +86,7 @@ export function installDecoSpark(app: HTMLElement): () => void {
       b.vx *= 1 - 3 * dt; b.vy *= 1 - 3 * dt; b.vy += 260 * dt;
       b.x += b.vx * dt; b.y += b.vy * dt;
       const l = 1 - b.age / b.life;
-      g.strokeStyle = b.hot ? `rgba(255,248,226,${l})` : `rgba(233,199,123,${l})`;
+      g.strokeStyle = b.hot ? `rgba(255,248,226,${l})` : `rgba(${b.col},${l})`;
       g.lineWidth = b.w;
       g.beginPath(); g.moveTo(b.px, b.py); g.lineTo(b.x, b.y); g.stroke();
     }

@@ -54,8 +54,9 @@ function loadImg(name: string) {
 }
 
 type Spark = { x: number; y: number; px: number; py: number; vx: number; vy: number; age: number; life: number; size: number; col: string };
-type Rocket = { x: number; y: number; vy: number; ty: number; col: string; trail: { x: number; y: number; a: number }[] };
-const GOLDS = ["255,214,140", "255,230,180", "247,200,110"];
+type Rocket = { x: number; y: number; vy: number; ty: number; col: string; col2: string; trail: { x: number; y: number; a: number }[] };
+/** Gold and the Gatsby jewels: emerald, ruby, sapphire, amethyst, pearl. */
+const JEWELS = ["255,206,120", "70,225,155", "245,80,110", "100,160,255", "195,130,255", "255,240,215"];
 
 export type DecoHandle = { setNight: (night: boolean) => void; destroy: () => void; showNow: () => void };
 
@@ -222,32 +223,38 @@ export function mountDeco(root: HTMLElement, startNight: boolean): DecoHandle {
     motes = Array.from({ length: count }, () => ({ x: r() * vw, y: r() * vh, r: 0.5 + r() * 0.9, v: 4 + r() * 9, ph: r() * 6.28, sp: 0.6 + r() * 1.6 }));
   }
   let sparks: Spark[] = [];
+  let flashes: { x: number; y: number; r: number; col: string; age: number }[] = [];
   let rockets: Rocket[] = [];
-  let nextShow = 6 + Math.random() * 8;
+  let nextShow = 3 + Math.random() * 4;
 
-  function launch(x: number, ty: number, col: string) {
-    rockets.push({ x, y: vh * 0.62, vy: -(vh * 0.55), ty, col, trail: [] });
+  function launch(x: number, ty: number, col: string, col2: string) {
+    rockets.push({ x, y: vh * 0.62, vy: -(vh * 0.55), ty, col, col2, trail: [] });
   }
   function show() {
     const r = Math.random;
     const side = vw * 0.2;
-    const n = r() < 0.6 ? 1 : 2;
+    const n = r() < 0.45 ? 1 : r() < 0.75 ? 2 : 3;
+    const pick = () => JEWELS[Math.floor(r() * JEWELS.length)];
     for (let i = 0; i < n; i++) {
-      const x = side + (vw - side) * (0.12 + r() * 0.76), ty = vh * (0.08 + r() * 0.12);
-      const col = GOLDS[Math.floor(r() * GOLDS.length)];
-      window.setTimeout(() => !disposed && launch(x, ty, col), i * (700 + r() * 900));
+      const x = side + (vw - side) * (0.12 + r() * 0.76), ty = vh * (0.07 + r() * 0.14);
+      const col = pick(), col2 = r() < 0.5 ? JEWELS[0] : pick();
+      window.setTimeout(() => !disposed && launch(x, ty, col, col2), i * (600 + r() * 900));
     }
   }
-  /** A gold willow: a ring of sparks that droop and fade slowly, small and far away. */
+  /** A two-colour peony far off over the river: an outer ring in one jewel, an inner ring in another, drooping slowly. */
   function burst(rk: Rocket) {
     const r = Math.random;
-    const big = Math.min(vw, vh) * (0.08 + r() * 0.04);
-    const count = 64;
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + r() * 0.06;
-      const sp = big * (0.75 + r() * 0.35);
-      sparks.push({ x: rk.x, y: rk.y, px: rk.x, py: rk.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.9, age: 0, life: 2.8 + r() * 1.2, size: 0.8 + r() * 0.6, col: rk.col });
-    }
+    const big = Math.min(vw, vh) * (0.17 + r() * 0.07);
+    const ring = (count: number, k: number, col: string, life: number) => {
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + r() * 0.06;
+        const sp = big * k * (0.8 + r() * 0.3);
+        sparks.push({ x: rk.x, y: rk.y, px: rk.x, py: rk.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.9, age: 0, life: life + r() * 1.0, size: 1.3 + r() * 1.0, col });
+      }
+    };
+    ring(96, 1, rk.col, 2.6);
+    ring(48, 0.52, rk.col2, 2.0);
+    flashes.push({ x: rk.x, y: rk.y, r: big * 0.9, col: rk.col, age: 0 });
   }
 
   function drawFx(dt: number, t: number) {
@@ -255,7 +262,7 @@ export function mountDeco(root: HTMLElement, startNight: boolean): DecoHandle {
     const c = fx.getContext("2d")!;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, vw, vh);
-    if (night) {
+    {
       c.globalCompositeOperation = "lighter";
       for (let i = rockets.length - 1; i >= 0; i--) {
         const rk = rockets[i];
@@ -270,6 +277,15 @@ export function mountDeco(root: HTMLElement, startNight: boolean): DecoHandle {
         }
         if (rk.y <= rk.ty) { burst(rk); rockets.splice(i, 1); }
       }
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        const fl = flashes[i];
+        fl.age += dt;
+        if (fl.age > 0.6) { flashes.splice(i, 1); continue; }
+        const k = 1 - fl.age / 0.6;
+        const gr = c.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, fl.r);
+        gr.addColorStop(0, `rgba(${fl.col},${0.35 * k})`); gr.addColorStop(1, `rgba(${fl.col},0)`);
+        c.fillStyle = gr; c.fillRect(fl.x - fl.r, fl.y - fl.r, fl.r * 2, fl.r * 2);
+      }
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
         s.age += dt;
@@ -279,21 +295,25 @@ export function mountDeco(root: HTMLElement, startNight: boolean): DecoHandle {
         s.vy += vh * 0.035 * dt;
         s.x += s.vx * dt; s.y += s.vy * dt;
         const life = 1 - s.age / s.life;
-        c.strokeStyle = `rgba(${s.col},${0.75 * life * life})`;
+        c.strokeStyle = `rgba(${s.col},${Math.min(1, (night ? 1.1 : 0.95) * life * (0.4 + life))})`;
         c.lineWidth = s.size;
         c.beginPath(); c.moveTo(s.px, s.py); c.lineTo(s.x, s.y); c.stroke();
       }
       c.globalCompositeOperation = "source-over";
     }
-    // gold dust: a few fine flecks drifting down, catching the light as they turn
+    // champagne bubbles: fine gold rings rising slowly, wobbling, catching the light
+    c.lineWidth = 0.8;
     for (const m of motes) {
-      m.y += m.v * dt;
-      m.x += Math.sin(t * 0.4 + m.ph) * 4 * dt;
-      if (m.y > vh + 4) { m.y = -4; m.x = Math.random() * vw; }
-      const glint = 0.25 + 0.75 * Math.max(0, Math.sin(t * m.sp + m.ph)) ** 4;
-      c.globalAlpha = (night ? 0.55 : 0.5) * glint;
-      c.fillStyle = night ? "#f3d495" : "#fff1cf";
-      c.beginPath(); c.arc(m.x, m.y, m.r, 0, Math.PI * 2); c.fill();
+      m.y -= m.v * dt;
+      m.x += Math.sin(t * 1.4 + m.ph) * 6 * dt;
+      if (m.y < -6) { m.y = vh + 6; m.x = Math.random() * vw; }
+      const glint = 0.35 + 0.65 * Math.max(0, Math.sin(t * m.sp + m.ph)) ** 3;
+      c.globalAlpha = (night ? 0.5 : 0.45) * glint;
+      c.strokeStyle = night ? "#f3d495" : "#fff1cf";
+      const R = m.r * 1.6;
+      c.beginPath(); c.arc(m.x, m.y, R, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = "#fff8e8";
+      c.fillRect(m.x - R * 0.45, m.y - R * 0.55, 1, 1);
     }
     c.globalAlpha = 1;
   }
@@ -310,17 +330,15 @@ export function mountDeco(root: HTMLElement, startNight: boolean): DecoHandle {
   function applyMode() {
     root.dataset.mode = night ? "night" : "day";
     photo.classList.remove("is-in");
-    sparks = []; rockets = [];
+    sparks = []; rockets = []; flashes = [];
     resize();
   }
 
   let raf = 0, last = 0, acc = 0;
   const t0 = performance.now();
   function tick(step: number, t: number) {
-    if (night) {
-      nextShow -= step;
-      if (nextShow <= 0) { show(); nextShow = 28 + Math.random() * 26; }
-    }
+    nextShow -= step;
+    if (nextShow <= 0) { show(); nextShow = 11 + Math.random() * 12; }
     drawFx(step, t);
     drawLight(t);
   }

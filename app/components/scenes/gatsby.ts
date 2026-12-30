@@ -239,7 +239,12 @@ function trumpet(g: CanvasRenderingContext2D, x: number, y: number, s: number, a
 }
 
 /** The 1920s roadster in side view, facing left (it drives right to left). Wheels spin with `spin`. */
-function roadster(g: CanvasRenderingContext2D, x: number, y: number, L: number, spin: number, lamps: number) {
+type Paint = [string, string, string]; // highlight, body, shadow
+const YELLOW: Paint = ["#fff1a8", "#f0c23a", "#9a6a12"];
+const EMERALD: Paint = ["#7fe3b6", "#147a55", "#06301f"];
+const RUBY: Paint = ["#ff9aa8", "#a3182f", "#3e0611"];
+const SAPPHIRE: Paint = ["#a8c8ff", "#1f4f9e", "#0a1a3a"];
+function roadster(g: CanvasRenderingContext2D, x: number, y: number, L: number, spin: number, lamps: number, paint: Paint = YELLOW, driver = true) {
   const s = L / 100;
   g.save();
   g.translate(x, y);
@@ -256,7 +261,7 @@ function roadster(g: CanvasRenderingContext2D, x: number, y: number, L: number, 
   }
   // body: long yellow hood, cream fenders, black running board
   const body = g.createLinearGradient(0, -40, 0, -10);
-  body.addColorStop(0, "#fff1a8"); body.addColorStop(0.45, "#f0c23a"); body.addColorStop(1, "#9a6a12");
+  body.addColorStop(0, paint[0]); body.addColorStop(0.45, paint[1]); body.addColorStop(1, paint[2]);
   g.fillStyle = body;
   g.beginPath();
   g.moveTo(-2, -24); g.lineTo(2, -33); g.lineTo(46, -36); g.lineTo(54, -44); g.lineTo(60, -44); g.lineTo(62, -34);
@@ -269,10 +274,14 @@ function roadster(g: CanvasRenderingContext2D, x: number, y: number, L: number, 
   g.beginPath(); g.moveTo(4, -14); g.quadraticCurveTo(10, -30, 28, -28); g.quadraticCurveTo(36, -22, 34, -14); g.closePath(); g.fill();
   g.beginPath(); g.moveTo(68, -14); g.quadraticCurveTo(72, -30, 88, -28); g.quadraticCurveTo(98, -22, 98, -14); g.closePath(); g.fill();
   g.fillRect(30, -16, 40, 4);
+  // chrome line along the body
+  g.fillStyle = "rgba(255,244,214,.55)"; g.fillRect(4, -30, 84, 1.2);
   // driver: a boater hat
-  g.fillStyle = "#14100c"; g.beginPath(); g.ellipse(66, -46, 6, 7, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "#f0dca0"; g.fillRect(58, -55, 16, 3); g.fillRect(61, -60, 10, 5);
-  g.fillStyle = "#7a1a1a"; g.fillRect(61, -57, 10, 1.5);
+  if (driver) {
+    g.fillStyle = "#14100c"; g.beginPath(); g.ellipse(66, -46, 6, 7, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#f0dca0"; g.fillRect(58, -55, 16, 3); g.fillRect(61, -60, 10, 5);
+    g.fillStyle = "#7a1a1a"; g.fillRect(61, -57, 10, 1.5);
+  }
   // lamps
   g.fillStyle = lamps > 0.05 ? "#fff6d6" : "#e9e2c8";
   g.beginPath(); g.arc(-3, -27, 4, 0, Math.PI * 2); g.fill();
@@ -354,6 +363,43 @@ function house(H: number, pal: Pal, dpr: number) {
   return { c, w, h, lights };
 }
 
+/** Rich Gatsby colours for fireworks, lanterns and confetti (rgb triplets). */
+const JEWELS = ["255,206,120", "70,225,155", "245,80,110", "100,160,255", "195,130,255", "255,244,226"];
+
+/** A party guest at the back: a silhouette edged in gold on the lit side, some in a fringed dress with a feather,
+ *  most with a coupe raised. */
+function guest(g: CanvasRenderingContext2D, x: number, ground: number, s: number, t: number, ph: number, ink: string, rim: string, dress: boolean, glass: boolean) {
+  const sway = Math.sin(t * 3 + ph) * s * 0.08;
+  g.save();
+  g.globalAlpha = 0.8;
+  silhouette(g, x + s * 0.07, ground, s, t * 0.75, ph, rim);
+  g.globalAlpha = 1;
+  silhouette(g, x, ground, s, t * 0.75, ph, ink);
+  g.fillStyle = ink;
+  if (dress) {
+    // a dropped-waist fringed dress and a feather in the headband
+    g.beginPath();
+    g.moveTo(x + sway * 0.6 - s * 0.7, ground - s * 3.6); g.lineTo(x + sway * 0.6 + s * 0.7, ground - s * 3.6);
+    g.lineTo(x + s * 1.05, ground - s * 1.6); g.lineTo(x - s * 1.05, ground - s * 1.6); g.closePath(); g.fill();
+    g.strokeStyle = rim; g.globalAlpha = 0.55; g.lineWidth = Math.max(0.6, s * 0.04);
+    for (let k = 0; k < 9; k++) {
+      const fx = x - s * 1.0 + (k / 8) * s * 2.0, sw = Math.sin(t * 5 + k + ph) * s * 0.08;
+      g.beginPath(); g.moveTo(fx, ground - s * 1.65); g.lineTo(fx + sw, ground - s * 1.15); g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.beginPath(); g.moveTo(x + sway * 1.2 + s * 0.2, ground - s * 6.8); g.quadraticCurveTo(x + sway * 1.2 + s * 0.9, ground - s * 7.8, x + sway * 1.2 + s * 0.4, ground - s * 8.2);
+    g.strokeStyle = rim; g.lineWidth = Math.max(1, s * 0.12); g.stroke();
+  }
+  if (glass) {
+    // an arm raised with a coupe catching the light
+    const sx = x + sway + s * 0.8, sy = ground - s * 5.4, hx = sx + s * 0.5, hy = sy - s * 1.3;
+    g.strokeStyle = ink; g.lineWidth = s * 0.32; g.lineCap = "round";
+    g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx + s * 0.6, sy - s * 0.3, hx, hy); g.stroke();
+    coupe(g, hx, hy + s * 0.05, s * 0.9, 0.85, 0.6 + 0.4 * Math.sin(t * 2 + ph));
+  }
+  g.restore();
+}
+
 /** A guest in silhouette (for the back of the stage): head, shoulders and legs in one ink shape, swaying to the music. */
 function silhouette(g: CanvasRenderingContext2D, x: number, ground: number, s: number, t: number, ph: number, ink: string) {
   const sway = Math.sin(t * 4 + ph) * s * 0.08;
@@ -380,7 +426,8 @@ function silhouette(g: CanvasRenderingContext2D, x: number, ground: number, s: n
   g.restore();
 }
 
-type Burst = { x: number; y: number; age: number; n: number; r: number; col: string };
+type Burst = { x: number; y: number; age: number; n: number; r: number; col: string; col2?: string };
+type Bit = { x: number; y: number; vx: number; vy: number; rot: number; vr: number; age: number; life: number; col: string; size: number };
 
 function makeRun(): WorldRun {
   let skyProg: Program | null = null;
@@ -396,13 +443,24 @@ function makeRun(): WorldRun {
   let lastSlot = "";
   let lastP = 0;
   const fired = new Set<string>();
-  let nextShow = 6;
+  let nextShow = 2;
   const notes: { x: number; y: number; vx: number; vy: number; age: number; ch: string }[] = [];
+  let bits: Bit[] = [];
+  const jewel = () => JEWELS[Math.floor(Math.random() * JEWELS.length)];
+  /** A pop of jewel-coloured confetti (paper squares that flutter down). */
+  const confetti = (x: number, y: number, n: number, speed: number, size: number) => {
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.4, v = speed * (0.4 + Math.random() * 0.8);
+      bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, age: 0, life: 2.4 + Math.random() * 1.6, col: jewel(), size: size * (0.6 + Math.random() * 0.8) });
+    }
+  };
 
   // fireworks after dark; by day the same moments throw gold confetti
   const firework = (x: number, y: number, r: number, col: string) => {
-    if ((pal.stars as number) < 0.15) { parts.burst("gold", x, y, 40, r * 2.2, r * 0.12, 1.6, 0, Math.PI * 2); return; }
-    bursts.push({ x, y, age: 0, n: 36, r, col });
+    if ((pal.stars as number) < 0.15) { confetti(x, y, 46, r * 2.4, r * 0.09); return; }
+    let col2: string | undefined = jewel();
+    if (col2 === col || Math.random() < 0.35) col2 = undefined;
+    bursts.push({ x, y, age: 0, n: 40, r, col, col2 });
     flash = Math.min(1, flash + 0.45);
   };
 
@@ -510,6 +568,13 @@ function makeRun(): WorldRun {
         if (once("honk", 0.45)) parts.burst("gold", rx + L * 0.02, ry - L * 0.32, 16, 120, h * 0.03, 0.8);
         if (Math.random() < dt * 20 && k > 0.02 && k < 0.98) parts.add({ kind: "mist", x: rx + L, y: ry - L * 0.1, vx: 20, vy: -6, size: h * 0.05, life: 1.6 });
       }
+      // the guests' motorcars parked along the drive: an emerald tourer and a ruby roadster, chrome catching the light
+      {
+        const L = h * 0.3;
+        const cy = railY + h * 0.05;
+        roadster(g, narrow ? w * 0.36 : w * 0.31, cy, L, 0, 0, EMERALD, false);
+        roadster(g, narrow ? w * 0.86 : w * 0.76, cy, L * 0.94, 0, 0, slot === "week" ? SAPPHIRE : RUBY, false);
+      }
       // balustrade at the water's edge
       g.fillStyle = pal.houseShade;
       for (let x = w * 0.27; x < w; x += h * 0.034) {
@@ -550,7 +615,8 @@ function makeRun(): WorldRun {
         const flick = 0.85 + 0.15 * Math.sin(t * 3 + i * 1.7);
         g.fillStyle = "#2a1c10";
         g.fillRect(x - 0.5, y, 1, h * 0.012);
-        g.fillStyle = i % 3 === 0 ? "#f6dc9c" : i % 3 === 1 ? "#f0b860" : "#ffe9c0";
+        const lc = JEWELS[i % 5];
+        g.fillStyle = `rgb(${lc})`;
         g.globalAlpha = 0.6 + 0.4 * on;
         g.beginPath(); g.ellipse(x, y + h * 0.022, h * 0.008, h * 0.012, 0, 0, Math.PI * 2); g.fill();
         g.globalAlpha = 1;
@@ -558,12 +624,36 @@ function makeRun(): WorldRun {
           g.globalCompositeOperation = "lighter";
           g.globalAlpha = on * flick * Math.max(lit, slot === "week" ? 0.6 : 0);
           const R = h * 0.05;
-          g.drawImage(glow("255,200,110"), x - R, y + h * 0.022 - R, R * 2, R * 2);
+          g.drawImage(glow(lc), x - R, y + h * 0.022 - R, R * 2, R * 2);
           g.globalAlpha = 1;
           g.globalCompositeOperation = "source-over";
         }
         if (slot === "week" && once("lan" + i, 0.15 + (i / Math.max(1, Math.min(lanterns.length, f.act.count))) * 0.55) && i < f.act.count) parts.burst("gold", x, y + h * 0.02, 10, 70, h * 0.02, 0.7);
       });
+
+      // guests mingling at the back of the terrace, glasses up
+      {
+        const gy = ground - h * 0.045, gs2 = s * 0.6;
+        const ink = pal.houseShade as string, rim = `rgb(${rgbOf(pal.rim)})`;
+        const spots: [number, boolean, boolean][] = slot === "goals"
+          ? [[0.08, true, true], [0.9, false, true]]
+          : [[0.08, true, true], [0.15, false, true], [0.24, true, false], [0.9, false, true]];
+        spots.forEach(([fx, dress, glass], i) => guest(g, w * fx, gy, gs2, t, i * 1.9, ink, rim, dress, glass));
+      }
+      // a cocktail table with coupes and a bottle on ice (the bartender builds the tower in the money act instead)
+      if (slot !== "money") {
+        const tx = w * (narrow ? 0.66 : 0.68), ty = ground - s * 2.1;
+        g.fillStyle = pal.houseShade as string; g.fillRect(tx - s * 1.8, ty, s * 3.3, s * 0.18);
+        g.fillStyle = pal.trim as string; g.fillRect(tx - s * 1.8, ty + s * 0.18, s * 3.3, Math.max(1, s * 0.05));
+        g.fillStyle = pal.houseShade as string; g.fillRect(tx - s * 0.1, ty + s * 0.23, s * 0.2, ground - ty - s * 0.23);
+        g.fillRect(tx - s * 0.7, ground - s * 0.08, s * 1.4, s * 0.08);
+        // silver bucket with a green bottle
+        g.fillStyle = "#b9c2cc"; g.beginPath(); g.moveTo(tx + s * 0.7, ty); g.lineTo(tx + s * 1.2, ty); g.lineTo(tx + s * 1.13, ty - s * 0.6); g.lineTo(tx + s * 0.77, ty - s * 0.6); g.closePath(); g.fill();
+        g.fillStyle = "#0f4a2a"; g.save(); g.translate(tx + s * 0.95, ty - s * 0.6); g.rotate(0.35); g.scale(0.7, 0.7);
+        g.fillRect(-s * 0.16, -s * 1.0, s * 0.32, s * 1.0); g.fillRect(-s * 0.07, -s * 1.45, s * 0.14, s * 0.5);
+        g.fillStyle = "#e9c77b"; g.fillRect(-s * 0.08, -s * 1.5, s * 0.16, s * 0.2); g.fillRect(-s * 0.16, -s * 0.7, s * 0.32, s * 0.28); g.restore();
+        for (let k = 0; k < 2; k++) coupe(g, tx - s * (1.25 - k * 0.95), ty, s * 0.85, 0.8, 0.6 + 0.4 * Math.sin(t * 2 + k));
+      }
 
       const light: Light = { x: 0.6, y: 0.5, z: 0.5, rim: `rgb(${rgbOf(pal.rim)})`, rimA: 1, amb: pal.amb, ambA: pal.ambA, key: `rgba(${rgbOf(pal.key)},1)` };
       const enter = Math.min(1, p / 0.05) * (1 - step(p, 0.95, 1));
@@ -596,7 +686,8 @@ function makeRun(): WorldRun {
           const at = 0.3 + (i * 0.44) / toasts;
           if (once("toast" + i, at)) parts.burst("gold", x + s * 0.6, ground - s * 7.6, 14, 110, s * 0.5, 0.8);
         }
-        if (once("sky", 0.74)) firework(w * 0.62, h * 0.2, h * 0.16, "255,214,128");
+        if (once("sky", 0.74)) firework(w * 0.62, h * 0.2, h * 0.16, JEWELS[1]);
+        if (once("cheer", 0.5)) confetti(x + s * 0.6, ground - s * 7.6, 30, h * 0.5, s * 0.35);
       } else if (slot === "week") {
         // ── The roadster runs the shore road (drawn behind the rail above); a guest dances the Charleston ──
         const dk = step(p, 0.06, 0.16) * (1 - step(p, 0.88, 0.95));
@@ -684,7 +775,7 @@ function makeRun(): WorldRun {
         // music notes drift up from the bell
         if (Math.random() < dt * (3 + high * 8)) notes.push({ x: bell[0], y: bell[1], vx: 20 + Math.random() * 30, vy: -40 - Math.random() * 30, age: 0, ch: Math.random() < 0.5 ? "♪" : "♫" });
         for (let i = 0; i < goals; i++) {
-          if (once("goal" + i, 0.66 + i * 0.045)) firework(w * (0.35 + 0.12 * i + (i % 2) * 0.05), h * (0.12 + (i % 3) * 0.06), h * (0.11 + 0.03 * (i % 2)), i % 2 ? "255,232,176" : "255,196,92");
+          if (once("goal" + i, 0.66 + i * 0.045)) firework(w * (0.35 + 0.12 * i + (i % 2) * 0.05), h * (0.12 + (i % 3) * 0.06), h * (0.11 + 0.03 * (i % 2)), JEWELS[i % JEWELS.length]);
         }
         // the rest of the band in silhouette by the house: a bass player and a drummer
         const ink = (pal.winA as number) > 0.3 ? "rgba(8,6,4,.9)" : "rgba(24,26,40,.82)";
@@ -723,13 +814,27 @@ function makeRun(): WorldRun {
       }
 
       // occasional fireworks over the bay at night, between the acts' own
-      if (pal.stars > 0.5 && f.level !== "off") {
+      if (f.level !== "off") {
         nextShow -= dt;
         if (nextShow <= 0) {
-          firework(w * (0.3 + Math.random() * 0.6), h * (0.1 + Math.random() * 0.18), h * (0.08 + Math.random() * 0.08), Math.random() < 0.8 ? "255,214,128" : "160,255,200");
-          nextShow = 7 + Math.random() * 9;
+          firework(w * (0.3 + Math.random() * 0.62), h * (0.08 + Math.random() * 0.2), h * (0.08 + Math.random() * 0.09), jewel());
+          nextShow = (pal.stars as number) > 0.5 ? 3 + Math.random() * 4 : 6 + Math.random() * 5;
         }
       }
+      // confetti: paper squares that flutter, turning to show their colour
+      for (let i = bits.length - 1; i >= 0; i--) {
+        const b = bits[i];
+        b.age += dt;
+        if (b.age > b.life || b.y > h + 10) { bits.splice(i, 1); continue; }
+        b.vx *= 1 - 1.6 * dt; b.vy = b.vy * (1 - 1.6 * dt) + h * 0.12 * dt;
+        b.x += (b.vx + Math.sin(b.age * 3 + b.rot) * h * 0.02) * dt; b.y += b.vy * dt; b.rot += b.vr * dt;
+        g.globalAlpha = Math.min(1, (b.life - b.age) / 0.6);
+        g.fillStyle = `rgb(${b.col})`;
+        g.save(); g.translate(b.x, b.y); g.rotate(b.rot);
+        g.fillRect(-b.size / 2, -b.size * Math.abs(Math.cos(b.rot * 1.3)) / 2, b.size, b.size * Math.abs(Math.cos(b.rot * 1.3)) + 0.5);
+        g.restore();
+      }
+      g.globalAlpha = 1;
 
       // music notes
       g.fillStyle = "rgba(246,220,156,.9)";
@@ -763,6 +868,18 @@ function makeRun(): WorldRun {
           g.moveTo(b.x + Math.cos(ang) * r0, b.y + Math.sin(ang) * r0 + sag * 0.6);
           g.lineTo(b.x + Math.cos(ang) * r1, b.y + Math.sin(ang) * r1 + sag);
           g.stroke();
+        }
+        if (b.col2) {
+          g.strokeStyle = `rgba(${b.col2},${a})`;
+          for (let k = 0; k < b.n / 2; k++) {
+            const ang = ((k + 0.5) / (b.n / 2)) * Math.PI * 2;
+            const r1 = b.r * 0.55 * e, r0 = Math.max(0, r1 - b.r * 0.14);
+            const sag = b.age * b.age * h * 0.03;
+            g.beginPath();
+            g.moveTo(b.x + Math.cos(ang) * r0, b.y + Math.sin(ang) * r0 + sag * 0.5);
+            g.lineTo(b.x + Math.cos(ang) * r1, b.y + Math.sin(ang) * r1 + sag * 0.8);
+            g.stroke();
+          }
         }
         if (b.age < 0.3) {
           const R = b.r * 0.5;

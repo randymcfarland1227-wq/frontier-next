@@ -16,14 +16,16 @@ import { useEffect, useRef, type ReactElement } from "react";
 import { mountAurora, type AuroraHandle } from "./auroraScene";
 import { mountDeco, type DecoHandle } from "./decoScene";
 import { installDecoSpark } from "./decoSpark";
+import { installLiftoffSpark, liftoffUrl, mountLiftoff, type LiftoffHandle } from "./liftoffScene";
 
-export type ThemePackId = "classic" | "aurora" | "comic" | "deco";
+export type ThemePackId = "classic" | "aurora" | "comic" | "deco" | "liftoff";
 
 export const THEME_PACKS: { id: ThemePackId; name: string; hint: string; day: string; night: string }[] = [
   { id: "classic", name: "Classic", hint: "The original park day and starry night", day: "#6cbcf0", night: "#3a2f6b" },
   { id: "aurora", name: "Aurora Holiday", hint: "Snowy mountains, northern lights and a sleigh now and then", day: "#0e3a2b", night: "#062a2c" },
   { id: "comic", name: "Pop Art Comic", hint: "Halftone skies, an inked city, POW and a flying hero", day: "#e8202a", night: "#5a0f8f" },
   { id: "deco", name: "Art Deco 1927", hint: "Black and gold, the Chrysler crown, searchlights and fireworks", day: "#d9a441", night: "#14100a" },
+  { id: "liftoff", name: "Mission liftoff", hint: "Saturn V on the pad, Mission Control screens, every finish fires a stage", day: "#2b4ea6", night: "#04060b" },
 ];
 
 export const PACK_KEY = "lifehub-theme-pack";
@@ -86,6 +88,45 @@ function Deco({ night }: { night: boolean }) {
     return app ? installDecoSpark(app) : undefined;
   }, []);
   return <div ref={ref} className="tp-sky tp-deco" aria-hidden="true" />;
+}
+
+/* ── Mission liftoff ── */
+
+/** Jost (close to the Futura used on Apollo) and B612 Mono (made for cockpit displays) load once the pack is used. */
+const LIFTOFF_FONTS = "https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=B612+Mono:wght@400;700&display=swap";
+
+function Liftoff({ night }: { night: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const handle = useRef<LiftoffHandle | null>(null);
+  useEffect(() => {
+    if (document.querySelector("link[data-liftoff-fonts]")) return;
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = LIFTOFF_FONTS;
+    l.dataset.liftoffFonts = "1";
+    document.head.appendChild(l);
+  }, []);
+  useEffect(() => {
+    if (!ref.current) return;
+    handle.current = mountLiftoff(ref.current, night);
+    // the Apollo 11 flight plan drawing behind the task pop-out's header
+    document.documentElement.style.setProperty("--ml-fplines", `url("${liftoffUrl("liftoff-flightplan-lines.webp")}")`);
+    return () => {
+      handle.current?.destroy();
+      handle.current = null;
+    };
+    // mount once; mode changes go through setNight below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    handle.current?.setNight(night);
+  }, [night]);
+  // every finish fires a stage, for as long as the pack is on
+  useEffect(() => {
+    const app = ref.current?.closest(".sk-app") as HTMLElement | null;
+    return app ? installLiftoffSpark(app) : undefined;
+  }, []);
+  return <div ref={ref} className="tp-sky tp-liftoff" aria-hidden="true" />;
 }
 
 /* ── Pop Art Comic ── */
@@ -253,5 +294,6 @@ export function ThemeSky({ pack, night }: { pack: ThemePackId; night: boolean })
   if (pack === "aurora") return <Aurora night={night} />;
   if (pack === "comic") return <Comic />;
   if (pack === "deco") return <Deco night={night} />;
+  if (pack === "liftoff") return <Liftoff night={night} />;
   return null;
 }

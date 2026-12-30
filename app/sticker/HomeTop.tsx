@@ -20,6 +20,7 @@ import { MotivateButton } from "./Motivate";
 import { DirectionReadout } from "./Direction";
 import { DoneTodayPop, HabitsTasksPop, NeedsYouPop, OpenPop, type OpenSite } from "./HeaderPops";
 import type { useShortTermFocus } from "../components/FocusSection";
+import { useThemePack } from "../components/ThemeScene";
 
 const time = (d: Date) =>
   d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -308,6 +309,14 @@ export function HomeTop({
     .filter((e) => !e.allDay && e.start.length > 10 && eventStart(e) > now)
     .sort((a, b) => a.start.localeCompare(b.start))[0];
 
+  // Mission liftoff: the next event as a launch countdown beside the date
+  const pack = useThemePack();
+  const tMinus = (() => {
+    if (pack !== "liftoff" || !next) return null;
+    const m = Math.max(0, Math.round((+eventStart(next) - +now) / 60000));
+    return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  })();
+
   const weekday = now.toLocaleDateString([], { weekday: "long" });
   const date = now.toLocaleDateString([], { month: "long", day: "numeric" });
   const status = [
@@ -394,6 +403,12 @@ export function HomeTop({
               <span>{weekday}</span>, {date}
             </h1>
             <WeatherChip />
+            {tMinus && next ? (
+              <span className="ml-tminus" title={`Next: ${next.title} at ${time(eventStart(next))}`}>
+                <i>T–</i>
+                <b>{tMinus}</b> {next.title}
+              </span>
+            ) : null}
           </div>
           <p className="sk-status">{status}</p>
         </div>

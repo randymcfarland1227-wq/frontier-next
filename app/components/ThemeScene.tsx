@@ -6,17 +6,18 @@ import { ACT_S, Stage, type Slot, type WorldDef } from "./scenes/world";
 import { OLYMPUS } from "./scenes/olympus";
 import { NORTH_POLE } from "./scenes/northPole";
 import { GATSBY } from "./scenes/gatsby";
+import { MAGICIAN, MagicianTable } from "./MagicianTable";
 
 /**
  * Today › Dashboard: the animated centrepiece. Which world it shows follows the theme pack (Aurora → the North Pole,
- * everything else → Mount Olympus). Every 16 seconds the next character takes a turn, tied to one live number on the
+ * Art Deco → the Party, The Magician → his table, everything else → Mount Olympus). Every 16 seconds the next character takes a turn, tied to one live number on the
  * board; tapping the scene or the caption opens it. The drawing itself lives in ./scenes.
  */
 
 export type SceneAct = { slot: Slot; line: string; count: number; open: () => void };
 
 export function worldFor(pack: string | undefined): WorldDef {
-  return pack === "aurora" ? NORTH_POLE : pack === "deco" ? GATSBY : OLYMPUS;
+  return pack === "aurora" ? NORTH_POLE : pack === "deco" ? GATSBY : pack === "magician" ? MAGICIAN : OLYMPUS;
 }
 
 /** The theme pack the shell has put on <html data-pack>, kept in step when it changes. */
@@ -29,7 +30,12 @@ export function useThemePack(): string {
   return useSyncExternalStore(subscribePack, () => document.documentElement.dataset.pack || "classic", () => "classic");
 }
 
-function Scene({ world, acts, level }: { world: WorldDef; acts: SceneAct[]; level: MotionLevel }) {
+function Scene(props: { world: WorldDef; acts: SceneAct[]; level: MotionLevel }) {
+  // The Magician lays out the real card in HTML; every other world paints on the canvas stage.
+  return props.world.id === "magician" ? <MagicianTable acts={props.acts} level={props.level} /> : <CanvasScene {...props} />;
+}
+
+function CanvasScene({ world, acts, level }: { world: WorldDef; acts: SceneAct[]; level: MotionLevel }) {
   const back = useRef<HTMLCanvasElement>(null);
   const fore = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage | null>(null);

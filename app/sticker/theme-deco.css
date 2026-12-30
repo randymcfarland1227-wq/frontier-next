@@ -88,10 +88,10 @@ html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app {
   --tp-t1: #c25a63; --tp-t2: #2aa77e; --tp-t3: #c27652; --tp-t4: #5b7fd8; --tp-t5: #3f93a6;
   --tp-head-tx: #e6d6b8; --tp-head-glow: none;
   /* containers: midnight-navy paper, pearl ink, champagne-lined glass with a parlor and wine glow */
-  --sk-page: #0b0e19; --sk-grid: #141a2c; --sk-paper: #161b2d; --sk-side: #121628; --sk-wash: #0000004d;
+  --sk-page: #0b0e19; --sk-grid: #141a2c; --sk-paper: #161b2d; --sk-side: #121628; --sk-wash: #0b0e1938;
   --sk-ink: #f3ece0; --sk-ink-2: #c9bfae; --sk-line: #cfbea42b; --sk-hover: #cfbea414;
   --sk-tint: #5fb6c8; --sk-edge: #cfbea459; --sk-alert: #e0646c; --sk-alert-ink: #ffb8bd; --sk-on-fill: #0c0f1a;
-  --sk-needs: #d9ac62; --sk-needs-soft: #3a2e1a; --sk-done: #23966f; --sk-open: #4a6cc4; --sk-habit: #2f8a9e;
+  --sk-needs: #b85560; --sk-needs-soft: #3a1c24; --sk-done: #23966f; --sk-open: #4a6cc4; --sk-habit: #2f8a9e;
   --sk-sched: #b0664a; --sk-ground: #9a7a3a; --sk-marvel: #b04a58; --sk-ops: #a05a40; --sk-focus: #c09048; --sk-role: #5a6a9a; --sk-vent: #5a8a52;
   --gl-panel-bg: linear-gradient(150deg, #19324ad9, #151a2ce0 52%, #2a1a24d9); --gl-panel-border: #cfbea452;
   --gl-panel-shadow: 0 24px 60px #000000b8, inset 0 1px 0 #ecd3a026;
@@ -356,7 +356,7 @@ html[data-pack="deco"] .sk-app .sk-side .sk-navgroup { border-top-color: #cfbea4
    colors"). Each big panel takes its section's colour as lacquer over the midnight navy, groups inside show their own
    tone clearly, and the header tiles are solid jewel plaques. ── */
 html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section {
-  --gl-panel-bg: linear-gradient(150deg, color-mix(in srgb, var(--dc-jewel) 34%, #0f1326) 0%, color-mix(in srgb, var(--dc-jewel) 14%, #10142a) 55%, color-mix(in srgb, var(--dc-jewel) 26%, #0b0e1c) 100%);
+  --gl-panel-bg: linear-gradient(150deg, color-mix(in srgb, var(--dc-jewel) 46%, #0f1326) 0%, color-mix(in srgb, var(--dc-jewel) 20%, #10142a) 55%, color-mix(in srgb, var(--dc-jewel) 34%, #0b0e1c) 100%);
   --gl-panel-border: color-mix(in srgb, var(--dc-jewel) 50%, #cfbea466);
 }
 html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section {
@@ -367,7 +367,23 @@ html[data-pack="deco"] .frontier-shell .sk-app .sk-section > .sk-shead .sk-title
 html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section > .sk-shead .sk-sec { color: color-mix(in srgb, var(--dc-jewel) 35%, #e6dcc8) !important; }
 /* groups: their own tone shows, not a hint of it */
 html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group { --gl-group-mixa: 30%; --gl-group-mixb: 14%; --gl-group-a: #10142ae6; --gl-group-b: #0b0e1ccc; }
-html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group { border-color: color-mix(in srgb, var(--skf) 45%, #cfbea440) !important; }
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group {
+  border-color: color-mix(in srgb, var(--skf) 50%, #cfbea440) !important;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--skf) 42%, #0d1120) 0%, color-mix(in srgb, var(--skf) 16%, #0d1120) 70%) !important;
+  --gl-row-bg: linear-gradient(145deg, color-mix(in srgb, var(--skf) 18%, #0b0e19b3), #0b0e1999);
+  --gl-row-border: color-mix(in srgb, var(--skf) 35%, #cfbea41f);
+}
+/* Daily Brief lists: each list its own colour, rows edged in it */
+html[data-pack="deco"] .sk-app .sk-brief-section:nth-child(6n + 1) { --dcb: var(--dc-parlor); }
+html[data-pack="deco"] .sk-app .sk-brief-section:nth-child(6n + 2) { --dcb: var(--dc-wine); }
+html[data-pack="deco"] .sk-app .sk-brief-section:nth-child(6n + 3) { --dcb: var(--dc-gold); }
+html[data-pack="deco"] .sk-app .sk-brief-section:nth-child(6n + 4) { --dcb: var(--dc-emerald); }
+html[data-pack="deco"] .sk-app .sk-brief-section:nth-child(6n + 5) { --dcb: var(--dc-cobalt); }
+html[data-pack="deco"] .sk-app .sk-brief-section:nth-child(6n + 6) { --dcb: var(--dc-copper); }
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-brief-section .sk-brief-entry {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--dcb, var(--skf)) 22%, #0b0e19c7), #0b0e19a6) !important;
+  border-color: color-mix(in srgb, var(--dcb, var(--skf)) 30%, #cfbea41a) !important; border-left-color: var(--dcb, var(--skf)) !important;
+}
 html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group { --gl-group-mixa: 24%; --gl-group-mixb: 10%; }
 /* header tiles: solid jewel plaques with a lit top edge and champagne rule */
 html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro {

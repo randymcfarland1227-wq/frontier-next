@@ -17,8 +17,9 @@ import { mountAurora, type AuroraHandle } from "./auroraScene";
 import { mountDeco, type DecoHandle } from "./decoScene";
 import { installDecoSpark } from "./decoSpark";
 import { installLiftoffSpark, liftoffUrl, mountLiftoff, type LiftoffHandle } from "./liftoffScene";
+import { installCamelotSpark, mountCamelot, type CamelotHandle } from "./camelotScene";
 
-export type ThemePackId = "classic" | "aurora" | "comic" | "deco" | "liftoff";
+export type ThemePackId = "classic" | "aurora" | "comic" | "deco" | "liftoff" | "camelot";
 
 export const THEME_PACKS: { id: ThemePackId; name: string; hint: string; day: string; night: string }[] = [
   { id: "classic", name: "Classic", hint: "The original park day and starry night", day: "#6cbcf0", night: "#3a2f6b" },
@@ -26,6 +27,7 @@ export const THEME_PACKS: { id: ThemePackId; name: string; hint: string; day: st
   { id: "comic", name: "Pop Art Comic", hint: "Halftone skies, an inked city, POW and a flying hero", day: "#e8202a", night: "#5a0f8f" },
   { id: "deco", name: "Art Deco 1927", hint: "Black and gold, the Chrysler crown, searchlights and fireworks", day: "#d9a441", night: "#14100a" },
   { id: "liftoff", name: "Mission liftoff", hint: "Saturn V on the pad, Mission Control screens, every finish fires a stage", day: "#2b4ea6", night: "#04060b" },
+  { id: "camelot", name: "The Sword in the Stone", hint: "Dawn over Tintagel, a real sword rising from the stone, Arthur's stars at night", day: "#f2b54f", night: "#0d1424" },
 ];
 
 export const PACK_KEY = "lifehub-theme-pack";
@@ -127,6 +129,41 @@ function Liftoff({ night }: { night: boolean }) {
     return app ? installLiftoffSpark(app) : undefined;
   }, []);
   return <div ref={ref} className="tp-sky tp-liftoff" aria-hidden="true" />;
+}
+
+/* ── The Sword in the Stone ── */
+
+const CAMELOT_FONTS = "https://fonts.googleapis.com/css2?family=Marcellus&display=swap";
+
+function Camelot({ night }: { night: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const handle = useRef<CamelotHandle | null>(null);
+  useEffect(() => {
+    if (document.querySelector("link[data-camelot-fonts]")) return;
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = CAMELOT_FONTS;
+    l.dataset.camelotFonts = "1";
+    document.head.appendChild(l);
+  }, []);
+  useEffect(() => {
+    if (!ref.current) return;
+    handle.current = mountCamelot(ref.current, night);
+    return () => {
+      handle.current?.destroy();
+      handle.current = null;
+    };
+    // mount once; mode changes go through setNight below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    handle.current?.setNight(night);
+  }, [night]);
+  useEffect(() => {
+    const app = ref.current?.closest(".sk-app") as HTMLElement | null;
+    return app ? installCamelotSpark(app) : undefined;
+  }, []);
+  return <div ref={ref} className="tp-sky tp-camelot" aria-hidden="true" />;
 }
 
 /* ── Pop Art Comic ── */
@@ -295,5 +332,6 @@ export function ThemeSky({ pack, night }: { pack: ThemePackId; night: boolean })
   if (pack === "comic") return <Comic />;
   if (pack === "deco") return <Deco night={night} />;
   if (pack === "liftoff") return <Liftoff night={night} />;
+  if (pack === "camelot") return <Camelot night={night} />;
   return null;
 }

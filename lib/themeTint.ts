@@ -5,7 +5,8 @@
  * pearl, and every accent the nearest Deco colour (wine, copper, gold, emerald, parlor teal, cobalt, blush rose), the old
  * violet accent becoming parlor teal. Under Mission liftoff (html[data-pack="liftoff"]) the same happens with that look's
  * rule (scripts/build-liftoff-recolor.py): abort red, gold foil (amber and orange too), console teal, LOX frost and
- * wall-screen blue, hull-navy darks and flight-plan cream pales. Other looks get the colour back unchanged.
+ * wall-screen blue, hull-navy darks and flight-plan cream pales. Under The Sword in the Stone (html[data-pack="camelot"]) by
+ * scripts/build-camelot-recolor.py: crimson, sunrise gold, green, teal and sky blue. Other looks get the colour back unchanged.
  * Randy 2026-12-30: "the whole site needs to be themed".
  */
 
@@ -133,6 +134,44 @@ export function liftoffColor(c: string): string {
   return fmt(fromHls(jh / 360, nl, ns), a);
 }
 
+// The Sword in the Stone at dawn (Randy 2026-12-30): crimson, sunrise gold, green, teal, sky blue; the same rule as
+// scripts/build-camelot-recolor.py. Darks become night navy, pale fills clear sky white.
+const CM_JEWELS: Jewel[] = [[356, 0.62], [38, 0.8], [42, 0.82], [145, 0.52], [177, 0.58], [212, 0.72], [356, 0.5]];
+function cmJewelFor(h: number): Jewel {
+  if (h < 10 || h >= 340) return CM_JEWELS[0];
+  if (h < 28) return CM_JEWELS[1];
+  if (h < 70) return CM_JEWELS[2];
+  if (h < 170) return CM_JEWELS[3];
+  if (h < 205) return CM_JEWELS[4];
+  if (h < 296) return CM_JEWELS[5];
+  return CM_JEWELS[6];
+}
+
+/** The Sword in the Stone version of one colour. */
+export function camelotColor(c: string): string {
+  const p = parse(c);
+  if (!p) return c;
+  const [r, g, b, a] = p;
+  const [h, l, s] = toHls(r / 255, g / 255, b / 255);
+  const hd = h * 360;
+  if (s < 0.06 || l > 0.985 || l < 0.015) return c;
+  if (l < 0.24) {
+    if ((hd >= 190 && hd <= 300) || s < 0.3) return fmt(fromHls(222 / 360, l, Math.min(Math.max(s * 0.5, 0.12), 0.32)), a);
+    const [jh, js] = cmJewelFor(hd);
+    return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
+  }
+  if (l > 0.86) {
+    if ((hd >= 190 && hd <= 300) || s < 0.35) return fmt(fromHls(212 / 360, l, Math.min(0.45, Math.max(0.25, s * 0.5))), a);
+    const [jh, js] = cmJewelFor(hd);
+    return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
+  }
+  if (s < 0.16) return fmt(fromHls(212 / 360, l, s), a);
+  const [jh, js] = cmJewelFor(hd);
+  const ns = Math.max(js * 0.85, Math.min(s, js + 0.12));
+  const nl = Math.min(Math.max(l, 0.3), 0.74);
+  return fmt(fromHls(jh / 360, nl, ns), a);
+}
+
 const cache = new Map<string, string>();
 /** A colour set in code, in the active look's palette. Safe to call during render (no DOM writes). */
 export function tint(c: string): string;
@@ -140,9 +179,9 @@ export function tint(c: string | undefined): string | undefined;
 export function tint(c: string | undefined): string | undefined {
   if (!c || typeof document === "undefined") return c;
   const pack = document.documentElement.dataset.pack;
-  if (pack !== "deco" && pack !== "liftoff") return c;
+  if (pack !== "deco" && pack !== "liftoff" && pack !== "camelot") return c;
   const key = `${pack}:${c}`;
   let v = cache.get(key);
-  if (v === undefined) { v = pack === "deco" ? decoColor(c) : liftoffColor(c); cache.set(key, v); }
+  if (v === undefined) { v = pack === "deco" ? decoColor(c) : pack === "camelot" ? camelotColor(c) : liftoffColor(c); cache.set(key, v); }
   return v;
 }

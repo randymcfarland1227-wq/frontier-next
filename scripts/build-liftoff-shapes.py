@@ -23,7 +23,7 @@ OUT = os.path.join(ROOT, "app/sticker/theme-liftoff-shapes.css")
 SKIP = {"themes.css", "theme-deco.css", "theme-deco-recolor.css", "theme-liftoff.css", "theme-liftoff-recolor.css", "theme-liftoff-shapes.css"}
 FILES = sorted(glob.glob(os.path.join(ROOT, "app/*.css")) + glob.glob(os.path.join(ROOT, "app/sticker/*.css"))
                + glob.glob(os.path.join(ROOT, "app/components/*.css")))
-FILES = [f for f in FILES if os.path.basename(f) not in SKIP]
+FILES = [f for f in FILES if os.path.basename(f) not in SKIP and not os.path.basename(f).startswith("theme-") and not os.path.basename(f).startswith("camelot-")]  # never read another look's files
 PACK = 'html[data-pack="liftoff"]'
 
 # names that keep their round shape: lamps, dots, rings, knobs, tracks, meters, pictures, the scene itself

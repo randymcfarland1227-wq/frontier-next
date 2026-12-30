@@ -172,7 +172,7 @@ function Magician({ night }: { night: boolean }) {
 
 /* ── The Sword in the Stone ── */
 
-const CAMELOT_FONTS = "https://fonts.googleapis.com/css2?family=Marcellus&display=swap";
+const CAMELOT_FONTS = "https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap";
 
 function Camelot({ night }: { night: boolean }) {
   const ref = useRef<HTMLDivElement>(null);

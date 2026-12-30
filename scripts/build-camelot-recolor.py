@@ -4,8 +4,8 @@
 Same method as scripts/build-deco-recolor.py: reads every app style file (not the theme packs), and writes each
 declaration that names a fixed colour again under html[data-pack="camelot"], moved onto the dawn palette: navy and
 grey darks become night navy, pale fills become clear sky white, accents move to the nearest dawn colour (crimson,
-sunrise gold, green, teal, sky blue). It also turns every soft rounded corner (5 to 40px) into a crisp 2px edge, so the
-whole site takes the theme's forged, blade-cut shape; circles and pills stay round. theme-camelot.css loads after it.
+sunrise gold, green, teal, sky blue). Corners are left as the app draws them, so the
+whole site keeps its own corners. theme-camelot.css loads after it and sets the glass.
 
 Run after changing any app stylesheet:  python3 scripts/build-camelot-recolor.py
 """
@@ -156,13 +156,17 @@ def decls(body):
         if ":" not in d: continue
         prop, val = d.split(":", 1)
         prop = prop.strip(); val = val.strip()
-        # shape: soft rounded corners (5 to 40px) become crisp forged edges; circles and pills (50%, 99px+) stay
-        if re.fullmatch(r"border(-(top|bottom)-(left|right))?-radius", prop):
-            core = val.replace("!important", "").strip()
-            nums = re.findall(r"(\d+(?:\.\d+)?)px", core)
-            if nums and re.fullmatch(r"[\d.px\s/]+", core) and all(5 <= float(x) <= 40 for x in nums if float(x) > 0):
-                out.append(f"{prop}: 2px")
-            continue
+        # corners stay as the app draws them (the 2px "forged" corners read as dated, Randy 2026-12-30)
+        # the sticker look's heavy ink outlines and hard offset shadows read as dated under glass (Randy 2026-12-30:
+        # "looks like a website made in 2001"): outlines become one fine line, hard shadows a soft drop shadow
+        if "var(--sk-edge" in val:
+            imp = " !important" if "!important" in val else ""
+            if re.fullmatch(r"border(-(top|right|bottom|left))?", prop) and re.search(r"\d(\.\d+)?px\s+solid", val):
+                out.append(f"{prop}: 1px solid var(--sk-edge){imp}")
+                continue
+            if prop == "box-shadow" and re.search(r"-?\d+px\s+-?\d+px\s+0\s+var\(--sk-edge", val):
+                out.append(f"box-shadow: 0 6px 18px #00000040{imp}")
+                continue
         if not PROPS.match(prop) or not COLOR.search(val): continue
         if prop.startswith("--") and not COLOR.fullmatch(val.replace("!important", "").strip()) and "gradient" not in val and "rgb" not in val and "#" not in val:
             continue

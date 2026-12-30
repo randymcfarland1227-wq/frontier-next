@@ -255,7 +255,9 @@ export function LifeHub() {
   const [connectorSyncing, setConnectorSyncing] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   // The Magician keeps its deep cards in day mode too; only its backdrop changes to the garden (Randy 2026-12-30).
-  const magician = useThemePack() === 'magician';
+  // The Sword in the Stone does the same: its glass stays deep by day, and only its sky turns to the dawn photo.
+  const themePackNow = useThemePack();
+  const magician = themePackNow === 'magician' || themePackNow === 'camelot';
   const [ledger, saveLedgerState] = useState<CompletionLedger>({ entries: {} });
   // A refresh queued before Undo must not put its old completion list back on screen.
   const setLedger = useCallback((next: CompletionLedger) => {

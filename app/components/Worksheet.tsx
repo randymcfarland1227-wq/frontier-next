@@ -136,7 +136,7 @@ export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]
     if (n === panes.layout) return;
     // One worksheet → split or square: a fresh grid, the other squares empty (saved grids reopen from the list).
     // Back to one: you leave the grid (a saved one stays in the list as it was).
-    const { ids: next, state } = panes.layout === 1 ? freshGrid(ids[0], panes, n) : relayout(ids, { ...panes, active }, n);
+    const { ids: next, state } = panes.layout === 1 ? freshGrid(ids[0], panes, n) : relayout(ids, { ...panes, active }, n, (id) => Boolean(live(id)));
     setIds(next, n === 1 ? { ...state, grid: undefined } : state);
   };
   // Saved grids: open one, save the one on screen, start a new empty one, rename, delete.

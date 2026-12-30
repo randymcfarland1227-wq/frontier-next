@@ -18,12 +18,14 @@ import { SegTabs } from '../sticker/SegTabs';
 import { Icon } from '../sticker/Icon';
 import { MenuRow, type RowMenuItem } from './RowMenu';
 import { AddLine, Gem, lit, Near, Tick, Words } from './VisionParts';
+import { VisionDream } from './VisionDream';
 import { VisionGoalPop } from './VisionGoalPop';
 import { VisionPaste, VisionPour } from './VisionPour';
 import { VisionWindow, type Pick } from './VisionWindow';
 
 /**
- * Why › Vision. The window on the left is the table of contents; the panel beside it follows what's picked:
+ * Why › Vision opens on Dream: a blank space to find new goals in, with none of the existing ones in view (Randy, Dec 30).
+ * The window holds what he has chosen. In the window, the stained glass on the left is the table of contents; the panel beside it follows what's picked:
  * nothing (the year), the centre (the life) or a petal (one part of life). One goal opens in its own pop-out.
  */
 type Effort = { id: string; area: AreaId; title: string; week: number };
@@ -44,6 +46,7 @@ export function VisionView({ goals: hub, links, ledger, captures, onGoals }: {
   const [hover, setHover] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [pop, setPop] = useState<'pour' | 'paste' | null>(null);
+  const [mode, setMode] = useState<'dream' | 'window'>('dream');
   // Kept up here so the list is as he left it when he comes back from a part of life. On a phone the groups start folded.
   const [list, setList] = useState<ListState>(() => ({ show: 'all', shut: window.innerWidth < 760 ? GROUPS.map((g) => g.id) : [] }));
   const panel = useRef<HTMLDivElement>(null);
@@ -75,6 +78,8 @@ export function VisionView({ goals: hub, links, ledger, captures, onGoals }: {
 
   return (
     <div className="vz">
+      <SegTabs className="vz-modes" items={[{ id: 'dream', label: 'Dream' }, { id: 'window', label: 'Window', count: v.goals.length }]} value={mode} onPick={setMode} label="Vision" />
+      {mode === 'dream' ? <VisionDream sparks={v.sparks} goals={v.goals} onOpen={setOpen} onWindow={() => setMode('window')} /> : <>
       <div className="vz-top">
         <div className="vz-stage">
           <VisionWindow goals={v.goals} jewels={efforts} near={near} pick={pick} focus={open || hover} onPick={go} onOpen={setOpen} onHover={setHover} />
@@ -94,6 +99,7 @@ export function VisionView({ goals: hub, links, ledger, captures, onGoals }: {
       </div>
       {pick === null ? <Everything v={v} act={act} efforts={efforts} go={go} onPaste={() => setPop('paste')} list={list} onList={setList} /> : null}
       {pick === 'life' ? <TenParts v={v} act={act} go={go} /> : null}
+      </>}
       {opened ? <VisionGoalPop key={opened.id} goal={opened} goals={v.goals} full={act.full} onClose={() => setOpen(null)} onOpen={setOpen} /> : null}
       {pop === 'pour' ? <VisionPour goals={v.goals} year={year} onClose={() => setPop(null)} /> : null}
       {pop === 'paste' ? <VisionPaste onClose={() => setPop(null)} /> : null}
@@ -116,7 +122,7 @@ function menuFor(g: VisionGoal, act: Act): RowMenuItem[] {
   return [
     { label: 'Details…', onSelect: () => act.open(g.id) },
     { label: g.star ? 'Take it out of my three' : 'Make it one of my three', hidden: Boolean(g.doneAt) || (!g.star && act.full), onSelect: () => patchGoal(g.id, g.star ? { star: undefined } : { star: true, year: g.year || act.year }) },
-    { label: g.year ? 'Move to someday' : `Pick it for ${act.year}`, hidden: Boolean(g.doneAt), onSelect: () => flip(g, act.year) },
+    { label: g.year ? `Not for ${act.year}` : `Make it a ${act.year} goal`, hidden: Boolean(g.doneAt), onSelect: () => flip(g, act.year) },
     { label: g.doneAt ? 'Not done yet' : 'Mark it done', onSelect: () => mark(g) },
     { label: g.sort === 'big' ? 'Make it a bucket list item' : 'Make it a big goal', onSelect: () => patchGoal(g.id, { sort: g.sort === 'big' ? 'bucket' : 'big' }) },
     { label: 'Move to…', items: AREA_ORDER.filter((a) => a !== g.area).map((a) => ({ label: AREAS[a].name, onSelect: () => patchGoal(g.id, { area: a }) })) },
@@ -129,7 +135,7 @@ function GoalLine({ g, v, act, short = false, where = false }: { g: VisionGoal; 
   const step = nextStep(g);
   const after = waitingOn(g, v.goals)[0];
   const sub = g.doneAt ? `Done ${whenText(isoDay(new Date(g.doneAt)))}` : step ? `Next: ${step.text}` : after ? `Waiting on: ${after.title}` : g.picture || '';
-  // No tag means someday: saying it on every line would only be noise.
+  // No tag means not yet: saying it on every line would only be noise.
   const tag = g.doneAt ? 'Done' : whenText(g.when) || (g.year ? String(g.year) : '');
   return (
     <MenuRow as="li" items={() => menuFor(g, act)} title={g.title} className={`vz-line${g.doneAt ? ' is-done' : ''}${g.year ? '' : ' is-someday'}`} dragProps={{ onPointerEnter: () => act.hover(g.id), onPointerLeave: () => act.hover(null) }}>
@@ -202,7 +208,7 @@ function YearPanel({ v, act, go, onPour, onPaste }: { v: Vision; act: Act; go: (
       {key ? (
         <button type="button" className="vz-key" style={lit(key.goal.area)} onClick={() => act.open(key.goal.id)} onPointerEnter={() => act.hover(key.goal.id)} onPointerLeave={() => act.hover(null)}>
           <Gem goal={key.goal} />
-          <span><b>{key.goal.title}</b> opens the way for {key.opens} others.{key.goal.year ? '' : ` It isn't picked for ${year} yet.`}</span>
+          <span><b>{key.goal.title}</b> opens the way for {key.opens} others.{key.goal.year ? '' : ` It isn't one of your ${year} goals yet.`}</span>
         </button>
       ) : null}
     </>
@@ -361,7 +367,7 @@ type ListState = { show: Show; shut: string[] };
 function Everything({ v, act, efforts, go, onPaste, list: { show, shut }, onList }: { v: Vision; act: Act; efforts: Effort[]; go: (p: Pick) => void; onPaste: () => void; list: ListState; onList: (l: ListState) => void }) {
   if (!v.goals.length) return null;
   const fits: Record<Show, (g: VisionGoal) => boolean> = { all: () => true, year: (g) => Boolean(g.year) && !g.doneAt, someday: (g) => !g.year && !g.doneAt, done: (g) => Boolean(g.doneAt) };
-  const items: Array<{ id: Show; label: string }> = [{ id: 'all', label: 'All' }, { id: 'year', label: 'Picked' }, { id: 'someday', label: 'Someday' }, { id: 'done', label: 'Done' }];
+  const items: Array<{ id: Show; label: string }> = [{ id: 'all', label: 'All' }, { id: 'year', label: `For ${act.year}` }, { id: 'someday', label: 'Not yet' }, { id: 'done', label: 'Done' }];
   const mine = v.goals.filter(fits[show]);
   return (
     <section className="vz-all">

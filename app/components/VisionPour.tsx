@@ -28,7 +28,7 @@ export function VisionPour({ goals, year, onClose }: { goals: VisionGoal[]; year
       </header>
       {rows ? (
         <>
-          <p className="vz-hint">{good.length ? `Fix anything that landed in the wrong place. Tick what's for ${year}; the rest waits in someday.` : 'Nothing new in there. Everything you wrote is already in your window.'}</p>
+          <p className="vz-hint">{good.length ? `Fix anything that landed in the wrong place. Tick what's for ${year}; the rest waits for later.` : 'Nothing new in there. Everything you wrote is already in your window.'}</p>
           <ul className="vz-pour-rows">
             {rows.map((r) => (
               <li key={r.key} style={lit(r.area)}>

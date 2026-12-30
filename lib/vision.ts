@@ -8,12 +8,14 @@
  *   vision:life       the life in one line, a normal day, and a line for each year
  *   vision:area:<id>  one part of life
  *   vision:goal:<id>  a big goal or a bucket list item
+ *   vision:spark:<id> a loose thought from Dream (lib/visionDream.ts)
  * This repo is public: never write Randy's own goal text into it.
  */
 import { useEffect, useState } from 'react';
 import { BEING_EVENT, BEING_KEY } from './being';
 import type { Goal } from './goals';
 import { readSaved, writeSaved } from './storage';
+import { isSpark, readSparks, type Spark } from './visionDream';
 
 export type AreaId = 'home' | 'money' | 'work' | 'body' | 'mind' | 'spirit' | 'music' | 'people' | 'marvel' | 'adventure';
 export type Area = { id: AreaId; name: string; ask: string };
@@ -48,7 +50,7 @@ export type Step = { id: string; text: string; by?: string; lead?: number; done?
 export type Fact = { text: string; url?: string };
 export type VisionGoal = {
   kind: 'vision-goal'; id: string; title: string; area: AreaId; sort: Sort;
-  /** The year it's picked for; none = someday. */
+  /** The year he chose it for; none = not yet. */
   year?: number;
   /** One of the year's three. */
   star?: boolean;
@@ -69,7 +71,7 @@ export type AreaNote = { kind: 'vision-area'; id: AreaId; dream?: string; years?
   from?: string; at: string; gone?: boolean };
 export type DayPart = 'morning' | 'day' | 'evening' | 'night';
 export type LifeNote = { kind: 'vision-life'; line?: string; day?: Partial<Record<DayPart, string>>; years?: Record<string, string>; from?: string; at: string; gone?: boolean };
-type Rec = VisionGoal | AreaNote | LifeNote;
+type Rec = VisionGoal | AreaNote | LifeNote | Spark;
 type Store = Record<string, { at: string; kind?: string; gone?: boolean }>;
 
 export const NEAR = ['Not yet', 'A little', 'Halfway', 'Mostly', 'Living it'];
@@ -130,7 +132,7 @@ export function makeGoal(p: Pick<VisionGoal, 'title' | 'area' | 'sort'> & Partia
   return { kind: 'vision-goal', id: newId(), created: new Date().toISOString(), at: '', ...p };
 }
 
-export type Vision = { goals: VisionGoal[]; areas: Partial<Record<AreaId, AreaNote>>; life: LifeNote };
+export type Vision = { goals: VisionGoal[]; areas: Partial<Record<AreaId, AreaNote>>; life: LifeNote; sparks: Spark[] };
 const byOrder = (a: VisionGoal, b: VisionGoal) => (a.order ?? 1e9) - (b.order ?? 1e9) || a.created.localeCompare(b.created) || a.id.localeCompare(b.id);
 export function readVision(s: Store): Vision {
   const goals: VisionGoal[] = [];
@@ -142,7 +144,7 @@ export function readVision(s: Store): Vision {
     else if (rec.kind === 'vision-area') areas[(rec as AreaNote).id] = rec as AreaNote;
     else if (rec.kind === 'vision-life') life = rec as LifeNote;
   }
-  return { goals: goals.sort(byOrder), areas, life };
+  return { goals: goals.sort(byOrder), areas, life, sparks: readSparks(s) };
 }
 export function useVision(): Vision {
   const [v, set] = useState<Vision>(() => readVision(load()));
@@ -167,6 +169,7 @@ const okRecord = (key: string, r: unknown): r is Rec => {
   const x = r as { kind?: string; id?: string; title?: string; area?: AreaId };
   if (!x || typeof x !== 'object') return false;
   if (key === 'vision:life') return x.kind === 'vision-life';
+  if (key.startsWith('vision:spark:')) return isSpark(key, r);
   if (key === `vision:area:${x.id}`) return x.kind === 'vision-area' && Boolean(AREAS[x.id as AreaId]);
   return key === `vision:goal:${x.id}` && x.kind === 'vision-goal' && Boolean(x.title) && Boolean(AREAS[x.area as AreaId]);
 };
@@ -207,7 +210,7 @@ export const daysTo = (s: string, now = new Date()) => Math.round((toDate(s).get
 /* ---------- how lit a pane is ---------- */
 
 export type Stage = 'done' | 'moving' | 'planned' | 'picked' | 'someday';
-export const STAGE_NAME: Record<Stage, string> = { done: 'Done', moving: 'Moving', planned: 'Planned', picked: 'Picked', someday: 'Someday' };
+export const STAGE_NAME: Record<Stage, string> = { done: 'Done', moving: 'Moving', planned: 'Planned', picked: 'Chosen', someday: 'Not yet' };
 export const openSteps = (g: VisionGoal) => (g.steps || []).filter((s) => !s.done);
 export const nextStep = (g: VisionGoal): Step | undefined => {
   const open = openSteps(g);

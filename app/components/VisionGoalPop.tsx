@@ -77,7 +77,7 @@ export function VisionGoalPop({ goal: g, goals, full, onClose, onOpen }: {
   );
 }
 
-/** Year, then month, then day: as exact as he knows it. No year means someday. */
+/** Year, then month, then day: as exact as he knows it. No year means not yet. */
 function When({ g }: { g: VisionGoal }) {
   const [, month = '', day = ''] = (g.when || '').split('-');
   const now = planYear();
@@ -91,7 +91,7 @@ function When({ g }: { g: VisionGoal }) {
   return (
     <span className="vz-when" role="group" aria-label="When">
       <select value={y} aria-label="Year" onChange={(e) => pick(e.target.value, month, day)}>
-        <option value="">Someday</option>
+        <option value="">Not yet</option>
         {years.map((n) => <option key={n} value={n}>{n}</option>)}
       </select>
       {y ? (

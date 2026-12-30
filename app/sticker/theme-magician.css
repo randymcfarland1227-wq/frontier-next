@@ -193,7 +193,7 @@ html[data-pack="magician"] .sk-app :is(.sk-meter, .plan-subs-meter, progress) { 
 
 /* the search field: one clean glass field, not a field inside a box */
 html[data-pack="magician"] .sk-app .sk-search { background: #0e0926cc !important; border: 1px solid #ffffff2e !important; border-radius: 14px !important; box-shadow: inset 0 1px 0 #ffffff14 !important; }
-html[data-pack="magician"] .sk-app .sk-search input { background: transparent !important; border: 0 !important; }
+html[data-pack="magician"] .sk-app .sk-search input:not([type="checkbox"]):not([type="radio"]) { background: transparent !important; border: 0 !important; }
 /* Motivate keeps its own solid violet (Randy's pick) with a clear edge */
 html[data-pack="magician"] .sk-app .mv-btn { border: 1px solid #c9b2ff !important; box-shadow: 0 0 18px #8b5cf666 !important; }
 /* the site buttons in Today › Sites: glass pills like every other button */

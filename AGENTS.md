@@ -5,6 +5,34 @@ tasks and debts in it. A careless push breaks his live site and can write wrong 
 
 For how the hub fits together (goals → focus cards → lists → tasks, Doing Now, TickTick, Daily Brief, sync), read `docs/HUB_SCHEME.md`.
 
+## Read first, every task (in this order)
+1. This file.
+2. **`docs/design-system.md`**: tokens, shared parts, how a theme covers the whole site, and Randy's design rules
+   (section 1) as hard requirements. Any change that shows on screen works from it.
+3. **Life Hub history** (memory `/channel_private/life-hub-history.md` in Randy's Claude project, or the history the
+   brief gives you): what was already asked for and fixed in the area you're touching, so it doesn't come back.
+
+## How to do the work (Randy, Dec 30: "it will do one part of the ask well and than half ass the other part")
+1. **Split his ask into numbered parts**, every part he wrote, before you start. Write the list in your notes and PR.
+2. Do each part fully. A part you can't finish is said plainly, not quietly dropped or half done.
+3. Keep every existing function. Use the shared parts (`Section`, `Dialog`, `.sk-btn.is-prominent`, `MenuRow`,
+   `SegTabs`, a chunked picker) and tokens. Never type a colour, font size, radius or shadow into a component.
+4. A new pop-out uses `Dialog` (portals into `.sk-app`). A theme change covers every token in day and night and
+   every pop-out (design-system §5 coverage list).
+
+## Before you show Randy anything (all of these, every time)
+1. `node scripts/check-design.mjs`: must print `design: ok`. Contrast of every token pair in all 8 looks, no new
+   typed-in colours, no white/yellow button, no pop-out portalled to `<body>`. No install needed. Never run
+   `--write-baseline` to make a failure go away.
+2. `npm run check` and `npm run build:pages` (below). If you can't install packages, say so.
+3. Open it in a browser in **night AND day**, Classic and the active theme, at phone width and split view.
+   **Open every pop-out, menu and sheet the change touched**, and look at each.
+4. Run a design critique (design:design-critique) and an accessibility pass (design:accessibility-review) on what you
+   changed, then check it against every rule in design-system §1. Fix what Randy would push back on first.
+5. Re-read his ask. Show new looks at true size beside the old.
+6. **Report part by part**: for each numbered part, what you did and how you checked it. Nothing is "ready" until
+   every part is. Say what you could NOT check.
+
 ## What this is
 - React + TypeScript + Vite single-page app, deployed to GitHub Pages.
 - **Live:** https://randymcfarland1227-wq.github.io/frontier-next/
@@ -33,7 +61,7 @@ For how the hub fits together (goals → focus cards → lists → tasks, Doing 
 ## Before you open the PR (all must pass)
 ```
 npm ci
-npm run check        # tsc + lint baseline (3 errors / 3 warnings already known — don't add any) + saved-keys + class names + tests
+npm run check        # tsc + lint baseline (3 errors / 3 warnings already known — don't add any) + saved-keys + class names + design check + tests
 npm run build:pages
 ```
 Say in the PR exactly what you changed, what you tested, and what you could NOT test.

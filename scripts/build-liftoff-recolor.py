@@ -11,7 +11,8 @@ Black, white and transparency stay. theme-liftoff-shapes.css and theme-liftoff.c
 Design audit (Randy, Dec 30): true greys become hull steel (no plain grey boxes); a dark gold turns to hull navy as a fill and
 bronze as ink, never khaki; a pale colour used as a FILL becomes sunlit capsule white-blue while the same colour used as TEXT stays cream (day
 was turning beige); a gradient painted inside text keeps its clip (site page numbers were solid blocks); and the wide
-sticker display face becomes Jost, so titles, clocks and totals speak the Apollo lettering too.
+sticker display face becomes Jost, so titles, clocks and totals speak the Apollo lettering too; and sticker outlines and hard
+offset shadows become fine lines and soft depth.
 
 Run after changing any app stylesheet:  python3 scripts/build-liftoff-recolor.py
 """
@@ -183,8 +184,24 @@ def fonts(body):
         if re.search(r"letter-spacing\s*:\s*-", body): out.append("letter-spacing: 0")
     return out
 
+HARD = re.compile(r"(?:^|,)\s*-?\d+(?:\.\d+)?px -?[1-9]\d*(?:\.\d+)?px 0(?:px)? (?:0 )?(?:var\(--sk-(?:edge|ink)\)|#000\b)")
+OUTLINE = re.compile(r"\b(?:2|2\.5|3)px solid var\(--sk-edge\)")
+
+def soften(body):
+    """Classic's sticker outlines (2px ink lines, hard offset shadows) read as dated here: fine lines and soft depth."""
+    out = []
+    for d in re.split(r";(?![^(]*\))", body):
+        if ":" not in d: continue
+        prop, val = (x.strip() for x in d.split(":", 1))
+        imp = " !important" if "!important" in val else ""
+        if prop == "box-shadow" and HARD.search(val):
+            out.append("box-shadow: inset 0 1px 0 #ffffff1a, 0 4px 14px #02081a47" + imp)
+        elif prop.startswith("border") and OUTLINE.search(val):
+            out.append(f"{prop}: {OUTLINE.sub('1px solid var(--sk-edge)', val)}")
+    return out
+
 def decls(body):
-    out = fonts(body)
+    out = fonts(body) + soften(body)
     for d in re.split(r";(?![^(]*\))", body):
         if ":" not in d: continue
         prop, val = d.split(":", 1)

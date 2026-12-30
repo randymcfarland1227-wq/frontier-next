@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import type { SourceId, SourceSnapshot, TaskItem } from "../../lib/types";
-import type { CompletionLedger } from "../../lib/completions";
+import { computeStats, type CompletionLedger } from "../../lib/completions";
+import { CamelotStory } from "./CamelotStory";
 import { addDays, eventStart, onDay, type BillDue, type CalEvent, type ScheduleSnapshot } from "../../lib/schedule";
 import { isOverdue } from "../../lib/billEdits";
 import { loadCachedMoney, parseMoney } from "../../lib/money";
@@ -750,10 +751,22 @@ export function HubBoard({
   const pack = useThemePack();
   const world = worldFor(pack);
   const liftoff = pack === "liftoff";
+  // The Sword in the Stone has its own dashboard story: done today against what is still open in focus.
+  const camelot = pack === "camelot";
+  const doneToday = useMemo(() => (camelot ? computeStats(ledger, snapshots).today : 0), [camelot, ledger, snapshots]);
   const pole = world.id === "northPole";
   const dueBills = lateBills.length ? lateBills : soonBills;
   const party = world.id === "gatsby";
-  const acts: SceneAct[] = party
+  const magi = world.id === "magician";
+  const acts: SceneAct[] = magi
+    ? [
+        { slot: "focus", count: focusItems.length, line: focusItems.length ? `${focusItems.length} in hand · ${focusAvg}% done` : "Nothing in hand: pick what's next", open: () => openTab("focus") },
+        { slot: "week", count: weekCount, line: weekCount ? `${weekCount} things fill this week's cup` : "An empty cup: nothing planned this week", open: () => openTab("calendar") },
+        { slot: "money", count: dueBills.length, line: lateBills.length ? `${lateBills.length} late · ${billSum(lateBills)} to settle` : soonBills.length ? `${soonBills.length} due this week · ${billSum(soonBills)}` : "The coin is counted: no bills due", open: () => openTab("money") },
+        { slot: "goals", count: goalItems.length, line: goalItems.length ? `${goalItems.length} goals · ${goalAvg}% on target` : "No direction set yet", open: () => openTab("goals") },
+        { slot: "next", count: nextEv ? 1 : 0, line: nextEv ? `Next: ${nextEv.title} in ${until(+eventStart(nextEv) - +now)}` : "No more events today", open: () => openTab("calendar") },
+      ]
+    : party
     ? [
         { slot: "focus", count: focusItems.length, line: focusItems.length ? `${focusItems.length} toasts on the list · ${focusAvg}% done` : "No toasts yet: pick what's next", open: () => openTab("focus") },
         { slot: "week", count: weekCount, line: weekCount ? `${weekCount} stops on this week's road` : "An open road: nothing planned this week", open: () => openTab("calendar") },
@@ -826,17 +839,23 @@ export function HubBoard({
             <>
               {part.sum}
               <SkyClock now={now} events={today} />
-              <Panel
-                title="Olympus"
-                label={mission ? "Mission Control" : world.title}
-                icon={mission ? "🚀" : world.icon}
-                accent={mission ? "var(--ml-teal)" : world.accent}
-                meta={mission ? "Houston · live" : world.meta}
-                onOpen={() => openTab("focus")}
-                className="hb-olympus"
-              >
-                {mission ? <MissionControl data={mission} /> : <ThemeScene world={world} acts={acts} level={motion} />}
-              </Panel>
+              {camelot ? (
+                <Panel title="Olympus" label="The Sword in the Stone" icon="🗡️" accent="var(--cm-gold)" meta={`${doneToday} done today`} onOpen={() => openTab("focus")} className="hb-olympus hb-camelot">
+                  <CamelotStory done={doneToday} open={focusItems.length} hour={now.getHours()} onOpen={() => openTab("focus")} />
+                </Panel>
+              ) : (
+                <Panel
+                  title="Olympus"
+                  label={mission ? "Mission Control" : world.title}
+                  icon={mission ? "🚀" : world.icon}
+                  accent={mission ? "var(--ml-teal)" : world.accent}
+                  meta={mission ? "Houston · live" : world.meta}
+                  onOpen={() => openTab("focus")}
+                  className="hb-olympus"
+                >
+                  {mission ? <MissionControl data={mission} /> : <ThemeScene world={world} acts={acts} level={motion} />}
+                </Panel>
+              )}
               <Panel title="Short-term focus" icon="🎯" accent="#6a4fd6" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
                 <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#6a4fd6" onOpen={() => openTab("focus")} />
               </Panel>

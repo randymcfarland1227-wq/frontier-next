@@ -73,7 +73,7 @@ html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app {
     linear-gradient(180deg, #1d2338 0%, #141a2d 55%, #0d1120 100%);
   --tp-side-tx: #ece2cc; --tp-side-edge: #9a7a48;
   --tp-side-glow: inset -1px 0 0 #ecd3a01f, inset -5px 0 0 #121628, inset -6px 0 0 #cfbea433, 8px 0 34px #000000a6;
-  --tp-nav-on: linear-gradient(180deg, #3f93a6 0%, #235463 100%); --tp-nav-on-tx: #f6efe0; --tp-accent: #c9a15a;
+  --tp-nav-on: linear-gradient(180deg, #2b6a7c 0%, #1d4652 100%); --tp-nav-on-tx: #f6efe0; --tp-accent: #c9a15a;
   --tp-hero:
     radial-gradient(45% 120% at 10% 120%, #2b637266 0%, transparent 62%),
     radial-gradient(45% 120% at 90% 120%, #7a3b3f59 0%, transparent 62%),
@@ -91,7 +91,7 @@ html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app {
   --sk-page: #0b0e19; --sk-grid: #141a2c; --sk-paper: #161b2d; --sk-side: #121628; --sk-wash: #0b0e1938;
   --sk-ink: #f3ece0; --sk-ink-2: #c9bfae; --sk-line: #cfbea42b; --sk-hover: #cfbea414;
   --sk-tint: #5fb6c8; --sk-edge: #cfbea459; --sk-alert: #e0646c; --sk-alert-ink: #ffb8bd; --sk-on-fill: #0c0f1a;
-  --sk-needs: #b85560; --sk-needs-soft: #3a1c24; --sk-done: #23966f; --sk-open: #4a6cc4; --sk-habit: #2f8a9e;
+  --sk-needs: #d06a74; --sk-needs-soft: #3a1c24; --sk-done: #23966f; --sk-open: #4a6cc4; --sk-habit: #2f8a9e;
   --sk-sched: #b0664a; --sk-ground: #9a7a3a; --sk-marvel: #b04a58; --sk-ops: #a05a40; --sk-focus: #c09048; --sk-role: #5a6a9a; --sk-vent: #5a8a52;
   --gl-panel-bg: linear-gradient(150deg, #19324ad9, #151a2ce0 52%, #2a1a24d9); --gl-panel-border: #cfbea452;
   --gl-panel-shadow: 0 24px 60px #000000b8, inset 0 1px 0 #ecd3a026;
@@ -117,7 +117,7 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
     linear-gradient(180deg, #252c44 0%, #1a2034 60%, #121628 100%);
   --tp-side-tx: #f2e8d4; --tp-side-edge: #9a7a48;
   --tp-side-glow: inset -1px 0 0 #ecd3a033, inset -5px 0 0 #1a2034, inset -6px 0 0 #cfbea44d, 8px 0 30px #1a203455;
-  --tp-nav-on: linear-gradient(180deg, #3f93a6 0%, #235463 100%); --tp-nav-on-tx: #f6efe0; --tp-accent: #c9a15a;
+  --tp-nav-on: linear-gradient(180deg, #2b6a7c 0%, #1d4652 100%); --tp-nav-on-tx: #f6efe0; --tp-accent: #c9a15a;
   --tp-hero:
     radial-gradient(45% 120% at 10% 120%, #3f93a64d 0%, transparent 62%),
     radial-gradient(45% 120% at 90% 120%, #c25a6340 0%, transparent 62%),
@@ -138,7 +138,7 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
   --gl-panel-shadow: 0 24px 60px #1a203429, inset 0 1px 0 #ffffffcc;
   --gl-group-border: #8a7a624d; --gl-row-border: #8a7a6240;
   --sk-glass-rim: #8a7a6266;
-  --sk-primary-fill: linear-gradient(180deg, #3f93a6e6, #2b6372e6); --sk-primary-fill-hi: linear-gradient(180deg, #4aa5b9f0, #307083f0);
+  --sk-primary-fill: linear-gradient(180deg, #2b6a7cf2, #1d4652f2); --sk-primary-fill-hi: linear-gradient(180deg, #307588f5, #214f5cf5);
   --sk-primary-rim: #1f4a56; --sk-primary-tx: #f6efe0; --sk-primary-glow: 0 4px 14px #2b637240;
   --hb-fx-1: #ecd3a0; --hb-fx-2: #e08a6a; --hb-fx-3: #fff4dc;
 }
@@ -337,7 +337,7 @@ html[data-pack="deco"] .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-na
 html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] > .sk-icon,
 html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] .sk-siteico {
   color: #f6efe0 !important;
-  background: radial-gradient(circle at 35% 28%, #ffffff40, transparent 58%), linear-gradient(160deg, #4aa5b9, #235463) !important;
+  background: radial-gradient(circle at 35% 28%, #ffffff33, transparent 58%), linear-gradient(160deg, #3a8799, #1d4652) !important;
   box-shadow: 0 0 0 1.5px #cfbea4, 0 0 0 4px #cfbea426, 0 4px 14px #3f93a659 !important;
 }
 html[data-pack="deco"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi :is(.sk-navl, .sk-navs) { color: #ddd2bd !important; opacity: 1; }
@@ -440,7 +440,7 @@ html[data-pack="deco"] .sk-app .plan-panel-compact .plan-before-add .plan-panel-
   background: color-mix(in srgb, var(--dcj) 38%, #121729) !important; color: #f6efe0 !important; border: 1px solid color-mix(in srgb, var(--dcj) 70%, #cfbea4) !important;
 }
 html[data-pack="deco"] .sk-app .plan-panel-compact .plan-lock-kinds button.is-on {
-  background: linear-gradient(180deg, #3f93a6, #235463) !important; color: #f6efe0 !important; box-shadow: inset 0 0 0 1px #cfbea480;
+  background: linear-gradient(180deg, #2b6a7c, #1d4652) !important; color: #f6efe0 !important; box-shadow: inset 0 0 0 1px #cfbea480;
 }
 html[data-pack="deco"] .sk-app .plan-panel-compact .plan-subs-meter { background: #2aa77e33 !important; }
 html[data-pack="deco"] .sk-app .plan-panel-compact .plan-panel-detail { border-left-color: var(--dc-wine) !important; background: linear-gradient(90deg, #7a3b3f40, #7a3b3f12) !important; }
@@ -505,6 +505,12 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk
 /* pop-outs that are dark by design stay solid (the + quick add let the page show through) */
 html[data-pack="deco"] .sk-app :is(.qa-pop, .mqa-pop) {
   background: linear-gradient(165deg, #172a3c 0%, #131829 50%, #24161e 100%) !important;
+  /* always dark, so its text uses the night inks in day too (the chosen type tab was navy on navy) */
+  --sk-ink: #f3ece0; --sk-ink-2: #ddd3c1; --sk-line: #cfbea433; --sk-hover: #cfbea414; --sk-paper: #161b2d; --sk-edge: #cfbea459;
+  --sk-tint: #5fb6c8; --sk-on-fill: #0c0f1a;
+  --sk-primary-fill: linear-gradient(180deg, #2b6a7cf2, #1d4652f2); --sk-primary-fill-hi: linear-gradient(180deg, #307588f5, #214f5cf5);
+  --sk-primary-rim: #cfbea48c; --sk-primary-tx: #f6efe0;
+  color: var(--sk-ink);
 }
 /* task pop-out in day: readable priority switch and footer buttons */
 html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-levels { background: #31364c1a !important; box-shadow: inset 0 0 0 1px #8a7a6259; }
@@ -513,6 +519,51 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .pl
 html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-actions > .plan-panel-action:first-child { color: #6a3a26 !important; }
 html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-actions {
   background: linear-gradient(90deg, #c276521f, #fbf7ef 40%, #fbf7ef 60%, #2aa77e1a) !important;
+}
+
+
+/* ── Today panel (Daily Brief and every other Today tab) in dark, many-coloured gold (Randy 2026-12-30: "i want the
+   daily brief and misc tabs back to that like darker like multicolored gold color"; Doing Now & Sites keeps its blue). ── */
+html[data-pack="deco"] .sk-app #sk-brief { --dc-jewel: var(--dc-gold); }
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-brief {
+  --gl-panel-bg:
+    radial-gradient(60% 80% at 0% 0%, #c9a15a47, transparent 60%),
+    radial-gradient(45% 70% at 100% 100%, #c276523d, transparent 62%),
+    radial-gradient(40% 60% at 100% 0%, #2aa77e24, transparent 60%),
+    radial-gradient(40% 60% at 0% 100%, #c25a6324, transparent 62%),
+    linear-gradient(150deg, #211a10f2 0%, #14100bf2 45%, #0f1712f0 75%, #1c1012f2 100%);
+  --gl-panel-border: #c9a15a99;
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-brief {
+  --gl-panel-bg:
+    radial-gradient(60% 80% at 0% 0%, #c9a15a59, transparent 60%),
+    radial-gradient(45% 70% at 100% 100%, #c2765240, transparent 62%),
+    radial-gradient(40% 60% at 100% 0%, #2aa77e2e, transparent 60%),
+    linear-gradient(150deg, #e6cd96 0%, #efdfba 45%, #e4e2c2 75%, #eccfbd 100%);
+  --gl-panel-border: #a8813f;
+}
+
+/* inside it, the groups let the gold show through and the rows sit as dark lacquer with their own colour edge */
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-brief .sk-group {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--skf) 14%, #c9a15a1f) 0%, #0a080614 70%) !important;
+  border-color: color-mix(in srgb, var(--skf) 35%, #c9a15a66) !important;
+}
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app #sk-brief .sk-brief-section .sk-brief-entry {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--dcb, var(--skf)) 16%, #14100bd9), #120e0abf) !important;
+  border-color: color-mix(in srgb, var(--dcb, var(--skf)) 28%, #c9a15a2e) !important;
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk-brief .sk-group {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--skf) 35%, #f3e3bf) 0%, #f6ead0cc 70%) !important;
+  border-color: color-mix(in srgb, var(--skf) 35%, #a8813f) !important;
+}
+
+/* the night-before heads-up card in Daily Rhythm: dark gold lacquer with a midnight glow, not a bright teal block */
+html[data-pack="deco"] .sk-app #sk-brief .sk-hu {
+  background:
+    radial-gradient(420px 220px at 100% 0, #5b7fd833, transparent 70%),
+    radial-gradient(380px 200px at 0 100%, #c9a15a33, transparent 70%),
+    linear-gradient(140deg, #241c11 0%, #16120d 55%, #121628 100%) !important;
+  border: 1px solid #c9a15a80 !important; color: #f3ece0;
 }
 
 /* ── Gold spark when something is finished (decoSpark.ts draws into this layer) ── */

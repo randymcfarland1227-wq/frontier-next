@@ -248,6 +248,22 @@ html[data-pack="magician"] .sk-app .qa-side.is-money { --c: #3cc77f !important; 
 html[data-pack="magician"] .sk-app :is(.qa-pop, .mqa-pop) [class*="tile"] { background: #140d30cc !important; border: 1px solid color-mix(in srgb, var(--c, #f0be3c) 55%, #ffffff1a) !important; border-radius: 14px !important; color: #fff8e6 !important; }
 html[data-pack="magician"] .sk-app :is(.qa-pop, .mqa-pop) [class*="tile"]:hover { border-color: var(--c, #f0be3c) !important; box-shadow: 0 0 16px color-mix(in srgb, var(--c, #f0be3c) 40%, transparent) !important; }
 
+/* ── Every page, not only Home: the world shows behind (no grid or flat fill), and each page's own boxes are glass ── */
+html[data-pack="magician"] .frontier-shell .sk-app .sk-main { background: transparent !important; background-image: none !important; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-main :is(.mnx-tabs, .mnx-subbar, .mnx-tiles, .cs-card, .dbt-sum-total, .lp-strip, .sk-page-head) {
+  background: var(--mg-glass) !important; border: 1px solid var(--mg-hair) !important; border-radius: 18px !important;
+  box-shadow: 0 16px 40px #00000059, inset 0 1px 0 #fff2c41a !important; -webkit-backdrop-filter: var(--mg-blur); backdrop-filter: var(--mg-blur);
+}
+html[data-pack="magician"] .frontier-shell .sk-app .sk-main :is(.dbt-tile, .mnx-tile, .num) {
+  background: var(--mg-glass-2) !important; border: 1px solid #ffffff1f !important; border-radius: 14px !important; box-shadow: inset 0 1px 0 #ffffff14 !important;
+}
+html[data-pack="magician"] .frontier-shell .sk-app .sk-main .mnx-tab { border-radius: 14px !important; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-main .mnx-tab:is(.is-on, [aria-selected="true"], [aria-current="page"]) { box-shadow: 0 0 0 1px #c9b2ff, 0 0 18px #8b5cf666 !important; }
+/* pages that show another of Randy's sites (Body, Music, Why) sit in a glass frame; inside is that site's own look */
+html[data-pack="magician"] .frontier-shell .sk-app .sk-main .why-flow-frame { border: 1px solid var(--mg-hair) !important; border-radius: 18px !important; overflow: hidden; box-shadow: 0 20px 50px #00000073 !important; }
+html[data-pack="magician"] .sk-app .sk-btn.is-prominent:not(.qa-plus) { background: linear-gradient(180deg, #2fc078, #138a4e) !important; color: #04170c !important; }
+html[data-pack="magician"] .sk-app :is(.qa-chunk, .mqa-chunk) > :not(button) { border-color: #ffffff1f !important; }
+
 /* ── Dashboard (Today › Dashboard): glass boxes with a colour crown, and the Magician's table ── */
 html[data-pack="magician"] .frontier-shell .sk-app #sk-board.hb-v7 > .hb-panel {
   background: var(--mg-glass) !important; border: 1px solid #ffffff1f !important; border-radius: 22px !important;

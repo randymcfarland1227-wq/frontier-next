@@ -24,8 +24,8 @@ export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandl
   const g = cv.getContext("2d")!;
   let night = night0;
   let w = 0, h = 0, dpr = 1, raf = 0, last = 0, t = 0;
-  let lemnAt = 8 + Math.random() * 10;
-  const motes: Mote[] = Array.from({ length: 54 }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 1.2, p: Math.random() * 6.28, v: 0.004 + Math.random() * 0.01 }));
+  let lemnAt = 3 + Math.random() * 4;
+  const motes: Mote[] = Array.from({ length: 120 }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 1.2, p: Math.random() * 6.28, v: 0.004 + Math.random() * 0.01 }));
 
   // the photo fades in once loaded, and again on each switch between night and day
   let want = "";
@@ -59,7 +59,7 @@ export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandl
         m.x += Math.sin(t * 0.4 + m.p) * 0.0006;
         if (m.y < -0.03) { m.y = 1.03; m.x = Math.random(); }
       }
-      const a = ((Math.sin(t * 1.4 + m.p) + 1) / 2) * (night ? 0.75 : 0.35);
+      const a = ((Math.sin(t * 1.4 + m.p) + 1) / 2) * (night ? 0.95 : 0.6);
       const x = m.x * w, y = m.y * h, r = m.s * (night ? 2.2 : 1.6);
       const grd = g.createRadialGradient(x, y, 0, x, y, r * 5);
       grd.addColorStop(0, rgba(night ? GOLD : SUN, a));
@@ -72,10 +72,10 @@ export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandl
       lemnAt -= dt;
       if (lemnAt < 0) {
         const k = Math.min(1, -lemnAt / 3.2), fade = -lemnAt > 4.6 ? Math.max(0, 1 - (-lemnAt - 4.6) / 1.4) : 1;
-        if (-lemnAt > 6) lemnAt = 14 + Math.random() * 16;
+        if (-lemnAt > 6) lemnAt = 9 + Math.random() * 9;
         else {
           const cx = w * 0.72, cy = h * 0.16, R = Math.min(w, h) * 0.06;
-          g.strokeStyle = rgba(GOLD, 0.45 * fade);
+          g.strokeStyle = rgba(GOLD, 0.7 * fade);
           g.lineWidth = 1.6;
           g.beginPath();
           const n = Math.floor(120 * k);

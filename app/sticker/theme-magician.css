@@ -22,10 +22,10 @@ html[data-pack="magician"] .sk-app .tp-mage { display: block; position: fixed; i
 }
 .sk-app .tp-mage > .tpm-photo.is-in { opacity: 1; }
 .sk-app .tp-mage[data-mode="night"] > .tpm-photo { filter: brightness(.86) contrast(1.06) saturate(1.4); }
-.sk-app .tp-mage[data-mode="day"] > .tpm-photo { filter: brightness(.8) saturate(1.2); }
+.sk-app .tp-mage[data-mode="day"] > .tpm-photo { filter: brightness(.92) saturate(1.22); }
 /* a soft violet dusk over the garden so text that sits straight on the world stays readable */
 .sk-app .tp-mage[data-mode="day"] { background: #07051a; }
-.sk-app .tp-mage[data-mode="day"] > canvas { background: linear-gradient(180deg, #120b2c8c 0%, #120b2c4d 40%, #120b2c73 100%); }
+.sk-app .tp-mage[data-mode="day"] > canvas { background: linear-gradient(180deg, #120b2c73 0%, #120b2c26 40%, #120b2c47 100%); }
 /* slow beams of light sweeping across, and a violet mist drifting the other way */
 .sk-app .tp-mage::before {
   content: ""; position: absolute; inset: -30%; z-index: 1; pointer-events: none; mix-blend-mode: screen;
@@ -139,10 +139,10 @@ html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-group, .sk-bucket, .s
   border-radius: 22px 22px 14px 14px !important; box-shadow: 0 10px 28px #00000052, inset 0 1px 0 #ffffff14 !important;
   position: relative; outline: none !important;
 }
-html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-group, .sk-bucket, .sk-brief-section, .sk-site, .sk-all-box, .sk-alltasks)::before {
-  content: "" !important; position: absolute; left: 22px; width: 72px !important; top: -1px; height: 2px; border-radius: 2px; pointer-events: none;
-  background: linear-gradient(90deg, var(--skf, var(--mg-gold)), transparent) !important; border: 0 !important; box-shadow: 0 0 10px var(--skf, var(--mg-gold)) !important; opacity: .9;
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-group, .sk-bucket, .sk-brief-section, .sk-site, .sk-all-box, .sk-alltasks) {
+  background: radial-gradient(70% 60% at 0% 0%, color-mix(in srgb, var(--skf, var(--mg-violet)) 22%, transparent), transparent 70%), var(--mg-glass-2) !important;
 }
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-group, .sk-bucket, .sk-brief-section, .sk-site, .sk-all-box, .sk-alltasks)::before { content: none !important; }
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-gbody, .sk-brief-sections, .sk-brief-buckets) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-ghead, .sk-listh) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-ghead, .sk-listh) :is(.sk-gtitle, .sk-foldbtn, h3, b) { color: color-mix(in srgb, var(--skf, #fbe08a) 45%, #fff8e6) !important; letter-spacing: .06em; }
@@ -258,8 +258,8 @@ html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child
 html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 5) { --c: #6f93ff !important; }
 html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 6) { --c: #3cc8e8 !important; }
 html[data-pack="magician"] .sk-app .qa-side.is-money { --c: #3cc77f !important; }
-html[data-pack="magician"] .sk-app :is(.qa-pop, .mqa-pop) [class*="tile"] { background: #140d30cc !important; border: 1px solid color-mix(in srgb, var(--c, #f0be3c) 55%, #ffffff1a) !important; border-radius: 14px !important; color: #fff8e6 !important; }
-html[data-pack="magician"] .sk-app :is(.qa-pop, .mqa-pop) [class*="tile"]:hover { border-color: var(--c, #f0be3c) !important; box-shadow: 0 0 16px color-mix(in srgb, var(--c, #f0be3c) 40%, transparent) !important; }
+html[data-pack="magician"] .sk-app :is(.qa-pop, .mqa-pop) .mqa-tile { background: #140d30cc !important; border: 1px solid color-mix(in srgb, var(--c, #f0be3c) 55%, #ffffff1a) !important; border-radius: 14px !important; color: #fff8e6 !important; }
+html[data-pack="magician"] .sk-app :is(.qa-pop, .mqa-pop) .mqa-tile:hover { border-color: var(--c, #f0be3c) !important; box-shadow: 0 0 16px color-mix(in srgb, var(--c, #f0be3c) 40%, transparent) !important; }
 
 /* ── Every page, not only Home: the world shows behind (no grid or flat fill), and each page's own boxes are glass ── */
 html[data-pack="magician"] .frontier-shell .sk-app .sk-main { background: transparent !important; background-image: none !important; }

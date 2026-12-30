@@ -58,11 +58,11 @@ html[data-pack="magician"] .sk-app {
   --mg-font-display: "Cormorant Garamond", "Cormorant", Georgia, serif;
   --mg-velvet: none; --mg-gild: linear-gradient(180deg, #fbe08a, #f0be3c 55%, #b68d1c);
 }
-html[data-pack="magician"] .frontier-shell .sk-app {
+html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app {
   --tp-base: #07051a; --tp-bg: #07051a; --tp-side: #0b0720;
   --tp-side-paint: linear-gradient(180deg, #1a1040c7, #0b0720d1);
   --tp-side-tx: #fbf3df; --tp-side-edge: #f0be3c33; --tp-side-glow: inset -1px 0 0 #f0be3c33, 10px 0 40px #00000066;
-  --tp-nav-on: linear-gradient(160deg, #9b6dff, #5b34c8); --tp-nav-on-tx: #fff; --tp-accent: #f0be3c;
+  --tp-nav-on: linear-gradient(160deg, #6d43d9, #4a2aa8); --tp-nav-on-tx: #fff; --tp-accent: #f0be3c;
   --tp-hero: var(--mg-glass); --tp-hero-edge: #f0be3c47; --tp-hero-tx: #fff8e6; --tp-hero-shadow: 0 20px 50px #0000006b, inset 0 1px 0 #fff2c41f;
   --tp-hero-sheen: none; --tp-greet-glow: 0 2px 18px #000000a6;
   --tp-ro-base: #120b2c; --tp-ro-mix: 22%; --tp-ro-tx: #fff8e6; --tp-ro-shadow: #00000059;
@@ -79,7 +79,7 @@ html[data-pack="magician"] .frontier-shell .sk-app {
   --sk-glass-rim: #ffffff29; --sk-glass-shadow: 0 6px 16px #0000004d, inset 0 1px 0 #ffffff14;
   --sk-glass-lift: 0 10px 24px #00000066, 0 0 0 1px #f0be3c66, inset 0 1px 0 #ffffff1f;
   --sk-glass-disc: #ffffff14; --sk-glass-track: #ffffff14; --sk-glass-on: #fff8e6;
-  --sk-primary-fill: linear-gradient(180deg, #2fc078, #138a4e); --sk-primary-fill-hi: linear-gradient(180deg, #45d68c, #179658);
+  --sk-primary-fill: linear-gradient(180deg, #3fd18a, #22a866); --sk-primary-fill-hi: linear-gradient(180deg, #52dc97, #2ab872);
   --sk-primary-rim: #8ff0bf; --sk-primary-tx: #04170c; --sk-primary-glow: 0 6px 20px #2fc07859;
   --hb-fx-1: #f0be3c; --hb-fx-2: #8b5cf6; --hb-fx-3: #ea3a4f;
   /* look-menu swatch and the dashboard card's four tools */
@@ -218,7 +218,7 @@ html[data-pack="magician"] .frontier-shell .sk-app .sk-side :is(.sk-navi > .sk-i
 }
 html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi[aria-current="page"] { background: none !important; box-shadow: none !important; }
 html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi[aria-current="page"] :is(> .sk-icon, .sk-siteico) {
-  color: #fff !important; background: linear-gradient(160deg, #9b6dff, #5b34c8) !important;
+  color: #fff !important; background: linear-gradient(160deg, #6d43d9, #4a2aa8) !important;
   box-shadow: 0 0 0 1.5px #c9b2ff, 0 0 18px #8b5cf699 !important;
 }
 html[data-pack="magician"] .frontier-shell .sk-app .sk-side .sk-navi :is(.sk-navl, .sk-navs) { color: #fbf3df !important; }
@@ -274,7 +274,7 @@ html[data-pack="magician"] .frontier-shell .sk-app .sk-main .mnx-tab { border-ra
 html[data-pack="magician"] .frontier-shell .sk-app .sk-main .mnx-tab:is(.is-on, [aria-selected="true"], [aria-current="page"]) { box-shadow: 0 0 0 1px #c9b2ff, 0 0 18px #8b5cf666 !important; }
 /* pages that show another of Randy's sites (Body, Music, Why) sit in a glass frame; inside is that site's own look */
 html[data-pack="magician"] .frontier-shell .sk-app .sk-main .why-flow-frame { border: 1px solid var(--mg-hair) !important; border-radius: 18px !important; overflow: hidden; box-shadow: 0 20px 50px #00000073 !important; }
-html[data-pack="magician"] .sk-app .sk-btn.is-prominent:not(.qa-plus):not(.mv-btn) { background: linear-gradient(180deg, #2fc078, #138a4e) !important; color: #04170c !important; }
+html[data-pack="magician"] .sk-app .sk-btn.is-prominent:not(.qa-plus):not(.mv-btn) { background: linear-gradient(180deg, #3fd18a, #22a866) !important; color: #04170c !important; }
 html[data-pack="magician"] .sk-app :is(.qa-chunk, .mqa-chunk) > :not(button) { border-color: #ffffff1f !important; }
 
 /* ── Dashboard (Today › Dashboard): glass boxes with a colour crown, and the Magician's table ── */

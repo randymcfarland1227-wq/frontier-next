@@ -5,6 +5,7 @@ import type { MotionLevel } from "./DashMotion";
 import { ACT_S, Stage, type Slot, type WorldDef } from "./scenes/world";
 import { OLYMPUS } from "./scenes/olympus";
 import { NORTH_POLE } from "./scenes/northPole";
+import { GATSBY } from "./scenes/gatsby";
 
 /**
  * Today › Dashboard: the animated centrepiece. Which world it shows follows the theme pack (Aurora → the North Pole,
@@ -15,7 +16,7 @@ import { NORTH_POLE } from "./scenes/northPole";
 export type SceneAct = { slot: Slot; line: string; count: number; open: () => void };
 
 export function worldFor(pack: string | undefined): WorldDef {
-  return pack === "aurora" ? NORTH_POLE : OLYMPUS;
+  return pack === "aurora" ? NORTH_POLE : pack === "deco" ? GATSBY : OLYMPUS;
 }
 
 /** The theme pack the shell has put on <html data-pack>, kept in step when it changes. */

@@ -198,6 +198,9 @@ export type DrawOpts = {
   alpha?: number;
   fade?: number; // 0..1 of the figure's height melted away from the feet up
   glow?: string; glowA?: number;
+  /** Poster style: flood the figure with this ink (keeping inkA of its own shading underneath), so it reads as a
+   *  silhouette edged by the rim light. Used by the Art Deco party. */
+  ink?: string; inkA?: number;
   wind?: number;
   reach?: number; // extra room (heads) around the figure for held props
   props?: (g: CanvasRenderingContext2D, P: (v: V3) => V2, j: Joints, s: number, back: boolean) => void;
@@ -1059,13 +1062,20 @@ export function drawFigure(ctx: CanvasRenderingContext2D, fig: Fig, p: Pose, o: 
 
   // ── Light the whole figure ──
   g.setTransform(1, 0, 0, 1, 0, 0);
+  if (o.ink) {
+    g.globalCompositeOperation = "source-atop";
+    g.globalAlpha = o.inkA ?? 0.9;
+    g.fillStyle = o.ink;
+    g.fillRect(0, 0, lw, lh);
+    g.globalAlpha = 1;
+  }
   // ambient tint (time of day)
   g.globalCompositeOperation = "source-atop";
   g.globalAlpha = o.light.ambA;
   g.fillStyle = o.light.amb;
   g.fillRect(0, 0, lw, lh);
-  // key light wash from the light side
-  g.globalAlpha = 0.22;
+  // key light wash from the light side (a silhouette keeps its ink flat)
+  g.globalAlpha = o.ink ? 0 : 0.22;
   const kx = lx >= 0 ? lw : 0;
   const kg = g.createLinearGradient(kx, 0, lw - kx, lh * 0.3);
   kg.addColorStop(0, o.light.key);

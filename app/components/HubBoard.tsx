@@ -743,7 +743,16 @@ export function HubBoard({
   const world = worldFor(useThemePack());
   const pole = world.id === "northPole";
   const dueBills = lateBills.length ? lateBills : soonBills;
-  const acts: SceneAct[] = pole
+  const party = world.id === "gatsby";
+  const acts: SceneAct[] = party
+    ? [
+        { slot: "focus", count: focusItems.length, line: focusItems.length ? `${focusItems.length} toasts on the list · ${focusAvg}% done` : "No toasts yet: pick what's next", open: () => openTab("focus") },
+        { slot: "week", count: weekCount, line: weekCount ? `${weekCount} stops on this week's road` : "An open road: nothing planned this week", open: () => openTab("calendar") },
+        { slot: "money", count: dueBills.length, line: lateBills.length ? `${lateBills.length} late · ${billSum(lateBills)} to settle` : soonBills.length ? `${soonBills.length} due this week · ${billSum(soonBills)}` : "The bar's settled: no bills due", open: () => openTab("money") },
+        { slot: "goals", count: goalItems.length, line: goalItems.length ? `${goalItems.length} goals · ${goalAvg}% on target` : "No high notes set yet", open: () => openTab("goals") },
+        { slot: "next", count: nextEv ? 1 : 0, line: nextEv ? `Next: ${nextEv.title} in ${until(+eventStart(nextEv) - +now)}` : "No more events today", open: () => openTab("calendar") },
+      ]
+    : pole
     ? [
         { slot: "focus", count: focusItems.length, line: focusItems.length ? `${focusItems.length} on the list · ${focusAvg}% checked off` : "The list is empty: pick what's next", open: () => openTab("focus") },
         { slot: "week", count: weekCount, line: weekCount ? `${weekCount} stops on this week's route` : "A quiet week: no stops planned", open: () => openTab("calendar") },

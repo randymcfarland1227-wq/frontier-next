@@ -1,0 +1,252 @@
+/* ══ Art Deco 1927 (Randy 2026-12-29) ════════════════════════════════════════════════════════════════════════════
+   Black lacquer and gold, the Chrysler crown behind the glass. Builds on the shared pack paint in themes.css (sidebar,
+   header, tiles, section titles) and goes further than the other packs: it also warms every container through the
+   shared colour tokens (paper, ink, glass panels, groups, rows, pop-outs, the main button) so each tab matches, and it
+   adds Deco ornament: double gold rules, stepped corner fans, a sunburst behind the header and a gold spark on every
+   finish (decoSpark.ts). Night = onyx and gold. Day = the same lacquer over a golden-hour sky with cream panels.
+   Fonts: Bodoni Moda (greeting), Josefin Sans (spaced capitals for titles); body text keeps the app's own font.
+   Refined 2026-12-30 (Randy: "looks cheap"): no painted sunburst, no shimmering gold text, quieter tile colours, one
+   solid champagne gold for type, thin double rules instead of heavy fills. */
+
+/* ── Scenery (canvas engine in decoScene.ts) ── */
+html[data-pack="deco"] .sk-app .tp-deco {
+  display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: var(--tp-bg);
+}
+.sk-app .tp-deco > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.sk-app .tp-deco > .tpd-photo {
+  opacity: 0; transition: opacity 1.6s ease; transform-origin: var(--tpd-fx, 50%) var(--tpd-fy, 45%);
+  animation: tpd-drift 70s ease-in-out infinite alternate;
+}
+.sk-app .tp-deco > .tpd-photo.is-in { opacity: 1; }
+.sk-app .tp-deco > .tpd-light { mix-blend-mode: screen; }
+html[data-scrolling] .sk-app .tp-deco > .tpd-photo { animation-play-state: paused; }
+/* film grain over everything (static), then a vignette that also darkens the top a little so the header reads */
+.sk-app .tp-deco::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .09; mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.sk-app .tp-deco::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(180deg, #00000066 0%, transparent 22%), radial-gradient(130% 100% at 55% 45%, transparent 50%, #000000a6 100%);
+}
+.sk-app .tp-deco[data-mode="day"]::after {
+  background: linear-gradient(180deg, #1a0e1e4d 0%, transparent 22%), radial-gradient(130% 100% at 55% 45%, transparent 55%, #1a0e1e80 100%);
+}
+@keyframes tpd-drift { from { transform: scale(1); } to { transform: scale(1.035); } }
+
+/* ── Palette: the --tp-* paint the shared pack rules use, plus Deco's own --dc-* ── */
+html[data-pack="deco"] .sk-app {
+  --dc-gold: #d9b26a; --dc-gold-hi: #f6dc9c; --dc-gold-lo: #8f6a2b; --dc-onyx: #0c0a07;
+  --dc-metal: linear-gradient(180deg, #efd7a0 0%, #d8b46c 55%, #b98f48 100%);
+  --dc-type: #e8cf96;
+  /* Gatsby jewels beside the gold: the green light, peacock, sapphire, ruby, amethyst and pearl */
+  --dc-emerald: #22b07e; --dc-peacock: #1fa0a8; --dc-sapphire: #4a86e8; --dc-ruby: #d6405e; --dc-amethyst: #a06ae6; --dc-pearl: #f4ecdc;
+  --dc-jewel: var(--dc-emerald);
+  --dc-rule: color-mix(in srgb, var(--dc-gold) 55%, transparent);
+  --dc-rule-soft: color-mix(in srgb, var(--dc-gold) 22%, transparent);
+  --dc-font-title: "Josefin Sans", "DM Sans", system-ui, sans-serif;
+  --dc-font-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  /* stepped corner fan, drawn for the top-left corner; mirrored copies via the four background layers below */
+  --dc-fan: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/svg%3E");
+  --dc-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(-1 0 0 1 40 0)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
+  --dc-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(1 0 0 -1 0 40)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
+  --dc-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='matrix(-1 0 0 -1 40 40)'%3E%3Cg fill='none' stroke='%23e3bd70' stroke-width='1'%3E%3Cpath d='M1 39V1h38'/%3E%3Cpath d='M5 39V5h34' opacity='.55'/%3E%3Cpath d='M5 18a13 13 0 0 1 13-13' /%3E%3Cpath d='M5 12a7 7 0 0 1 7-7'/%3E%3Cpath d='M5 5l9 9M5 5l4 11M5 5l11 4' opacity='.8'/%3E%3C/g%3E%3Crect x='0' y='0' width='3' height='3' fill='%23f6dc9c'/%3E%3C/g%3E%3C/svg%3E");
+  /* a short double rule with a diamond, after each section title */
+  --dc-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 10'%3E%3Cg stroke='%23d9b26a' stroke-width='1' fill='none'%3E%3Cpath d='M0 3.5h24M0 6.5h24M40 3.5h24M40 6.5h24' opacity='.75'/%3E%3C/g%3E%3Cpath d='M32 0l5 5-5 5-5-5z' fill='%23e9c77b'/%3E%3Cpath d='M32 2.6l2.4 2.4-2.4 2.4-2.4-2.4z' fill='%230c0a07'/%3E%3C/svg%3E");
+  /* stepped ziggurat cap on each header tile */
+  --dc-step: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 8'%3E%3Cpath d='M0 8V6h8V4h8V2h12v2h8v2h8v2z' fill='%23d9b26a'/%3E%3C/svg%3E");
+}
+
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app {
+  --tp-base: #050403; --tp-bg: #050403;
+  --tp-side: #0b0906;
+  --tp-side-paint:
+    repeating-linear-gradient(90deg, transparent 0 13px, #d9b26a0a 13px 14px),
+    radial-gradient(120% 40% at 50% 0%, #3a2a1280 0%, transparent 70%),
+    linear-gradient(180deg, #16120b 0%, #0b0906 55%, #060504 100%);
+  --tp-side-tx: #f3e6c8; --tp-side-edge: #b8913f;
+  --tp-side-glow: inset -1px 0 0 #f6dc9c22, inset -5px 0 0 #0b0906, inset -6px 0 0 #d9b26a3d, 8px 0 34px #000000a6;
+  --tp-nav-on: linear-gradient(180deg, #1f9c72 0%, #126247 100%); --tp-nav-on-tx: #f4ecdc; --tp-accent: #e9c77b;
+  --tp-hero:
+    radial-gradient(45% 120% at 12% 120%, #22b07e30 0%, transparent 62%),
+    radial-gradient(45% 120% at 88% 120%, #d6405e26 0%, transparent 62%),
+    radial-gradient(60% 120% at 50% 130%, #c9973f2b 0%, transparent 62%),
+    linear-gradient(180deg, #0f1412f2 0%, #0b0906f2 60%, #070604f5 100%);
+  --tp-hero-edge: #c9a057; --tp-hero-tx: #fbf1da;
+  --tp-hero-shadow: inset 0 0 0 4px #0b0906, inset 0 0 0 5px #d9b26a44, inset 0 1px 0 #f6dc9c33, 0 18px 48px #000000c0;
+  --tp-hero-sheen: linear-gradient(100deg, transparent 32%, #f6dc9c1c 44%, #fff4d82a 50%, #f6dc9c1c 56%, transparent 68%);
+  --tp-greet-glow: 0 1px 0 #000, 0 0 24px #00000099;
+  --tp-ro-base: #0d0b08; --tp-ro-mix: 22%; --tp-ro-tx: #fbf1da; --tp-ro-shadow: #000000b3;
+  /* jewel tones: ruby, emerald, champagne, sapphire, amethyst */
+  --tp-t1: #d6405e; --tp-t2: #22b07e; --tp-t3: #e0b45a; --tp-t4: #4a86e8; --tp-t5: #a06ae6;
+  --tp-head-tx: #e8cf96; --tp-head-glow: none;
+  /* containers: warm onyx paper, cream ink, gold-lined glass */
+  --sk-page: #050403; --sk-grid: #120e09; --sk-paper: #15110c; --sk-side: #0b0906; --sk-wash: #0000004d;
+  --sk-ink: #f6ecd6; --sk-ink-2: #d9c9a6; --sk-line: #d9b26a2b; --sk-hover: #f6dc9c12;
+  --gl-panel-bg: linear-gradient(150deg, #0f201ad6, #0b0906c4 55%, #1a0d14c4); --gl-panel-border: #d9b26a5c;
+  --gl-panel-shadow: 0 24px 60px #000000b8, inset 0 1px 0 #f6dc9c2e;
+  --gl-group-a: #1a14090f; --gl-group-b: #0806040a; --gl-group-mixa: 14%; --gl-group-mixb: 6%; --gl-group-border: #d9b26a33;
+  --gl-group-shadow: 0 8px 26px #0000005c;
+  --gl-row-bg: linear-gradient(145deg, #f6dc9c12, #ffffff05); --gl-row-border: #d9b26a2b; --gl-row-shadow: 0 4px 14px #00000052;
+  --sk-glass-rim: #d9b26a40; --sk-glass-shadow: 0 6px 16px #00000066, inset 0 1px 0 #f6dc9c26;
+  --sk-glass-lift: 0 10px 24px #0000007a, 0 0 0 1px #d9b26a40, inset 0 1px 0 #f6dc9c33;
+  --sk-glass-disc: #f6dc9c26; --sk-glass-track: #d9b26a14; --sk-glass-on: #f6ecd6;
+  --sk-primary-fill: linear-gradient(180deg, #22b07e4d, #0f5a4040); --sk-primary-fill-hi: linear-gradient(180deg, #2fc78f66, #13704f52);
+  --sk-primary-rim: #e2c27e8c; --sk-primary-tx: #f4ecdc; --sk-primary-glow: 0 4px 16px #22b07e33;
+  /* dashboard ambient colours (DashMotion reads these) */
+  --hb-fx-1: #e9c77b; --hb-fx-2: #22b07e; --hb-fx-3: #d6405e;
+}
+
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --tp-base: #f0a860; --tp-bg: #f0a860;
+  --tp-side: #120e09;
+  --tp-side-paint:
+    repeating-linear-gradient(90deg, transparent 0 13px, #e9c77b0d 13px 14px),
+    radial-gradient(120% 40% at 50% 0%, #6a4a1c80 0%, transparent 70%),
+    linear-gradient(180deg, #1d170e 0%, #120e09 60%, #0b0906 100%);
+  --tp-side-tx: #f6ead0; --tp-side-edge: #a77d2e;
+  --tp-side-glow: inset -1px 0 0 #f6dc9c33, inset -5px 0 0 #120e09, inset -6px 0 0 #d9b26a4d, 8px 0 30px #3a1d0a55;
+  --tp-nav-on: linear-gradient(180deg, #1f9c72 0%, #126247 100%); --tp-nav-on-tx: #f4ecdc; --tp-accent: #f3d995;
+  --tp-hero:
+    radial-gradient(60% 120% at 50% 130%, #e9a64a33 0%, transparent 62%),
+    linear-gradient(180deg, #1a130bf0 0%, #120e09f0 60%, #0b0906f2 100%);
+  --tp-hero-edge: #b8913f; --tp-hero-tx: #fff6e0;
+  --tp-hero-shadow: inset 0 0 0 4px #120e09, inset 0 0 0 5px #d9b26a4d, inset 0 1px 0 #f6dc9c40, 0 16px 40px #3a1d0a73;
+  --tp-hero-sheen: linear-gradient(100deg, transparent 32%, #f6dc9c22 44%, #fff4d833 50%, #f6dc9c22 56%, transparent 68%);
+  --tp-greet-glow: 0 1px 0 #000, 0 0 24px #00000099;
+  --tp-ro-base: #120e09; --tp-ro-mix: 24%; --tp-ro-tx: #fff6e0; --tp-ro-shadow: #3a1d0a66;
+  --tp-t1: #d6405e; --tp-t2: #22b07e; --tp-t3: #e0b45a; --tp-t4: #4a86e8; --tp-t5: #a06ae6;
+  --tp-head-tx: #3a2408; --tp-head-glow: 0 1px 0 #fff3d680;
+  /* containers: cream paper, dark brown ink, amber-lined glass */
+  --sk-paper: #fdf6e6; --sk-ink: #1f170c; --sk-ink-2: #5a4628; --sk-line: #8f6a2b2e; --sk-hover: #8f6a2b12;
+  --gl-panel-bg: linear-gradient(150deg, #fff8e8d9, #fbefd4b8); --gl-panel-border: #b8913f80;
+  --gl-panel-shadow: 0 24px 60px #5a2e0a33, inset 0 1px 0 #ffffffcc;
+  --gl-group-border: #b8913f4d; --gl-row-border: #b8913f40;
+  --sk-glass-rim: #b8913f66;
+  --sk-primary-fill: linear-gradient(180deg, #f3d995e6, #d9a441d9); --sk-primary-fill-hi: linear-gradient(180deg, #f8e2a8f0, #e2b04fe6);
+  --sk-primary-rim: #8f6a2b; --sk-primary-tx: #2a1a06; --sk-primary-glow: 0 4px 14px #8f6a2b40;
+  --hb-fx-1: #f3d995; --hb-fx-2: #e98a4a; --hb-fx-3: #fff4dc;
+}
+html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-section > .sk-shead .sk-title {
+  background: none; -webkit-text-fill-color: currentColor; color: #2b1a05; text-shadow: 0 1px 0 #fff3d680, 0 0 10px #fff6e0cc;
+}
+
+/* ── Sidebar: lacquer with a gold inner rule, the brand in Deco capitals ── */
+html[data-pack="deco"] .sk-app .sk-side .sk-brand {
+  font-family: var(--dc-font-display); letter-spacing: .02em; font-weight: 500; color: var(--dc-type) !important; text-shadow: none;
+}
+html[data-pack="deco"] .sk-app .sk-side .sk-navi { border-radius: 6px !important; transition: background .25s ease, box-shadow .25s ease, transform .2s ease; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not([aria-current="page"]) { border-color: #d9b26a26 !important; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi:not([aria-current="page"]):hover { background: #d9b26a1f !important; box-shadow: inset 2px 0 0 var(--dc-gold) !important; }
+html[data-pack="deco"] .sk-app .sk-side .sk-navi[aria-current="page"] {
+  box-shadow: inset 0 1px 0 #b8f0d466, 0 0 0 1px #d9b26a, 0 4px 14px #00000080, 0 0 18px #22b07e40 !important;
+}
+html[data-pack="deco"] .sk-app .sk-sidefoot { border-top: 1px solid #d9b26a40 !important; box-shadow: 0 -4px 0 -3px #d9b26a26; }
+html[data-pack="deco"] .sk-app .sk-tabbar { border-top: 1px solid var(--dc-gold) !important; box-shadow: 0 -3px 0 -2px #d9b26a40; }
+
+/* ── Header (Home): lacquer panel, double gold rule, a fan in each corner and a sunburst rising behind ── */
+html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero { border-width: 1px !important; border-radius: 10px; }
+html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero::after {
+  content: ""; position: absolute; inset: 7px; pointer-events: none; z-index: 0;
+  background: var(--dc-fan) left top / 26px 26px no-repeat, var(--dc-tr) right top / 26px 26px no-repeat,
+    var(--dc-bl) left bottom / 26px 26px no-repeat, var(--dc-br) right bottom / 26px 26px no-repeat;
+  animation: dc-fans-in 1.1s cubic-bezier(.2, .8, .2, 1) both;
+}
+html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero::before { animation-duration: 14s; opacity: .6; }
+html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero :is(.sk-greet, .sk-hero-greet) {
+  font-family: var(--dc-font-display) !important; font-weight: 500 !important; font-style: italic; letter-spacing: .005em;
+  color: var(--dc-type) !important; -webkit-text-fill-color: currentColor;
+}
+html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-large { font-family: var(--dc-font-title); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+html[data-pack="deco"] .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-status { color: #e9dcbc !important; }
+@keyframes dc-fans-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+
+/* ── Header tiles: lacquer plaques with a stepped gold cap, a double rule and a gold sheen on hover ── */
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro {
+  position: relative; overflow: hidden; border-radius: 7px !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--skf) 30%, transparent) 0, transparent 3px),
+    linear-gradient(170deg, color-mix(in srgb, var(--skf) var(--tp-ro-mix), var(--tp-ro-base)) 0%, var(--tp-ro-base) 85%) !important;
+  border: 1px solid color-mix(in srgb, var(--dc-gold) 60%, var(--skf)) !important;
+  box-shadow: inset 0 0 0 2px var(--tp-ro-base), inset 0 0 0 3px color-mix(in srgb, var(--skf) 45%, transparent), 0 8px 20px var(--tp-ro-shadow) !important;
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s ease;
+  animation: dc-tile-in .7s cubic-bezier(.2, .8, .2, 1) both;
+}
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: 44px; height: 8px; margin-left: -22px; pointer-events: none;
+  background: var(--dc-step) center / contain no-repeat; opacity: .9;
+}
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(105deg, transparent 35%, #fff4d833 48%, #f6dc9c55 50%, #fff4d833 52%, transparent 65%);
+}
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--tp-ro-base), inset 0 0 0 3px color-mix(in srgb, var(--skf) 70%, transparent), 0 0 0 1px #f6dc9c, 0 12px 26px var(--tp-ro-shadow), 0 0 22px color-mix(in srgb, var(--skf) 40%, transparent) !important; }
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro:hover::after { transform: translateX(120%); transition: transform .9s ease; }
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-figure { font-family: var(--dc-font-title); font-weight: 700; letter-spacing: .02em; }
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-ro-top { letter-spacing: .08em; text-transform: uppercase; font-size: .78em; }
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter { background: #00000066; box-shadow: inset 0 0 0 1px #d9b26a33; border-radius: 0; }
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i { background: linear-gradient(90deg, color-mix(in srgb, var(--skf) 70%, #000), var(--skf), color-mix(in srgb, var(--skf) 50%, #fff)); border-radius: 0; }
+html[data-pack="deco"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(2) { animation-delay: .07s; }
+html[data-pack="deco"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(3) { animation-delay: .14s; }
+html[data-pack="deco"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(4) { animation-delay: .21s; }
+html[data-pack="deco"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(5) { animation-delay: .28s; }
+html[data-pack="deco"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(6) { animation-delay: .35s; }
+@keyframes dc-tile-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ── Section titles: spaced gold capitals with a double-rule flourish ── */
+html[data-pack="deco"] .sk-app .sk-section > .sk-shead .sk-title {
+  font-family: var(--dc-font-title) !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .14em !important;
+  font-size: 14.5px !important;
+}
+html[data-pack="deco"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section > .sk-shead .sk-title {
+  color: var(--dc-type) !important; -webkit-text-fill-color: currentColor; text-shadow: 0 1px 0 #000000b3 !important;
+}
+html[data-pack="deco"] .sk-app .sk-section > .sk-shead .sk-title::after {
+  content: ""; display: inline-block; width: 52px; height: 9px; margin-left: 12px; vertical-align: .1em;
+  background: var(--dc-flourish) center / contain no-repeat; -webkit-text-fill-color: initial;
+}
+html[data-pack="deco"] .sk-app .sk-section > .sk-shead:hover { background: #d9b26a14; }
+
+/* ── Containers: the big glass panels get a second gold rule just inside the edge (works with their round corners) ── */
+html[data-pack="deco"] .sk-app :is(#sk-brief, #sk-focus) { outline: 1px solid var(--dc-rule-soft); outline-offset: -6px; }
+html[data-pack="deco"] .sk-app :is(#sk-brief, #sk-focus) .sk-group { box-shadow: var(--gl-group-shadow), inset 0 1px 0 #f6dc9c1f; }
+html[data-pack="deco"] .sk-app #sk-board { outline: 1px solid var(--dc-rule-soft); outline-offset: -6px; }
+html[data-pack="deco"] .sk-app .sk-dialog { border-color: var(--dc-rule) !important; outline: 1px solid var(--dc-rule-soft); outline-offset: -6px; }
+
+/* ── Dashboard scene caption in Deco type ── */
+html[data-pack="deco"] .sk-app .ol-cap b { font-family: var(--dc-font-title); letter-spacing: .08em; text-transform: uppercase; }
+
+
+/* ── Gatsby jewels: each section, page symbol and tile carries its own colour beside the gold ── */
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(5n + 1) { --dc-jewel: var(--dc-emerald); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(5n + 2) { --dc-jewel: var(--dc-sapphire); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(5n + 3) { --dc-jewel: var(--dc-ruby); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(5n + 4) { --dc-jewel: var(--dc-peacock); }
+html[data-pack="deco"] .sk-app .sk-section:nth-of-type(5n + 5) { --dc-jewel: var(--dc-amethyst); }
+/* a jewel set in front of each section title, and the title's rule picks up the same colour */
+html[data-pack="deco"] .sk-app .sk-section > .sk-shead .sk-title::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 11px 0 2px; vertical-align: .12em; transform: rotate(45deg);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--dc-jewel) 55%, #fff) 0%, var(--dc-jewel) 45%, color-mix(in srgb, var(--dc-jewel) 60%, #000) 100%);
+  box-shadow: 0 0 0 1px #e2c27e, 0 0 12px color-mix(in srgb, var(--dc-jewel) 70%, transparent);
+}
+html[data-pack="deco"] .sk-app .sk-section > .sk-shead { box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--dc-jewel) 35%, transparent); }
+/* sidebar symbols: a jewel colour each, gold rim on the chip */
+html[data-pack="deco"] .sk-app .sk-navi:not(.is-site):nth-child(5n + 1) > .sk-icon { color: var(--dc-emerald); }
+html[data-pack="deco"] .sk-app .sk-navi:not(.is-site):nth-child(5n + 2) > .sk-icon { color: var(--dc-sapphire); }
+html[data-pack="deco"] .sk-app .sk-navi:not(.is-site):nth-child(5n + 3) > .sk-icon { color: var(--dc-ruby); }
+html[data-pack="deco"] .sk-app .sk-navi:not(.is-site):nth-child(5n + 4) > .sk-icon { color: var(--dc-peacock); }
+html[data-pack="deco"] .sk-app .sk-navi:not(.is-site):nth-child(5n + 5) > .sk-icon { color: var(--dc-amethyst); }
+html[data-pack="deco"] .sk-app:not([data-side="slim"]) .sk-navi:not(.is-site) > .sk-icon { box-shadow: inset 0 0 0 1px #d9b26a59, inset 0 1px 0 #ffffff1f; }
+html[data-pack="deco"] .sk-app .sk-navi:not(.is-site)[aria-current="page"] > .sk-icon { color: var(--dc-pearl); }
+/* tiles: the jewel shows as a lit top edge and a soft glow on hover */
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro { border-top: 2px solid color-mix(in srgb, var(--skf) 85%, #fff) !important; }
+html[data-pack="deco"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-figure { color: color-mix(in srgb, var(--skf) 30%, #fbf1da); }
+
+/* ── Gold spark when something is finished (decoSpark.ts draws into this layer) ── */
+.sk-app .dc-spark-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-pack="deco"] .sk-app :is(.sk-brand, .sk-navi, .sk-greet, .sk-hero-greet, .sk-ro, .sk-hero)::after,
+  html[data-pack="deco"] .sk-app :is(.sk-brand, .sk-navi, .sk-greet, .sk-hero-greet, .sk-ro) { animation: none !important; transition: none !important; }
+  .sk-app .tp-deco > .tpd-photo { animation: none; }
+}

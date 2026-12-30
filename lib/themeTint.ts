@@ -115,10 +115,12 @@ export function liftoffColor(c: string): string {
   const [r, g, b, a] = p;
   const [h, l, s] = toHls(r / 255, g / 255, b / 255);
   const hd = h * 360;
-  if (s < 0.06 || l > 0.985 || l < 0.015) return c;
+  if (l > 0.985 || l < 0.015) return c;
+  if (s < 0.06) return fmt(fromHls((l < 0.9 ? 222 : 214) / 360, l, l < 0.3 ? 0.46 : l < 0.9 ? 0.24 : 0.6), a); // greys: hull steel
   if (l < 0.24) {
-    if ((hd >= 190 && hd <= 300) || s < 0.3) return fmt(fromHls(222 / 360, l, Math.min(Math.max(s * 0.6, 0.14), 0.36)), a);
+    if ((hd >= 190 && hd <= 300) || s < 0.3) return fmt(fromHls(222 / 360, l, Math.min(Math.max(s * 1.1, 0.46), 0.62)), a);
     const [jh, js] = liftoffJewel(hd);
+    if (jh === 44) return fmt(fromHls(26 / 360, l, Math.min(s, 0.5)), a); // dark gold: bronze, never khaki
     return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
   }
   if (l > 0.86) {
@@ -126,7 +128,7 @@ export function liftoffColor(c: string): string {
     const [jh, js] = liftoffJewel(hd);
     return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
   }
-  if (s < 0.16) return fmt(fromHls(215 / 360, l, s), a);
+  if (s < 0.16) return fmt(fromHls(218 / 360, l, Math.max(s, 0.24)), a);
   const [jh, js] = liftoffJewel(hd);
   const ns = Math.max(js * 0.85, Math.min(s, js + 0.12));
   const nl = Math.min(Math.max(l, 0.3), 0.74);

@@ -111,6 +111,9 @@ function Liftoff({ night }: { night: boolean }) {
     handle.current = mountLiftoff(ref.current, night);
     // the Apollo 11 flight plan drawing behind the task pop-out's header
     document.documentElement.style.setProperty("--ml-fplines", `url("${liftoffUrl("liftoff-flightplan-lines.webp")}")`);
+    // the same two NASA photos fill the right side of the Home header
+    document.documentElement.style.setProperty("--ml-photo-night", `url("${liftoffUrl("liftoff-night.webp")}")`);
+    document.documentElement.style.setProperty("--ml-photo-day", `url("${liftoffUrl("liftoff-day.webp")}")`);
     return () => {
       handle.current?.destroy();
       handle.current = null;

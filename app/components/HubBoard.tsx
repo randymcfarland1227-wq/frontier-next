@@ -18,6 +18,7 @@ import { DashMotion, MOTION_LABEL, useDashMotion } from "./DashMotion";
 import { ThemeScene, useThemePack, worldFor, type SceneAct } from "./ThemeScene";
 import { MissionControl, type MissionData } from "./MissionControl";
 import { tint } from "../../lib/themeTint";
+import { Icon, type IconName } from "../sticker/Icon";
 
 /**
  * Today › Dashboard: the always-on second screen. A living wall, not a list: a sky that follows the
@@ -415,17 +416,21 @@ function BoxTools({ title, pref, update, noSize, noText }: { title: string; pref
   );
 }
 
+/** Mission liftoff: panel emoji become the app's own line icons, like engraved console legends. */
+const MISSION_ICONS: Record<string, IconName> = { "🚀": "rocket", "🎯": "target", "⏳": "clock", "💰": "wallet", "🏔️": "star", "🗓️": "calendar", "✅": "checks", "🔁": "repeat", "🍎": "apple", "🐾": "paw", "🏋️": "steps", "💧": "sprout" };
+
 function Panel({ title, label, icon, accent, meta, onOpen, className = "", children }: { title: string; label?: string; icon: string; accent: string; meta?: ReactNode; onOpen?: () => void; className?: string; children: ReactNode }) {
   const [pref, update] = useBoxPref(title);
   const { style, dropClass, dropProps } = useBoxFrame(title, pref);
   const { hold, body } = useFitText(textOf(pref), autoOf(title, pref), !pref.closed);
+  const glyph = useThemePack() === "liftoff" ? MISSION_ICONS[icon] : undefined;
   return (
     <section className={`hb-panel ${className}${pref.closed ? " is-closed" : ""}${dropClass}`} style={{ "--acc": tint(accent), ...style } as CSSProperties} {...dropProps}>
       <i className="hb-fx-light" aria-hidden="true" />
       <header className="hb-head">
         <Grip id={title} />
         <button type="button" className="hb-title" onClick={onOpen} title={`Open ${label ?? title}`}>
-          <span className="hb-chip" aria-hidden="true">{icon}</span>
+          <span className="hb-chip" aria-hidden="true">{glyph ? <Icon name={glyph} size={16} /> : icon}</span>
           <span className="hb-title-t">{label ?? title}</span>
         </button>
         {meta != null && !pref.closed ? <span className="hb-meta">{meta}</span> : null}

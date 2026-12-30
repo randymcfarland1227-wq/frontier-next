@@ -21,6 +21,8 @@ export type PanesState = {
   active: number;
   /** Split / square zoom: text size inside the squares (1 = normal). The squares themselves never change size. */
   zoom?: number;
+  /** The saved grid on screen (lib/worksheetGrids.ts), if any. Unset = an unsaved grid, kept only on this device. */
+  grid?: string;
 };
 
 /** Zoom steps for the split and square views (− / +). */
@@ -71,7 +73,8 @@ export function readPanes(): PanesState {
   }) as PanesState['tints'];
   const active = typeof s.active === 'number' && s.active >= 0 && s.active < layout ? s.active : 0;
   const zoom = typeof s.zoom === 'number' && ZOOMS.includes(s.zoom) ? s.zoom : 1;
-  return { ...EMPTY, layout, more, tints, active, zoom };
+  const grid = layout > 1 && typeof s.grid === 'string' && s.grid ? s.grid : undefined;
+  return { ...EMPTY, layout, more, tints, active, zoom, grid };
 }
 
 export const savePanes = (s: PanesState) => writeSaved('sk-worksheet-panes', s);
@@ -94,6 +97,15 @@ export function placeIn(ids: string[], square: number, id: string, layout: PaneL
   out.forEach((x, i) => { if (x === id && i !== at && i >= layout) out[i] = ''; });
   out[square] = id;
   return out;
+}
+
+/**
+ * Going from one worksheet to a split or square starts a fresh, unsaved grid (Randy, Dec 30): the worksheet on
+ * screen goes in square 1 and the other squares start empty, instead of bringing back the last grid's worksheets.
+ * Saved grids reopen from the Grids list.
+ */
+export function freshGrid(first: string, s: PanesState, layout: PaneLayout): { ids: string[]; state: PanesState } {
+  return { ids: [first, '', '', ''], state: { ...s, layout, active: 0, more: ['', '', ''], grid: undefined } };
 }
 
 /** Changing the layout: if the active square would be hidden, it moves into square 1 so it stays on screen. */

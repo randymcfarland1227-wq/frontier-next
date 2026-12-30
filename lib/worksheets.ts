@@ -42,7 +42,15 @@ export function worksheetLinkPatch(ids: string[]): { worksheet: string | undefin
 
 export const loadWorksheets = (): WorksheetStore => readSaved<WorksheetStore>(WORKSHEETS_KEY, {});
 
-function put(next: WorksheetStore) {
+/** Saved grids (lib/worksheetGrids.ts) share this store as `kind: 'grid'` records; worksheet lists skip them. */
+export const isGridRecord = (x: unknown): boolean => Boolean(x && typeof x === 'object' && (x as { kind?: unknown }).kind === 'grid');
+const sheetsOnly = (s: WorksheetStore): WorksheetStore => {
+  const out: WorksheetStore = {};
+  for (const [k, v] of Object.entries(s)) if (!isGridRecord(v)) out[k] = v;
+  return out;
+};
+
+export function putWorksheets(next: WorksheetStore) {
   writeSaved(WORKSHEETS_KEY, next);
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(WORKSHEETS_EVENT));
 }
@@ -50,27 +58,28 @@ function put(next: WorksheetStore) {
 export function newWorksheet(title = ''): string {
   const now = new Date().toISOString();
   const id = `ws-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
-  put({ ...loadWorksheets(), [id]: { id, title, html: '', created: now, at: now } });
+  putWorksheets({ ...loadWorksheets(), [id]: { id, title, html: '', created: now, at: now } });
   return id;
 }
 
 export function saveWorksheet(id: string, patch: Partial<Pick<Worksheet, 'title' | 'html' | 'sheet' | 'view'>>) {
   const s = loadWorksheets();
   const prev = s[id];
-  if (!prev || prev.gone) return;
-  put({ ...s, [id]: { ...prev, ...patch, at: new Date().toISOString() } });
+  if (!prev || prev.gone || isGridRecord(prev)) return;
+  putWorksheets({ ...s, [id]: { ...prev, ...patch, at: new Date().toISOString() } });
 }
 
 export function deleteWorksheet(id: string) {
   const s = loadWorksheets();
   if (!s[id]) return;
-  put({ ...s, [id]: { ...s[id], html: '', sheet: undefined, gone: true, at: new Date().toISOString() } });
+  putWorksheets({ ...s, [id]: { ...s[id], html: '', sheet: undefined, gone: true, at: new Date().toISOString() } });
 }
 
+/** Worksheet documents only (saved grids left out). */
 export function useWorksheets(): WorksheetStore {
-  const [store, setStore] = useState<WorksheetStore>(() => loadWorksheets());
+  const [store, setStore] = useState<WorksheetStore>(() => sheetsOnly(loadWorksheets()));
   useEffect(() => {
-    const on = () => setStore(loadWorksheets());
+    const on = () => setStore(sheetsOnly(loadWorksheets()));
     window.addEventListener(WORKSHEETS_EVENT, on);
     window.addEventListener('lifehub:synced', on);
     return () => {

@@ -387,6 +387,11 @@ html[data-pack="deco"] .sk-app .sk-wst-swatches button.is-on { border-color: rgb
 html[data-pack="deco"] .sk-app .sk-wst-swatches button.is-on span { outline: 2px solid #89f0ca; }
 html[data-pack="deco"] .sk-app .sk-wst-preview.is-night { color: #f4f2eb; }
 html[data-pack="deco"] .sk-app .sk-wst-preview.is-day { color: #262421; }
+html[data-pack="deco"] .sk-app .sk-ws-gridbar.is-saved { border-color: color-mix(in srgb, #89f0ca 45%, var(--sk-line)); }
+html[data-pack="deco"] .sk-app .sk-ws-gridbar.is-saved .sk-ws-gridmark { color: #89f0ca; }
+html[data-pack="deco"] .sk-app .sk-ws-gridname:focus { border-color: color-mix(in srgb, #89f0ca 60%, var(--sk-line)); }
+html[data-pack="deco"] .sk-app .sk-ws-gridlist .sk-ws-glyph { color: #89f0ca; }
+html[data-pack="deco"] .sk-app .sk-dir-title .sk-ws-gridmark { color: #f0e4cc; }
 
 /* app/components/year-timeline.css */
 html[data-pack="deco"] .sk-app .yt-view { --yt-ink: #fbf8f2; --yt-ink-2: #98b3e2; --yt-lab-bg: rgba(32, 28, 22, 0.86); border: 1px solid rgba(137, 175, 240, 0.22); background: radial-gradient(circle at 12% 0%, rgba(111, 237, 191, 0.28) 0, transparent 420px),

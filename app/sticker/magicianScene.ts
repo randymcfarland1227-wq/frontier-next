@@ -16,7 +16,7 @@ const GOLD = [251, 224, 138], SUN = [255, 250, 228];
 const rgba = (c: number[], a: number) => "rgba(" + c.join(",") + "," + a + ")";
 
 /** Pieces cut from the real 1909 card (public/themes/magician-*.webp), handed to the stylesheet as --mg-i-* images. */
-const PIECES = ["swag", "garland-r", "lemn", "wand", "md-wand", "md-cup", "md-pent", "md-sword", "md-lemn", "md-rose"];
+const PIECES = ["swag", "swag-l", "garland-r", "lemn", "wand", "md-wand", "md-cup", "md-pent", "md-sword", "md-lemn", "md-rose"];
 
 export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandle {
   const root = document.documentElement;

@@ -335,20 +335,18 @@ html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero) {
 }
 html[data-pack="magician"] .frontier-shell .sk-app .sk-side { border-right: 1.5px solid #e0aa2e8c !important; background: linear-gradient(180deg, #2a1424cc, #0d0a1fd9) !important; }
 
-/* rose swags from the card hang over the top corners of the header and every section, swaying a little */
+/* rose swags from the card hang over the top corners of the header and every section, swaying a little.
+   They sit above the frame's top edge so they never cover a title or a button. */
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::before,
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::after {
-  content: "" !important; position: absolute; top: -30px; width: 230px; height: 70px; z-index: 3; pointer-events: none;
-  background: var(--mg-i-swag) right top / contain no-repeat !important; border: 0 !important; box-shadow: none !important;
-  filter: drop-shadow(0 4px 6px #0000008c); transform-origin: 90% 0; animation: mg-sway 9s ease-in-out infinite alternate;
-  display: block !important; opacity: 1 !important; -webkit-mask: none !important; mask: none !important; inset: auto;
+  content: "" !important; position: absolute; inset: auto; top: -40px; width: 170px; height: 50px; z-index: 3; pointer-events: none;
+  border: 0 !important; box-shadow: none !important; display: block !important; opacity: 1 !important; -webkit-mask: none !important; mask: none !important;
+  filter: drop-shadow(0 4px 6px #0000008c); animation: mg-sway 9s ease-in-out infinite alternate;
 }
-html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::after { right: -16px; top: -30px; }
-html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::before { left: -16px; top: -30px; transform: scaleX(-1); transform-origin: 10% 0; animation-name: mg-sway-l; animation-delay: -4s; }
-html[data-pack="magician"] .frontier-shell .sk-app .sk-hero::after { width: 300px; height: 92px; top: -40px; }
-html[data-pack="magician"] .frontier-shell .sk-app .sk-hero::before { width: 300px; height: 92px; top: -40px; }
-@keyframes mg-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.6deg); } }
-@keyframes mg-sway-l { from { transform: scaleX(-1) rotate(-1.4deg); } to { transform: scaleX(-1) rotate(1.6deg); } }
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::after { right: -12px !important; left: auto !important; background: var(--mg-i-swag) right top / contain no-repeat !important; transform-origin: 92% 0; }
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::before { left: -12px !important; right: auto !important; background: var(--mg-i-swag-l) left top / contain no-repeat !important; transform-origin: 8% 0; animation-delay: -4s; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero::before, html[data-pack="magician"] .frontier-shell .sk-app .sk-hero::after { width: 240px; height: 72px; top: -28px; }
+@keyframes mg-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.8deg); } }
 html[data-pack="magician"] .frontier-shell .sk-app .sk-hero > .sk-top { padding-top: 14px !important; }
 
 /* section titles: a gilt Roman numeral plaque, then a ∞ that light runs through, then the name in the card's yellow */

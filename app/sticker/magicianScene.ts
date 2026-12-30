@@ -15,7 +15,19 @@ type Mote = { x: number; y: number; s: number; p: number; v: number };
 const GOLD = [251, 224, 138], SUN = [255, 250, 228];
 const rgba = (c: number[], a: number) => "rgba(" + c.join(",") + "," + a + ")";
 
+/** Pieces cut from the real 1909 card (public/themes/magician-*.webp), handed to the stylesheet as --mg-i-* images. */
+const PIECES = ["swag", "garland-r", "lemn", "wand", "md-wand", "md-cup", "md-pent", "md-sword", "md-lemn", "md-rose"];
+
 export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandle {
+  const root = document.documentElement;
+  for (const p of PIECES) root.style.setProperty(`--mg-i-${p}`, `url("${photoUrl(`magician-${p}.webp`)}")`);
+  // his symbols drifting in the sky: three ∞ of light and the raised wand
+  const syms = ["lemn", "lemn", "wand", "lemn"].map((k, i) => {
+    const d = document.createElement("i");
+    d.className = `tpm-sym tpm-sym-${k} tpm-sym-${i + 1}`;
+    host.appendChild(d);
+    return d;
+  });
   const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const photo = document.createElement("div");
   photo.className = "tpm-photo";
@@ -110,6 +122,8 @@ export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandl
       window.removeEventListener("resize", fit);
       document.removeEventListener("visibilitychange", onVis);
       photo.remove(); cv.remove();
+      syms.forEach((d) => d.remove());
+      for (const p of PIECES) root.style.removeProperty(`--mg-i-${p}`);
     },
   };
 }

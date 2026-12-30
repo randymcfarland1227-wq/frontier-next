@@ -50,10 +50,11 @@ html[data-pack="magician"] .sk-app :is(.tp-deco, .tp-liftoff, .tp-camelot) { dis
 html[data-pack="magician"] .sk-app {
   --mg-gold: #f0be3c; --mg-gold-hi: #fbe08a; --mg-crimson: #ea3a4f; --mg-scarlet: #e85a3a; --mg-lapis: #5b84ff;
   --mg-quick: #2ec4e6; --mg-leaf: #2fc078; --mg-violet: #8b5cf6; --mg-lily: #fbf3df;
-  --mg-glass: linear-gradient(160deg, #1d1342b8 0%, #120b2cb3 55%, #0b0720bf 100%);
-  --mg-glass-2: linear-gradient(165deg, #22164ddb, #120b2ce0);
-  --mg-glass-solid: linear-gradient(165deg, #1c1340f5, #0e0924f7);
-  --mg-hair: #f0be3c47; --mg-hair-hi: #f0be3c99; --mg-blur: blur(18px) saturate(1.35);
+  --mg-glass: linear-gradient(165deg, #2a1424bf 0%, #170d24b8 45%, #0d0a1fc4 100%);
+  --mg-glass-2: linear-gradient(170deg, #2a1526e0, #140c22e6);
+  --mg-glass-solid: linear-gradient(170deg, #2a1424f7, #110b20fa);
+  --mg-hair: #f2cf3a5c; --mg-hair-hi: #f2cf3aa6; --mg-robe: #d9362a; --mg-yellow: #f2cf3a;
+  --mg-gilt: linear-gradient(135deg, #fbe9a0, #e0aa2e 30%, #fff2c4 50%, #c98f16 72%, #fbe08a); --mg-blur: blur(18px) saturate(1.35);
   --mg-font-title: "Marcellus", "Cinzel", Georgia, serif;
   --mg-font-display: "Cormorant Garamond", "Cormorant", Georgia, serif;
   --mg-velvet: none; --mg-gild: linear-gradient(180deg, #fbe08a, #f0be3c 55%, #b68d1c);
@@ -62,7 +63,7 @@ html[data-pack="magician"] .frontier-shell[data-color-mode="dark"] .sk-app {
   --tp-base: #07051a; --tp-bg: #07051a; --tp-side: #0b0720;
   --tp-side-paint: linear-gradient(180deg, #1a1040c7, #0b0720d1);
   --tp-side-tx: #fbf3df; --tp-side-edge: #f0be3c33; --tp-side-glow: inset -1px 0 0 #f0be3c33, 10px 0 40px #00000066;
-  --tp-nav-on: linear-gradient(160deg, #6d43d9, #4a2aa8); --tp-nav-on-tx: #fff; --tp-accent: #f0be3c;
+  --tp-nav-on: linear-gradient(160deg, #c22a1f, #8e170f); --tp-nav-on-tx: #fff; --tp-accent: #f0be3c;
   --tp-hero: var(--mg-glass); --tp-hero-edge: #f0be3c47; --tp-hero-tx: #fff8e6; --tp-hero-shadow: 0 20px 50px #0000006b, inset 0 1px 0 #fff2c41f;
   --tp-hero-sheen: none; --tp-greet-glow: 0 2px 18px #000000a6;
   --tp-ro-base: #120b2c; --tp-ro-mix: 22%; --tp-ro-tx: #fff8e6; --tp-ro-shadow: #00000059;
@@ -317,4 +318,135 @@ html[data-pack="magician"] .sk-app #sk-board .mg-table .ol-dots { z-index: 2; }
 @media (prefers-reduced-motion: reduce) {
   .sk-app .tp-mage > .tpm-photo, .sk-app .tp-mage::before, .sk-app .tp-mage::after,
   html[data-pack="magician"] .sk-app #sk-board :is(.mg-table-card, .mg-tool.is-on) { animation: none !important; }
+}
+
+/* ══ The Magician's own objects in the page (Randy 2026-12-30: "no connection to the magician") ═══════════════════
+   Everything below is cut from or drawn after the 1909 card: the rose swags of the arbour hang over the header and
+   each section, gilt frames edge the glass, each section carries a Roman numeral plaque and a ∞ that light runs
+   through, the header tiles carry round medallions of his tools (rose, ∞, wand, sword, cup), progress bars end in
+   the white tip of his wand, the chosen tab is his red robe, and his ∞ and wand drift through the sky. */
+
+/* gilt frames: the glass shows through, the edge is the card's gold */
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero) {
+  border: 1.5px solid transparent !important;
+  background: var(--mg-glass) padding-box, var(--mg-gilt) border-box !important;
+  box-shadow: 0 22px 56px #00000073, inset 0 0 0 5px #00000000, inset 0 0 0 6px #f2cf3a1f, inset 0 1px 0 #fff2c433 !important;
+  position: relative; overflow: visible !important;
+}
+html[data-pack="magician"] .frontier-shell .sk-app .sk-side { border-right: 1.5px solid #e0aa2e8c !important; background: linear-gradient(180deg, #2a1424cc, #0d0a1fd9) !important; }
+
+/* rose swags from the card hang over the top corners of the header and every section, swaying a little */
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::before,
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::after {
+  content: "" !important; position: absolute; top: -30px; width: 230px; height: 70px; z-index: 3; pointer-events: none;
+  background: var(--mg-i-swag) right top / contain no-repeat !important; border: 0 !important; box-shadow: none !important;
+  filter: drop-shadow(0 4px 6px #0000008c); transform-origin: 90% 0; animation: mg-sway 9s ease-in-out infinite alternate;
+  display: block !important; opacity: 1 !important; -webkit-mask: none !important; mask: none !important; inset: auto;
+}
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::after { right: -16px; top: -30px; }
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero)::before { left: -16px; top: -30px; transform: scaleX(-1); transform-origin: 10% 0; animation-name: mg-sway-l; animation-delay: -4s; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero::after { width: 300px; height: 92px; top: -40px; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero::before { width: 300px; height: 92px; top: -40px; }
+@keyframes mg-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.6deg); } }
+@keyframes mg-sway-l { from { transform: scaleX(-1) rotate(-1.4deg); } to { transform: scaleX(-1) rotate(1.6deg); } }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero > .sk-top { padding-top: 14px !important; }
+
+/* section titles: a gilt Roman numeral plaque, then a ∞ that light runs through, then the name in the card's yellow */
+html[data-pack="magician"] .sk-app { counter-reset: mg-arc; }
+html[data-pack="magician"] .sk-app .sk-section { counter-increment: mg-arc; }
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title { color: #fbe9a0 !important; text-shadow: 0 0 18px #f2cf3a40, 0 2px 8px #000000b3 !important; display: inline-flex !important; align-items: center; gap: 12px; }
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title::before {
+  content: counter(mg-arc, upper-roman) !important; font: 400 13px/1 var(--mg-font-title) !important; letter-spacing: .08em; color: #2a1406 !important;
+  padding: 5px 9px 4px !important; border-radius: 4px !important; text-shadow: 0 1px 0 #fff6cc !important; margin: 0 !important;
+  background: var(--mg-gilt) !important; box-shadow: 0 0 0 1px #6b4a00, 0 2px 8px #00000080, inset 0 1px 0 #fff6d0 !important;
+}
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title::after {
+  content: "" !important; display: inline-block !important; width: 42px; height: 20px; order: -1; margin: 0 !important;
+  background: linear-gradient(90deg, #b8860f 0%, #fbe08a 40%, #fffbe6 50%, #fbe08a 60%, #b8860f 100%) 0 0 / 300% 100% !important;
+  -webkit-mask: var(--mg-i-lemn) center / contain no-repeat; mask: var(--mg-i-lemn) center / contain no-repeat;
+  animation: mg-lemn-run 4.5s linear infinite; filter: drop-shadow(0 0 6px #f2cf3a99);
+}
+@keyframes mg-lemn-run { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title { flex-direction: row; }
+
+/* header tiles: a medallion of his tool on each, floating gently */
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro { padding-right: 58px !important; position: relative; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro::after {
+  content: "" !important; position: absolute; right: 9px; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%;
+  background: var(--mg-md) center / cover no-repeat !important; box-shadow: 0 0 0 1.5px #e0aa2e, 0 0 0 3px #00000099, 0 0 16px color-mix(in srgb, var(--skf) 60%, transparent) !important;
+  animation: mg-float 5s ease-in-out infinite alternate; display: block !important;
+}
+html[data-pack="magician"] .sk-app .sk-hero .sk-ro.tone-needs { --mg-md: var(--mg-i-md-rose); }
+html[data-pack="magician"] .sk-app .sk-hero .sk-ro.tone-done { --mg-md: var(--mg-i-md-lemn); }
+html[data-pack="magician"] .sk-app .sk-hero .sk-ro.tone-open { --mg-md: var(--mg-i-md-wand); }
+html[data-pack="magician"] .sk-app .sk-hero .sk-ro.tone-focus { --mg-md: var(--mg-i-md-sword); }
+html[data-pack="magician"] .sk-app .sk-hero .sk-ro.tone-habit { --mg-md: var(--mg-i-md-cup); }
+html[data-pack="magician"] .sk-app .sk-hero .sk-ro:nth-child(2n)::after { animation-delay: -2.5s; }
+@keyframes mg-float { from { transform: translateY(-2px) rotate(-3deg); } to { transform: translateY(2px) rotate(3deg); } }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-hero .sk-ro { border: 1px solid transparent !important; background: linear-gradient(170deg, color-mix(in srgb, var(--skf) 30%, #2a1424d9), #120b20e0) padding-box, linear-gradient(135deg, color-mix(in srgb, var(--skf) 80%, #fff), #e0aa2e 60%, color-mix(in srgb, var(--skf) 70%, #000)) border-box !important; }
+
+/* group cards: a thin gilt edge and a medallion of the suit that rules them */
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-group, .sk-bucket, .sk-brief-section, .sk-site, .sk-all-box, .sk-alltasks) {
+  border: 1px solid transparent !important;
+  background: radial-gradient(70% 60% at 0% 0%, color-mix(in srgb, var(--skf, var(--mg-robe)) 24%, transparent), transparent 70%) padding-box, var(--mg-glass-2) padding-box,
+    linear-gradient(135deg, #e0aa2e99, #f2cf3a33 40%, #e0aa2e66) border-box !important;
+}
+html[data-pack="magician"] .frontier-shell .sk-app .sk-brief-section > .sk-listh { position: relative; padding-right: 40px !important; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-brief-section > .sk-listh::after {
+  content: ""; position: absolute; right: 6px; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 50%;
+  background: var(--mg-md, var(--mg-i-md-lemn)) center / cover no-repeat; box-shadow: 0 0 0 1.5px #e0aa2e, 0 0 10px #f2cf3a59; opacity: .95;
+}
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(4n + 1) { --mg-md: var(--mg-i-md-wand); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(4n + 2) { --mg-md: var(--mg-i-md-pent); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(4n + 3) { --mg-md: var(--mg-i-md-cup); }
+html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(4n + 4) { --mg-md: var(--mg-i-md-sword); }
+
+/* progress bars end in the white tip of his wand */
+html[data-pack="magician"] .sk-app :is(.sk-meter i, .plan-subs-meter > span) { position: relative; background: linear-gradient(90deg, #b8860f, #f2cf3a 70%, #fff6cc) !important; }
+html[data-pack="magician"] .sk-app :is(.sk-meter i, .plan-subs-meter > span)::after { content: ""; position: absolute; right: -3px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px #fff6cc, 0 0 16px #f2cf3a; animation: mg-tip 2.2s ease-in-out infinite; }
+@keyframes mg-tip { 50% { box-shadow: 0 0 12px 4px #fff6cc, 0 0 24px #f2cf3a; } }
+
+/* buttons: gilt-edged pills; the chosen one is his red robe with a gold edge */
+html[data-pack="magician"] .sk-app .sk-seg > button,
+html[data-pack="magician"] .sk-app :is(.sk-link, .sk-todaybar-refresh, .sk-chip, .sk-pill, .sk-sitepick-btn) { border-color: #f2cf3a4d !important; background: #1c0f1ccc !important; }
+html[data-pack="magician"] .sk-app .sk-seg > button:is([aria-pressed="true"], [aria-selected="true"], .is-on, .on) {
+  background: radial-gradient(120% 120% at 30% 0%, #ff7a5c, transparent 60%), linear-gradient(170deg, #e0452f, #9e1c15) !important;
+  border-color: #f2cf3a !important; color: #fff8e6 !important; box-shadow: 0 0 0 1px #000000a6, 0 0 16px #d9362a8c, inset 0 1px 0 #ffffff59 !important;
+}
+html[data-pack="magician"] .sk-app .sk-btn:not(.is-prominent) { border-color: #f2cf3a59 !important; background: #1c0f1ccc !important; }
+html[data-pack="magician"] .sk-app .sk-circle { border-color: color-mix(in srgb, var(--skf, #f2cf3a) 70%, #f2cf3a) !important; }
+
+/* sidebar: the current page is his red robe ringed in gold */
+html[data-pack="magician"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi[aria-current="page"] :is(> .sk-icon, .sk-siteico) {
+  background: radial-gradient(circle at 35% 25%, #ff8a6a, transparent 55%), linear-gradient(160deg, #e0452f, #a51f17) !important;
+  box-shadow: 0 0 0 1.5px #f2cf3a, 0 0 18px #d9362a99 !important;
+}
+
+/* pop-outs: gilt edge, a rose swag on the top corner, the head lit in the card's yellow */
+html[data-pack="magician"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact, .qa-pop, .mqa-pop, .sk-dir-pop, .hp-pop) {
+  border: 1.5px solid transparent !important; background: radial-gradient(90% 40% at 50% 0%, #f2cf3a1f, transparent 70%) padding-box, var(--mg-glass-solid) padding-box, var(--mg-gilt) border-box !important;
+}
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-done { background: var(--mg-gilt) !important; }
+
+/* the sky: his ∞ and his wand drift slowly through it, lit gold (cut from the card) */
+.sk-app .tp-mage > .tpm-sym { position: absolute; z-index: 2; pointer-events: none; background: linear-gradient(135deg, #fff6cc, #f2cf3a 50%, #e0aa2e); opacity: .5; filter: drop-shadow(0 0 10px #f2cf3a); }
+.sk-app .tp-mage > .tpm-sym-lemn { width: 120px; height: 56px; -webkit-mask: var(--mg-i-lemn) center / contain no-repeat; mask: var(--mg-i-lemn) center / contain no-repeat; }
+.sk-app .tp-mage > .tpm-sym-wand { width: 44px; height: 130px; -webkit-mask: var(--mg-i-wand) center / contain no-repeat; mask: var(--mg-i-wand) center / contain no-repeat; opacity: .32; }
+.sk-app .tp-mage > .tpm-sym-1 { left: 62%; top: 9%; animation: mg-drift-a 34s ease-in-out infinite alternate; }
+.sk-app .tp-mage > .tpm-sym-2 { left: 14%; top: 58%; width: 80px; height: 38px; opacity: .3; animation: mg-drift-b 41s ease-in-out infinite alternate; }
+.sk-app .tp-mage > .tpm-sym-3 { left: 86%; top: 40%; animation: mg-drift-c 47s ease-in-out infinite alternate; }
+.sk-app .tp-mage > .tpm-sym-4 { left: 40%; top: 82%; width: 64px; height: 30px; opacity: .25; animation: mg-drift-a 52s ease-in-out infinite alternate-reverse; }
+@keyframes mg-drift-a { from { transform: translate(0, 0) rotate(-6deg); } to { transform: translate(-80px, 40px) rotate(8deg); } }
+@keyframes mg-drift-b { from { transform: translate(0, 0) rotate(4deg); } to { transform: translate(90px, -60px) rotate(-10deg); } }
+@keyframes mg-drift-c { from { transform: translate(0, 0) rotate(-12deg); } to { transform: translate(-60px, 70px) rotate(10deg); } }
+/* the light comes down from his raised wand, top left, the way it does on the card */
+.sk-app .tp-mage::before { background: repeating-conic-gradient(from 100deg at 8% -12%, transparent 0deg 6deg, #fbe08a1a 8deg 10deg, transparent 12deg 20deg) !important; }
+.sk-app .tp-mage[data-mode="day"]::before { background: repeating-conic-gradient(from 100deg at 8% -12%, transparent 0deg 6deg, #fff6cc2e 8deg 10deg, transparent 12deg 20deg) !important; }
+/* by day the sky over the garden is the card's own chrome yellow */
+.sk-app .tp-mage[data-mode="day"] > canvas { background: linear-gradient(180deg, #f2cf3a59 0%, #f2cf3a1f 26%, transparent 45%, #2a142433 100%) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-pack="magician"] .sk-app :is(.sk-section, .sk-hero)::before, html[data-pack="magician"] .sk-app :is(.sk-section, .sk-hero)::after,
+  html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title::after, html[data-pack="magician"] .sk-app .sk-hero .sk-ro::after,
+  .sk-app .tp-mage > .tpm-sym, html[data-pack="magician"] .sk-app :is(.sk-meter i, .plan-subs-meter > span)::after { animation: none !important; }
 }

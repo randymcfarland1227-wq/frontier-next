@@ -121,7 +121,8 @@ html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app 
   --sk-page: #e9f0f8; --sk-grid: #dce7f3; --sk-side: #eef4fa; --sk-tint: #1c5ea8; --sk-edge: #0d1626; --sk-alert: #a8242c; --sk-alert-ink: #6e1218;
   --sk-needs: #e04a50; --sk-needs-soft: #f7dcd6; --sk-done: #d3ecdb; --sk-open: #d6e6f6; --sk-habit: #cdeceb;
   --sk-sched: #d6e6f6; --sk-ground: #fbe7c2; --sk-marvel: #f7dcd6; --sk-ops: #fbe7c2; --sk-focus: #fbe7c2; --sk-role: #d6e6f6; --sk-vent: #d3ecdb;
-  --gl-panel-bg: linear-gradient(165deg, #f8fbfef0, #e8f0f8e6); --gl-panel-border: #0d1626;
+  /* day panels are dawn glass, warm at the top and sky blue below, never plain white boxes */
+  --gl-panel-bg: linear-gradient(170deg, #ffe7bfd1 0%, #e6f0fbd6 34%, #cfe2f6d1 100%); --gl-panel-border: #0d1626;
   --gl-panel-shadow: none;
   --gl-group-border: #0d162659; --gl-row-border: #0d162633;
   --sk-glass-rim: #0d162666;
@@ -263,6 +264,8 @@ html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-se
 
 /* ── Groups: smaller plates, cut on one corner only, a light wash of their meaning colour (an accent, never the whole page) with a bright edge on top ── */
 html[data-pack="camelot"] .sk-app .sk-group { --cm-cut: 10px; position: relative; isolation: isolate; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; }
+/* the Daily Brief is the whole day, not one "needs you" item: it takes the blue of where you are, so the main view never turns crimson */
+html[data-pack="camelot"] .sk-app .sk-group.sk-brief { --skf: var(--cm-blue); }
 html[data-pack="camelot"] .sk-app .sk-group::after {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   clip-path: polygon(0 0, calc(100% - var(--cm-cut)) 0, 100% var(--cm-cut), 100% 100%, 0 100%);
@@ -274,7 +277,7 @@ html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-gr
 html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group { --gl-row-bg: linear-gradient(145deg, color-mix(in srgb, var(--skf) 14%, #070a12cc), #070a12ad); --gl-row-border: #000; }
 html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group .sk-hl { color: color-mix(in srgb, var(--skf) 30%, #fffaf0) !important; font-family: var(--cm-font-title); letter-spacing: .06em; }
 html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group::after {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--skf) 18%, #f8fbfe) 0%, #f8fbfe 80%); box-shadow: inset 0 0 0 1px #0d162659, inset 0 2px 0 var(--skf);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--skf) 22%, #f2f7fd) 0%, #eaf2fbe0 80%); box-shadow: inset 0 0 0 1px #0d162659, inset 0 2px 0 var(--skf);
 }
 html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group .sk-hl { color: color-mix(in srgb, var(--skf) 60%, #0d1626) !important; font-family: var(--cm-font-title); letter-spacing: .06em; }
 html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-brief-section .sk-brief-entry {

@@ -3,9 +3,11 @@
  * look. Under Art Deco (html[data-pack="deco"]) each colour moves to the Deco palette by the same rule the generated
  * stylesheet uses (scripts/build-deco-recolor.py): navy and indigo darks become midnight navy, bluish whites champagne
  * pearl, and every accent the nearest Deco colour (wine, copper, gold, emerald, parlor teal, cobalt, blush rose), the old
- * violet accent becoming parlor teal. Under The Magician the same idea uses the card's colours (magicianColor). Other
- * looks get the colour back unchanged. Randy 2026-12-30: "the whole site needs to be
- * themed".
+ * violet accent becoming parlor teal. Under Mission liftoff (html[data-pack="liftoff"]) the same happens with that look's
+ * rule (scripts/build-liftoff-recolor.py): abort red, gold foil (amber and orange too), console teal, LOX frost and
+ * wall-screen blue, hull-navy darks and flight-plan cream pales. Under The Magician the card's colours
+ * (magicianColor). Other looks get the colour back unchanged.
+ * Randy 2026-12-30: "the whole site needs to be themed".
  */
 
 type Jewel = [number, number]; // hue in degrees, saturation 0..1
@@ -95,6 +97,45 @@ export function decoColor(c: string): string {
   return fmt(fromHls(jh / 360, nl, ns), a);
 }
 
+// Mission liftoff: abort red, gold foil, console teal, LOX frost, wall-screen blue
+const LIFTOFF: Jewel[] = [[0, 0.72], [44, 0.7], [168, 0.62], [194, 0.72], [222, 0.8]];
+function liftoffJewel(h: number): Jewel {
+  if (h < 12 || h >= 340) return LIFTOFF[0];
+  if (h < 70) return LIFTOFF[1];
+  if (h < 170) return LIFTOFF[2];
+  if (h < 205) return LIFTOFF[3];
+  if (h < 245) return LIFTOFF[4];
+  if (h < 296) return LIFTOFF[2];
+  return LIFTOFF[3];
+}
+
+/** The Mission liftoff version of one colour (same rule as scripts/build-liftoff-recolor.py). */
+export function liftoffColor(c: string): string {
+  const p = parse(c);
+  if (!p) return c;
+  const [r, g, b, a] = p;
+  const [h, l, s] = toHls(r / 255, g / 255, b / 255);
+  const hd = h * 360;
+  if (s < 0.06 || l > 0.985 || l < 0.015) return c;
+  if (l < 0.24) {
+    if ((hd >= 190 && hd <= 300) || s < 0.3) return fmt(fromHls(222 / 360, l, Math.min(Math.max(s * 0.6, 0.14), 0.36)), a);
+    const [jh, js] = liftoffJewel(hd);
+    return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
+  }
+  if (l > 0.86) {
+    if ((hd >= 190 && hd <= 300) || s < 0.35) return fmt(fromHls(42 / 360, l, Math.min(0.42, Math.max(0.24, s * 0.5))), a);
+    const [jh, js] = liftoffJewel(hd);
+    return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
+  }
+  if (s < 0.16) return fmt(fromHls(215 / 360, l, s), a);
+  const [jh, js] = liftoffJewel(hd);
+  const ns = Math.max(js * 0.85, Math.min(s, js + 0.12));
+  const nl = Math.min(Math.max(l, 0.3), 0.74);
+  return fmt(fromHls(jh / 360, nl, ns), a);
+}
+
+const cache = new Map<string, string>();
+
 /** The Magician version of one colour: the card's palette (Randy 2026-12-30), same rule as theme-magician-recolor.css
  *  (scripts/build-magician-recolor.py): darks become violet-black, pale fills lily, each accent the nearest card colour
  *  (crimson, scarlet, gold, leaf, quicksilver, lapis, violet); pinks become crimson, never pink. */
@@ -132,16 +173,15 @@ export function magicianColor(c: string): string {
   return fmt(fromHls(jh / 360, Math.min(Math.max(l, 0.32), 0.68), Math.max(js * 0.85, Math.min(s, js + 0.12))), a);
 }
 
-const caches: Record<string, Map<string, string>> = { deco: new Map(), magician: new Map() };
 /** A colour set in code, in the active look's palette. Safe to call during render (no DOM writes). */
 export function tint(c: string): string;
 export function tint(c: string | undefined): string | undefined;
 export function tint(c: string | undefined): string | undefined {
   if (!c || typeof document === "undefined") return c;
   const pack = document.documentElement.dataset.pack;
-  if (pack !== "deco" && pack !== "magician") return c;
-  const cache = caches[pack];
-  let v = cache.get(c);
-  if (v === undefined) { v = pack === "deco" ? decoColor(c) : magicianColor(c); cache.set(c, v); }
+  if (pack !== "deco" && pack !== "liftoff" && pack !== "magician") return c;
+  const key = `${pack}:${c}`;
+  let v = cache.get(key);
+  if (v === undefined) { v = pack === "deco" ? decoColor(c) : pack === "liftoff" ? liftoffColor(c) : magicianColor(c); cache.set(key, v); }
   return v;
 }

@@ -16,7 +16,7 @@ OUT = os.environ.get("OUT") or os.path.join(ROOT, "app/sticker/theme-magician-re
 SKIP = {"themes.css"}
 FILES = sorted(glob.glob(os.path.join(ROOT, "app/*.css")) + glob.glob(os.path.join(ROOT, "app/sticker/*.css"))
                + glob.glob(os.path.join(ROOT, "app/components/*.css")))
-FILES = [f for f in FILES if os.path.basename(f) not in SKIP and not os.path.basename(f).startswith("theme-")]
+FILES = [f for f in FILES if os.path.basename(f) not in SKIP and not os.path.basename(f).startswith("theme-") and not os.path.basename(f).startswith("camelot-")]
 
 PROPS = re.compile(r"^(--[\w-]+|color|background(-color|-image)?|border(-(top|right|bottom|left|block|inline)(-start|-end)?)?(-color)?|"
                    r"box-shadow|text-shadow|outline(-color)?|fill|stroke|caret-color|accent-color|text-decoration(-color)?|"

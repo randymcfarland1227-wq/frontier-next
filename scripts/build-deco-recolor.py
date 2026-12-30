@@ -15,10 +15,10 @@ import colorsys, glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "app/sticker/theme-deco-recolor.css")
-SKIP = {"themes.css", "theme-deco.css", "theme-deco-recolor.css"}
+SKIP = {"themes.css", "theme-deco.css", "theme-deco-recolor.css", "theme-camelot.css", "theme-camelot-recolor.css", "camelot-story.css"}
 FILES = sorted(glob.glob(os.path.join(ROOT, "app/*.css")) + glob.glob(os.path.join(ROOT, "app/sticker/*.css"))
                + glob.glob(os.path.join(ROOT, "app/components/*.css")))
-FILES = [f for f in FILES if os.path.basename(f) not in SKIP]
+FILES = [f for f in FILES if os.path.basename(f) not in SKIP and not os.path.basename(f).startswith("theme-") and not os.path.basename(f).startswith("camelot-")]  # never read another look's files
 
 PROPS = re.compile(r"^(--[\w-]+|color|background(-color|-image)?|border(-(top|right|bottom|left|block|inline)(-start|-end)?)?(-color)?|"
                    r"box-shadow|text-shadow|outline(-color)?|fill|stroke|caret-color|accent-color|text-decoration(-color)?|"

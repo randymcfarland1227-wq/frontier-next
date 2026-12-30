@@ -1,0 +1,464 @@
+/* ══ The Sword in the Stone, at dawn (proposal, Randy 2026-12-30, second take) ═════════════════════════════════════
+   Randy on the first take: "too medieval and not inspirational". So no castles, tapestries or old type: the story is
+   the moment of rising. The sword waits in the stone; each thing done lifts it and fills its blade with light.
+   Built on real things, never drawn clip art:
+     day backdrop    the sun breaking through over the cliffs at Tintagel, where Arthur was said to be born (photo)
+     night backdrop  granite walls under a starry sky, Yosemite (photo); the stone itself is cut from this granite
+     the sword       a hand-and-a-half sword, about 1400 to 1430 (the Met, open access)
+     the stars       the Plough at its real positions, long called Arthur's Wain
+   Shapes, not only colours: every panel is a forged plate with two corners cut like a blade's point, edged in black
+   with a hairline of light; header tiles are angled shards of light; the sidebar is a blade with a fuller groove
+   and a light bead for the current page; ticks are diamonds; buttons have pointed ends; bars fill like a blade.
+   One meaning per colour:
+     sunrise gold  what matters, highlights      meadow green  done, go, progress     sky blue  where you are, links
+     crimson       needs you, late               teal          habits, rhythm         steel     chrome only, never text
+   Night: near-black navy, black edges (no white borders), dawn-white text. Day: clear sky glass, deep navy text.
+   Type: Marcellus (cut from Roman inscription letters, clean and modern) for titles; the app's own font for reading. */
+
+/* ── Scenery (camelot.js draws stars, rising light and the odd shooting star into this layer) ── */
+html[data-pack="camelot"] .sk-app .tp-camelot {
+  display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: var(--tp-bg);
+}
+.sk-app .tp-camelot > .cm-photo {
+  position: absolute; inset: -2%; background: center 46% / cover no-repeat; transform-origin: 41% 47%;
+  opacity: 0; transition: opacity 1.4s ease; animation: cm-drift 90s ease-in-out infinite alternate;
+}
+.sk-app .tp-camelot > .cm-photo.is-in { opacity: 1; }
+.sk-app .tp-camelot > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sk-app .tp-camelot[data-mode="night"] > .cm-photo { background-position: center 30%; filter: saturate(1.1) brightness(.82); }
+/* sun rays turning very slowly out of the real sun in the photo (day only) */
+.sk-app .tp-camelot > .cm-rays {
+  position: absolute; left: 41%; top: 44%; width: 220vmax; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; mix-blend-mode: screen;
+  background: repeating-conic-gradient(from 0deg, #fff1c81f 0deg 1.6deg, transparent 1.6deg 7deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 4%, transparent 60%); mask-image: radial-gradient(closest-side, #000 4%, transparent 60%);
+  animation: cm-spin 240s linear infinite;
+}
+.sk-app .tp-camelot[data-mode="night"] > .cm-rays { display: none; }
+.sk-app .tp-camelot > .cm-glow { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; animation: cm-breathe 9s ease-in-out infinite alternate;
+  background: radial-gradient(34% 40% at 41% 44%, #ffe9b84d, transparent 70%); }
+.sk-app .tp-camelot[data-mode="night"] > .cm-glow { background: radial-gradient(60% 40% at 30% 10%, #3b8fe022, transparent 70%); }
+.sk-app .tp-camelot::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, #05081066 0%, transparent 22%), radial-gradient(130% 100% at 45% 40%, transparent 55%, #050810b3 100%);
+}
+.sk-app .tp-camelot[data-mode="day"]::after { background: linear-gradient(180deg, #0a1a3a33 0%, transparent 22%), radial-gradient(140% 100% at 41% 44%, transparent 62%, #0a14284d 100%); }
+html[data-scrolling] .sk-app .tp-camelot > :is(.cm-photo, .cm-rays) { animation-play-state: paused; }
+@keyframes cm-drift { from { transform: scale(1) translate3d(0, 0, 0); } to { transform: scale(1.045) translate3d(.4%, -.5%, 0); } }
+@keyframes cm-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes cm-breathe { from { opacity: .7; } to { opacity: 1; } }
+
+/* ── Palette, shapes and the shared pack paint (--tp-*) ── */
+html[data-pack="camelot"] .sk-app {
+  --cm-night: #070a12; --cm-night-2: #0d1424; --cm-night-3: #16203a;
+  --cm-crimson: #e04a50; --cm-crimson-hi: #ff8a8f; --cm-crimson-deep: #5a1418;
+  --cm-green: #35a862; --cm-green-hi: #4ec980; --cm-green-deep: #0f4a2a;
+  --cm-blue: #3b8fe0; --cm-blue-hi: #7ab8f5; --cm-blue-deep: #123a6a;
+  --cm-gold: #f2b54f; --cm-gold-hi: #ffd98a; --cm-gold-deep: #7a4c0c;
+  --cm-teal: #2aa6a0; --cm-teal-hi: #5fd0c8; --cm-teal-deep: #0e4644;
+  --cm-steel: #b8c4d0; --cm-steel-deep: #3a4558;
+  --cm-ink: #f3f1ea; --cm-ink-2: #e6dcc6;
+  --cm-font-title: "Marcellus", "Trajan Pro", Georgia, serif;
+  /* the forged-plate shape: two corners cut like a blade point. --cm-cut sets the size, --cm-hl the edge light */
+  --cm-cut: 14px; --cm-hl: #f2b54f8c;
+  --cm-chamfer: polygon(var(--cm-cut) 0, 100% 0, 100% calc(100% - var(--cm-cut)), calc(100% - var(--cm-cut)) 100%, 0 100%, 0 var(--cm-cut));
+  --cm-corners:
+    linear-gradient(135deg, transparent calc(var(--cm-cut) * .7071 - 1.4px), #000 calc(var(--cm-cut) * .7071 - 1.4px) calc(var(--cm-cut) * .7071 - .2px), var(--cm-hl) calc(var(--cm-cut) * .7071 - .2px) calc(var(--cm-cut) * .7071 + .9px), transparent calc(var(--cm-cut) * .7071 + .9px)),
+    linear-gradient(-45deg, transparent calc(var(--cm-cut) * .7071 - 1.4px), #000 calc(var(--cm-cut) * .7071 - 1.4px) calc(var(--cm-cut) * .7071 - .2px), var(--cm-hl) calc(var(--cm-cut) * .7071 - .2px) calc(var(--cm-cut) * .7071 + .9px), transparent calc(var(--cm-cut) * .7071 + .9px));
+  --cm-edge: inset 0 0 0 1px #000, inset 0 0 0 2px #ffffff0d, inset 0 2px 0 var(--cm-hl);
+}
+
+html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app {
+  --tp-base: #070a12; --tp-bg: #070a12;
+  --tp-side: #080c16;
+  --tp-side-paint: linear-gradient(90deg, #0b1120f2 0%, #111a2ef2 46%, #0a0f1cf5 100%);
+  --tp-side-tx: #f3f1ea; --tp-side-edge: #000;
+  --tp-side-glow: inset -1px 0 0 #000, inset -2px 0 0 #b8c4d02e, 10px 0 34px #000000b3;
+  --tp-nav-on: linear-gradient(90deg, #1c5ea8 0%, #123d70 100%); --tp-nav-on-tx: #f3f1ea; --tp-accent: #f2b54f;
+  --tp-hero: radial-gradient(70% 160% at 0% 0%, #3b8fe03d 0%, transparent 60%), radial-gradient(60% 160% at 100% 0%, #f2b54f33 0%, transparent 60%),
+    linear-gradient(180deg, #0d1424f0 0%, #090e1af5 100%);
+  --tp-hero-edge: #000; --tp-hero-tx: #f3f1ea;
+  --tp-hero-shadow: none;
+  --tp-hero-sheen: linear-gradient(100deg, transparent 34%, #ffd98a14 46%, #fff6dc24 50%, #ffd98a14 54%, transparent 66%);
+  --tp-greet-glow: 0 1px 0 #000, 0 0 22px #000000b3;
+  --tp-ro-base: #0d1424; --tp-ro-mix: 40%; --tp-ro-tx: #f3f1ea; --tp-ro-shadow: #000000c0;
+  --tp-t1: #e04a50; --tp-t2: #35a862; --tp-t3: #3b8fe0; --tp-t4: #f2b54f; --tp-t5: #2aa6a0;
+  --tp-head-tx: #f3f1ea; --tp-head-glow: 0 1px 0 #000, 0 0 12px #000000cc;
+  --sk-page: #070a12; --sk-grid: #0d1424; --sk-paper: #0d1424; --sk-side: #080c16; --sk-wash: #070a1240;
+  --sk-ink: #f3f1ea; --sk-ink-2: #e6dcc6; --sk-line: #000000; --sk-hover: #ffd98a14;
+  --sk-tint: #7ab8f5; --sk-edge: #000; --sk-alert: #e8545b; --sk-alert-ink: #ffc2c4; --sk-on-fill: #070a12;
+  --sk-needs: #e04a50; --sk-needs-soft: #3a0e14; --sk-done: #35a862; --sk-open: #3b8fe0; --sk-habit: #2aa6a0;
+  --sk-sched: #3b8fe0; --sk-ground: #f2b54f; --sk-marvel: #e04a50; --sk-ops: #f2b54f; --sk-focus: #f2b54f; --sk-role: #3b8fe0; --sk-vent: #35a862;
+  --gl-panel-bg: linear-gradient(165deg, #121b30eb 0%, #0b1120f2 55%, #070a12f5 100%); --gl-panel-border: #000;
+  --gl-panel-shadow: none;
+  --gl-group-a: #16203a26; --gl-group-b: #070a121a; --gl-group-mixa: 26%; --gl-group-mixb: 10%; --gl-group-border: #000;
+  --gl-group-shadow: none;
+  --gl-row-bg: linear-gradient(145deg, #f3f1ea0f, #f3f1ea05); --gl-row-border: #000; --gl-row-shadow: 0 3px 10px #00000066;
+  --sk-glass-rim: #000; --sk-glass-shadow: 0 6px 16px #00000080, inset 0 1px 0 #ffd98a1f;
+  --sk-glass-lift: 0 10px 24px #00000099, 0 0 0 1px #000, inset 0 1px 0 #ffd98a2e;
+  --sk-glass-disc: #f3f1ea1f; --sk-glass-track: #000000a6; --sk-glass-on: #f3f1ea;
+  --sk-primary-fill: linear-gradient(180deg, #24773f, #124a28); --sk-primary-fill-hi: linear-gradient(180deg, #2a8048, #165530);
+  --sk-primary-rim: #000; --sk-primary-tx: #f3f1ea; --sk-primary-glow: 0 4px 16px #35a86240, inset 0 1px 0 #c8f5d466;
+  --hb-fx-1: #f2b54f; --hb-fx-2: #3b8fe0; --hb-fx-3: #35a862;
+}
+
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  --tp-base: #a9c6e4; --tp-bg: #a9c6e4;
+  --tp-side: #0b1120;
+  --tp-side-paint: linear-gradient(90deg, #0d1628e8 0%, #16233ce8 46%, #0c1426ed 100%);
+  --tp-side-tx: #f3f1ea; --tp-side-edge: #000;
+  --tp-side-glow: inset -1px 0 0 #000, inset -2px 0 0 #ffd98a40, 8px 0 26px #0a142859;
+  --tp-nav-on: linear-gradient(90deg, #1c5ea8 0%, #123d70 100%); --tp-nav-on-tx: #f3f1ea; --tp-accent: #f2b54f;
+  --tp-hero: radial-gradient(70% 160% at 0% 0%, #ffffffb3 0%, transparent 60%), radial-gradient(60% 160% at 100% 0%, #ffe3a8a6 0%, transparent 60%),
+    linear-gradient(180deg, #f4f8fde6 0%, #e4eef9e0 100%);
+  --tp-hero-edge: #0d1626; --tp-hero-tx: #0d1626;
+  --tp-hero-shadow: none;
+  --tp-hero-sheen: linear-gradient(100deg, transparent 34%, #ffffff33 46%, #ffffff59 50%, #ffffff33 54%, transparent 66%);
+  --tp-greet-glow: none;
+  --tp-ro-base: #0d1424; --tp-ro-mix: 44%; --tp-ro-tx: #f3f1ea; --tp-ro-shadow: #0a142866;
+  --tp-t1: #e04a50; --tp-t2: #35a862; --tp-t3: #3b8fe0; --tp-t4: #f2b54f; --tp-t5: #2aa6a0;
+  --tp-head-tx: #0d1626; --tp-head-glow: 0 1px 0 #ffffffb3, 0 0 12px #ffffffcc;
+  --sk-paper: #f6f9fd; --sk-ink: #0d1626; --sk-ink-2: #2a3a55; --sk-line: #0d162640; --sk-hover: #3b8fe014;
+  --sk-page: #e9f0f8; --sk-grid: #dce7f3; --sk-side: #eef4fa; --sk-tint: #1c5ea8; --sk-edge: #0d1626; --sk-alert: #a8242c; --sk-alert-ink: #6e1218;
+  --sk-needs: #e04a50; --sk-needs-soft: #f7dcd6; --sk-done: #d3ecdb; --sk-open: #d6e6f6; --sk-habit: #cdeceb;
+  --sk-sched: #d6e6f6; --sk-ground: #fbe7c2; --sk-marvel: #f7dcd6; --sk-ops: #fbe7c2; --sk-focus: #fbe7c2; --sk-role: #d6e6f6; --sk-vent: #d3ecdb;
+  /* day panels are dawn glass, warm at the top and sky blue below, never plain white boxes */
+  --gl-panel-bg: linear-gradient(170deg, #ffe7bfd1 0%, #e6f0fbd6 34%, #cfe2f6d1 100%); --gl-panel-border: #0d1626;
+  --gl-panel-shadow: none;
+  --gl-group-border: #0d162659; --gl-row-border: #0d162633;
+  --sk-glass-rim: #0d162666;
+  --sk-primary-fill: linear-gradient(180deg, #24773f, #124a28); --sk-primary-fill-hi: linear-gradient(180deg, #2a8048, #165530);
+  --sk-primary-rim: #0f4a2a; --sk-primary-tx: #f6f9fd; --sk-primary-glow: 0 4px 14px #1d6b3b40;
+  --cm-hl: #ffffffd9;
+  --hb-fx-1: #f2b54f; --hb-fx-2: #3b8fe0; --hb-fx-3: #fff4dc;
+}
+
+/* ── Money kinds: one meaning each, saturated, read with dark ink in both looks (no pink, no pale cream) ── */
+html[data-pack="camelot"] .frontier-shell .sk-app {
+  --sk-cash: #7fd396;   /* money in hand: green */
+  --sk-card: #8cc4f0;   /* cards: sky blue */
+  --sk-credit: #a6cdf2; /* credit lines: pale sky */
+  --sk-save: #7fd1cb;   /* savings: teal */
+  --sk-due: #f6c56a;    /* due soon: sunrise gold */
+  --sk-owed: #f08a8f;   /* owed / late: crimson, lifted */
+  --sk-plan: #c3ced8;   /* plans: steel */
+  --sk-shop: #ffd98a;   /* shopping: pale gold */
+  --sk-sub: #9fd9b0;    /* subscriptions: pale green */
+}
+
+/* ── Sidebar: a long blade. Dark steel with a fuller (the groove down a sword) along its edge; the current page is
+   a bead of light sitting in that groove; page symbols sit in diamond-cut jewels like the stone in a pommel ── */
+html[data-pack="camelot"]:not([data-pack="classic"]) .sk-app .sk-side {
+  background: var(--tp-side-paint), linear-gradient(90deg, transparent calc(100% - 9px), #000 calc(100% - 9px) calc(100% - 8px), #b8c4d040 calc(100% - 8px) calc(100% - 6px), #000 calc(100% - 6px) calc(100% - 5px), transparent calc(100% - 5px)) !important;
+}
+html[data-pack="camelot"] .sk-app .sk-side .sk-brand { font-family: var(--cm-font-title); font-weight: 400; letter-spacing: .1em; color: var(--cm-ink) !important; text-shadow: 0 1px 0 #000; }
+html[data-pack="camelot"]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi { position: relative; border-radius: 0 !important; clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px); transition: background .25s ease, transform .2s ease; }
+html[data-pack="camelot"]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi:not([aria-current="page"]) { border-color: transparent !important; background: transparent !important; }
+html[data-pack="camelot"]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi:not([aria-current="page"]):hover { background: linear-gradient(90deg, #3b8fe02e, transparent) !important; transform: translateX(2px); }
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi[aria-current="page"] {
+  border: 0 !important; box-shadow: inset 0 0 0 1px #000, inset 0 1px 0 #7ab8f566 !important;
+}
+/* the bead of light in the fuller, level with the current page */
+html[data-pack="camelot"]:not([data-pack="classic"]) .sk-app .sk-side .sk-navi[aria-current="page"]::after {
+  content: ""; position: absolute; right: 8px; top: 50%; width: 8px; height: 8px; transform: translateY(-50%) rotate(45deg);
+  background: radial-gradient(circle, #ffffff, #ffd98a 60%); box-shadow: 0 0 10px #ffd98a, 0 0 22px #f2b54f99; animation: cm-breathe 2.6s ease-in-out infinite alternate;
+}
+/* page symbols in diamond-cut jewels (the symbol itself is an svg, so the jewel is its own clipped background) */
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:not(.is-site) > .sk-icon {
+  color: var(--cm-ink) !important; border-radius: 0 !important; box-sizing: border-box; padding: 6px !important; width: 30px !important; height: 30px !important;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border: 0 !important;
+  background: radial-gradient(circle at 50% 22%, #ffffff40, transparent 55%), linear-gradient(135deg, #2a64a8, #0f2b4f) !important;
+  box-shadow: inset 0 0 0 1px #7ab8f566 !important; transition: background .3s ease, transform .3s ease;
+}
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:not(.is-site):hover > .sk-icon { transform: scale(1.08); }
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi[aria-current="page"]:not(.is-site) > .sk-icon {
+  color: #1a1206 !important; background: radial-gradient(circle at 50% 22%, #ffffffaa, transparent 55%), linear-gradient(135deg, #ffd98a, #c88a22) !important;
+}
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi,
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi:hover,
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] {
+  background: none !important; border-color: transparent !important; box-shadow: none !important;
+}
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi :is(.sk-navl, .sk-navs) { color: var(--cm-ink-2) !important; opacity: 1; }
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi[aria-current="page"] :is(.sk-navl, .sk-navs, span) { color: var(--cm-gold-hi) !important; }
+html[data-pack="camelot"] .sk-app .sk-side .sk-slimtoggle {
+  color: var(--cm-ink) !important; border: 0 !important; border-radius: 0 !important; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: linear-gradient(135deg, #3a4558, #121a2c) !important; box-shadow: none !important;
+}
+html[data-pack="camelot"] .sk-app .sk-sidefoot { border-top: 1px solid #000 !important; box-shadow: 0 -1px 0 #ffd98a2e; }
+html[data-pack="camelot"] .sk-app .sk-side .sk-navgroup { border-top-color: #000 !important; }
+html[data-pack="camelot"] .sk-app .sk-tabbar { border-top: 1px solid #000 !important; box-shadow: 0 -1px 0 #ffd98a40; }
+
+/* ── Header (Home): a forged plate of night glass (clear sky glass by day), corners cut, a line of sunrise along the top ── */
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero {
+  --cm-cut: 22px; position: relative; isolation: isolate; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  clip-path: var(--cm-chamfer);
+  background: var(--cm-corners), var(--tp-hero) !important;
+}
+/* the dawn line: light catching the top edge of the plate, brightest above where the sun is */
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  box-shadow: var(--cm-edge);
+  background: radial-gradient(40% 3px at 40% 0, #fff6dc, #ffd98a99 40%, transparent 100%) top / 100% 3px no-repeat;
+}
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero :is(.sk-greet, .sk-hero-greet) {
+  font-family: var(--cm-font-title) !important; font-weight: 400 !important; font-style: normal; letter-spacing: .03em;
+  color: var(--cm-gold-hi) !important; -webkit-text-fill-color: currentColor;
+}
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] .sk-hero :is(.sk-greet, .sk-hero-greet) { color: #8a4f00 !important; }
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero .sk-large { font-family: var(--cm-font-title); font-weight: 400; letter-spacing: .05em; }
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell[data-color-mode="dark"] .sk-app[data-page="home"] .sk-hero .sk-status { color: var(--cm-ink-2) !important; }
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell:not([data-color-mode="dark"]) .sk-app[data-page="home"] .sk-hero :is(.sk-status, .sk-large) { color: #0d1626 !important; }
+
+/* ── Header tiles: angled shards of light, slanted like a blade catching the sun; one colour, one meaning ── */
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro {
+  position: relative; overflow: hidden; border: 0 !important; border-radius: 0 !important;
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  padding-left: 18px !important; padding-right: 18px !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--skf) 70%, #fff) 0 2px, transparent 2px),
+    radial-gradient(80% 120% at 25% 0%, #ffffff12 0%, transparent 55%),
+    linear-gradient(160deg, color-mix(in srgb, var(--skf) 50%, #070a12) 0%, color-mix(in srgb, var(--skf) 30%, #070a12) 100%) !important;
+  box-shadow: inset 0 -1px 0 #000, inset 0 0 0 1px #0006 !important;
+  transition: transform .25s ease, filter .35s ease;
+}
+/* a glint runs along each shard in turn, like light moving down a blade */
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro::after {
+  content: ""; position: absolute; inset: -40% -70%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 44%, #fff6dc40 50%, transparent 56%); transform: translateX(-60%);
+  animation: cm-glint 10s ease-in-out infinite; animation-delay: calc(var(--cm-i, 0) * .9s);
+}
+@keyframes cm-glint { 0%, 70% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro:hover { transform: translateY(-2px); filter: brightness(1.15) saturate(1.1); }
+html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro :is(.sk-ro-top, .sk-figure, .sk-ro-note, span, b, small) { color: #fffaf0 !important; text-shadow: 0 1px 2px #0009; }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-figure { font-family: var(--cm-font-title); font-weight: 400; }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-ro-top { font-family: var(--cm-font-title); font-weight: 400; letter-spacing: .08em; }
+/* tile meters: a blade that fills with light */
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter { background: #00000099 !important; border-radius: 0 !important; clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 0 100%); height: 6px; }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i { background: linear-gradient(90deg, #fff, #ffe9b8) !important; box-shadow: 0 0 8px #fff8; border-radius: 0; }
+html[data-pack="camelot"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(2) { --cm-i: 1; }
+html[data-pack="camelot"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(3) { --cm-i: 2; }
+html[data-pack="camelot"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(4) { --cm-i: 3; }
+html[data-pack="camelot"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(5) { --cm-i: 4; }
+
+/* ── Sections: each a forged plate (painted on a layer behind, so nothing inside is ever clipped); the title has a
+   small blade before it, pointing into the words ── */
+html[data-pack="camelot"] .sk-app .sk-content > .sk-section { position: relative; isolation: isolate; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-pack="camelot"] .sk-app .sk-content > .sk-section::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; clip-path: var(--cm-chamfer);
+  background: var(--cm-corners), var(--gl-panel-bg); box-shadow: var(--cm-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+}
+html[data-pack="camelot"] .sk-app .sk-section > .sk-shead .sk-title {
+  font-family: var(--cm-font-title) !important; font-weight: 400 !important; letter-spacing: .08em;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+html[data-pack="camelot"] .sk-app .sk-section > .sk-shead .sk-title::before {
+  content: ""; flex: none; width: 28px; height: 8px;
+  clip-path: polygon(0 35%, 4px 35%, 4px 0, 7px 0, 7px 35%, calc(100% - 6px) 35%, 100% 50%, calc(100% - 6px) 65%, 7px 65%, 7px 100%, 4px 100%, 4px 65%, 0 65%);
+  background: linear-gradient(90deg, var(--cm-gold) 0 7px, #fff6dc 7px, #b8c4d0 70%, #fff 100%);
+  filter: drop-shadow(0 0 4px #ffd98a80);
+}
+html[data-pack="camelot"] .sk-app .sk-section > .sk-shead:hover { background: #ffd98a12; }
+html[data-pack="camelot"] .sk-app .sk-section > .sk-shead { border-radius: 0 !important; box-shadow: inset 0 -1px 0 #000, 0 1px 0 #ffd98a1f; }
+html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-section > .sk-shead .sk-sec { color: var(--cm-ink-2) !important; }
+
+/* ── Groups: smaller plates, cut on one corner only, a light wash of their meaning colour (an accent, never the whole page) with a bright edge on top ── */
+html[data-pack="camelot"] .sk-app .sk-group { --cm-cut: 10px; position: relative; isolation: isolate; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; }
+/* the Daily Brief is the whole day, not one "needs you" item: it takes the blue of where you are, so the main view never turns crimson */
+html[data-pack="camelot"] .sk-app .sk-group.sk-brief { --skf: var(--cm-blue); }
+html[data-pack="camelot"] .sk-app .sk-group::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  clip-path: polygon(0 0, calc(100% - var(--cm-cut)) 0, 100% var(--cm-cut), 100% 100%, 0 100%);
+  box-shadow: inset 0 0 0 1px #000, inset 0 2px 0 color-mix(in srgb, var(--skf) 75%, #fff);
+}
+html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group::after {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--skf) 16%, #0d1424) 0%, color-mix(in srgb, var(--skf) 5%, #090e1a) 75%);
+}
+html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group { --gl-row-bg: linear-gradient(145deg, color-mix(in srgb, var(--skf) 14%, #070a12cc), #070a12ad); --gl-row-border: #000; }
+html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-group .sk-hl { color: color-mix(in srgb, var(--skf) 30%, #fffaf0) !important; font-family: var(--cm-font-title); letter-spacing: .06em; }
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group::after {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--skf) 22%, #f2f7fd) 0%, #eaf2fbe0 80%); box-shadow: inset 0 0 0 1px #0d162659, inset 0 2px 0 var(--skf);
+}
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group .sk-hl { color: color-mix(in srgb, var(--skf) 60%, #0d1626) !important; font-family: var(--cm-font-title); letter-spacing: .06em; }
+html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-brief-section .sk-brief-entry {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--skf) 18%, #070a12d9), #070a12b3) !important; border-radius: 0 !important;
+  border-color: #000 !important; border-left: 3px solid var(--skf) !important;
+}
+/* rows: straight-edged glass strips, black edge, a hairline of light on top (no rounded pills) */
+html[data-pack="camelot"] .sk-app .sk-group .sk-row:not(.sk-fc-row) { border-radius: 0 !important; border-color: #000 !important; box-shadow: inset 0 1px 0 #ffffff14, 0 2px 8px #0006 !important; }
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-group .sk-row:not(.sk-fc-row) { border-color: #0d162633 !important; background: #ffffffd9 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 6px #0d16261a !important; }
+/* ticks: a diamond, like a cut stone; it fills with green light when done */
+html[data-pack="camelot"] .sk-app .sk-circle { border-radius: 3px !important; transform: rotate(45deg) scale(.86); border: 1.5px solid #000 !important;
+  background: linear-gradient(135deg, #ffffff1f, transparent 60%), #070a1299 !important; box-shadow: inset 0 0 0 1px #35a86280 !important; transition: background .3s ease, box-shadow .3s ease, transform .25s ease; }
+html[data-pack="camelot"] .sk-app .sk-circle > * { transform: rotate(-45deg); }
+html[data-pack="camelot"] .sk-app .sk-circle:hover { transform: rotate(45deg) scale(.95); box-shadow: inset 0 0 0 1px #4ec980, 0 0 10px #35a86266 !important; }
+html[data-pack="camelot"] .sk-app .sk-circle.is-on { background: linear-gradient(135deg, #c8f5d4, #35a862 55%, #0f4a2a) !important; color: #fff !important; box-shadow: 0 0 12px #4ec98088 !important; }
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-circle:not(.is-on) { background: #ffffffcc !important; border-color: #0d1626 !important; }
+
+/* ── Buttons: pointed ends like a blade's tip. Green glass for go (the shared primary), steel for the rest;
+   no white-and-yellow anywhere ── */
+html[data-pack="camelot"] .sk-app .sk-btn:not(.sk-icon-btn):not(.is-icon) {
+  border-radius: 0 !important; clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%);
+  padding-left: 16px !important; padding-right: 16px !important;
+}
+html[data-pack="camelot"] .sk-app .sk-btn:not(.is-prominent) {
+  background: linear-gradient(180deg, #2a3650, #121a2c) !important; color: var(--cm-ink) !important;
+  border: 0 !important; box-shadow: inset 0 1px 0 #ffd98a33, inset 0 -1px 0 #000 !important;
+}
+html[data-pack="camelot"] .sk-app .sk-btn:not(.is-prominent):hover { background: linear-gradient(180deg, #34456a, #18233a) !important; }
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-main .sk-btn:not(.is-prominent) {
+  background: linear-gradient(180deg, #ffffff, #dfe9f4) !important; color: #0d1626 !important; box-shadow: inset 0 -1px 0 #0d162666, inset 0 1px 0 #fff !important;
+}
+html[data-pack="camelot"] .sk-app .sk-btn.is-prominent { border: 0 !important; font-weight: 600; box-shadow: inset 0 1px 0 #c8f5d466, inset 0 -1px 0 #000 !important; }
+html[data-pack="camelot"] .sk-app :is(input, textarea, select):focus-visible { outline-color: var(--cm-gold); }
+html[data-pack="camelot"] .sk-app a:not(.sk-btn) { color: var(--cm-blue-hi); }
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app a:not(.sk-btn) { color: #1c5ea8; }
+html[data-pack="camelot"] .sk-app .ol-cap b { font-family: var(--cm-font-title); letter-spacing: .06em; }
+
+/* ── Every pop-out, menu and sheet: a forged plate of night glass, corners cut, black edge, a dawn line along the top ── */
+html[data-pack="camelot"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact, .sk-itempop, .tlm-pop, .sk-sheet-wrap, dialog.finance-drawer, .gr-pop, .day-pop, .energy-pop, .focus-drawer, .sites-pop) {
+  --cm-cut: 18px; border: 0 !important; border-radius: 0 !important; clip-path: var(--cm-chamfer);
+  box-shadow: var(--cm-edge) !important;
+}
+html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact, .sk-itempop, .tlm-pop, .sites-pop, .sk-sheet-wrap, .gr-pop, .day-pop, .energy-pop, .focus-drawer),
+html[data-pack="camelot"] .sk-app .sk-dialog:is(.qa-pop, .sk-dir-pop) {
+  background: var(--cm-corners), radial-gradient(60% 50% at 30% 0%, #ffd98a1f, transparent 70%), radial-gradient(70% 60% at 100% 0%, #3b8fe01f, transparent 60%),
+    linear-gradient(175deg, #121b30f7 0%, #0b1120fa 45%, #070a12fc 100%) !important;
+  color: var(--cm-ink); color-scheme: dark;
+}
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.sk-dialog:not(.sk-ref-view):not(.sk-dir-pop):not(.qa-pop), .plan-panel-compact, .sk-itempop, .tlm-pop, .sites-pop) {
+  background: var(--cm-corners), radial-gradient(60% 50% at 30% 0%, #ffe3a866, transparent 70%), linear-gradient(175deg, #fbfdfffa, #e9f1f9fa) !important;
+  color: #0d1626; --cm-hl: #f2b54f;
+}
+/* the dawn line itself */
+html[data-pack="camelot"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact)::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; pointer-events: none; z-index: 2;
+  background: radial-gradient(45% 3px at 35% 0, #fff6dc, #ffd98acc 40%, transparent 100%) top / 100% 3px no-repeat;
+}
+html[data-pack="camelot"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact) { position: relative; }
+html[data-pack="camelot"] .sk-app .sk-dialog-back { background: #050810b3 !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+html[data-pack="camelot"] .sk-app :is(.sk-dialog .sk-dialog-head .sk-title, .plan-panel-compact h2, .sk-dialog h2, .sk-dir-title, .mqa-title) {
+  font-family: var(--cm-font-title) !important; font-weight: 400 !important; letter-spacing: .06em; color: var(--cm-gold-hi) !important;
+}
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.plan-panel-compact h2, .sk-dialog:not(.sk-dir-pop):not(.qa-pop) .sk-dialog-head .sk-title) { color: #0d1626 !important; }
+/* small menus stay square-edged steel (cutting them would clip their items) */
+html[data-pack="camelot"] .sk-app .row-menu { border: 1px solid #000 !important; border-radius: 0 !important; background: linear-gradient(180deg, #16203a, #0b1120) !important; box-shadow: 0 16px 40px #000c, inset 0 1px 0 #ffd98a40 !important; color: var(--cm-ink); }
+html[data-pack="camelot"] .sk-app .row-menu button:hover { background: #3b8fe033 !important; }
+
+/* the task pop-out: each part its own small plate in its meaning colour, a lit edge on the left; green Done;
+   the subtasks bar is a sword filling with light */
+html[data-pack="camelot"] .sk-app .plan-panel-compact { padding-top: 6px; }
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-panel-property:first-child { --cmj: var(--cm-blue); }
+html[data-pack="camelot"] .sk-app .plan-panel-compact [aria-labelledby="plan-before"], html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-panel-property:nth-child(2) { --cmj: var(--cm-gold); }
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-panel-property.plan-panel-note { --cmj: var(--cm-teal); }
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-panel-subtasks { --cmj: var(--cm-green); }
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-panel-worksheet { --cmj: var(--cm-gold); }
+html[data-pack="camelot"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) {
+  border: 0 !important; border-radius: 0 !important; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact .plan-panel-header {
+  background: radial-gradient(90% 160% at 0% 0%, #3b8fe029, transparent 60%), linear-gradient(180deg, #16203a, #0d1424) !important; border-bottom: 1px solid #000 !important;
+}
+html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cmj) 22%, #0d1424) 0%, color-mix(in srgb, var(--cmj) 6%, #090e1a) 60%) !important;
+  box-shadow: inset 3px 0 0 var(--cmj), inset 0 0 0 1px #000, inset 0 1px 0 color-mix(in srgb, var(--cmj) 50%, transparent) !important;
+}
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cmj) 16%, #f8fbfe) 0%, #f8fbfe 60%) !important; box-shadow: inset 3px 0 0 var(--cmj), inset 0 0 0 1px #0d162633 !important;
+}
+html[data-pack="camelot"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) > h3 {
+  font-family: var(--cm-font-title); font-weight: 400; letter-spacing: .07em; color: color-mix(in srgb, var(--cmj) 45%, #fffaf0) !important;
+}
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) > h3 { color: color-mix(in srgb, var(--cmj) 65%, #0d1626) !important; }
+html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  background: #070a12cc !important; color: var(--cm-ink) !important; border: 1px solid #000 !important; border-radius: 0 !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cmj, #f2b54f) 30%, transparent);
+}
+html[data-pack="camelot"] .sk-app .plan-panel-compact :is(input, textarea)::placeholder { color: #c9d4e4; opacity: .85; }
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-before-add .plan-panel-action {
+  background: color-mix(in srgb, var(--cmj) 40%, #0d1424) !important; color: #fffaf0 !important; border: 0 !important; border-radius: 0 !important;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%);
+}
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-panel-done {
+  background: linear-gradient(180deg, #24773f, #124a28) !important; color: #fffaf0 !important; border: 0 !important; border-radius: 0 !important;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  box-shadow: inset 0 1px 0 #c8f5d466, inset 0 -1px 0 #000 !important;
+}
+html[data-pack="camelot"] .sk-app .plan-panel-actions .plan-panel-skip { color: #ffc2c4 !important; border: 0 !important; border-radius: 0 !important; background: #5a1418c0 !important;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%); }
+html[data-pack="camelot"] .frontier-shell[data-color-mode="dark"] .sk-app .plan-panel-compact .plan-panel-actions { background: linear-gradient(90deg, #5a141833, #090e1a 40%, #090e1a 60%, #0f4a2a4d) !important; border-top: 1px solid #000 !important; }
+html[data-pack="camelot"] .sk-app .plan-panel-compact :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--cm-green); }
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-panel-detail { border-left-color: var(--cm-gold) !important; background: linear-gradient(90deg, #f2b54f26, transparent) !important; }
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-panel-where { background: #3b8fe033 !important; box-shadow: inset 0 0 0 1px #000; color: #d7ebff !important; border-radius: 0 !important; }
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-panel-where { color: #12345f !important; }
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-levels { background: #070a1299 !important; box-shadow: inset 0 0 0 1px #000; border-radius: 0 !important; }
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-fin-tag { color: var(--cm-blue-hi) !important; }
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .plan-panel-compact .plan-fin-tag { color: #1c5ea8 !important; }
+/* the subtasks bar: the Met sword, dark steel, filling with light from the hilt as subtasks are done */
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-subs-meter {
+  height: 14px !important; min-width: 110px; border-radius: 0 !important; overflow: hidden;
+  -webkit-mask: url("./camelot/sword.webp") left center / 100% 100% no-repeat; mask: url("./camelot/sword.webp") left center / 100% 100% no-repeat;
+  background: linear-gradient(90deg, #3a4558, #1a2130) !important; box-shadow: none !important;
+}
+html[data-pack="camelot"] .sk-app .plan-panel-compact .plan-subs-meter > span { background: linear-gradient(90deg, #fff6dc, #ffd98a 70%, #4ec980) !important; border-radius: 0 !important; }
+
+/* the + quick add: a diamond of green light */
+html[data-pack="camelot"] .sk-app .qa-plus {
+  color: #fffaf0; border: 0 !important; border-radius: 0 !important; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: radial-gradient(circle at 50% 35%, #ffffff66, transparent 55%), linear-gradient(140deg, #24773f, #0f3f22) !important;
+  box-shadow: none !important; transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+}
+html[data-pack="camelot"] .sk-app .qa-plus:hover { transform: scale(1.08); filter: drop-shadow(0 0 8px #4ec980); }
+/* quick add: chunks are shards, each in its own colour, cut on one corner; opening one throws a line of light across it */
+html[data-pack="camelot"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(5n + 1) { --c: #7ab8f5 !important; }
+html[data-pack="camelot"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(5n + 2) { --c: #f2b54f !important; }
+html[data-pack="camelot"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(5n + 3) { --c: #4ec980 !important; }
+html[data-pack="camelot"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(5n + 4) { --c: #5fd0c8 !important; }
+html[data-pack="camelot"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(5n + 5) { --c: #ffd98a !important; }
+html[data-pack="camelot"] .sk-app :is(.qa-chunk-face, .mqa-tile, .qa-side, .qa-tab) {
+  border: 0 !important; border-radius: 0 !important; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+html[data-pack="camelot"] .sk-app .qa-chunk-face {
+  position: relative; background: linear-gradient(90deg, color-mix(in srgb, var(--c, #f2b54f) 30%, #0d1424), #0b1120) !important;
+  box-shadow: inset 3px 0 0 var(--c, #f2b54f), inset 0 0 0 1px #000 !important; color: var(--cm-ink) !important;
+}
+html[data-pack="camelot"] .sk-app .qa-chunk.is-open .qa-chunk-face::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, #fff6dc55 50%, transparent 70%);
+  animation: cm-sweep .9s ease-out both;
+}
+@keyframes cm-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+html[data-pack="camelot"] .sk-app .mqa-tile { background: linear-gradient(160deg, color-mix(in srgb, var(--c, #f2b54f) 26%, #0d1424), #090e1a) !important; color: var(--cm-ink) !important; box-shadow: inset 0 2px 0 var(--c, #f2b54f), inset 0 0 0 1px #000 !important; }
+html[data-pack="camelot"] .sk-app .qa-self { --sk-ink: #f3f1ea; --sk-ink-2: #e6dcc6; }
+html[data-pack="camelot"] .sk-app .qa-pop textarea { color: #f3f1ea; border: 1px solid #000; border-radius: 0; background: #070a12cc; }
+
+/* header pop-outs (Direction, Needs you, Done today, Open, Habits & Tasks): each column a tall plate of light in its
+   meaning colour, rising from a lit base, like a beam */
+html[data-pack="camelot"] .sk-app .sk-dialog.sk-dir-pop { padding-top: 22px !important; }
+html[data-pack="camelot"] .sk-app .sk-dir-col.is-focus { --tone: #f2b54f; }
+html[data-pack="camelot"] .sk-app .sk-dir-col.is-goals { --tone: #4ec980; }
+html[data-pack="camelot"] .sk-app .sk-dir-col.is-plain { --tone: #5fd0c8; }
+html[data-pack="camelot"] .sk-app .sk-dir-col.is-sites { --tone: #7ab8f5; }
+html[data-pack="camelot"] .sk-app .sk-dir-col {
+  border: 0 !important; border-radius: 0 !important; position: relative;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--tone) 34%, #0d1424) 0%, color-mix(in srgb, var(--tone) 10%, #0b1120) 45%, #090e1a 100%) !important;
+  box-shadow: inset 0 0 0 1px #000, inset 0 -2px 0 var(--tone), inset 0 2px 0 color-mix(in srgb, var(--tone) 40%, transparent) !important;
+}
+html[data-pack="camelot"] .sk-app .sk-dir-colhead { font-family: var(--cm-font-title) !important; font-weight: 400 !important; letter-spacing: .07em; color: color-mix(in srgb, var(--tone) 55%, #fffaf0) !important; border-bottom-color: #000 !important; box-shadow: 0 1px 0 color-mix(in srgb, var(--tone) 30%, transparent); }
+html[data-pack="camelot"] .sk-app .sk-dir-col li { color: var(--cm-ink) !important; }
+html[data-pack="camelot"] .sk-app .sk-dir-sub, html[data-pack="camelot"] .sk-app .sk-dir-sum, html[data-pack="camelot"] .sk-app .sk-dir-empty { color: var(--cm-ink-2); opacity: 1 !important; }
+html[data-pack="camelot"] .sk-app .sk-dir-x { border: 0 !important; border-radius: 0 !important; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #2a3650 !important; color: var(--cm-ink) !important; }
+
+/* ── The spark when something is finished (camelot.js: a flash of sunlight off steel, thrown rays, a green ring) ── */
+.sk-app .cm-spark-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .tp-camelot > :is(.cm-photo, .cm-rays, .cm-glow), html[data-pack="camelot"] .sk-app .sk-hero .sk-ro::after,
+  html[data-pack="camelot"] .sk-app .sk-side .sk-navi[aria-current="page"]::after { animation: none !important; }
+}
+/* the dashboard frame takes the plate shape too */
+html[data-pack="camelot"] .sk-app #sk-board { border-radius: 0 !important; }
+/* the + quick add and the header pop-outs stay night glass by day too, so their text keeps its night ink */
+html[data-pack="camelot"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-dialog:is(.qa-pop, .sk-dir-pop) { --sk-ink: #f3f1ea; --sk-ink-2: #e6dcc6; --sk-paper: #0d1424; --sk-line: #000; --cm-hl: #f2b54f8c; color-scheme: dark; }
+
+/* finish spark layer (camelotScene.ts) */
+.sk-app .cm-spark-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2147483000; }

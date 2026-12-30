@@ -94,7 +94,7 @@ const hex = (c) => '#' + c.slice(0, 3).map((v) => Math.round(v).toString(16).pad
 // ── Token sets per look ──────────────────────────────────────────────────────────────────────────────────
 // Files in the order life-hub.tsx imports them; within each, the selectors that set tokens for that look,
 // from least to most specific. Later wins, like the browser.
-const CSS_ORDER = ['app/sticker/sticker.css', 'app/sticker/themes.css', 'app/sticker/theme-deco-recolor.css', 'app/sticker/theme-deco.css', 'app/sticker/theme-liftoff-recolor.css', 'app/sticker/theme-liftoff-shapes.css', 'app/sticker/theme-liftoff.css', 'app/sticker/theme-magician-recolor.css', 'app/sticker/theme-magician.css'];
+const CSS_ORDER = ['app/sticker/sticker.css', 'app/sticker/themes.css', 'app/sticker/theme-deco-recolor.css', 'app/sticker/theme-deco.css', 'app/sticker/theme-liftoff-recolor.css', 'app/sticker/theme-liftoff-shapes.css', 'app/sticker/theme-liftoff.css', 'app/sticker/theme-magician-recolor.css', 'app/sticker/theme-magician.css', 'app/sticker/theme-camelot-recolor.css', 'app/sticker/theme-camelot.css'];
 const DARK = '.frontier-shell[data-color-mode="dark"] .sk-app';
 const DAY = '.frontier-shell:not([data-color-mode="dark"]) .sk-app';
 const pack = (p, s) => `html[data-pack="${p}"] ${s}`;
@@ -113,6 +113,8 @@ const LOOKS = [
   // garden), so its day look is read from the dark rules too.
   { name: 'Magician · day', night: true, pack: 'magician', sels: ['.sk-app', DARK, pack('magician', '.sk-app'), pack('magician', DARK)] },
   { name: 'Magician · night', night: true, pack: 'magician', sels: ['.sk-app', DARK, pack('magician', '.sk-app'), pack('magician', DARK)] },
+  { name: 'Camelot · day', night: false, pack: 'camelot', sels: ['.sk-app', pack('camelot', '.frontier-shell .sk-app'), pack('camelot', DAY)] },
+  { name: 'Camelot · night', night: true, pack: 'camelot', sels: ['.sk-app', DARK, pack('camelot', '.frontier-shell .sk-app'), pack('camelot', DARK)] },
 ];
 const parsed = CSS_ORDER.filter((f) => existsSync(join(ROOT, f))).map((f) => rules(readFileSync(join(ROOT, f), 'utf8')));
 function tokensFor(look) {
@@ -207,7 +209,7 @@ const walk = (dir, test, out = []) => {
   return out;
 };
 // Theme files are where palettes live; the generated recolour file is rebuilt by a script.
-const PALETTE_FILES = new Set(['app/sticker/themes.css', 'app/sticker/theme-deco.css', 'app/sticker/theme-deco-recolor.css', 'app/sticker/theme-liftoff.css', 'app/sticker/theme-liftoff-recolor.css', 'app/sticker/theme-liftoff-shapes.css', 'app/sticker/theme-magician.css', 'app/sticker/theme-magician-recolor.css']);
+const PALETTE_FILES = new Set(['app/sticker/themes.css', 'app/sticker/theme-deco.css', 'app/sticker/theme-deco-recolor.css', 'app/sticker/theme-liftoff.css', 'app/sticker/theme-liftoff-recolor.css', 'app/sticker/theme-liftoff-shapes.css', 'app/sticker/theme-magician.css', 'app/sticker/theme-magician-recolor.css', 'app/sticker/theme-camelot.css', 'app/sticker/theme-camelot-recolor.css', 'app/sticker/camelot-story.css']);
 function hardCoded() {
   const counts = {};
   for (const p of walk(join(ROOT, 'app'), (f) => f.endsWith('.css'))) {

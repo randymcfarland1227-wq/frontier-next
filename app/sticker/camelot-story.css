@@ -1,0 +1,71 @@
+/* Dashboard story for The Sword in the Stone, at dawn (camelot.js builds the markup).
+   --f is the share of today's list that's done (0 to 1). */
+.cm-stage { position: relative; height: 340px; overflow: hidden; background: #05070d; isolation: isolate; --f: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px)); }
+.cm-plate { position: absolute; left: 0; right: 0; top: 50%; aspect-ratio: 2110 / 1139; transform: translateY(-50%);
+  background: var(--cm-plate) center / 100% 100% no-repeat; transition: filter 2s ease; }
+.cm-stage[data-mode="night"] .cm-plate { aspect-ratio: 1898 / 1265; transform: translateY(-58%); }
+
+/* day: before anything is done the sky is still the blue before sunrise; each thing done lets more sun through */
+.cm-predawn { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; transition: opacity 2.4s ease;
+  background: linear-gradient(180deg, #1d2f5c 0%, #3a4f86 45%, #1a2546 100%); opacity: calc(.78 - var(--f) * .78); }
+.cm-stage[data-mode="night"] .cm-predawn { background: #050914; opacity: calc(.4 - var(--f) * .35); }
+.cm-sun { position: absolute; left: 41%; top: 47%; width: 70%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(calc(.6 + var(--f) * .5));
+  border-radius: 50%; pointer-events: none; mix-blend-mode: screen; transition: transform 2.4s cubic-bezier(.22, .8, .2, 1), opacity 2.4s ease;
+  background: radial-gradient(closest-side, #fff8e6 0%, #ffe2a0cc 12%, #f6b65466 34%, transparent 70%); opacity: calc(.15 + var(--f) * .85); }
+.cm-sunrays { position: absolute; left: 41%; top: 47%; width: 180%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; mix-blend-mode: screen;
+  background: repeating-conic-gradient(from 0deg, #fff1c833 0deg 2.2deg, transparent 2.2deg 9deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 8%, transparent 72%); mask-image: radial-gradient(closest-side, #000 8%, transparent 72%);
+  opacity: calc(var(--f) * .7); transition: opacity 2.4s ease; animation: cm-turn 160s linear infinite; }
+@keyframes cm-turn { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.cm-haze { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 2s ease; }
+.cm-stage[data-phase="morning"] .cm-haze { opacity: 1; background: linear-gradient(180deg, transparent 50%, #dfe9f566 80%, #eef3f880 100%); }
+.cm-stage[data-phase="evening"] .cm-haze { opacity: 1; mix-blend-mode: soft-light; background: linear-gradient(180deg, #f6a85a 0%, #f2c27a 50%, #7a4a2a 100%); }
+.cm-stage[data-mode="night"] :is(.cm-sun, .cm-sunrays, .cm-haze) { display: none; }
+
+/* night: the seven real stars of the Plough (Arthur's Wain) light one by one, then join */
+.cm-wain { position: absolute; left: 6%; top: 7%; width: 42%; overflow: visible; pointer-events: none; }
+.cm-wain line { stroke: #d9e7ff; stroke-width: .35; stroke-linecap: round; stroke-dasharray: 40; stroke-dashoffset: 40; opacity: 0; transition: stroke-dashoffset 2.2s ease .6s, opacity 1s ease .6s; filter: drop-shadow(0 0 1.2px #9cc4ff); }
+.cm-wain line.is-lit { stroke-dashoffset: 0; opacity: .7; }
+.cm-wain .core { fill: #ffffff; opacity: .28; transition: opacity 1.2s ease, r 1.2s ease; }
+.cm-wain .halo { fill: #bcd6ff; opacity: 0; filter: blur(1.4px); transition: opacity 1.4s ease; }
+.cm-wain g.is-lit .core { opacity: 1; r: 1.35; }
+.cm-wain g.is-lit .halo { opacity: .55; animation: cm-twinkle 3.2s ease-in-out infinite alternate; }
+.cm-wain g:nth-child(odd).is-lit .halo { animation-delay: -1.4s; }
+@keyframes cm-twinkle { from { opacity: .35; } to { opacity: .7; } }
+.cm-stage.is-whole .cm-wain line { animation: cm-wain-glow 2.6s ease-in-out infinite alternate; }
+@keyframes cm-wain-glow { from { opacity: .55; } to { opacity: .95; } }
+
+/* the sword in its stone: a real 15th-century sword set in real granite; it rises and fills with light */
+.cm-rock { position: absolute; right: 13%; bottom: 58px; width: min(320px, 30%); aspect-ratio: 721 / 202; overflow: visible; z-index: 2; }
+.cm-stone { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; z-index: 2; filter: drop-shadow(0 -2px 10px #00000080) brightness(.85); }
+.cm-stage[data-mode="day"] .cm-stone { filter: drop-shadow(0 -2px 10px #00000080) brightness(.55) sepia(.25) saturate(1.1); }
+.cm-blade { position: absolute; left: 50%; bottom: 52%; height: 210px; aspect-ratio: 210 / 1444; z-index: 1;
+  transform: translateX(-50%) translateY(calc((1 - var(--f)) * 32%)); transition: transform 2.2s cubic-bezier(.22, .8, .2, 1); }
+.cm-blade img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 6px #000a) brightness(1.1) contrast(1.05); }
+.cm-light { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(0deg, #fff6dc 0%, #ffe3a0 calc(var(--f) * 100%), transparent calc(var(--f) * 100% + 6%));
+  -webkit-mask: url("./camelot/sword-up.webp") center / 100% 100% no-repeat; mask: url("./camelot/sword-up.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 6px #ffd98a); opacity: .95; }
+.cm-stage[data-mode="night"] .cm-light { background: linear-gradient(0deg, #f2f7ff 0%, #bcd6ff calc(var(--f) * 100%), transparent calc(var(--f) * 100% + 6%)); filter: drop-shadow(0 0 6px #9cc4ff); }
+.cm-stage.is-whole .cm-blade::after { content: ""; position: absolute; left: 50%; top: 8%; width: 260%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, #fffbe9, #ffe4a066 30%, transparent 70%); mix-blend-mode: screen; animation: cm-flare 3s ease-in-out infinite alternate; pointer-events: none; }
+.cm-stage[data-mode="night"].is-whole .cm-blade::after { background: radial-gradient(closest-side, #ffffff, #bcd6ff66 30%, transparent 70%); }
+@keyframes cm-flare { from { opacity: .65; transform: translate(-50%, -50%) scale(.9); } to { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } }
+
+/* caption: a steel blade of glass along the foot; the meter is a sword filling with light from the hilt */
+.cm-cap { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 18px; padding: 10px 18px; z-index: 3;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  background: linear-gradient(135deg, transparent 9.2px, #f2b54f 9.2px 10.6px, transparent 10.6px), linear-gradient(-45deg, transparent 9.2px, #f2b54f 9.2px 10.6px, transparent 10.6px),
+    linear-gradient(180deg, #0d1424e8, #070a12f2); box-shadow: inset 0 1px 0 #f2b54f80, inset 0 -1px 0 #00000080; }
+.cm-cap-tx { display: grid; gap: 2px; min-width: 0; }
+.cm-cap-tx b { font: 400 17px/1.1 "Marcellus", Georgia, serif; letter-spacing: .06em; color: #ffd98a; }
+.cm-cap-tx i { font: 500 14px/1.25 "DM Sans", system-ui, sans-serif; font-style: normal; color: #e6ecf6; }
+.cm-meter { position: relative; flex: 1; height: 24px; min-width: 160px; max-width: 420px; margin-left: auto;
+  -webkit-mask: url("./camelot/sword.webp") left center / 100% 100% no-repeat; mask: url("./camelot/sword.webp") left center / 100% 100% no-repeat;
+  background: linear-gradient(90deg, #3a4558, #1a2130); }
+.cm-meter i { position: absolute; inset: 0; width: calc(var(--f) * 100%); transition: width 2s cubic-bezier(.22, .8, .2, 1);
+  background: linear-gradient(90deg, #fff6dc, #ffd98a 70%, #f2b54f); box-shadow: 0 0 12px #ffd98a; }
+.cm-stage[data-mode="night"] .cm-meter i { background: linear-gradient(90deg, #ffffff, #cfe0ff 70%, #8fb8f2); }
+
+@media (prefers-reduced-motion: reduce) { .cm-sunrays, .cm-wain g.is-lit .halo, .cm-stage.is-whole .cm-blade::after, .cm-stage.is-whole .cm-wain line { animation: none; } }

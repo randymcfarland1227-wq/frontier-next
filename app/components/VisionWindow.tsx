@@ -144,6 +144,7 @@ const onKeys = (run: () => void) => (e: ReactKeyboardEvent) => {
   e.preventDefault();
   run();
 };
+const howMany = (n: number) => (n === 0 ? 'no goals yet' : n === 1 ? '1 goal' : `${n} goals`);
 const weekLevel = (n: number) => (n <= 0 ? 0.08 : n < 3 ? 0.45 : n < 7 ? 0.72 : 1);
 
 /** The four-point glint on a finished goal: "done" never rests on brightness alone. */
@@ -340,7 +341,7 @@ export function VisionWindow({
           role="button"
           tabIndex={0}
           aria-pressed={pick === id}
-          aria-label={`${AREAS[id].name}: ${goals.filter((g) => g.area === id).length} goals`}
+          aria-label={`${AREAS[id].name}: ${howMany(goals.filter((g) => g.area === id).length)}`}
           className={`vz-name${pick === id ? ' is-on' : ''}`}
           style={lit(id)}
           onClick={() => onPick(pick === id ? null : id)}

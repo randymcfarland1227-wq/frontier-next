@@ -34,7 +34,9 @@ html[data-pack="camelot"] .sk-app :is(.vz-panel, .vz-all, .vz-parts, .vz-caption
     --glass: color-mix(in oklab, oklch(from var(--c) calc(l * (var(--vz-low) + (1.1 - var(--vz-low)) * var(--lv))) calc(c * (var(--vz-rich) + (1.04 - var(--vz-rich)) * var(--lv))) h), var(--vz-white) var(--glow));
   }
 }
-.sk-app .vz { container-type: inline-size; display: grid; gap: var(--sk-s5); color: var(--sk-ink); }
+/* Plain blocks, not a grid: the hub's fade-out copy of a panel (lib/motion.ts) only keeps its place in normal flow. */
+.sk-app .vz { container-type: inline-size; color: var(--sk-ink); }
+.sk-app .vz > * + * { margin-top: var(--sk-s5); }
 .sk-app :is(.vz, .vz-pop) :is(h2, h3, p, ul, ol, dl, dd) { margin: 0; padding: 0; list-style: none; }
 .sk-app .vz-top { display: grid; gap: var(--sk-s5); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @container (min-width: 860px) { .sk-app .vz-top { grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: 32px; } }
@@ -70,7 +72,7 @@ html[data-pack="camelot"] .sk-app :is(.vz-panel, .vz-all, .vz-parts, .vz-caption
 .sk-app .vz-ray-petal { fill: var(--glass); stroke: var(--vz-lead); stroke-width: 4; transition: fill .6s var(--vz-ease); }
 .sk-app .vz-jewel .vz-k { stroke-width: 4; }
 /* The petal and the centre draw their own focus ring; a square box around a curve only confuses. */
-.sk-app .vz-rose g:focus, .sk-app .vz-rose g:focus-visible { outline: none !important; }
+.sk-app .vz-rose.vz-rose g[role="button"]:is(:focus, :focus-visible) { outline: none !important; }
 .sk-app .vz-over { pointer-events: none; }
 .sk-app .vz-texture { mix-blend-mode: overlay; opacity: .7; pointer-events: none; }
 .sk-app .vz-veil { fill: var(--vz-dark); opacity: 0; transition: opacity .5s var(--vz-ease); }
@@ -296,7 +298,7 @@ html[data-pack] .frontier-shell .sk-app :is(.vz, .vz-pop) :is(input, textarea)::
   .sk-app .why-tabs > .seg:first-child button { flex: none; padding-inline: 8px; }
 }
 @media (pointer: coarse) {
-  .sk-app .vz-line > button, .sk-app .vz-part .vz-line > button, .sk-app .vz-next li > button:not(.vz-tick), .sk-app .vz-add input, .sk-app .vz-tie button, .sk-app .vz-takes button, .sk-app .vz-link, .sk-app .vz-due { min-height: 44px; }
+  .sk-app .vz-line > button, .sk-app .vz-part .vz-line > button, .sk-app .vz-next li > button:not(.vz-tick), .sk-app .vz-add input, .sk-app .vz-tie button, .sk-app .vz-takes button:not(.vz-link), .sk-app .vz-link, .sk-app .vz-due { min-height: 44px; }
   .sk-app .vz-part-name { position: relative; }
   .sk-app .vz-part-name::after { content: ""; position: absolute; inset: -10px -6px; }
   .sk-app :is(.vz, .vz-pop) :is(select, input:not([type="checkbox"], [type="radio"]), .sk-btn) { min-height: 44px; }

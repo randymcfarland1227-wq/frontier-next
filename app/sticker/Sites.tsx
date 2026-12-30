@@ -6,6 +6,7 @@ import {
   useEffect,
   useState,
   type CSSProperties,
+  type DragEvent,
   type ReactNode,
 } from "react";
 import type {
@@ -26,6 +27,7 @@ import {
   updatePinDetails,
   pinKey,
   pinDragProps,
+  PIN_DRAG_TYPE,
   usePriorityPins,
   PLAN,
   SHIP_MIX,
@@ -36,7 +38,7 @@ import { lockNow, taskDone } from "../../lib/locks";
 import { byLevel, useFeaturedLevels } from "../../lib/featuredLevels";
 import { readSaved, writeSaved, STORAGE_KEYS } from "../../lib/storage";
 import { isProject, openProject } from "../../lib/selfProjects";
-import { cardInDoingNow } from "../../lib/focusPins";
+import { cardInDoingNow, focusCardPinKey } from "../../lib/focusPins";
 import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { tagTone } from "../../lib/tagTone";
 import { setTaskTag, TAG_SUGGESTIONS, TAGGABLE } from "../../lib/taskTags";
@@ -161,6 +163,18 @@ function MusicLink() {
 
 
 const dragFrom = pinDragProps;
+/** A project (focus card) drags into Doing Now as its card pin, `self:fcard:<code>:<card id>`, the same
+ *  key its own "Send to Doing Now" uses. The key is looked up when the drag starts, since the card may
+ *  have moved between lists. */
+const dragProject = (cardId: string) => ({
+  draggable: true as const,
+  onDragStart: (e: DragEvent) => {
+    const key = focusCardPinKey(cardId);
+    if (!key) return e.preventDefault();
+    e.dataTransfer.setData(PIN_DRAG_TYPE, key);
+    e.dataTransfer.effectAllowed = "copyMove";
+  },
+});
 
 /** One open task: circle = done, title opens the task panel, right-click / long-press opens the day menu. */
 function TaskRow({
@@ -1572,7 +1586,7 @@ function AllTasks({
                 <span className="sk-all-n">{tasks.length + projs.length}</span>
               </h4>
               {projs.map((p) => (
-                <MenuRow key={`p-${p.id}`} className="sk-all-row is-project" title={p.title} items={() => [ip.menuItem(focusCardProgressKey(p.id))]}>
+                <MenuRow key={`p-${p.id}`} className="sk-all-row is-project" dragProps={dragProject(p.id)} title={p.title} items={() => [ip.menuItem(focusCardProgressKey(p.id))]}>
                   <span className="sk-all-lead" aria-hidden="true" />
                   <button type="button" className="sk-all-main" onClick={() => openProject(p.id)} title={`${p.title} · Project`}>
                     <span className="sk-all-type" aria-label="Project" title="Project">

@@ -17,12 +17,17 @@ const LINES: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5
 const sx = (x: number) => 4 + x * 0.92;
 const sy = (y: number) => 6 + y * 0.92;
 
+// The shell stays dark under this look (deep glass by day too), so day or night comes from the sky layer.
 const subscribeMode = (cb: () => void) => {
   const mo = new MutationObserver(cb);
-  mo.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["data-color-mode"] });
+  mo.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["data-mode", "data-color-mode"] });
   return () => mo.disconnect();
 };
-const readNight = () => document.querySelector(".frontier-shell")?.getAttribute("data-color-mode") === "dark";
+const readNight = () => {
+  const sky = document.querySelector(".tp-camelot");
+  if (sky) return sky.getAttribute("data-mode") === "night";
+  return document.querySelector(".frontier-shell")?.getAttribute("data-color-mode") === "dark";
+};
 
 function phaseOf(h: number) {
   return h < 11 ? "morning" : h < 16 ? "midday" : "evening";

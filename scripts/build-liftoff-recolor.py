@@ -6,7 +6,13 @@ written again under html[data-pack="liftoff"], moved onto the Mission liftoff pa
 abort red (needs you), gold foil (done and progress; amber and orange go here, so there is no orange at night), console
 teal (press me; greens and the old violet accent), LOX frost (habits; cyans and pinks) and wall-screen blue (where you
 are). Navy and indigo darks become hull navy, bluish whites become flight-plan cream, muted mid tones console steel.
-Greys, black, white and transparency stay. theme-liftoff-shapes.css and theme-liftoff.css load after it.
+Black, white and transparency stay. theme-liftoff-shapes.css and theme-liftoff.css load after it.
+
+Design audit (Randy, Dec 30): true greys become hull steel (no plain grey boxes); a dark gold turns to hull navy as a fill and
+bronze as ink, never khaki; a pale colour used as a FILL becomes sunlit capsule white-blue while the same colour used as TEXT stays cream (day
+was turning beige); a gradient painted inside text keeps its clip (site page numbers were solid blocks); and the wide
+sticker display face becomes Jost, so titles, clocks and totals speak the Apollo lettering too; and sticker outlines and hard
+offset shadows become fine lines and soft depth.
 
 Run after changing any app stylesheet:  python3 scripts/build-liftoff-recolor.py
 """
@@ -64,27 +70,33 @@ def fmt(r, g, b, a):
     if a >= 0.999: return f"#{r:02x}{g:02x}{b:02x}"
     return f"rgba({r}, {g}, {b}, {round(a, 3)})"
 
-def remap(c):
+def remap(c, fill=False):
     p = parse(c)
     if not p: return c
     r, g, b, a = p
     h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
     hd = h * 360
-    if s < 0.06 or (l > 0.985) or (l < 0.015):
-        return c  # black, white and true greys stay
+    if (l > 0.985) or (l < 0.015):
+        return c  # black and white stay
+    if s < 0.06:
+        # true greys: hull steel, bluer the darker it is
+        ns = 0.46 if l < 0.3 else 0.24 if l < 0.9 else 0.6
+        rr, gg, bb = colorsys.hls_to_rgb((222 if l < 0.9 else 214) / 360, l, ns)
+        return fmt(rr * 255, gg * 255, bb * 255, a)
     if l < 0.24:
         # dark glass and ink: navy, indigo, plum and grey darks become hull navy; deep reds and greens keep a tint
         if 190 <= hd <= 300 or s < 0.3:
-            nh, ns = 222 / 360, min(max(s * 0.6, 0.14), 0.36)
+            nh, ns = 222 / 360, min(max(s * 1.1, 0.46), 0.62)  # clearly navy: thinner tints read as grey
         else:
             jh, js = jewel_for(hd)
+            if jh == 44: jh, js = (222, 0.5) if fill and l < 0.4 else (26, 0.5)  # dark gold reads as khaki: hull navy as a fill, bronze as ink
             nh, ns = jh / 360, min(s, js)
         rr, gg, bb = colorsys.hls_to_rgb(nh, l, ns)
         return fmt(rr * 255, gg * 255, bb * 255, a)
     if l > 0.86:
         # pale fills and light ink: bluish whites become flight-plan cream, pale tints keep a hint of their colour
-        if 190 <= hd <= 300 or s < 0.35:
-            nh, ns = 42 / 360, min(0.42, max(0.24, s * 0.5))
+        if 190 <= hd <= 300 or s < 0.35 or (fill and 18 <= hd <= 58):
+            nh, ns = (214 / 360, 0.8) if fill else (42 / 360, min(0.42, max(0.24, s * 0.5)))
         else:
             jh, js = jewel_for(hd)
             nh, ns = jh / 360, min(s, js)
@@ -92,7 +104,7 @@ def remap(c):
         return fmt(rr * 255, gg * 255, bb * 255, a)
     if s < 0.16:
         # muted mid tones: cool console steel
-        rr, gg, bb = colorsys.hls_to_rgb(215 / 360, l, s)
+        rr, gg, bb = colorsys.hls_to_rgb(218 / 360, l, max(s, 0.24))
         return fmt(rr * 255, gg * 255, bb * 255, a)
     jh, js = jewel_for(hd)
     ns = max(js * 0.85, min(s, js + 0.12))
@@ -148,8 +160,48 @@ def prefix(sel):
         else: res.append(f"{DECO} {p}")
     return ", ".join(res)
 
-def decls(body):
+FILL = re.compile(r"^background|^--[\w-]*(bg|paper|page|surface|fill|soft|wash|side|card|panel|glass)")
+BG_EXTRA = re.compile(r"(?:^|;)\s*((?:-webkit-)?background-(?:clip|size|position|repeat|origin|attachment|blend-mode))\s*:\s*([^;]+)")
+FONT = re.compile(r"^(font|font-family|--[\w-]+)$")
+WIDE = re.compile(r"[\"']?Unbounded[\"']?|[\"']LH Title[\"']")
+
+def fonts(body):
+    """The wide sticker face (and the old Barlow titles) become Jost. Jost draws smaller, so sizes go up a tenth to look the same."""
+    out, hit = [], False
+    for d in re.split(r";(?![^(]*\))", body):
+        if ":" not in d: continue
+        prop, val = (x.strip() for x in d.split(":", 1))
+        if FONT.match(prop) and WIDE.search(val):
+            hit = "Unbounded" in val
+            v = WIDE.sub('"Jost"', val)
+            if hit:
+                v = re.sub(r"\b[78]00\b", "600", v, count=1)
+                v = re.sub(r"(\d+(?:\.\d+)?)px", lambda m: f"{round(float(m.group(1)) * 2.2) / 2:g}px" if float(m.group(1)) <= 24 else m.group(0), v, count=1)
+            out.append(f"{prop}: {v}")
+    if hit:
+        m = re.search(r"(?:^|;)\s*font-size\s*:\s*([\d.]+)px", body)
+        if m and float(m.group(1)) <= 24: out.append(f"font-size: {round(float(m.group(1)) * 2.2) / 2:g}px")
+        if re.search(r"letter-spacing\s*:\s*-", body): out.append("letter-spacing: 0")
+    return out
+
+HARD = re.compile(r"(?:^|,)\s*-?\d+(?:\.\d+)?px -?[1-9]\d*(?:\.\d+)?px 0(?:px)? (?:0 )?(?:var\(--sk-(?:edge|ink)\)|#000\b)")
+OUTLINE = re.compile(r"\b(?:2|2\.5|3)px solid var\(--sk-edge\)")
+
+def soften(body):
+    """Classic's sticker outlines (2px ink lines, hard offset shadows) read as dated here: fine lines and soft depth."""
     out = []
+    for d in re.split(r";(?![^(]*\))", body):
+        if ":" not in d: continue
+        prop, val = (x.strip() for x in d.split(":", 1))
+        imp = " !important" if "!important" in val else ""
+        if prop == "box-shadow" and HARD.search(val):
+            out.append("box-shadow: inset 0 1px 0 #ffffff1a, 0 4px 14px #02081a47" + imp)
+        elif prop.startswith("border") and OUTLINE.search(val):
+            out.append(f"{prop}: {OUTLINE.sub('1px solid var(--sk-edge)', val)}")
+    return out
+
+def decls(body):
+    out = fonts(body) + soften(body)
     for d in re.split(r";(?![^(]*\))", body):
         if ":" not in d: continue
         prop, val = d.split(":", 1)
@@ -157,9 +209,11 @@ def decls(body):
         if not PROPS.match(prop) or not COLOR.search(val): continue
         if prop.startswith("--") and not COLOR.fullmatch(val.replace("!important", "").strip()) and "gradient" not in val and "rgb" not in val and "#" not in val:
             continue
-        new = COLOR.sub(lambda m: remap(m.group(0)), val)
+        new = COLOR.sub(lambda m: remap(m.group(0), bool(FILL.match(prop))), val)
         if new != val:
             out.append(f"{prop}: {new}")
+            if prop == "background":  # the shorthand resets these, so say them again
+                out.extend(f"{k}: {v.strip()}" for k, v in BG_EXTRA.findall(body))
     return out
 
 def walk(css, indent=""):

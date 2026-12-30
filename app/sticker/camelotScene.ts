@@ -4,6 +4,8 @@
  *    CC BY 2.0), with slow sun rays and specks of light rising on the warm air.
  *  - Night: granite cliffs under the stars (Unsplash, CC0), a few stars twinkling and now and then a shooting star.
  *  - Finish: a flash of sunlight off steel, rays thrown outward, then a green ring (green = done).
+ * Day: about 80 specks of light rise on the warm air; night: about 140 stars twinkle and drift, a shooting star every
+ * 5 to 14 seconds (Randy 2026-12-30: "nothing behind it is moving").
  * Pure DOM/canvas, no React; ThemeSky mounts it. Pauses when the tab is hidden; reduced motion paints no movement.
  * Photos and credits: public/themes/camelot-*.webp, public/themes/CREDITS.txt. Styles: theme-camelot.css.
  */
@@ -28,15 +30,15 @@ export function mountCamelot(el: HTMLElement, startNight: boolean): CamelotHandl
 
   const mk = (any: boolean): Star =>
     night
-      ? { x: Math.random() * W, y: Math.random() * H * 0.55, r: 0.6 + Math.random() * 1.3, t: Math.random() * 6.28, s: 0.01 + Math.random() * 0.03, vx: 0, vy: 0, a: 1 }
-      : { x: Math.random() * W, y: any ? Math.random() * H : H + 8, r: 0.7 + Math.random() * 1.6, t: Math.random() * 6.28, s: 0.02, vx: (Math.random() - 0.5) * 0.12, vy: -(0.12 + Math.random() * 0.28), a: 0.2 + Math.random() * 0.45 };
+      ? { x: Math.random() * W, y: Math.random() * H * 0.7, r: 0.5 + Math.random() * 1.5, t: Math.random() * 6.28, s: 0.015 + Math.random() * 0.04, vx: 0.04 + Math.random() * 0.06, vy: 0, a: 1 }
+      : { x: Math.random() * W, y: any ? Math.random() * H : H + 8, r: 0.8 + Math.random() * 2.2, t: Math.random() * 6.28, s: 0.025, vx: (Math.random() - 0.5) * 0.2, vy: -(0.25 + Math.random() * 0.55), a: 0.3 + Math.random() * 0.55 };
 
   const size = () => {
     const d = Math.min(window.devicePixelRatio || 1, 2);
     W = el.clientWidth; H = el.clientHeight;
     cv.width = W * d; cv.height = H * d;
     cx.setTransform(d, 0, 0, d, 0, 0);
-    pts = Array.from({ length: night ? 46 : 30 }, () => mk(true));
+    pts = Array.from({ length: night ? 140 : 80 }, () => mk(true));
   };
 
   const setMode = () => {
@@ -49,7 +51,7 @@ export function mountCamelot(el: HTMLElement, startNight: boolean): CamelotHandl
     img.src = src;
     size();
     shoot = null;
-    nextShoot = performance.now() + 6000;
+    nextShoot = performance.now() + 2500;
   };
 
   const tick = (now: number) => {
@@ -59,6 +61,8 @@ export function mountCamelot(el: HTMLElement, startNight: boolean): CamelotHandl
     for (const p of pts) {
       p.t += p.s;
       if (night) {
+        p.x += p.vx;
+        if (p.x > W + 4) p.x = -4;
         const k = Math.max(0, Math.sin(p.t)) ** 3;
         cx.fillStyle = `rgba(226,236,255,${0.15 + 0.75 * k})`;
         cx.shadowColor = "rgba(160,200,255,.9)";
@@ -84,7 +88,7 @@ export function mountCamelot(el: HTMLElement, startNight: boolean): CamelotHandl
         g.addColorStop(1, `rgba(236,244,255,${Math.max(0, 1 - k)})`);
         cx.strokeStyle = g; cx.lineWidth = 1.6; cx.shadowBlur = 8;
         cx.beginPath(); cx.moveTo(x - len, y - len * 0.36); cx.lineTo(x, y); cx.stroke();
-        if (k >= 1) { shoot = null; nextShoot = now + 18000 + Math.random() * 22000; }
+        if (k >= 1) { shoot = null; nextShoot = now + 5000 + Math.random() * 9000; }
       }
     }
     cx.shadowBlur = 0;

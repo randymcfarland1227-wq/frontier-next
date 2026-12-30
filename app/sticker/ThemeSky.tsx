@@ -116,6 +116,9 @@ function Liftoff({ night }: { night: boolean }) {
     handle.current = mountLiftoff(ref.current, night);
     // the Apollo 11 flight plan drawing behind the task pop-out's header
     document.documentElement.style.setProperty("--ml-fplines", `url("${liftoffUrl("liftoff-flightplan-lines.webp")}")`);
+    // the same two NASA photos fill the right side of the Home header
+    document.documentElement.style.setProperty("--ml-photo-night", `url("${liftoffUrl("liftoff-night.webp")}")`);
+    document.documentElement.style.setProperty("--ml-photo-day", `url("${liftoffUrl("liftoff-day.webp")}")`);
     return () => {
       handle.current?.destroy();
       handle.current = null;
@@ -172,7 +175,7 @@ function Magician({ night }: { night: boolean }) {
 
 /* ── The Sword in the Stone ── */
 
-const CAMELOT_FONTS = "https://fonts.googleapis.com/css2?family=Marcellus&display=swap";
+const CAMELOT_FONTS = "https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap";
 
 function Camelot({ night }: { night: boolean }) {
   const ref = useRef<HTMLDivElement>(null);

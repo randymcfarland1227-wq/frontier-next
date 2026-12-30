@@ -40,6 +40,7 @@ import { MACROS_HABIT_ID } from "../../lib/habitTiming";
 import { HABIT_TYPES, HABIT_TYPE_CHUNKS, habitTypeLabel, habitTypeOf, habitTypeRank, setHabitType, type HabitTypeId } from "../../lib/habitTypes";
 import { useMoneyMeta } from "../../lib/moneyMeta";
 import "./rhythm-polish.css";
+import { tint } from "../../lib/themeTint";
 
 type Snaps = Record<SourceId, SourceSnapshot>;
 
@@ -1714,7 +1715,7 @@ export function DashRhythm({
         {zone("tool", "Water & macros", <>
           <div className="hb-fuel">
             {MACRO_ROWS.map((m) => (
-              <MacroRing key={m.id} label={m.label} got={eaten[m.id]} target={m.target} unit={m.unit} color={MACRO_COLOR[m.id]} />
+              <MacroRing key={m.id} label={m.label} got={eaten[m.id]} target={m.target} unit={m.unit} color={tint(MACRO_COLOR[m.id])} />
             ))}
             <div className="hb-water">
               <Water water={r.water} setWater={r.setWaterAndLog} />

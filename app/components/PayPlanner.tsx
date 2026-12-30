@@ -4,6 +4,7 @@ import { useMemo, useState, type InputHTMLAttributes } from 'react';
 import { MONEY_KINDS, amountOf } from '../../lib/money';
 import { newPayPlan, updatePayPlan, usePayPlans, type PayLine, type PayPlan } from '../../lib/payPlans';
 import { addDays, dayKey, fromDayKey, money, type BillDue } from '../../lib/schedule';
+import { tint } from '../../lib/themeTint';
 
 const short = (key: string) => fromDayKey(key).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
 const rangeTitle = (a: string, b: string) =>
@@ -183,7 +184,7 @@ function PlanEditor({
                   <li
                     key={d.key}
                     className={`payplan-row${o.skip ? ' is-skip' : ''}${o.done ? ' is-done' : ''}`}
-                    style={{ '--ev': k ? MONEY_KINDS[k].color : '#a8632a' } as React.CSSProperties}
+                    style={{ '--ev': tint(k ? MONEY_KINDS[k].color : '#a8632a') } as React.CSSProperties}
                   >
                     <input type="checkbox" checked={!o.skip} onChange={() => setDue(d.key, { skip: !o.skip })} aria-label={`Include ${d.bill.name}`} title="Include in this plan" />
                     <span className="payplan-day">{short(d.due)}</span>

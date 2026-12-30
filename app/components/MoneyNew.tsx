@@ -26,6 +26,7 @@ import { readSaved, writeSaved } from '../../lib/storage';
 import { Dialog } from '../sticker/Dialog';
 import { isFoldShut, saveFold } from './moneyFolds';
 import './money-new.css';
+import { tint } from "../../lib/themeTint";
 
 // ---------------------------------------------------------------------------
 // The switch
@@ -171,7 +172,7 @@ type Loud = 'hot' | 'late' | 'soft' | 'soon' | 'normal' | 'done';
 
 function DeadRow({ d, loud, lines, i, onPaid, onOpen, done, paidOn }: { d: BillDue; loud: Loud; lines: string[]; i: number; onPaid: (d: BillDue) => void; onOpen: (key: string) => void; done?: boolean; paidOn?: string }) {
   const k = kindOf(d);
-  const kindColor = (MONEY_KINDS as Record<string, { color: string }>)[k]?.color || '#a8632a';
+  const kindColor = tint((MONEY_KINDS as Record<string, { color: string }>)[k]?.color || '#a8632a');
   const dayFor = done ? d.orig || d.due : d.due;
   return (
     <li className={`mnx-row is-${loud}`} style={{ '--i': Math.min(i, 14), '--kc': kindColor } as CSSProperties}>

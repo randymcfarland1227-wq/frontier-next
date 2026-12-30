@@ -16,6 +16,7 @@ import { isProject } from "../../lib/selfProjects";
 import { DashRhythm, type Entry, type useShortTermFocus } from "./FocusSection";
 import { DashMotion, MOTION_LABEL, useDashMotion } from "./DashMotion";
 import { ThemeScene, useThemePack, worldFor, type SceneAct } from "./ThemeScene";
+import { tint } from "../../lib/themeTint";
 
 /**
  * Today › Dashboard: the always-on second screen. A living wall, not a list: a sky that follows the
@@ -39,7 +40,7 @@ const until = (ms: number) => {
 };
 const greet = (h: number) => (h < 5 ? "Goodnight" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 22 ? "Good evening" : "Goodnight");
 const PALETTE = ["#7aa7ff", "#ff8fb1", "#7be0a6", "#f5b942", "#b48cff", "#5fd4e6"];
-const colorOf = (e: CalEvent, i: number) => e.color || PALETTE[i % PALETTE.length];
+const colorOf = (e: CalEvent, i: number) => tint(e.color || PALETTE[i % PALETTE.length]);
 const endH = (e: CalEvent) => {
   const d = new Date(e.end);
   return d.toDateString() !== eventStart(e).toDateString() ? 24 : hourOf(d);
@@ -82,7 +83,7 @@ function Ring({ pct, color, size = 92, stroke = 10, children }: { pct: number; c
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={color}
+          stroke={tint(color)}
           strokeWidth={stroke}
           strokeLinecap="round"
           fill="none"
@@ -418,7 +419,7 @@ function Panel({ title, label, icon, accent, meta, onOpen, className = "", child
   const { style, dropClass, dropProps } = useBoxFrame(title, pref);
   const { hold, body } = useFitText(textOf(pref), autoOf(title, pref), !pref.closed);
   return (
-    <section className={`hb-panel ${className}${pref.closed ? " is-closed" : ""}${dropClass}`} style={{ "--acc": accent, ...style } as CSSProperties} {...dropProps}>
+    <section className={`hb-panel ${className}${pref.closed ? " is-closed" : ""}${dropClass}`} style={{ "--acc": tint(accent), ...style } as CSSProperties} {...dropProps}>
       <i className="hb-fx-light" aria-hidden="true" />
       <header className="hb-head">
         <Grip id={title} />
@@ -676,7 +677,7 @@ function CardGrid({ items, now, empty, color, onOpen }: { items: Array<{ e: Entr
                 <b>{`${p.pct ?? 0}%`}</b>
               </Ring>
             ) : (
-              <i className="hb-card-dot" style={{ background: color }} aria-hidden="true" />
+              <i className="hb-card-dot" style={{ background: tint(color) }} aria-hidden="true" />
             )}
             <span className="hb-card-body">
               <b className="hb-card-t">{e.title}</b>

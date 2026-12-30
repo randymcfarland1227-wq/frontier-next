@@ -29,6 +29,7 @@ import { REFRESH_EVENT } from "../../lib/syncNow";
 import { Icon, type IconName } from "./Icon";
 import "./direction.css";
 import "./header-pops.css";
+import { tint } from "../../lib/themeTint";
 
 export type PopRow = {
   id: string; title: string; note?: string; late?: boolean; open?: () => void; check?: () => void; checkLabel?: string;
@@ -80,7 +81,7 @@ function HeadPop({
       {cols.length ? (
         <div className="sk-dir-cols sk-hp-cols" style={{ "--n": Math.min(cols.length, 5) } as CSSProperties}>
           {cols.map((c, ci) => (
-            <section key={c.id} className="sk-dir-col sk-hp-col" style={{ "--i": ci, "--tone": c.tone } as CSSProperties}>
+            <section key={c.id} className="sk-dir-col sk-hp-col" style={{ "--i": ci, "--tone": tint(c.tone) } as CSSProperties}>
               {c.open ? (
                 <button
                   type="button"

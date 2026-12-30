@@ -1,0 +1,104 @@
+/**
+ * Colours set in code (dashboard accents, money kinds, schedule lanes, header pop-out columns…) follow the active
+ * look. Under Art Deco (html[data-pack="deco"]) each colour moves to the Deco palette by the same rule the generated
+ * stylesheet uses (scripts/build-deco-recolor.py): navy and indigo darks become onyx, bluish whites pearl, pale tints
+ * cream, and every accent the nearest Gatsby jewel (ruby, gold, emerald, peacock, sapphire, amethyst), the old violet
+ * accent becoming emerald. Other looks get the colour back unchanged. Randy 2026-12-30: "the whole site needs to be
+ * themed".
+ */
+
+type Jewel = [number, number]; // hue in degrees, saturation 0..1
+const JEWELS: Jewel[] = [[348, 0.72], [42, 0.72], [158, 0.66], [186, 0.62], [218, 0.66], [268, 0.58]];
+
+function jewelFor(h: number): Jewel {
+  if (h < 18 || h >= 322) return JEWELS[0];
+  if (h < 72) return JEWELS[1];
+  if (h < 170) return JEWELS[2];
+  if (h < 200) return JEWELS[3];
+  if (h < 232) return JEWELS[4];
+  if (h < 296) return JEWELS[2];
+  return JEWELS[5];
+}
+
+function parse(c: string): [number, number, number, number] | null {
+  const s = c.trim();
+  if (s.startsWith("#")) {
+    let x = s.slice(1);
+    if (x.length === 3 || x.length === 4) x = x.split("").map((ch) => ch + ch).join("");
+    if (x.length !== 6 && x.length !== 8) return null;
+    const n = (i: number) => parseInt(x.slice(i, i + 2), 16);
+    return [n(0), n(2), n(4), x.length === 8 ? n(6) / 255 : 1];
+  }
+  const m = /^rgba?\(([^()]*)\)$/i.exec(s);
+  if (!m) return null;
+  const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+  if (p.length < 3 || p.some((v) => Number.isNaN(v))) return null;
+  return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+}
+
+// HLS like Python's colorsys, so the result matches the generated stylesheet
+function toHls(r: number, g: number, b: number): [number, number, number] {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, l, 0];
+  const d = max - min;
+  const s = l <= 0.5 ? d / (max + min) : d / (2 - max - min);
+  const rc = (max - r) / d, gc = (max - g) / d, bc = (max - b) / d;
+  let h = r === max ? bc - gc : g === max ? 2 + rc - bc : 4 + gc - rc;
+  h = ((h / 6) % 1 + 1) % 1;
+  return [h, l, s];
+}
+function fromHls(h: number, l: number, s: number): [number, number, number] {
+  if (s === 0) return [l, l, l];
+  const m2 = l <= 0.5 ? l * (1 + s) : l + s - l * s;
+  const m1 = 2 * l - m2;
+  const v = (hue: number) => {
+    hue = ((hue % 1) + 1) % 1;
+    if (hue < 1 / 6) return m1 + (m2 - m1) * hue * 6;
+    if (hue < 0.5) return m2;
+    if (hue < 2 / 3) return m1 + (m2 - m1) * (2 / 3 - hue) * 6;
+    return m1;
+  };
+  return [v(h + 1 / 3), v(h), v(h - 1 / 3)];
+}
+function fmt(rgb: [number, number, number], a: number) {
+  const [r, g, b] = rgb.map((v) => Math.max(0, Math.min(255, Math.round(v * 255))));
+  if (a >= 0.999) return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  return `rgba(${r}, ${g}, ${b}, ${Math.round(a * 1000) / 1000})`;
+}
+
+/** The Art Deco version of one colour. */
+export function decoColor(c: string): string {
+  const p = parse(c);
+  if (!p) return c;
+  const [r, g, b, a] = p;
+  const [h, l, s] = toHls(r / 255, g / 255, b / 255);
+  const hd = h * 360;
+  if (s < 0.06 || l > 0.985 || l < 0.015) return c;
+  if (l < 0.24) {
+    if ((hd >= 190 && hd <= 300) || s < 0.3) return fmt(fromHls(34 / 360, l, Math.min(s * 0.6, 0.2)), a);
+    const [jh, js] = jewelFor(hd);
+    return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
+  }
+  if (l > 0.86) {
+    if ((hd >= 190 && hd <= 300) || s < 0.35) return fmt(fromHls(40 / 360, l, Math.min(0.55, Math.max(0.3, s * 0.6))), a);
+    const [jh, js] = jewelFor(hd);
+    return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
+  }
+  if (s < 0.16) return fmt(fromHls(36 / 360, l, s), a);
+  const [jh, js] = jewelFor(hd);
+  const ns = Math.max(js * 0.85, Math.min(s, js + 0.12));
+  const nl = Math.min(Math.max(l, 0.3), 0.74);
+  return fmt(fromHls(jh / 360, nl, ns), a);
+}
+
+const cache = new Map<string, string>();
+/** A colour set in code, in the active look's palette. Safe to call during render (no DOM writes). */
+export function tint(c: string): string;
+export function tint(c: string | undefined): string | undefined;
+export function tint(c: string | undefined): string | undefined {
+  if (!c || typeof document === "undefined" || document.documentElement.dataset.pack !== "deco") return c;
+  let v = cache.get(c);
+  if (v === undefined) { v = decoColor(c); cache.set(c, v); }
+  return v;
+}

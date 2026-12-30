@@ -3,8 +3,8 @@
 
 Reads every style file of the app (not the theme packs themselves), finds each declaration that names a fixed colour
 (hex, rgb(), rgba()) and writes the same declaration again under html[data-pack="deco"], with every colour moved onto
-the Art Deco palette: navy and indigo glass become warm onyx, bluish whites become pearl, pale tints become cream, and
-each accent moves to the nearest Gatsby jewel (ruby, gold, emerald, peacock, sapphire, amethyst) at its own lightness.
+the Art Deco palette: navy and indigo glass become midnight navy, bluish whites become champagne pearl, and each accent
+moves to the nearest Deco colour (wine, copper, gold, emerald, parlor teal, cobalt, blush rose) at its own lightness.
 Greys, black, white and transparency stay as they are. The override selector is the original one plus
 html[data-pack="deco"], so it always outranks the original and only applies while the Art Deco look is on.
 theme-deco.css loads after this file and has the last word.
@@ -25,18 +25,20 @@ PROPS = re.compile(r"^(--[\w-]+|color|background(-color|-image)?|border(-(top|ri
                    r"column-rule(-color)?|filter|-webkit-text-fill-color|-webkit-text-stroke(-color)?|scrollbar-color)$")
 COLOR = re.compile(r"#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3,4}\b|rgba?\([^()]*\)")
 
-# Jewel hues (degrees) and how saturated each jewel runs
-JEWELS = [(348, .72), (42, .72), (158, .66), (186, .62), (218, .66), (268, .58)]
+# Deco palette hues (degrees) and how saturated each runs. Randy 2026-12-30 ("you took the gold and ran with it"):
+# wine, copper, Gatsby gold, the green light, parlor teal, cover cobalt and a blush rose, from his Gatsby palettes.
+JEWELS = [(354, .50), (18, .52), (38, .52), (160, .58), (192, .46), (224, .58), (350, .42)]
 
 def jewel_for(h):
-    """The app's own violet and periwinkle accent becomes the emerald of the green light, so the old look is gone."""
-    if h < 18 or h >= 322: return JEWELS[0]
-    if h < 72: return JEWELS[1]
-    if h < 170: return JEWELS[2]
-    if h < 200: return JEWELS[3]
-    if h < 232: return JEWELS[4]
-    if h < 296: return JEWELS[2]
-    return JEWELS[5]
+    """The app's own violet and periwinkle accent becomes parlor teal; pinks and magentas become blush rose."""
+    if h < 10 or h >= 340: return JEWELS[0]
+    if h < 28: return JEWELS[1]
+    if h < 70: return JEWELS[2]
+    if h < 170: return JEWELS[3]
+    if h < 205: return JEWELS[4]
+    if h < 245: return JEWELS[5]
+    if h < 296: return JEWELS[4]
+    return JEWELS[6]
 
 def parse(c):
     c = c.strip()
@@ -73,26 +75,26 @@ def remap(c):
     if s < 0.06 or (l > 0.985) or (l < 0.015):
         return c  # black, white and true greys stay
     if l < 0.24:
-        # dark glass and ink: navy, indigo, plum and teal darks become warm onyx; deep reds and greens keep a jewel tint
+        # dark glass and ink: navy, indigo, plum and grey darks become Deco midnight navy; deep reds and greens keep a tint
         if 190 <= hd <= 300 or s < 0.3:
-            nh, ns = 34 / 360, min(s * 0.6, 0.2)
+            nh, ns = 228 / 360, min(max(s * 0.6, 0.12), 0.24)
         else:
             jh, js = jewel_for(hd)
             nh, ns = jh / 360, min(s, js)
         rr, gg, bb = colorsys.hls_to_rgb(nh, l, ns)
         return fmt(rr * 255, gg * 255, bb * 255, a)
     if l > 0.86:
-        # pale fills and light ink: bluish whites become pearl, pale tints become cream with a hint of the jewel
+        # pale fills and light ink: bluish whites become champagne pearl, pale tints keep a hint of their colour
         if 190 <= hd <= 300 or s < 0.35:
-            nh, ns = 40 / 360, min(0.55, max(0.3, s * 0.6))
+            nh, ns = 38 / 360, min(0.45, max(0.25, s * 0.5))
         else:
             jh, js = jewel_for(hd)
             nh, ns = jh / 360, min(s, js)
         rr, gg, bb = colorsys.hls_to_rgb(nh, l, ns)
         return fmt(rr * 255, gg * 255, bb * 255, a)
     if s < 0.16:
-        # muted mid tones: warm them toward bronze
-        rr, gg, bb = colorsys.hls_to_rgb(36 / 360, l, s)
+        # muted mid tones: warm taupe
+        rr, gg, bb = colorsys.hls_to_rgb(34 / 360, l, s)
         return fmt(rr * 255, gg * 255, bb * 255, a)
     jh, js = jewel_for(hd)
     ns = max(js * 0.85, min(s, js + 0.12))

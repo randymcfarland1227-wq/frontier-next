@@ -557,6 +557,15 @@ html[data-pack="deco"] .frontier-shell:not([data-color-mode="dark"]) .sk-app #sk
   border-color: color-mix(in srgb, var(--skf) 35%, #a8813f) !important;
 }
 
+/* the night-before heads-up card in Daily Rhythm: dark gold lacquer with a midnight glow, not a bright teal block */
+html[data-pack="deco"] .sk-app #sk-brief .sk-hu {
+  background:
+    radial-gradient(420px 220px at 100% 0, #5b7fd833, transparent 70%),
+    radial-gradient(380px 200px at 0 100%, #c9a15a33, transparent 70%),
+    linear-gradient(140deg, #241c11 0%, #16120d 55%, #121628 100%) !important;
+  border: 1px solid #c9a15a80 !important; color: #f3ece0;
+}
+
 /* ── Gold spark when something is finished (decoSpark.ts draws into this layer) ── */
 .sk-app .dc-spark-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }
 

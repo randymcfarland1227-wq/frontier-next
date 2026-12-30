@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { readSaved, writeSaved } from '../../lib/storage';
-import type { GoalsData } from '../../lib/goals';
+import type { GoalLink, GoalsData } from '../../lib/goals';
+import type { Capture } from '../../lib/captures';
+import type { CompletionLedger } from '../../lib/completions';
 import type { BillDue } from '../../lib/schedule';
 import type { SourceId, SourceSnapshot, SpaceId } from '../../lib/types';
 import { sourceById } from '../../lib/sources';
@@ -14,6 +16,7 @@ import { OPEN_REFLECTION_EVENT, type ReflectionRef } from '../../lib/reflections
 import { WhySummary } from './WhySummary';
 import { BeingView, type RefOption } from './BeingView';
 import { WhyLogs } from './WhyLogs';
+import { VisionView } from './VisionView';
 import { useShortTermFocus } from './FocusSection';
 import { buildCatalog } from './PriorityBoard';
 
@@ -22,26 +25,33 @@ const TAB_KEY = 'lifehub-why-tab';
 const PANE_KEY = 'lifehub-why-goals-pane';
 
 /**
- * Why: Summary (last month's reviews + goals overview), Goals & Effort (one tab, a switch top-right between the goals-with-attached-work
+ * Why: Summary (last month's reviews + goals overview), Vision (the life he wants and what it takes, lib/vision.ts), Goals & Effort (one tab, a switch top-right between the goals-with-attached-work
  * view — the structure items link to for review — and the whole Flow site embedded), Logs (guided recurring logs + big overviews,
  * lib/being.ts, LogsView) and Being (freeform reflections, lib/reflections.ts). The chosen tab and pane are remembered per device.
  */
-type WhyTab = 'summary' | 'goals' | 'logs' | 'being';
+type WhyTab = 'summary' | 'vision' | 'goals' | 'logs' | 'being';
 type GoalsPane = 'goals' | 'flow';
-const TABS: WhyTab[] = ['summary', 'goals', 'logs', 'being'];
-const TAB_LABEL: Record<WhyTab, string> = { summary: 'Summary', goals: 'Goals & Effort', logs: 'Logs', being: 'Being' };
+const TABS: WhyTab[] = ['summary', 'vision', 'goals', 'logs', 'being'];
+const TAB_LABEL: Record<WhyTab, string> = { summary: 'Summary', vision: 'Vision', goals: 'Goals & Effort', logs: 'Logs', being: 'Being' };
 
 export function WhyView({
   goalsPanel,
   goals,
   snapshots,
   bills,
+  links,
+  ledger,
+  captures,
   enter,
 }: {
   goalsPanel: ReactNode;
   goals: GoalsData | null;
   snapshots: Record<SourceId, SourceSnapshot>;
   bills: BillDue[];
+  /** What was worked on lately, for Vision's everyday efforts */
+  links: GoalLink[];
+  ledger: CompletionLedger;
+  captures: Capture[];
   enter: (id: SpaceId) => void;
 }) {
   const [tab, setTab] = useState<WhyTab>(() => {
@@ -116,6 +126,8 @@ export function WhyView({
       </div>
       {tab === 'summary' ? (
         <WhySummary goals={goals} />
+      ) : tab === 'vision' ? (
+        <VisionView goals={goals} links={links} ledger={ledger} captures={captures} onGoals={() => { pickPane('goals'); pick('goals'); }} />
       ) : tab === 'being' ? (
         <BeingView catalog={catalog} onOpenRef={openRef} onOpenLogs={() => pick('logs')} />
       ) : tab === 'logs' ? (

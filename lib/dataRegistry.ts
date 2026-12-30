@@ -11,7 +11,7 @@ export type SavedKey = { key: string; backup: 'cloud' | 'device' | 'cache'; note
 export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-reopen-source-observations', backup: 'cache', note: 'Source open acknowledgements after a local Undo; safe to rebuild' },
   { key: 'lifehub-theme-auto-day', backup: 'device', note: 'Auto dark at 7pm: the day it last switched' },
-  { key: 'lifehub-being', backup: 'cloud', note: 'Why › Being: reflection items, their questions and every dated entry — cloud-synced' },
+  { key: 'lifehub-being', backup: 'cloud', note: 'Why › Being: reflection items, their questions and every dated entry; Why › Vision keeps its goals and notes here too (vision:<…>) — cloud-synced' },
   { key: 'lifehub-being-open', backup: 'device', note: 'Why › Being: which reflection / entry is open' },
   { key: 'lifehub-vinted-list', backup: 'cloud', note: 'Resale tab › Vinted: checklist of items to post on Vinted — cloud-synced' },
   { key: 'lifehub-all-show', backup: 'device', note: 'All tab filter: Tasks / Projects / Projects & tasks' },

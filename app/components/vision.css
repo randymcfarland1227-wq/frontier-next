@@ -1,0 +1,312 @@
+/* Why › Vision: a rose window you can read. Colours live in custom properties so every look can carry its own. */
+.sk-app :is(.vz, .vz-pop) {
+  --vz-dark: #0f0b1c; --vz-lead: #231d30; --vz-lead-hi: #ffffff5c; --vz-gold: #f4c451; --vz-gold-2: #fff1b8; --vz-gold-3: #a8620f;
+  --vz-band: #1b152b; --vz-band-hi: #342950; --vz-band-tx: #f4efff; --vz-metal: #57496f; --vz-on-gold: #2a1703; --vz-white: #fff; --vz-black: #000;
+  /* one piece of glass per part of life */
+  --vz-home: #e2a41c; --vz-money: #12a560; --vz-work: #2b62e6; --vz-body: #d3203f; --vz-mind: #0aa79a; --vz-spirit: #b9b4f2; --vz-music: #7440f4; --vz-people: #e4542f; --vz-marvel: #93b81c; --vz-adventure: #12a9dc;
+  --vz-rule: color-mix(in srgb, var(--sk-ink) 15%, transparent); --vz-field: color-mix(in srgb, var(--sk-ink) 42%, transparent);
+  /* how deep unlit glass goes: by day the sun is behind it */
+  --vz-low: .6; --vz-rich: .92;
+  --vz-serif: "Fraunces", Georgia, serif;
+  --vz-ease: cubic-bezier(.22, 1, .36, 1);
+}
+.frontier-shell[data-color-mode="dark"] .sk-app :is(.vz, .vz-pop) { --vz-low: .42; --vz-rich: .76; }
+/* The same window in each look's own metal. Aurora and Classic keep the first one. */
+html[data-pack="comic"] .sk-app :is(.vz, .vz-pop) { --vz-lead: #0b0b0f; --vz-lead-hi: #ffffff00; --vz-band: #111116; --vz-band-hi: #3a3a46; --vz-metal: #111116; --vz-gold: #ffd21f; --vz-low: .66; --vz-rich: 1; }
+html[data-pack="deco"] .sk-app :is(.vz, .vz-pop) {
+  --vz-dark: #100c08; --vz-lead: #1c150c; --vz-lead-hi: #f0cd8670; --vz-gold: #e2b659; --vz-gold-2: #fbeabf; --vz-gold-3: #8a5a17; --vz-band: #15100a; --vz-band-hi: #43331a; --vz-band-tx: #f6e3b5; --vz-metal: #c9a04b;
+  --vz-home: #d3a03c; --vz-money: #1c9168; --vz-work: #2f5cc4; --vz-body: #ad2b40; --vz-mind: #2b9594; --vz-spirit: #ecd3bd; --vz-music: #bb5a80; --vz-people: #c9683a; --vz-marvel: #97903a; --vz-adventure: #58a9c4;
+}
+html[data-pack="liftoff"] .sk-app :is(.vz, .vz-pop) {
+  --vz-dark: #0a1019; --vz-lead: #1d2735; --vz-lead-hi: #cfe3f566; --vz-band: #101a28; --vz-band-hi: #2b3f58; --vz-band-tx: #eaf1f8; --vz-metal: #8296ad;
+  --vz-home: #dba23a; --vz-money: #1fa389; --vz-work: #2c69d4; --vz-body: #d43a2d; --vz-mind: #7fc4dc; --vz-spirit: #eadfc4; --vz-music: #5a66dd; --vz-people: #e6782c; --vz-marvel: #84b03c; --vz-adventure: #35a9db;
+}
+html[data-pack="magician"] .sk-app :is(.vz, .vz-pop) { --vz-lead: #20172b; --vz-lead-hi: #f0d28a66; --vz-band: #1a1130; --vz-band-hi: #3c2a5c; --vz-band-tx: #f7e8c4; --vz-metal: #c6a14c; }
+html[data-pack="camelot"] .sk-app :is(.vz, .vz-pop) { --vz-lead: #26242b; --vz-lead-hi: #f3e3bb66; --vz-band: #2b2a33; --vz-band-hi: #4b4957; --vz-band-tx: #f6ecd2; --vz-metal: #b4924f; }
+html[data-pack="camelot"] .sk-app :is(.vz-panel, .vz-all, .vz-parts, .vz-caption) { background: var(--gl-panel-bg, var(--sk-paper)); border: 1px solid var(--gl-panel-border, var(--sk-edge)); box-shadow: var(--gl-panel-shadow, none); }
+/* One piece of glass: --c is its colour, --lv how lit it is (0 to 1). Unlit glass keeps its colour, it only goes deep. */
+.sk-app :is(.vz-pane, .vz-jewel, .vz-ray-petal, .vz-bed, .vz-gem, .vz-near .is-lit i) {
+  --glow: calc(var(--lv) * var(--lv) * 14%);
+  --glass: color-mix(in oklab, color-mix(in oklab, var(--c) calc(38% + var(--lv) * 62%), var(--vz-dark)), var(--vz-white) var(--glow));
+}
+@supports (color: oklch(from red calc(l * .5) c h)) {
+  .sk-app :is(.vz-pane, .vz-jewel, .vz-ray-petal, .vz-bed, .vz-gem, .vz-near .is-lit i) {
+    --glass: color-mix(in oklab, oklch(from var(--c) calc(l * (var(--vz-low) + (1.1 - var(--vz-low)) * var(--lv))) calc(c * (var(--vz-rich) + (1.04 - var(--vz-rich)) * var(--lv))) h), var(--vz-white) var(--glow));
+  }
+}
+.sk-app .vz { container-type: inline-size; display: grid; gap: var(--sk-s5); color: var(--sk-ink); }
+.sk-app :is(.vz, .vz-pop) :is(h2, h3, p, ul, ol, dl, dd) { margin: 0; padding: 0; list-style: none; }
+.sk-app .vz-top { display: grid; gap: var(--sk-s5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@container (min-width: 860px) { .sk-app .vz-top { grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: 32px; } }
+
+/* ---------- the window ---------- */
+.sk-app .vz-stage { display: grid; justify-items: center; gap: var(--sk-s3); min-width: 0; }
+.sk-app .vz-window { position: relative; width: min(100%, 680px); aspect-ratio: 1; isolation: isolate; }
+.sk-app .vz-window > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sk-app .vz-halo { z-index: -1; filter: blur(34px) saturate(1.5); opacity: .55; transform: scale(1.03) translateZ(0); pointer-events: none; }
+.sk-app .vz-back { fill: var(--vz-lead); }
+.sk-app .vz-pane, .sk-app .vz-jewel { cursor: pointer; }
+.sk-app .vz-pane path { transition: fill .6s var(--vz-ease); }
+.sk-app .vz-a { fill: color-mix(in oklab, var(--glass) 84%, var(--vz-dark)); stroke: var(--vz-lead); stroke-width: 6; stroke-linejoin: round; }
+.sk-app .vz-hi { fill: color-mix(in oklab, var(--c) 58%, var(--vz-white)); pointer-events: none; }
+.sk-app .vz-lo { fill: var(--vz-black); pointer-events: none; }
+.sk-app .vz-k { fill: var(--glass); stroke: var(--vz-lead); stroke-width: 3.5; stroke-linejoin: round; }
+.sk-app .vz-lattice { fill: none; stroke: var(--vz-lead); stroke-width: 3; pointer-events: none; }
+.sk-app .vz-pane.is-empty:hover .vz-a { fill: color-mix(in oklab, var(--c) 34%, var(--glass)); }
+.sk-app .vz-bed { cursor: pointer; }
+.sk-app .vz-bed path { fill: color-mix(in oklab, var(--glass) 78%, var(--vz-dark)); }
+.sk-app .vz-gloss { pointer-events: none; mix-blend-mode: soft-light; }
+.sk-app .vz-s-hi { stop-color: var(--vz-white); stop-opacity: .85; }
+.sk-app .vz-s-mid { stop-color: var(--vz-white); stop-opacity: .08; }
+.sk-app .vz-s-lo { stop-color: var(--vz-black); stop-opacity: .5; }
+.sk-app .vz-core { mix-blend-mode: screen; pointer-events: none; }
+.sk-app .vz-c-hot { stop-color: var(--vz-gold-2); stop-opacity: .95; }
+.sk-app .vz-c-cool { stop-color: var(--vz-gold-2); stop-opacity: 0; }
+.sk-app .vz-spark { fill: var(--vz-white); pointer-events: none; }
+.sk-app .vz-pane.is-star .vz-k { stroke: var(--vz-gold); stroke-width: 4.5; }
+.sk-app .vz-pane:is(:hover, .is-focus) .vz-k { fill: color-mix(in oklab, var(--c) 55%, var(--glass)); }
+.sk-app .vz-pane.is-focus .vz-k { stroke: var(--vz-gold-2); stroke-width: 5; }
+.sk-app .vz-more { fill: var(--vz-white); font: 600 24px "DM Sans", system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.sk-app .vz-ray-petal { fill: var(--glass); stroke: var(--vz-lead); stroke-width: 4; transition: fill .6s var(--vz-ease); }
+.sk-app .vz-jewel .vz-k { stroke-width: 4; }
+/* The petal and the centre draw their own focus ring; a square box around a curve only confuses. */
+.sk-app .vz-rose g:focus, .sk-app .vz-rose g:focus-visible { outline: none !important; }
+.sk-app .vz-over { pointer-events: none; }
+.sk-app .vz-texture { mix-blend-mode: overlay; opacity: .7; pointer-events: none; }
+.sk-app .vz-veil { fill: var(--vz-dark); opacity: 0; transition: opacity .5s var(--vz-ease); }
+.sk-app .vz-veil.is-on { opacity: .68; }
+.sk-app .vz-lead { fill: none; stroke: var(--vz-lead); stroke-width: 9; pointer-events: none; }
+.sk-app .vz-lead .is-group { stroke-width: 19; }
+.sk-app .vz-lead .is-wide { stroke-width: 11; }
+.sk-app .vz-lead-hi { stroke: var(--vz-lead-hi); stroke-width: 1.4; }
+.sk-app .vz-threads { pointer-events: none; }
+.sk-app .vz-threads path { fill: none; stroke-linecap: round; stroke-dasharray: 1200; animation: vz-draw .9s var(--vz-ease) both; }
+.sk-app .vz-thread { stroke: var(--vz-gold-2); stroke-width: 4; }
+.sk-app .vz-thread-glow { stroke: var(--vz-gold); stroke-width: 14; opacity: .4; }
+.sk-app .vz-threads .is-far { opacity: .5; }
+.sk-app .vz-threads circle { fill: var(--vz-gold-2); stroke: var(--vz-lead); stroke-width: 3; }
+.sk-app .vz-band { fill: none; stroke: var(--vz-band); stroke-width: 44; }
+.sk-app .vz-ring { fill: none; stroke: var(--vz-metal); stroke-width: 2.5; }
+.sk-app .vz-name { cursor: pointer; outline: none; }
+.sk-app .vz-name path { fill: transparent; transition: fill .25s var(--vz-ease); }
+.sk-app .vz-name text { fill: var(--vz-band-tx); font: 600 25px "DM Sans", system-ui, sans-serif; letter-spacing: .02em; text-anchor: middle; pointer-events: none; }
+.sk-app .is-small .vz-name text { font-size: 35px; }
+.sk-app .vz-name:is(:hover, :focus-visible) path { fill: var(--vz-band-hi); }
+.sk-app .vz-name.is-on path { fill: color-mix(in oklab, var(--c) 72%, var(--vz-dark)); }
+.sk-app .vz-name:focus-visible path { stroke: var(--vz-gold-2); stroke-width: 4; }
+.sk-app .vz-heart { cursor: pointer; outline: none; }
+.sk-app .vz-heart-hit { fill: transparent; }
+.sk-app .vz-heart-glass { stroke: var(--vz-lead); stroke-width: 8; transition: filter .3s var(--vz-ease); }
+.sk-app .vz-heart:hover .vz-heart-glass { filter: brightness(1.12); }
+.sk-app .vz-heart:is(:focus-visible, .is-on) .vz-heart-glass { stroke: var(--vz-gold-2); }
+.sk-app .vz-heart text { fill: var(--vz-on-gold); font: 600 34px var(--vz-serif); text-anchor: middle; pointer-events: none; }
+.sk-app .is-small .vz-heart text { font-size: 42px; }
+.sk-app .vz-g-a { stop-color: var(--vz-gold); }
+.sk-app .vz-g-b { stop-color: var(--vz-gold-2); }
+.sk-app .vz-g-c { stop-color: var(--vz-gold-3); }
+.sk-app .vz-sweep { position: absolute; inset: 4.8%; border-radius: 50%; overflow: hidden; pointer-events: none; }
+.sk-app .vz-sweep i { position: absolute; inset: -20% 0; width: 34%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--vz-white) 17%, transparent), transparent); transform: translateX(-160%) rotate(18deg); animation: vz-sweep 16s ease-in-out 1.2s infinite; }
+@keyframes vz-sweep { 0% { transform: translateX(-160%) rotate(18deg); } 34%, 100% { transform: translateX(430%) rotate(18deg); } }
+@keyframes vz-draw { from { stroke-dashoffset: 1200; } to { stroke-dashoffset: 0; } }
+.sk-app .vz-caption { font: var(--sk-secondary); color: var(--sk-ink-2); text-align: center; text-wrap: balance; width: min(100%, 470px); min-height: 56px; display: grid; align-content: center; padding: 7px 16px; border-radius: 12px; background: var(--sk-paper); }
+.sk-app :is(.vz-all > header, .vz-pop-bar) .sk-seg { margin: 0; }
+.sk-app .vz-caption b { display: block; font: var(--sk-label); color: var(--sk-ink); }
+
+/* ---------- the panel ---------- */
+.sk-app .vz-panel { display: grid; gap: var(--sk-s5); align-content: start; min-width: 0; padding: var(--sk-s5); background: var(--sk-paper); border: 2px solid var(--sk-edge); border-radius: 18px; scroll-margin-top: var(--sk-s4); }
+.sk-app .vz-area { display: grid; gap: var(--sk-s5); }
+.sk-app :is(.vz, .vz-pop) section { min-width: 0; }
+.sk-app .vz-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sk-s3); flex-wrap: wrap; }
+.sk-app :is(.vz, .vz-pop) h2 { font: var(--sk-title); display: flex; align-items: center; gap: var(--sk-s2); }
+.sk-app :is(.vz, .vz-pop) h2 > span { font: var(--sk-secondary); color: var(--sk-ink-2); }
+.sk-app :is(.vz, .vz-pop) h3 { font: var(--sk-label); display: flex; align-items: baseline; gap: var(--sk-s2); margin-bottom: 2px; }
+.sk-app :is(.vz, .vz-pop) h3 > span { font: var(--sk-secondary); color: var(--sk-ink-2); }
+.sk-app .vz-hint { font: var(--sk-secondary); color: var(--sk-ink-2); }
+.sk-app .vz-dot { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, color-mix(in oklab, var(--c), var(--vz-white) 62%), var(--c) 55%, color-mix(in oklab, var(--c), var(--vz-black) 34%)); border: 2px solid var(--sk-edge); }
+.sk-app .vz-turn { display: flex; gap: var(--sk-s2); }
+.sk-app .vz-turn .is-left { transform: rotate(180deg); }
+.sk-app .vz-pair { display: grid; gap: var(--sk-s4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+
+.sk-app .vz-words {
+  display: block; width: calc(100% + 16px); margin: 0 -8px; padding: 5px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit;
+  font: var(--sk-body); resize: none; overflow: hidden; field-sizing: content; box-shadow: none; transition: background-color .2s var(--vz-ease);
+}
+/* Some looks box every text field: his own words stay on the page. */
+html[data-pack] .frontier-shell .sk-app .vz-words.vz-words.vz-words.vz-words.vz-words:not(:hover, :focus) { background: transparent !important; border-color: transparent !important; border-image: none !important; box-shadow: none !important; }
+.sk-app .vz-words.is-line { font: 500 21px/1.34 var(--vz-serif); letter-spacing: -.005em; text-wrap: pretty; }
+.sk-app .vz-words.is-title { font: 600 24px/1.25 var(--vz-serif); letter-spacing: -.01em; }
+/* The grey prompts ask the real questions, so every look keeps them readable. */
+html[data-pack] .frontier-shell .sk-app :is(.vz, .vz-pop) :is(input, textarea)::placeholder { color: color-mix(in oklab, var(--sk-ink-2) 92%, var(--sk-paper)) !important; opacity: 1 !important; }
+.sk-app .vz-words:hover { background: var(--sk-hover); }
+.sk-app .vz-words:focus-visible { outline: 2px solid var(--sk-tint); outline-offset: 0; background: var(--sk-hover); }
+
+.sk-app .vz-link { padding: 4px 0; border: 0; background: none; color: var(--sk-tint); font: var(--sk-secondary); font-weight: 600; text-align: left; cursor: pointer; }
+.sk-app .vz-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sk-app :is(.vz, .vz-pop) :is(select, input:not([type="checkbox"])) {
+  min-height: 36px; padding: 5px 10px; border: 1.5px solid var(--vz-field); border-radius: 9px; background: var(--sk-paper); color: var(--sk-ink); font: var(--sk-body); font-size: 15px; min-width: 0;
+}
+.sk-app :is(.vz, .vz-pop) :is(select, input, button):focus-visible { outline: 2px solid var(--sk-tint); outline-offset: 1px; }
+.sk-app .vz-pick { margin-top: var(--sk-s1); width: 100%; }
+
+.sk-app .vz-gem {
+  flex: none; width: 13px; height: 13px; margin: 0 3px; border: 1.5px solid var(--sk-edge);
+  background: linear-gradient(135deg, color-mix(in oklab, var(--glass), var(--vz-white) 34%), var(--glass) 58%);
+  box-shadow: 0 0 9px color-mix(in oklab, var(--c) calc(var(--lv) * 60%), transparent);
+}
+.sk-app .vz-gem.is-big { transform: rotate(45deg); border-radius: 2px; }
+.sk-app .vz-gem.is-bucket { border-radius: 50%; }
+.sk-app .vz-line > button, .sk-app .vz-next li > button:not(.vz-tick) {
+  display: flex; align-items: center; gap: var(--sk-s2); width: calc(100% + 16px); margin: 0 -8px; padding: 5px 8px; min-height: 36px; border: 0; border-radius: 9px; background: none; color: inherit; text-align: left; cursor: pointer;
+}
+.sk-app .vz-line > button:hover, .sk-app .vz-next li > button:not(.vz-tick):hover { background: var(--sk-hover); }
+.sk-app .vz-line-main { display: grid; min-width: 0; flex: 1; }
+.sk-app .vz-line-title { font: var(--sk-body); font-weight: 500; line-height: 1.3; }
+.sk-app .vz-line-star { margin-left: 5px; vertical-align: -1px; }
+.sk-app .vz-line-sub { font: var(--sk-secondary); line-height: 1.3; color: var(--sk-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .vz-line-tag { flex: none; font: var(--sk-secondary); color: var(--sk-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sk-app .vz-line-tag.is-soon { color: var(--sk-ink); font-weight: 600; }
+.sk-app .vz-line.is-done .vz-line-tag { font-weight: 600; color: var(--sk-ink); }
+.sk-app .vz-next li { display: flex; align-items: center; gap: var(--sk-s3); }
+.sk-app .vz-next li > button:not(.vz-tick) { display: grid; gap: 0; flex: 1; min-width: 0; margin: 0; padding: 5px 4px; }
+.sk-app .vz-tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 2px solid var(--sk-ink-2); border-radius: 50%; background: transparent; color: var(--sk-paper); cursor: pointer; position: relative; }
+.sk-app .vz-tick::after { content: ""; position: absolute; inset: -14px; }
+.sk-app .vz-tick:hover { border-color: var(--sk-ink); background: var(--sk-hover); }
+.sk-app .vz-tick[aria-checked="true"] { background: var(--sk-ink); border-color: var(--sk-ink); }
+
+.sk-app .vz-add { display: flex; align-items: center; gap: var(--sk-s2); color: var(--sk-ink-2); }
+.sk-app .vz-add .sk-icon { flex: none; margin: 0 2px; }
+.sk-app :is(.vz, .vz-pop) .vz-add input { flex: 1; border-color: transparent; background: transparent; padding-inline: 4px; }
+.sk-app :is(.vz, .vz-pop) .vz-add input:hover { background: var(--sk-hover); }
+.sk-app .vz-add input::placeholder { color: var(--sk-ink-2); opacity: .85; }
+
+.sk-app .vz-key { display: flex; align-items: center; gap: var(--sk-s3); padding: var(--sk-s3) var(--sk-s4); border: 0; border-radius: 12px; background: color-mix(in oklab, var(--c) 17%, var(--sk-paper)); color: var(--sk-ink); font: var(--sk-body); text-align: left; cursor: pointer; }
+.sk-app .vz-key:hover { background: color-mix(in oklab, var(--c) 26%, var(--sk-paper)); }
+.sk-app .vz-start { display: grid; gap: 2px; counter-reset: s; }
+.sk-app .vz-start li { counter-increment: s; }
+.sk-app .vz-start :is(button, .vz-start-row) { display: grid; grid-template-columns: 30px 1fr; column-gap: var(--sk-s3); align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 9px 8px; border: 0; border-radius: 10px; background: none; color: inherit; text-align: left; }
+.sk-app .vz-start button { cursor: pointer; }
+.sk-app .vz-start button:hover { background: var(--sk-hover); }
+.sk-app .vz-start :is(button, .vz-start-row)::before { content: counter(s); grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--sk-edge); border-radius: 50%; font: var(--sk-label); }
+.sk-app .vz-start b { font: var(--sk-label); }
+.sk-app .vz-start b + span { font: var(--sk-secondary); color: var(--sk-ink-2); }
+.sk-app .vz-start .is-done :is(button, .vz-start-row)::before { content: "✓"; background: var(--sk-done); color: var(--sk-on-fill); }
+.sk-app .vz-day { display: grid; gap: var(--sk-s2); margin-top: var(--sk-s2); }
+.sk-app .vz-day > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--sk-s3); align-items: baseline; }
+.sk-app .vz-day dt { font: var(--sk-label); color: var(--sk-ink-2); }
+
+/* How close it is today: five small petals that light up in order. */
+.sk-app .vz-near { display: flex; align-items: center; gap: 0; min-height: 36px; }
+.sk-app .vz-near button { padding: 6px 4px; border: 0; background: none; cursor: pointer; border-radius: 8px; }
+.sk-app .vz-near i { display: block; width: 16px; height: 16px; border: 1.5px solid color-mix(in oklab, var(--c) 62%, var(--sk-ink)); border-radius: 0 100% 0 100%; transform: rotate(45deg); background: color-mix(in oklab, var(--c) 26%, var(--sk-paper)); transition: background-color .3s var(--vz-ease); }
+.sk-app .vz-near .is-lit i { --lv: .8; background: var(--glass); }
+.sk-app .vz-near button:hover i { background: color-mix(in oklab, var(--c) 55%, var(--sk-paper)); }
+.sk-app .vz-near span { margin-left: var(--sk-s2); font: var(--sk-secondary); color: var(--sk-ink-2); white-space: nowrap; }
+.sk-app .vz-efforts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sk-s1); }
+.sk-app .vz-efforts li { display: flex; gap: 6px; padding: 4px 10px; border-radius: 999px; background: color-mix(in oklab, var(--c) 22%, var(--sk-paper)); font: var(--sk-secondary); }
+.sk-app .vz-efforts li.is-quiet { background: var(--sk-hover); }
+.sk-app .vz-efforts b { font-weight: 600; }
+
+/* ---------- everything, and part by part ---------- */
+.sk-app :is(.vz-all, .vz-parts) { display: grid; gap: var(--sk-s4); padding: var(--sk-s5); background: var(--sk-paper); border: 2px solid var(--sk-edge); border-radius: 18px; }
+.sk-app .vz-all > header { display: flex; align-items: center; justify-content: space-between; gap: var(--sk-s3); flex-wrap: wrap; }
+.sk-app .vz-cols { display: grid; gap: var(--sk-s4) var(--sk-s6); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@container (min-width: 820px) { .sk-app .vz-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sk-app .vz-col { display: grid; gap: var(--sk-s3); }
+.sk-app .vz-col-head { display: flex; align-items: baseline; gap: var(--sk-s2); width: 100%; padding: 0 0 var(--sk-s2); border: 0; border-bottom: 2px solid var(--sk-edge); background: none; color: inherit; text-align: left; cursor: pointer; }
+.sk-app .vz-col-head b { font: var(--sk-headline); }
+.sk-app .vz-col-head .sk-icon { align-self: center; color: var(--sk-ink-2); transition: transform .25s var(--vz-ease); }
+.sk-app .vz-col-head[aria-expanded="true"] .sk-icon { transform: rotate(90deg); }
+.sk-app .vz-col-head span { font: var(--sk-secondary); color: var(--sk-ink-2); flex: 1; }
+.sk-app .vz-col-head em { font: var(--sk-secondary); font-variant-numeric: tabular-nums; color: var(--sk-ink-2); }
+.sk-app .vz-part-name { justify-self: start; align-self: start; padding: 3px 11px; border: 0; border-radius: 7px; background: color-mix(in oklab, var(--c) 30%, var(--sk-paper)); color: var(--sk-ink); font: var(--sk-label); font-size: 14px; cursor: pointer; }
+.sk-app .vz-part-name:hover { background: color-mix(in oklab, var(--c) 46%, var(--sk-paper)); }
+.sk-app .vz-part { display: grid; gap: 2px; }
+.sk-app .vz-part .vz-line > button { min-height: 32px; padding-block: 3px; }
+.sk-app .vz-parts-head, .sk-app .vz-parts-row { display: grid; grid-template-columns: 100px minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, 1.2fr) 122px; gap: var(--sk-s4); align-items: start; }
+.sk-app .vz-parts-head { font: var(--sk-caption); color: var(--sk-ink-2); }
+.sk-app .vz-parts-group { display: grid; }
+.sk-app .vz-parts-row { padding: var(--sk-s2) 0; border-top: 1px solid var(--vz-rule); }
+.sk-app .vz-parts-row .vz-words { font: var(--sk-secondary); font-size: 15px; }
+.sk-app .vz-parts-row .vz-part-name { margin-top: 3px; }
+.sk-app .vz-parts-row .vz-near { margin-left: -4px; }
+.sk-app .vz-takes button:not(.vz-link) { display: flex; align-items: flex-start; gap: var(--sk-s2); width: calc(100% + 12px); min-height: 32px; margin: 0 -6px; padding: 5px 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: var(--sk-secondary); font-size: 15px; text-align: left; cursor: pointer; }
+.sk-app .vz-takes button:not(.vz-link):hover { background: var(--sk-hover); }
+.sk-app .vz-takes .vz-gem { margin-top: 4px; }
+@container (min-width: 820px) { .sk-app .vz-parts-row .vz-near span { display: none; } }
+@container (max-width: 819px) {
+  .sk-app .vz-parts-head { display: none; }
+  .sk-app .vz-parts-row { grid-template-columns: minmax(0, 1fr); gap: var(--sk-s1); padding: var(--sk-s3) 0; }
+}
+.sk-app .vz-foot { display: flex; gap: var(--sk-s5); padding-top: var(--sk-s3); border-top: 1px solid var(--vz-rule); }
+
+/* ---------- pop-outs ---------- */
+.sk-app .sk-dialog.vz-pop { width: min(720px, 100%); }
+.sk-app .vz-pop-in, .sk-app .vz-pour { display: grid; gap: var(--sk-s4); }
+.sk-app .vz-pop-head { display: flex; align-items: center; gap: var(--sk-s3); }
+.sk-app .vz-pop-head > :is(.vz-words, h2) { flex: 1; width: auto; margin: 0; }
+.sk-app .vz-pop-head .vz-gem { width: 18px; height: 18px; }
+.sk-app .vz-star.is-on .sk-icon { fill: var(--vz-gold); }
+.sk-app .vz-pop-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sk-s2) var(--sk-s3); }
+.sk-app .vz-when { display: inline-flex; flex-wrap: wrap; gap: var(--sk-s1); }
+.sk-app .vz-plan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sk-s2); margin: var(--sk-s1) 0; }
+.sk-app .vz-steps li { display: flex; align-items: center; gap: var(--sk-s2); border-top: 1px solid var(--vz-rule); padding: 2px 0; }
+.sk-app .vz-steps li:first-child { border-top: 0; }
+.sk-app .vz-steps .vz-words { flex: 1; width: auto; margin: 0; }
+.sk-app .vz-steps li.is-done .vz-words { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--sk-ink-2); }
+.sk-app .vz-due { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: flex-end; min-width: 60px; height: 34px; margin: 0; padding: 0 8px; border-radius: 8px; font: var(--sk-secondary); color: var(--sk-ink-2); white-space: nowrap; }
+.sk-app .vz-due:hover { background: var(--sk-hover); color: var(--sk-ink); }
+.sk-app .vz-due.is-empty:not(:hover, :focus-within) .sk-icon { opacity: .55; }
+.sk-app .vz-due input { position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.sk-app .vz-pop .vz-due input:focus { inset: 0 0 0 auto; width: 142px; padding: 0 8px; opacity: 1; z-index: 1; background: var(--sk-paper); }
+.frontier-shell[data-color-mode="dark"] .sk-app .vz-pop input[type="date"] { color-scheme: dark; }
+.sk-app .vz-pop-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--sk-s2) var(--sk-s3); }
+.sk-app .vz-pop-fields .vz-hint { grid-column: 1 / -1; }
+.sk-app .vz-pop-fields input { width: 100%; }
+.sk-app .vz-money { position: relative; display: block; }
+.sk-app .vz-money::before { content: "$"; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--sk-ink-2); }
+.sk-app .vz-pop .vz-money input { padding-left: 22px; }
+.sk-app .vz-ties { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: var(--sk-s1); }
+.sk-app .vz-tie { display: inline-flex; align-items: center; border-radius: 9px; background: var(--sk-hover); }
+.sk-app .vz-tie button { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 4px 9px; border: 0; border-radius: 9px; background: none; color: inherit; font: var(--sk-secondary); font-weight: 500; text-align: left; cursor: pointer; }
+.sk-app .vz-tie button:hover { background: var(--sk-hover); }
+.sk-app .vz-facts li { padding: 5px 0; font: var(--sk-body); font-size: 15px; }
+.sk-app .vz-facts a { color: var(--sk-tint); text-underline-offset: 3px; }
+.sk-app .vz-pop-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sk-s3); padding-top: var(--sk-s2); }
+.sk-app .vz-pop-foot .vz-link:last-child { margin-left: auto; }
+.sk-app .vz-pour textarea:not(.vz-words) { width: 100%; padding: var(--sk-s3) var(--sk-s4); border: 1.5px solid var(--vz-field); border-radius: 12px; background: var(--sk-paper); color: var(--sk-ink); font: 500 19px/1.5 var(--vz-serif); resize: vertical; }
+.sk-app .vz-pour textarea:focus-visible { outline: 2px solid var(--sk-tint); outline-offset: 1px; }
+.sk-app .vz-pour-rows { display: grid; }
+.sk-app .vz-pour-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: var(--sk-s2); align-items: center; padding: 5px 0; border-top: 1px solid var(--vz-rule); }
+.sk-app .vz-pour-rows label { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; font: var(--sk-secondary); cursor: pointer; }
+.sk-app .vz-pour-rows li > select:first-of-type { background: color-mix(in oklab, var(--c) 26%, var(--sk-paper)); }
+.sk-app .vz-pour-rows li > button { display: grid; place-items: center; width: 32px; height: 36px; border: 0; background: none; color: var(--sk-ink-2); cursor: pointer; }
+
+@media (max-width: 640px) {
+  .sk-app :is(.vz-panel, .vz-all, .vz-parts) { padding: var(--sk-s4); }
+  .sk-app .vz-when { flex: 1 1 100%; flex-wrap: nowrap; }
+  .sk-app .vz-when select { flex: 1; min-width: 0; }
+  .sk-app .vz-pop-fields { grid-template-columns: 1fr 1fr; }
+  .sk-app .vz-pop-fields > :first-child { grid-column: 1 / -1; }
+  .sk-app .vz-pour-rows li { grid-template-columns: 1fr 1fr auto auto; }
+  .sk-app .vz-pour-rows li > input { grid-column: 1 / -1; }
+}
+/* Five tabs on the Why page: a small phone keeps them on one line. */
+@media (max-width: 389px) {
+  .sk-app .why-tabs > .seg:first-child { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .sk-app .why-tabs > .seg:first-child button { flex: none; padding-inline: 8px; }
+}
+@media (pointer: coarse) {
+  .sk-app .vz-line > button, .sk-app .vz-part .vz-line > button, .sk-app .vz-next li > button:not(.vz-tick), .sk-app .vz-add input, .sk-app .vz-tie button, .sk-app .vz-takes button, .sk-app .vz-link, .sk-app .vz-due { min-height: 44px; }
+  .sk-app .vz-part-name { position: relative; }
+  .sk-app .vz-part-name::after { content: ""; position: absolute; inset: -10px -6px; }
+  .sk-app :is(.vz, .vz-pop) :is(select, input:not([type="checkbox"], [type="radio"]), .sk-btn) { min-height: 44px; }
+  .sk-app .vz-col-head { padding-block: 10px; }
+  .sk-app :is(.vz, .vz-pop) .sk-btn { min-width: 44px; }
+  .sk-app :is(.vz, .vz-pop) .vz-words { padding-block: 11px; }
+  .sk-app .vz-near button { padding: 14px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .vz-sweep { display: none; }
+  .sk-app .vz-threads path { animation: none; }
+  .sk-app :is(.vz, .vz-pop) * { transition: none; }
+}

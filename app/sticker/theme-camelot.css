@@ -386,6 +386,23 @@ html[data-pack="camelot"] .frontier-shell[data-color-mode] .sk-app .sk-seg.sk-se
   background: linear-gradient(180deg, #8cc6ff, #4aa3ff) !important; color: #04101f !important; border-color: #cfe7ff !important; box-shadow: 0 4px 14px #4aa3ff59 !important;
 }
 
+/* ── Every page shows the sky: the page itself is clear, with a soft wash so words read over a bright sunrise ── */
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-main { background: linear-gradient(180deg, #05070d66 0%, #05070d80 100%) !important; }
+html[data-pack="camelot"] .frontier-shell .sk-app[data-page="home"] .sk-main { background: transparent !important; }
+/* Money's own bars, strips and tiles become the same glass as everything else */
+html[data-pack="camelot"] .frontier-shell .sk-app :is(.mnx-tabs, .mnx-subbar, .mnx-tiles, .cs-card, .dbt-sum, .mny-card, .mnx-card) {
+  background: var(--cm-glass) !important; border: 1px solid #ffffff1f !important; border-radius: 16px !important; box-shadow: var(--cm-shadow) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+}
+html[data-pack="camelot"] .frontier-shell .sk-app :is(.dbt-tile, .dbt-sum-total, .mnx-tile) {
+  background: #ffffff0f !important; border: 1px solid #ffffff1f !important; border-radius: 14px !important; box-shadow: none !important;
+}
+html[data-pack="camelot"] .frontier-shell .sk-app .mnx-chip { border: 1px solid #ffffff33 !important; border-radius: 99px !important; background: #ffffff0f !important; color: var(--cm-ink) !important; }
+html[data-pack="camelot"] .frontier-shell .sk-app .mnx-chip:is(.is-on, [aria-selected="true"], [aria-pressed="true"]) { background: linear-gradient(180deg, #8cc6ff, #4aa3ff) !important; color: #04101f !important; border-color: #cfe7ff !important; }
+html[data-pack="camelot"] .frontier-shell .sk-app :is(.mnx-answer, .mnx-ans) { text-shadow: 0 1px 12px #000000a6; }
+/* sites shown inside Life Hub (Body, Music, Marvel) keep their own design; they sit in a glass frame */
+html[data-pack="camelot"] .frontier-shell .sk-app iframe { border-radius: 16px; box-shadow: 0 0 0 1px #ffffff1f, var(--cm-shadow); }
+
 /* ── The finish spark (camelotScene.ts: a flash of sunlight, thrown rays, a green ring) ── */
 .sk-app .cm-spark-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2147483000; }
 

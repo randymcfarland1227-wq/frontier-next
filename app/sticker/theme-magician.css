@@ -448,3 +448,21 @@ html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-done { backgr
   html[data-pack="magician"] .sk-app .sk-section > .sk-shead .sk-title::after, html[data-pack="magician"] .sk-app .sk-hero .sk-ro::after,
   .sk-app .tp-mage > .tpm-sym, html[data-pack="magician"] .sk-app :is(.sk-meter i, .plan-subs-meter > span)::after { animation: none !important; }
 }
+
+/* Money, site pages and the framed Body and Music pages carry the same gilt frames, swags and title mark */
+html[data-pack="magician"] .frontier-shell .sk-app :is(.mnx-tabbar, .mnx-subbar, .cs-card, .dbt-sum, .mnx-tile, .dbt-tile, .room.sksite .sk-group, .why-flow-frame) {
+  border: 1px solid transparent !important;
+  background: radial-gradient(70% 70% at 0% 0%, #d9362a1f, transparent 70%) padding-box, var(--mg-glass-2) padding-box, linear-gradient(135deg, #e0aa2eb3, #f2cf3a33 40%, #e0aa2e80) border-box !important;
+}
+html[data-pack="magician"] .frontier-shell .sk-app :is(.mnx-tabbar, .cs-card, .room.sksite .sk-group.sksite-box) { position: relative; overflow: visible !important; }
+html[data-pack="magician"] .frontier-shell .sk-app :is(.mnx-tabbar, .cs-card, .room.sksite .sk-group.sksite-box)::after {
+  content: ""; position: absolute; right: -10px; top: -18px; width: 110px; height: 30px; z-index: 3; pointer-events: none;
+  background: var(--mg-i-swag) right top / contain no-repeat; filter: drop-shadow(0 3px 5px #0000008c); transform-origin: 92% 0; animation: mg-sway 9s ease-in-out infinite alternate;
+}
+html[data-pack="magician"] .frontier-shell .sk-app .mnx-tabbar .is-on, html[data-pack="magician"] .frontier-shell .sk-app .mnx-tabbar [aria-selected="true"] { box-shadow: 0 0 0 1px #f2cf3a, 0 0 16px #d9362a73 !important; }
+html[data-pack="magician"] .sk-app :is(.mb-finance-toolbar, .sk-main) > h1.sk-large { font-family: var(--mg-font-title) !important; color: #fbe9a0 !important; display: inline-flex; align-items: center; gap: 10px; text-shadow: 0 0 18px #f2cf3a40, 0 2px 8px #000000b3 !important; }
+html[data-pack="magician"] .sk-app :is(.mb-finance-toolbar, .sk-main) > h1.sk-large::before {
+  content: ""; width: 38px; height: 18px; background: linear-gradient(90deg, #b8860f 0%, #fbe08a 40%, #fffbe6 50%, #fbe08a 60%, #b8860f 100%) 0 0 / 300% 100%;
+  -webkit-mask: var(--mg-i-lemn) center / contain no-repeat; mask: var(--mg-i-lemn) center / contain no-repeat; animation: mg-lemn-run 4.5s linear infinite; filter: drop-shadow(0 0 6px #f2cf3a99);
+}
+@media (prefers-reduced-motion: reduce) { html[data-pack="magician"] .sk-app :is(.mnx-tabbar, .cs-card, .sksite-box)::after, html[data-pack="magician"] .sk-app h1.sk-large::before { animation: none !important; } }

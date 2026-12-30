@@ -10,3 +10,14 @@ Edited: black-and-gold colour grade, light bloom, top edge faded into the sky. T
 deco-day.webp: based on "NYC skyline-14619.jpg" (Pixabay, PublicDomainPictures), Wikimedia Commons, CC0 1.0
 https://commons.wikimedia.org/wiki/File:NYC_skyline-14619.jpg
 Edited: sky cut out, warm golden-hour grade, enlarged.
+
+Mission liftoff photos (liftoff-*.webp)
+All are NASA photographs, public domain (works of the US Government, NASA media usage guidelines). NASA logos,
+insignia and mission patches are not used.
+liftoff-night.webp: Apollo 4 Saturn V on Pad 39A at night, 9 Nov 1967, NASA S67-50531
+liftoff-day.webp: Apollo 11 liftoff, 16 Jul 1969, NASA KSC-69PC-393
+liftoff-mocr.webp: Mission Operations Control Room, Houston, 24 Jul 1969, NASA S69-40301
+liftoff-tv-pad.webp, liftoff-tv-liftoff.webp: crops of the two photos above
+liftoff-tv-earthrise.webp: Earthrise, Apollo 8, 24 Dec 1968, NASA AS08-14-2383
+liftoff-tv-flightplan.webp, liftoff-flightplan-lines.webp: from a page of the Apollo 11 Flight Plan (NASA, public domain scan)
+Edited: night grade (blue hour), edges widened, crops for the dashboard screens.

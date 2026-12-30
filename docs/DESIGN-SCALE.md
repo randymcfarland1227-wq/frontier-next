@@ -1,5 +1,7 @@
 # Life Hub design scale (read before changing any layout)
 
+Part of the Life Hub design system: start at `docs/design-system.md`.
+
 One set of rules so sections stop drifting. The code is in the last block of `app/sticker/sticker.css` ("Design scale").
 
 ## 1. Three densities (text + row size)

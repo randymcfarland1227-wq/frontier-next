@@ -16,6 +16,7 @@ import { isProject } from "../../lib/selfProjects";
 import { DashRhythm, type Entry, type useShortTermFocus } from "./FocusSection";
 import { DashMotion, MOTION_LABEL, useDashMotion } from "./DashMotion";
 import { ThemeScene, useThemePack, worldFor, type SceneAct } from "./ThemeScene";
+import { MissionControl, type MissionData } from "./MissionControl";
 import { tint } from "../../lib/themeTint";
 
 /**
@@ -741,7 +742,9 @@ export function HubBoard({
   const billSum = (l: BillDue[]) => usd(l.reduce((s, b) => s + (b.bill.amount || 0), 0));
   const weekCount = week.reduce((s, d) => s + d.items.length, 0);
   const nextEv = today.find((e) => !e.allDay && +eventStart(e) > +now);
-  const world = worldFor(useThemePack());
+  const pack = useThemePack();
+  const world = worldFor(pack);
+  const liftoff = pack === "liftoff";
   const pole = world.id === "northPole";
   const dueBills = lateBills.length ? lateBills : soonBills;
   const party = world.id === "gatsby";
@@ -769,6 +772,32 @@ export function HubBoard({
         { slot: "next", count: nextEv ? 1 : 0, line: nextEv ? `Next: ${nextEv.title} in ${until(+eventStart(nextEv) - +now)}` : "No more events today", open: () => openTab("calendar") },
       ];
 
+  // Mission liftoff: the real Mission Control room runs the same five numbers on its wall screens
+  const mission: MissionData | null = liftoff
+    ? {
+        flight: [...focus.now[0], ...focus.weeks[0]]
+          .filter((i) => !isProject(i))
+          .slice(0, 6)
+          .map((e) => ({ title: e.title, pct: progress(e).pct ?? null, done: !!e.done })),
+        weekStops: weekCount,
+        money: dueBills.map((b) => ({
+          name: b.bill.name,
+          amount: b.bill.amount || 0,
+          due: b.days < 0 ? `${-b.days}D LATE` : b.days === 0 ? "TODAY" : new Date(`${b.due}T12:00`).toLocaleDateString([], { weekday: "short" }).toUpperCase(),
+        })),
+        goals: { pct: goalAvg / 100, n: goalItems.length },
+        next: nextEv ? { title: nextEv.title, at: +eventStart(nextEv) } : null,
+        lines: {
+          focus: focusItems.length ? `${focusItems.length} on the flight plan · ${focusAvg}% fired` : "Nothing on the flight plan: pick what's next",
+          week: weekCount ? `${weekCount} stops on this week's trajectory` : "A clear trajectory: nothing planned this week",
+          money: lateBills.length ? `${lateBills.length} late · ${billSum(lateBills)} to settle` : soonBills.length ? `${soonBills.length} due this week · ${billSum(soonBills)}` : "Tanks full: no bills due",
+          goals: goalItems.length ? `${goalItems.length} goals · ${goalAvg}% of the way` : "No destination set yet",
+          next: nextEv ? `Next: ${nextEv.title} in ${until(+eventStart(nextEv) - +now)}` : "No more events today",
+        },
+        open: { focus: () => openTab("focus"), week: () => openTab("calendar"), money: () => openTab("money"), goals: () => openTab("goals"), next: () => openTab("calendar") },
+      }
+    : null;
+
   const fullscreen = () => {
     const el = document.getElementById("sk-board");
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -792,8 +821,16 @@ export function HubBoard({
             <>
               {part.sum}
               <SkyClock now={now} events={today} />
-              <Panel title="Olympus" label={world.title} icon={world.icon} accent={world.accent} meta={world.meta} onOpen={() => openTab("focus")} className="hb-olympus">
-                <ThemeScene world={world} acts={acts} level={motion} />
+              <Panel
+                title="Olympus"
+                label={mission ? "Mission Control" : world.title}
+                icon={mission ? "🚀" : world.icon}
+                accent={mission ? "var(--ml-teal)" : world.accent}
+                meta={mission ? "Houston · live" : world.meta}
+                onOpen={() => openTab("focus")}
+                className="hb-olympus"
+              >
+                {mission ? <MissionControl data={mission} /> : <ThemeScene world={world} acts={acts} level={motion} />}
               </Panel>
               <Panel title="Short-term focus" icon="🎯" accent="#6a4fd6" meta={focusItems.length ? `${focusItems.length} open · ${focusAvg}% avg` : undefined} onOpen={() => openTab("focus")} className="hb-focus">
                 <CardGrid items={focusItems} now={now} empty="Nothing in focus." color="#6a4fd6" onOpen={() => openTab("focus")} />

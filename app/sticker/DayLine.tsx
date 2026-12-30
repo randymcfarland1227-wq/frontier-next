@@ -58,7 +58,7 @@ export function DayLine({ now }: { now: Date }) {
 
   // A label too close to the sun or moon steps aside so the two don't overlap.
   const near = (x: number) => (Math.abs(x - nowAt) < 4 ? { visibility: "hidden" as const } : {});
-  const left = nowAt > 70 ? " is-left" : "";
+  const left = nowAt > 70 ? " is-left" : nowAt < 30 ? " is-early" : "";
 
   return (
     <section

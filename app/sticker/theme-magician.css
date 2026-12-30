@@ -22,7 +22,10 @@ html[data-pack="magician"] .sk-app .tp-mage { display: block; position: fixed; i
 }
 .sk-app .tp-mage > .tpm-photo.is-in { opacity: 1; }
 .sk-app .tp-mage[data-mode="night"] > .tpm-photo { filter: brightness(.86) contrast(1.06) saturate(1.4); }
-.sk-app .tp-mage[data-mode="day"] > .tpm-photo { filter: brightness(1.02) saturate(1.18); }
+.sk-app .tp-mage[data-mode="day"] > .tpm-photo { filter: brightness(.8) saturate(1.2); }
+/* a soft violet dusk over the garden so text that sits straight on the world stays readable */
+.sk-app .tp-mage[data-mode="day"] { background: #07051a; }
+.sk-app .tp-mage[data-mode="day"] > canvas { background: linear-gradient(180deg, #120b2c8c 0%, #120b2c4d 40%, #120b2c73 100%); }
 /* slow beams of light sweeping across, and a violet mist drifting the other way */
 .sk-app .tp-mage::before {
   content: ""; position: absolute; inset: -30%; z-index: 1; pointer-events: none; mix-blend-mode: screen;
@@ -84,6 +87,7 @@ html[data-pack="magician"] .frontier-shell .sk-app {
 }
 .sk-app { --mg-sw-day: #1fa362; --mg-sw-night: #3a2378; }
 html[data-pack="magician"] .sk-app { color: #fff8e6; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-main { text-shadow: 0 1px 3px #000000a6; }
 
 /* ── Glass: every big panel, the header and the sidebar float over the world ── */
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-section, .sk-hero, .sk-page > .sk-card, .sk-panel) {

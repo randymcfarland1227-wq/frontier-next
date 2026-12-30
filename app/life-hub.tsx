@@ -1654,7 +1654,7 @@ goalsData ? (
       ) : active === 'body' || active === 'marvel' || active === 'musichub' ? (
         <LogsView id={active} />
       ) : active === 'why' ? (
-        <WhyView goalsPanel={whyPanel} goals={goalsData} snapshots={visibleSnapshots} bills={moneyDues} enter={enter} />
+        <WhyView goalsPanel={whyPanel} goals={goalsData} snapshots={visibleSnapshots} bills={moneyDues} links={goalLinks} ledger={visibleLedger} captures={captures} enter={enter} />
       ) : active === 'settings' ? (
         <div className="settings-view">
           <SiteIconSettings />

@@ -57,7 +57,7 @@ const SITE_FALLBACK: Partial<Record<SourceId, IconName>> = {
 /** `tab: false` = sidebar and the phone's More sheet only (the phone tab bar holds 5). */
 const PAGES: { id: SpaceId; label: string; icon: IconName; hint: string; tab?: false }[] = [
   { id: "home", label: "Home", icon: "navHome", hint: "Everything at a glance" },
-  { id: "why", label: "Why", icon: "navWhy", hint: "Summary, goals & effort, logs and Being" },
+  { id: "why", label: "Why", icon: "navWhy", hint: "Summary, Vision, goals & effort, logs and Being" },
   {
     id: "money",
     label: "Money",

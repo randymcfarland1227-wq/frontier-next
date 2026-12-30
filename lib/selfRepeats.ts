@@ -9,7 +9,9 @@
 import { localDayKey } from './dayKey';
 import { readSaved, writeSaved } from './storage';
 import { loadSelfItems, saveSelfItems, SELF_ITEMS_EVENT, type SelfItem } from './adapters/self';
-import { pinKey, updatePinDetails } from './priorityPins';
+import { loadLanes, pinKey, saveLanes, updatePinDetails } from './priorityPins';
+import { loadLedger } from './completions';
+import { rollRounds } from './subRounds';
 
 /** `start` (YYYY-MM-DD): no task for an occurrence before this day. */
 /** `subs`: subtask names, made as that occurrence's subtasks (one per card, say). */
@@ -80,6 +82,43 @@ function lastOccurrence(rule: RepeatRule, today: Date): Date {
   return new Date(y, m, clamp(y, m));
 }
 
+/** The next day a repeating Self rule falls on after `day` (YYYY-MM-DD), for "next round · Jan 5". */
+export function nextRepeatDay(ruleId: string, day: string): string | undefined {
+  const rule = SELF_REPEATS.find(r => r.id === ruleId);
+  if (!rule) return undefined;
+  const [y, m, d] = day.split('-').map(Number);
+  for (let i = 1; i <= 62; i++) {
+    const t = new Date(y, m - 1, d + i);
+    if (localDayKey(lastOccurrence(rule, t)) === localDayKey(t)) return localDayKey(t);
+  }
+  return undefined;
+}
+
+/** Newest occurrence made so far of a rule, among these Self items. */
+export function newestRepeat(items: SelfItem[], ruleId: string): { key: string; day: string; done: boolean } | undefined {
+  let best: SelfItem | undefined;
+  let bestDay = '';
+  const head = `self-rep-${ruleId}-`;
+  for (const it of items) {
+    const day = it.id.startsWith(head) ? it.id.slice(head.length) : '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day > bestDay) [best, bestDay] = [it, day];
+  }
+  return best ? { key: pinKey('self', best.id), day: bestDay, done: best.done } : undefined;
+}
+
+/** A task's subtask linked to a finished occurrence moves on to the newest one (lib/subRounds.ts). */
+function followRepeatLinks(items: SelfItem[]) {
+  const open = new Set(items.filter(i => !i.done).map(i => pinKey('self', i.id)));
+  const map = rollRounds(loadLanes(), {
+    ledger: loadLedger(),
+    isOpen: key => open.has(key),
+    dueOf: () => undefined,
+    stepDone: s => s.done,
+    newest: rule => newestRepeat(items, rule),
+  });
+  if (map) saveLanes(map);
+}
+
 /** Make any repeating Self task that's due and missing. Returns true when something was added. */
 export function makeDueSelfRepeats(today = new Date()): boolean {
   const made = new Set(readSaved<string[]>(MADE_KEY, []));
@@ -102,6 +141,7 @@ export function makeDueSelfRepeats(today = new Date()): boolean {
   writeSaved(MADE_KEY, [...made].slice(-60));
   if (!add.length) return false;
   saveSelfItems([...add, ...items]);
+  followRepeatLinks([...add, ...items]);
   // Subtasks live with the task's Action List details (ids fixed per occurrence, so devices agree).
   for (const { id, subs } of withSubs) {
     updatePinDetails(pinKey('self', id), { subs: subs.map((text, i) => ({ id: `${id}-s${i}`, text, done: false })) });

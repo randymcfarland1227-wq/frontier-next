@@ -3,7 +3,7 @@ import { LATER_SHELF } from "../../lib/scheduled";
 import { healHeldMixes } from "../../lib/combineProjects";
 import { addSelfProject, openProject } from "../../lib/selfProjects";
 
-import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Dialog } from "../sticker/Dialog";
 import { readSaved, writeSaved } from "../../lib/storage";
 import { tagTone } from "../../lib/tagTone";
@@ -38,6 +38,8 @@ import {
   orderMix,
   moveWithin,
   usePriorityPins,
+  loadLanes,
+  saveLanes,
   type Lane,
   type BeforeStep,
   PIN_DRAG_TYPE,
@@ -70,6 +72,8 @@ import { FOCUS_LIST_EVENT } from "../../lib/ongoingGoals";
 import { LOG_LABEL, useTickTickOff } from "../../lib/ticktickLog";
 import { linkedWorksheetIds, worksheetLinkPatch } from "../../lib/worksheets";
 import { useInProgress } from "../../lib/inProgress";
+import { linkedState, rollRounds, selfRepeatOf, type RoundCtx } from "../../lib/subRounds";
+import { newestRepeat, nextRepeatDay } from "../../lib/selfRepeats";
 
 /** Self's stand-in detail for starred items with no note — not worth a subtext line. */
 const FILLER_DETAIL = "Captured in Self inbox";
@@ -319,6 +323,33 @@ export function PriorityBoard({
   };
   // Tasks inside a site list leave the pool but keep their own panel (notes, questions, findings).
   const catalog = useDoingCatalog(snapshots, bills);
+  // Repeating tasks (Randy, Dec 30): when a round is finished and the next one comes up, last round's finished
+  // subtasks don't come back; a linked repeating task stays and reads unticked until it's done again (lib/subRounds.ts).
+  const finRef = useRef(fin);
+  useEffect(() => {
+    finRef.current = fin;
+  });
+  const roundCtx = useMemo<RoundCtx>(
+    () => ({
+      ledger: ledgerNow,
+      isOpen: (key) => catalog.has(key),
+      titleOf: (key) => catalog.get(key)?.title,
+      dueOf: (key) => (key.startsWith("ticktick:") ? snapshots.ticktick?.tasks.find((t) => t.id === key.slice(9) && t.status !== "done")?.due : undefined),
+      stepDone: (b) => (b.fin ? finRef.current.status(b.fin).settled : b.done),
+      newest: (rule) => newestRepeat(loadSelfItems(), rule),
+    }),
+    [ledgerNow, catalog, snapshots.ticktick],
+  );
+  useEffect(() => {
+    const next = rollRounds(loadLanes(), roundCtx);
+    if (next) saveLanes(next);
+  }, [roundCtx]);
+  /** A linked subtask in this round: done, open, or a repeating one waiting for its next round (with its day when known). */
+  const linkedNow = (b: BeforeStep): { state: "done" | "open" | "next"; nextDay?: string } => {
+    const state = linkedState(b, roundCtx);
+    const rep = state === "next" ? selfRepeatOf(b.pin!) : null;
+    return { state, nextDay: rep ? nextRepeatDay(rep.rule, rep.day) : undefined };
+  };
   const criticals = useMemo(
     () => criticalKeys(levels).map(([s, id]) => pinKey(s, id)),
     [levels],
@@ -550,7 +581,7 @@ export function PriorityBoard({
 
   /** Title (level dot · title · site) + one compact line for type, waiting, steps and plan note — then the day or Critical on the right. */
   /** A subtask counts as done the way its pop-out shows it (see PriorityPanel stepDone). */
-  const subDone = (b: BeforeStep) => (b.pin ? !catalog.get(b.pin) || taskDone(ledgerNow, b.pin) : b.fin ? fin.status(b.fin).settled : b.done);
+  const subDone = (b: BeforeStep) => (b.pin ? linkedState(b, roundCtx) === "done" : b.fin ? fin.status(b.fin).settled : b.done);
   const rowBody = (item: PriorityItem, showSite: boolean) => {
     const entry = lanes[item.key];
     const blocked = openBefore(entry);
@@ -1208,6 +1239,7 @@ export function PriorityBoard({
             },
             reopen: (key) => (canReopen(key) ? reopenSub(key) : undefined),
             canReopen,
+            round: linkedNow,
             ...(subLinks.get(openItem.key)
               ? { parent: { key: subLinks.get(openItem.key)!, title: titleOfKey(subLinks.get(openItem.key)!) || "another task" } }
               : {}),

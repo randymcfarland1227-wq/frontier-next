@@ -20,7 +20,7 @@ import type { WorldDef, WorldRun } from "./world";
 type Pal = {
   top: string; mid: string; hor: string; stars: number;
   shore: string; water: string; waterHi: string;
-  house: string; houseShade: string; trim: string; win: string; winA: number;
+  house: string; houseShade: string; guest?: string; trim: string; win: string; winA: number;
   lawn: string; lawnShade: string; stone: string; stoneShade: string;
   rim: string; amb: string; ambA: number; key: string; lantern: number;
 };
@@ -46,6 +46,19 @@ const DAY: Pal = {
   lawn: "#18121a", lawnShade: "#0a070a", stone: "#2b201b", stoneShade: "#120d0a",
   rim: "#ffdca0", amb: "#2a1a30", ambA: 0.1, key: "#fff0d0", lantern: 0.45,
 };
+// Day mode (Randy 2026-12-31: "lighter and day time bound"): a garden party under a clear sky, whatever the clock says.
+// Its colours are the --dp-* tokens in theme-daylight.css; read once, the first time day mode draws.
+let noon: Pal | null = null;
+function noonPal(): Pal {
+  if (noon) return noon;
+  const css = getComputedStyle(document.documentElement);
+  const c = (name: string, fallback: string) => css.getPropertyValue(`--dp-${name}`).trim() || fallback;
+  const pal: Pal = { ...DAY, guest: DAY.houseShade, winA: 0.35, ambA: 0.06, lantern: 0.15 };
+  for (const [k, v] of Object.entries(DAY)) if (typeof v === "string" && k !== "guest") Object.assign(pal, { [k]: c(k, v) });
+  if (css.getPropertyValue("--dp-top").trim()) noon = pal;
+  return pal;
+}
+const dayMode = () => document.documentElement.dataset.theme === "light";
 // A party runs late: dusk from 5, night from 7 until the sun comes back.
 const KEYS: Keys<Pal> = [[0, NIGHT], [6, NIGHT], [7.5, DUSK], [9.5, DAY], [16.5, DAY], [18.5, DUSK], [20, NIGHT]];
 
@@ -472,7 +485,7 @@ function makeRun(): WorldRun {
     },
 
     back(gl, gw, gh, f) {
-      pal = palAt(KEYS, f.hour);
+      pal = dayMode() ? noonPal() : palAt(KEYS, f.hour);
       const moon: [number, number] = [0.78, 0.86];
       const gPos: [number, number] = [0.86, HORIZON + 0.022];
       if (!gl || !skyProg) {
@@ -509,7 +522,7 @@ function makeRun(): WorldRun {
       const lit = pal.lantern as number;
 
       // the house, on the left, its terrace running to the right
-      const hk = `${Math.round(h)}|${Math.round(f.hour * 4)}|${f.dpr}`;
+      const hk = `${Math.round(h)}|${dayMode() ? "day" : Math.round(f.hour * 4)}|${f.dpr}`;
       if (!home || hk !== homeKey) { home = house(h, pal, f.dpr); homeKey = hk; }
       const hx = narrow ? -home.w * 0.32 : -home.w * 0.12, hy = terraceY + h * 0.04 - home.h;
       g.drawImage(home.c, hx, hy, home.w, home.h);
@@ -576,7 +589,7 @@ function makeRun(): WorldRun {
         roadster(g, narrow ? w * 0.86 : w * 0.76, cy, L * 0.94, 0, 0, slot === "week" ? SAPPHIRE : RUBY, false);
       }
       // balustrade at the water's edge
-      g.fillStyle = pal.houseShade;
+      g.fillStyle = (pal.guest ?? pal.houseShade);
       for (let x = w * 0.27; x < w; x += h * 0.034) {
         // slim Deco balusters: a dark shaft with a hairline of gold on the lit side
         g.fillRect(x, railY, h * 0.008, h * 0.045);
@@ -634,7 +647,7 @@ function makeRun(): WorldRun {
       // guests mingling at the back of the terrace, glasses up
       {
         const gy = ground - h * 0.045, gs2 = s * 0.6;
-        const ink = pal.houseShade as string, rim = `rgb(${rgbOf(pal.rim)})`;
+        const ink = (pal.guest ?? pal.houseShade) as string, rim = `rgb(${rgbOf(pal.rim)})`;
         const spots: [number, boolean, boolean][] = slot === "goals"
           ? [[0.08, true, true], [0.9, false, true]]
           : [[0.08, true, true], [0.15, false, true], [0.24, true, false], [0.9, false, true]];
@@ -643,9 +656,9 @@ function makeRun(): WorldRun {
       // a cocktail table with coupes and a bottle on ice (the bartender builds the tower in the money act instead)
       if (slot !== "money") {
         const tx = w * (narrow ? 0.66 : 0.68), ty = ground - s * 2.1;
-        g.fillStyle = pal.houseShade as string; g.fillRect(tx - s * 1.8, ty, s * 3.3, s * 0.18);
+        g.fillStyle = (pal.guest ?? pal.houseShade) as string; g.fillRect(tx - s * 1.8, ty, s * 3.3, s * 0.18);
         g.fillStyle = pal.trim as string; g.fillRect(tx - s * 1.8, ty + s * 0.18, s * 3.3, Math.max(1, s * 0.05));
-        g.fillStyle = pal.houseShade as string; g.fillRect(tx - s * 0.1, ty + s * 0.23, s * 0.2, ground - ty - s * 0.23);
+        g.fillStyle = (pal.guest ?? pal.houseShade) as string; g.fillRect(tx - s * 0.1, ty + s * 0.23, s * 0.2, ground - ty - s * 0.23);
         g.fillRect(tx - s * 0.7, ground - s * 0.08, s * 1.4, s * 0.08);
         // silver bucket with a green bottle
         g.fillStyle = "#b9c2cc"; g.beginPath(); g.moveTo(tx + s * 0.7, ty); g.lineTo(tx + s * 1.2, ty); g.lineTo(tx + s * 1.13, ty - s * 0.6); g.lineTo(tx + s * 0.77, ty - s * 0.6); g.closePath(); g.fill();
@@ -665,7 +678,7 @@ function makeRun(): WorldRun {
         const fg = fig(id, make);
         const foot = fg.body.thigh + fg.body.shin + fg.body.ankle;
         contact(x, sc * 1.1);
-        return drawFigure(g, fg, q, { x, y: ground - foot * sc - lift, scale: sc, light, t, dt, alpha: enter, wind: 0.08, ink: pal.houseShade as string, inkA: 0.93, ...extra }, f.dpr);
+        return drawFigure(g, fg, q, { x, y: ground - foot * sc - lift, scale: sc, light, t, dt, alpha: enter, wind: 0.08, ink: (pal.guest ?? pal.houseShade) as string, inkA: 0.93, ...extra }, f.dpr);
       };
       green = Math.max(0, green - dt * 0.5);
 

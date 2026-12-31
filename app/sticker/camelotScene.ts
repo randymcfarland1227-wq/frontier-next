@@ -93,7 +93,7 @@ export function mountCamelot(el: HTMLElement, startNight: boolean): CamelotHandl
   const setMode = () => {
     el.dataset.mode = night ? "night" : "day";
     readColours();
-    const src = camelotPhoto("camelot-day.webp");
+    const src = camelotPhoto("camelot-morning.webp");
     if (!photo.style.backgroundImage) {
       photo.style.backgroundImage = `url("${src}")`;
       const img = new Image();

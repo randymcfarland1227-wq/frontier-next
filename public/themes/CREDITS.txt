@@ -3,13 +3,13 @@ Based on "Cappella Passo Falzarego Sass Stria.jpg" by Wolfgang Moroder, Wikimedi
 https://commons.wikimedia.org/wiki/File:Cappella_Passo_Falzarego_Sass_Stria.jpg
 Edited: chapel, hut and cross removed, right edge extended, sky cut out, night grade. These edited files are shared under CC BY-SA 3.0.
 
-Art Deco 1927 photos (deco-night.webp, deco-day.webp)
+Art Deco 1927 photos (deco-night.webp, deco-noon.webp)
 deco-night.webp: based on "Chrysler building by night.JPG" by Kligon5, Wikimedia Commons, CC BY-SA 3.0
 https://commons.wikimedia.org/wiki/File:Chrysler_building_by_night.JPG
 Edited: black-and-gold colour grade, light bloom, top edge faded into the sky. This edited file is shared under CC BY-SA 3.0.
-deco-day.webp: based on "NYC skyline-14619.jpg" (Pixabay, PublicDomainPictures), Wikimedia Commons, CC0 1.0
+deco-noon.webp: based on "NYC skyline-14619.jpg" (Pixabay, PublicDomainPictures), Wikimedia Commons, CC0 1.0
 https://commons.wikimedia.org/wiki/File:NYC_skyline-14619.jpg
-Edited: sky cut out, warm golden-hour grade, enlarged.
+Edited: dusk sky replaced with a clear blue one, daylight grade, enlarged.
 
 Mission liftoff photos (liftoff-*.webp)
 All are NASA photographs, public domain (works of the US Government, NASA media usage guidelines). NASA logos,
@@ -41,10 +41,10 @@ https://commons.wikimedia.org/wiki/File:The_White_Garden_at_Sissinghurst_Castle_
 Edited: cropped and resized from the full 4000x3000 original (2026-12-30). This edited file is shared under CC BY-SA 2.0.
 Card colours and ∞ mark: the Magician of the 1909 Rider-Waite-Smith tarot by Pamela Colman Smith, public domain.
 
-The Sword in the Stone photos (camelot-day.webp, camelot-land.webp, camelot-night.webp, camelot-stone.webp, camelot-block.webp, camelot-sword.webp)
-camelot-day.webp: based on "Tintagel Sunset 3 (2760004684).jpg" by Tony Hisgett, Wikimedia Commons, CC BY 2.0
+The Sword in the Stone photos (camelot-morning.webp, camelot-land.webp, camelot-night.webp, camelot-stone.webp, camelot-block.webp, camelot-sword.webp)
+camelot-morning.webp: based on "Tintagel Sunset 3 (2760004684).jpg" by Tony Hisgett, Wikimedia Commons, CC BY 2.0
 https://commons.wikimedia.org/wiki/File:Tintagel_Sunset_3_(2760004684).jpg
-Edited: cropped and resized. camelot-land.webp is the same photo's headland and sea, cut below the horizon, used under the night sky.
+Edited: cropped, resized, daylight grade, headland relit as green turf. camelot-land.webp is the same photo's headland and sea, cut below the horizon, used under the night sky.
 camelot-night.webp and camelot-stone.webp: based on "Yosemite cliff under stars (Unsplash).jpg", Wikimedia Commons, CC0 1.0
 https://commons.wikimedia.org/wiki/File:Yosemite_cliff_under_stars_(Unsplash).jpg
 Edited: cropped and resized; the stone is a piece of the granite cut out with a soft top edge. camelot-block.webp is a squared block cut from the same granite ("a great stone four square", Malory).

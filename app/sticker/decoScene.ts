@@ -33,7 +33,7 @@ const smooth = (a: number, b: number, x: number) => {
 /** focusX/focusY = the Chrysler crown in each photo (fractions); it lands in the middle of the area right of the
  *  sidebar, at holdY of the screen height where the photo allows. */
 const NIGHT = { file: "deco-night.webp", w: 1900, h: 1080, focusX: 0.536, focusY: 0.42, holdY: 0.5 };
-const DAY = { file: "deco-day.webp", w: 1920, h: 1280, focusX: 0.485, focusY: 0.36, holdY: 0.42 };
+const DAY = { file: "deco-noon.webp", w: 1920, h: 1280, focusX: 0.485, focusY: 0.36, holdY: 0.42 };
 type Photo = typeof NIGHT;
 
 const photoUrl = (name: string) => `${(import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/"}themes/${name}`;

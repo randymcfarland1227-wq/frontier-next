@@ -8,7 +8,7 @@
             turning, light rising on the warm air, a slow glow that breathes
      night  granite under the stars (photo, CC0), stars twinkling and drifting, a shooting star now and then
    Every panel is smoked glass (the sky shows through), with soft rounded corners and one bright hairline at the top.
-   Life Hub keeps this glass in day mode too (life-hub.tsx sets the shell dark); only the sky changes.
+   By day the glass turns light (theme-daylight.css, 2026-12-31).
    One meaning per colour:
      sunrise gold  highlights, what matters   green  done, go     sky blue  where you are, links
      crimson       needs you, late            teal   habits       white     words

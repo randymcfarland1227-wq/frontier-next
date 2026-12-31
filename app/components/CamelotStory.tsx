@@ -17,7 +17,7 @@ const LINES: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5
 const sx = (x: number) => 4 + x * 0.92;
 const sy = (y: number) => 6 + y * 0.92;
 
-// The shell stays dark under this look (deep glass by day too), so day or night comes from the sky layer.
+// Day or night comes from the sky layer, which changes together with the shell.
 const subscribeMode = (cb: () => void) => {
   const mo = new MutationObserver(cb);
   mo.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["data-mode", "data-color-mode"] });
@@ -51,7 +51,7 @@ function Story({ done, open, hour, onOpen }: { done: number; open: number; hour:
     title = done ? (whole ? "The sword is drawn" : "The sun is breaking through") : "The sword waits in the stone";
     line = done ? `${done} of ${total} done · the blade is ${Math.round(frac * 100)}% lit` : `${total} to do today. Each one lifts the sword.`;
   }
-  const plate = camelotPhoto(night ? "camelot-night.webp" : "camelot-day.webp");
+  const plate = camelotPhoto(night ? "camelot-night.webp" : "camelot-morning.webp");
   return (
     <div
       className={`cm-stage${whole ? " is-whole" : ""}`}

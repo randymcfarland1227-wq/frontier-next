@@ -1,0 +1,233 @@
+/* ══ Daylight for the newer looks (Randy 2026-12-31: "the daytime displays for all the new themes retain mostly dark
+   theming when switched… they need to be lighter and day time bound") ══
+   Loads last. theme-daylight-generated.css (scripts/build-daylight.py) turns each look's own dark rules to day; this file
+   is the design on top: every look gets its own sunlit sidebar, header, tiles and panels from one set of --day-* tokens.
+     The Magician            the card's yellow sky, white lilies, his red robe, garden green
+     The Sword in the Stone  morning over Tintagel: azure, cloud white, first gold
+     Art Deco 1927           white marble, gold inlay, parlor teal, a clear noon over the Chrysler
+     Mission liftoff         Saturn V white, launch-day blue
+   Night is untouched: every rule here needs html[data-theme="light"]. */
+
+html[data-pack="magician"][data-theme="light"] .frontier-shell .sk-app {
+  --day-ink: #2b1550; --day-ink-2: #54407a; --day-line: #c9930f66; --day-soft: #2b155024;
+  --day-side: linear-gradient(180deg, #ffd84d 0%, #ffeb9c 13%, #fffdf3 34%, #ffffff 62%, #d3f2c4 100%);
+  --day-on: linear-gradient(160deg, #e5402f, #b81f1a); --day-on-tx: #ffffff; --day-key: #fffffff2; --day-hover: #ffe9a6;
+  --day-hero: linear-gradient(100deg, #ffd23ff0 0%, #ffe680eb 34%, #fff6d1d9 64%, #ffffff9e 100%);
+  --day-panel: linear-gradient(180deg, #fffffff0 0%, #fffdf2e0 100%); --day-group: #ffffffd9; --day-greet: #a3160f;
+  --day-tile: #ffffff; --day-title: #8f1510; --day-shadow: #6b4a0033; --day-field: #ffffff; --day-dl: #ffffffd1;
+}
+html[data-pack="camelot"][data-theme="light"] .frontier-shell .sk-app {
+  --day-ink: #0c2350; --day-ink-2: #38517f; --day-line: #2f7fe04d; --day-soft: #0c235021;
+  --day-side: linear-gradient(180deg, #8ccbff 0%, #c9e7ff 16%, #f5fbff 44%, #ffffff 66%, #ffe6ac 100%);
+  --day-on: linear-gradient(180deg, #3f9bff, #1b6fe0); --day-on-tx: #ffffff; --day-key: #fffffff2; --day-hover: #d5ebff;
+  --day-hero: linear-gradient(100deg, #ffffff 0%, #eaf5ff 100%);
+  --day-panel: linear-gradient(180deg, #fffffff0 0%, #f0f8ffdb 100%); --day-group: #ffffffd1; --day-greet: #0f3f9c;
+  --day-tile: #ffffff; --day-title: #0f3f9c; --day-shadow: #0c235030; --day-field: #ffffff; --day-dl: #ffffffd6;
+}
+html[data-pack="deco"][data-theme="light"] .frontier-shell .sk-app {
+  --day-ink: #1d2132; --day-ink-2: #4b4a5c; --day-line: #b8862f80; --day-soft: #1d213224;
+  --day-side: repeating-linear-gradient(90deg, transparent 0 13px, #c9a15a26 13px 14px),
+    linear-gradient(180deg, #ffffff 0%, #fffaf0 38%, #dff3f3 74%, #a9dde2 100%);
+  --day-on: linear-gradient(180deg, #2f93a8, #1c6a7c); --day-on-tx: #ffffff; --day-key: #fffffff2; --day-hover: #fdeecb;
+  --day-hero: linear-gradient(100deg, #fffffff5 0%, #fff6e0f0 46%, #cdeef2eb 100%);
+  --day-panel: linear-gradient(160deg, #fffffff5 0%, #fffaf0eb 55%, #e3f5f6e6 100%); --day-group: #ffffffd9; --day-greet: #1c5c6c;
+  --day-tile: #ffffff; --day-title: #1c5c6c; --day-shadow: #1d213230; --day-field: #ffffff; --day-dl: #ffffffd9;
+}
+html[data-pack="liftoff"][data-theme="light"] .frontier-shell .sk-app {
+  --day-ink: #0b1733; --day-ink-2: #34456b; --day-line: #2552d94d; --day-soft: #0b173324;
+  --day-side: linear-gradient(180deg, #ffffff 0%, #f2f8ff 40%, #cfe5ff 76%, #9cccff 100%);
+  --day-on: linear-gradient(180deg, #2f62ea, #1c45bd); --day-on-tx: #ffffff; --day-key: #fffffff2; --day-hover: #dcebff;
+  --day-hero: linear-gradient(90deg, #ffffff 0%, #e4f1ff 38%, #a9d0fb 62%, #4f86d8 84%, #3f6fc4 100%);
+  --day-panel: linear-gradient(180deg, #ffffffeb 0%, #eef6ffd6 100%); --day-group: #ffffffd9; --day-greet: #1639a3;
+  --day-tile: #ffffff; --day-title: #1639a3; --day-shadow: #0b173330; --day-field: #ffffff; --day-dl: #fffffff0;
+}
+
+/* ── shared tokens the rest of the app reads ── */
+html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="deco"], [data-pack="liftoff"])[data-theme="light"] .frontier-shell .sk-app {
+  --sk-ink: var(--day-ink); --sk-ink-2: var(--day-ink-2); --sk-on-fill: #ffffff; --tp-side-tx: var(--day-ink); --tp-hero-tx: var(--day-ink);
+  --tp-side-paint: var(--day-side); --tp-hero: var(--day-hero); --tp-nav-on: var(--day-on); --tp-nav-on-tx: var(--day-on-tx);
+  --tp-head-tx: var(--day-title); --tp-ro-tx: var(--day-ink); --tp-ro-base: #ffffff; --tp-greet-glow: none; color-scheme: light;
+}
+
+/* ── sidebar ── */
+html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="deco"], [data-pack="liftoff"])[data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app {
+  & .sk-side { background: var(--day-side) !important; border-right: 1px solid var(--day-line) !important; box-shadow: 8px 0 30px var(--day-shadow) !important; color: var(--day-ink) !important;
+    --ml-ink: var(--day-ink); --ml-c-blue: #2552d9; --ml-c-violet: #5b43d6; --ml-c-gold: #b27700; --ml-c-green: #0e8f55; --ml-c-sky: #0a78b8; --ml-c-teal: #0b8578; --ml-c-silver: #4f5f7d; }
+  & .sk-side :is(.sk-brand, .sk-navgroup, .sk-navgroup *, .sk-sidefoot, .sk-sidefoot *) { color: var(--day-ink) !important; text-shadow: none !important; }
+  & .sk-side .sk-navi { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+  & .sk-side .sk-navi:not([aria-current="page"]) :is(.sk-navl, .sk-navs, span) { color: var(--day-ink) !important; text-shadow: none !important; }
+  & .sk-side .sk-navi:not([aria-current="page"]):hover { background: var(--day-hover) !important; }
+  & .sk-side .sk-navi[aria-current="page"] { background: var(--day-on) !important; border-color: transparent !important; box-shadow: 0 6px 16px var(--day-shadow) !important; }
+  & .sk-side .sk-navi[aria-current="page"] :is(.sk-navl, .sk-navs, .ml-seat, span) { color: var(--day-on-tx) !important; text-shadow: none !important; }
+  & .sk-side .sk-navi:not(.is-site) > .sk-icon { background: var(--day-key) !important; box-shadow: inset 0 0 0 1px var(--day-line), 0 2px 6px var(--day-shadow) !important; }
+  & .sk-side .sk-navi[aria-current="page"] > .sk-icon { color: var(--day-title) !important; }
+  & .sk-side .sk-slimtoggle { background: var(--day-key) !important; color: var(--day-ink) !important; border-color: var(--day-line) !important; }
+  & .sk-tabbar { background: var(--day-key) !important; border-top: 1px solid var(--day-line) !important; }
+  & .sk-tabbar :is(button, a, span):not([aria-current="page"], [aria-current="page"] *) { color: var(--day-ink) !important; }
+}
+
+/* ── header ── */
+html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="deco"], [data-pack="liftoff"])[data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app {
+  & .sk-hero { background: var(--day-hero) !important; border: 1px solid var(--day-line) !important; box-shadow: 0 16px 40px var(--day-shadow), inset 0 1px 0 #ffffff !important; }
+  & .sk-hero :is(.sk-greet, .sk-hero-greet) { color: var(--day-greet) !important; -webkit-text-fill-color: currentColor !important; background: none !important; text-shadow: none !important; }
+  & .sk-hero :is(.sk-large, .sk-large span, .sk-date, .sk-status, .sk-dateline) { color: var(--day-ink) !important; text-shadow: none !important; }
+  & .sk-hero :is(.sk-weather, .sk-wx) { background: var(--day-field) !important; color: var(--day-ink) !important; border-color: var(--day-line) !important; box-shadow: none !important; }
+  & .sk-hero .sk-ro { background: linear-gradient(170deg, color-mix(in srgb, var(--skf) 30%, var(--day-tile)), color-mix(in srgb, var(--skf) 12%, var(--day-tile))) !important;
+    border: 1px solid color-mix(in srgb, var(--skf) 62%, transparent) !important; border-top: 3px solid var(--skf) !important; box-shadow: 0 6px 16px var(--day-shadow) !important; text-shadow: none !important; }
+  & .sk-hero .sk-ro :is(.sk-ro-top, .sk-figure, .sk-figure i, .sk-ro-note, span, b, small) { color: var(--day-ink) !important; text-shadow: none !important; opacity: 1; }
+  & .sk-hero .sk-ro .sk-ro-top { color: color-mix(in srgb, var(--skf) 45%, var(--day-ink)) !important; }
+  & .sk-hero .sk-ro .sk-meter { background: var(--day-soft) !important; }
+  & .sk-hero .sk-ro .sk-meter i { background: var(--skf) !important; box-shadow: none !important; }
+  & .sk-hero .sk-dl { background: var(--day-dl) !important; border: 1px solid var(--day-line) !important; box-shadow: inset 0 1px 0 #ffffff !important;
+    --sk-dl-ink: var(--day-ink); --sk-dl-ahead: var(--day-soft); --sk-dl-line: var(--day-line); }
+  & .sk-hero .sk-dl :is(.sk-dl-say, .sk-dl-sun, .sk-dl-marks span) { color: var(--day-ink) !important; text-shadow: none !important; }
+}
+
+/* ── panels, headings ── */
+html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="deco"], [data-pack="liftoff"])[data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app {
+  & .sk-section { background: var(--day-panel) !important; border-color: var(--day-line) !important; box-shadow: 0 18px 44px var(--day-shadow), inset 0 1px 0 #ffffff !important; }
+  & .sk-section > .sk-shead { background: transparent !important; border-color: transparent !important; }
+  & .sk-section > .sk-shead :is(.sk-title, .sk-sec) { color: var(--day-title) !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+  & .sk-section > .sk-shead :is(.sk-chev, .sk-sub, small) { color: var(--day-ink-2) !important; text-shadow: none !important; }
+  & .sk-group:is(.sk-brief, .sk-doing, .sk-alltasks) { background: var(--day-group) !important; border: 1px solid var(--day-line) !important; box-shadow: none !important; }
+  & :is(.sk-search, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select):not(.sk-search *) { background-color: var(--day-field) !important; color: var(--day-ink) !important; border-color: var(--day-line) !important; }
+  & .sk-search { background: var(--day-field) !important; border-color: var(--day-line) !important; }
+}
+
+/* ── the world behind, in daylight ── */
+html[data-pack="magician"][data-theme="light"] .sk-app .tp-mage[data-mode="day"] { background: #cfeaf8;
+  & > .tpm-photo { filter: brightness(1.28) saturate(1.3) contrast(.94); }
+  & > canvas { background: linear-gradient(180deg, #ffe27a66 0%, #fff3c02e 34%, transparent 70%) !important; }
+}
+html[data-pack="camelot"][data-theme="light"] .sk-app .tp-camelot[data-mode="day"] { --cmx-deep: #9fd4ff;
+  & > .cm-sky { background: linear-gradient(180deg, #4aa6f5 0%, #a9d9ff 46%, #ffe9b8 72%, #9ad27a 78%); }
+  & > .cm-photo { filter: saturate(1.12); }
+  & > .cm-tint { opacity: 0; }
+  & .cm-relic-stone { filter: drop-shadow(0 18px 30px #0c235059) brightness(1.18); }
+}
+html[data-pack="camelot"][data-theme="light"] .sk-app .cmw::after { background: linear-gradient(90deg, #fffffff5 0%, #ffffffe0 40%, #ffffff8f 60%, #ffffff1f 78%, transparent 88%) !important; }
+html[data-pack="camelot"][data-theme="light"] .sk-app .cmw-words::before { background: radial-gradient(closest-side, #ffffffe6, #ffffff99 60%, transparent); }
+html[data-pack="camelot"][data-theme="light"] .sk-app .cmw-words :is(p, em, q, blockquote, span), html[data-pack="camelot"][data-theme="light"] .sk-app .cmw-words { color: #0c2350 !important; text-shadow: none !important; }
+html[data-pack="camelot"][data-theme="light"] .frontier-shell .sk-app.sk-app .sk-main { background: linear-gradient(180deg, #ffffff40, #ffffff66) !important; }
+html[data-pack="camelot"][data-theme="light"] .frontier-shell .sk-app.sk-app[data-page="home"] .sk-main { background: transparent !important; }
+html[data-pack="deco"][data-theme="light"] .sk-app .tp-deco[data-mode="day"] {
+  &::before { opacity: 0; }
+  &::after { background: linear-gradient(180deg, #ffffff33 0%, transparent 30%); }
+}
+html[data-pack="liftoff"][data-theme="light"] .sk-app .ml-orbit, html[data-pack="liftoff"][data-theme="light"] .sk-app .ml-lamps { background: #ffffffe6; border-color: #2552d94d; box-shadow: none;
+  & :is(line, path) { stroke: #2552d9; }
+  & circle { fill: #c98500; }
+  & b { color: #1639a3; }
+  & .ml-orbit-blip { background: #d3261b; box-shadow: 0 0 8px 2px #d3261b66; }
+  & i:not(.ml-orbit-blip) { background: #c3d4ee; }
+  & i.is-on { background: #f0a200; box-shadow: 0 0 6px 1px #f0a20080; }
+}
+html[data-pack="liftoff"][data-theme="light"] .frontier-shell .sk-app.sk-app .ml-a2g { background: #ffffffe6 !important; border-color: #2552d94d !important; color: #0b1733 !important; & * { color: #0b1733 !important; } }
+
+/* ── look by look ── */
+html[data-pack="liftoff"][data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app[data-page="home"] #sk-brief.sk-section { background: linear-gradient(180deg, #ffffffc7 0%, #e9f4ff8f 60%, #ffffff8f 100%) !important; }
+html[data-pack="liftoff"][data-theme="light"] .sk-app .tp-liftoff { filter: brightness(1.22) saturate(1.05); }
+html[data-pack="liftoff"][data-theme="light"] .sk-app .ml-dsky polygon { opacity: .05; }
+html[data-pack="liftoff"][data-theme="light"] .sk-app .ml-dsky polygon.is-lit { opacity: 1; filter: none; }
+html[data-pack="magician"][data-theme="light"] .frontier-shell .sk-app.sk-app .sk-hero { background: linear-gradient(100deg, #ffdd57fa 0%, #ffec9ef7 34%, #fff9dff0 66%, #ffffffe0 100%) !important; }
+html[data-pack="magician"][data-theme="light"] .sk-app :is(.mg-spell, .mg-spell cite) { color: #7a2d12; text-shadow: none; }
+html[data-pack="magician"][data-theme="light"] .frontier-shell .sk-app.sk-app #sk-brief-buckets .sk-bucket-count { color: #ffffff !important; }
+
+/* ── Dashboard: the clock panel is always a clear daytime sky in day mode, words in ink ── */
+html[data-pack="magician"][data-theme="light"] .frontier-shell .sk-app { --day-sky: linear-gradient(180deg, #7cc8f5 0%, #c9ecfb 48%, #fff0b0 100%); }
+html[data-pack="camelot"][data-theme="light"] .frontier-shell .sk-app { --day-sky: linear-gradient(180deg, #5fb4fa 0%, #bfe3ff 52%, #ffe7b0 100%); }
+html[data-pack="deco"][data-theme="light"] .frontier-shell .sk-app { --day-sky: linear-gradient(180deg, #6bbbf2 0%, #cfeaf9 55%, #fff0d0 100%); }
+html[data-pack="liftoff"][data-theme="light"] .frontier-shell .sk-app { --day-sky: linear-gradient(180deg, #6fb0f7 0%, #bcdcff 55%, #f2f9ff 100%); }
+html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="deco"], [data-pack="liftoff"])[data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app #sk-board {
+  & .hb-panel.hb-sky { background: var(--day-sky) !important; border: 1px solid var(--day-line) !important; }
+  & .hb-sky .hb-stars { display: none; }
+  & .hb-sky :is(.hb-greet, .hb-time, .hb-time *, .hb-ampm, .hb-date, .hb-date *, .hb-sun, .hb-sun span, .hb-wx, .hb-phase, .hb-sun-note, .hb-grip, .hb-dial, .hb-dial span, .hb-tools button) { color: var(--day-ink) !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; opacity: 1 !important; }
+  & .hb-sky :is(.hb-wx, .hb-phase, .hb-sun-note, .hb-tools button) { background: #ffffffcc !important; border: 1px solid var(--day-line) !important; box-shadow: none !important; }
+  & .hb-sky .hb-dial { isolation: isolate; }
+  & .hb-sky .hb-dial::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; background: #ffffffe6; z-index: -1; }
+  & .hb-panel:not(.hb-sky) > .hb-head { background: linear-gradient(90deg, color-mix(in srgb, var(--acc, var(--day-title)) 26%, #ffffff), #ffffffd9) !important; }
+  & .hb-panel:not(.hb-sky) > .hb-head :is(.hb-title, .hb-title-t, .hb-meta, .hb-grip, .hb-fold) { color: var(--day-ink) !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; background: none !important; opacity: 1 !important; box-shadow: none !important; }
+  & .hb-panel:not(.hb-sky) > .hb-head .hb-chip { background: #ffffff !important; color: color-mix(in srgb, var(--acc, var(--day-title)) 60%, var(--day-ink)) !important; }
+}
+
+/* ── pages and small parts every look shares ── */
+html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="deco"], [data-pack="liftoff"])[data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app.sk-app {
+  & :is(.logs-title, .ws-block > h2, .ws-block > h3, .ws-intro, .map-sub) { width: fit-content; padding: 3px 12px !important; border: 1px solid var(--day-line) !important; border-radius: 10px !important; background: #fffffff0 !important; color: var(--day-title) !important; box-shadow: none !important; text-shadow: none !important; }
+  & :is(.ws-block > h2 *, .ws-intro, .map-sub) { color: var(--day-ink-2) !important; }
+  & .lp-strip { background: var(--day-panel) !important; border-color: var(--day-line) !important; & * { color: var(--day-ink) !important; } }
+  & .why-flow-frame { background: #ffffff !important; }
+  &:is(html:not([data-pack="deco"]) *) .skm-titles :is(.sk-hl, .sk-sec) { color: var(--day-title) !important; }
+  & .sk-spark-by, & .sk-spark-by *, & .sk-spark-kind { color: var(--day-ink-2) !important; }
+  & .sk-chipcount, & .sk-tabn { color: var(--day-ink) !important; background: #ffffffb3 !important; }
+  & .sk-bucket-count { color: #ffffff !important; background: color-mix(in srgb, var(--skf, var(--day-title)) 72%, #000000) !important; }
+  & .sk-tag.tone-done { color: #0a4a2a !important; background: #c9f2d9 !important; border-color: #0a4a2a40 !important; }
+  & .sk-empty, & .sk-bulklink, & .lp-spark-empty { color: var(--day-ink-2) !important; opacity: 1 !important; }
+  & .sk-btn:not(.is-prominent, .is-destructive):not(:disabled) { color: var(--day-ink) !important; }
+  & .sk-btn:disabled { color: var(--day-ink-2) !important; opacity: .85; }
+  & .mv-btn { background: var(--day-on) !important; color: #ffffff !important; border-color: transparent !important; }
+  & :is(.sk-cm-navbtn, .sk-cm-todaydate) { background: #ffffff !important; color: var(--day-title) !important; border-color: var(--day-line) !important; }
+  & .sk-fc-plus { background: var(--day-on) !important; color: #ffffff !important; }
+}
+html[data-pack="camelot"][data-theme="light"] .frontier-shell .sk-app.sk-app { --day-on: linear-gradient(180deg, #2478e6, #1558bd); }
+html[data-pack="camelot"][data-theme="light"] .frontier-shell .sk-app .cm-stage .cm-predawn { opacity: .12 !important; }
+html[data-pack="deco"][data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.sk-seg button, .sk-all-boxh > span, .skm-head *) { color: var(--day-ink) !important; }
+html[data-pack="deco"][data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-seg button:is([aria-pressed="true"], [aria-selected="true"], .is-on) { background: var(--day-on) !important; color: #ffffff !important; }
+html[data-pack="liftoff"][data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app {
+  & :is(.map-card, .map-island) { border-image: none !important; border: 1px solid var(--day-line) !important; border-radius: 12px !important; box-shadow: 0 8px 22px var(--day-shadow) !important; }
+  & .sk-seg .sk-tab-all:is([aria-pressed="true"], [aria-selected="true"], .is-on) { background: var(--day-on) !important; color: #ffffff !important; }
+  & .sk-main :is(h1.logs-title, .ws-block > h2, .ws-block > h3, .ws-intro, .map-sub):not(#_), & .sk-main :is(h1.logs-title, .ws-block > h2, .ws-block > h3, .ws-intro, .map-sub):not(#_) * { color: var(--day-title) !important; }
+  & .sk-main .skm-titles :is(.sk-hl, .sk-sec):not(#_) { color: var(--day-title) !important; }
+  & :is(.row-action, .ws-link) { color: #1639a3 !important; background-color: #ffffff !important; }
+}
+html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="deco"], [data-pack="liftoff"])[data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app.sk-app {
+  & #sk-board .hb-dial-night { fill: #ffffffd9; stroke: color-mix(in srgb, var(--day-title) 34%, #ffffff); }
+  & #sk-board .hb-sky .hb-sky-top .hb-tools .hb-fold { color: var(--day-ink) !important; }
+  & .sk-qtype button:not([aria-pressed="true"], .is-on), & .sksite .sk-seg button:not([aria-pressed="true"], [aria-selected="true"], .is-on) { color: var(--day-ink) !important; opacity: 1 !important; }
+}
+html[data-pack="deco"][data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app.sk-app :is(.sk-ghead .sk-ghead-meta, .skm-titles :is(.sk-hl, .sk-sec)) { color: #ffffff !important; }
+
+/* ── the + pop-out: white sheet, tinted chunks, ink words ── */
+html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="deco"], [data-pack="liftoff"])[data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app.sk-app {
+  & :is(.qa-pop, .mqa-pop) { background: var(--day-panel), #ffffff !important; border: 1px solid var(--day-line) !important; border-image: none !important; color: var(--day-ink) !important; box-shadow: 0 30px 70px var(--day-shadow) !important; --sk-ink: var(--day-ink); --sk-ink-2: var(--day-ink-2); }
+  & :is(.qa-pop, .mqa-pop) :is(b, strong, small, span, p, h2, h3, label, legend, button, em):not(.mqa-go, .mqa-go *, .is-prominent, .is-prominent *, [aria-pressed="true"], .is-on) { color: var(--day-ink) !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; }
+  & :is(.qa-pop, .mqa-pop) > :first-child:not(form) { background: transparent !important; }
+  & .qa-side { background: linear-gradient(180deg, color-mix(in srgb, var(--c, var(--day-title)) 14%, #ffffff), #ffffff) !important; border: 1px solid var(--day-line) !important; border-image: none !important; box-shadow: none !important; }
+  & .qa-side-badge { background: #ffffff !important; box-shadow: inset 0 0 0 1px var(--day-line) !important; color: color-mix(in srgb, var(--c, var(--day-title)) 60%, var(--day-ink)) !important; }
+  & :is(.qa-chunk, .mqa-chunk) { background: color-mix(in srgb, var(--c, var(--day-title)) 16%, #ffffff) !important; border: 1px solid color-mix(in srgb, var(--c, var(--day-title)) 45%, #ffffff) !important; border-image: none !important; box-shadow: none !important; }
+  & :is(.qa-chunk, .mqa-chunk) :is(.qa-chunk-face, [aria-expanded]) { background: transparent !important; border-image: none !important; box-shadow: none !important; }
+  & .mqa-tile { background: #ffffff !important; border: 1px solid var(--day-line) !important; border-image: none !important; box-shadow: 0 3px 8px var(--day-shadow) !important; }
+  & :is(.sk-dialog-back, .qa-back, .mqa-back) { background: #ffffff8c !important; }
+  & .plan-panel-action:not(.plan-panel-done) { color: var(--day-ink) !important; }
+  & .plan-panel-compact label { color: var(--day-ink-2) !important; }
+  & .featured-empty { width: fit-content; padding: 4px 10px; border-radius: 8px; background: #ffffffe6; color: var(--day-ink-2) !important; }
+}
+html[data-pack="deco"][data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app.sk-app {
+  & .sk-bucket-count { background: var(--day-title) !important; }
+  & .sk-group:is(.sk-brief) { background: linear-gradient(170deg, #ffffff, #eef9fa) !important; border-color: var(--day-line) !important; }
+  & .plan-panel-done { background: linear-gradient(180deg, #1f8767, #146249) !important; }
+}
+html[data-pack="liftoff"][data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app.sk-app {
+  & .sk-main :is(.ws-block > h2, .ws-block > h2 *, .why-tabs > .sk-title, .map-head > div:first-child, .map-head > div:first-child *):not(#_) { color: var(--day-title) !important; -webkit-text-fill-color: currentColor !important; }
+  & .map-head > div:first-child { background: #fffffff0 !important; border: 1px solid var(--day-line) !important; border-image: none !important; box-shadow: none !important; border-radius: 10px; }
+  & .map-sub { border: 0 !important; background: none !important; padding: 0 !important; }
+  & .sk-bucket { --skf: var(--day-title); }
+  & .sk-bucket-count { background: var(--day-title) !important; color: #ffffff !important; }
+}
+
+/* ── last small parts: chosen look, add buttons, close button ── */
+html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="deco"], [data-pack="liftoff"])[data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app.sk-app {
+  & .tp-look-panel :is(button[aria-pressed="true"], button[aria-checked="true"], .is-on):not(#_) { background: var(--day-on) !important; color: #ffffff !important; }
+  & .tp-look-panel :is(button[aria-pressed="true"], button[aria-checked="true"], .is-on):not(#_) * { color: #ffffff !important; }
+  & .plan-panel-compact .plan-panel-action:not(.plan-panel-done):not(#_) { background: #ffffff !important; color: var(--day-title) !important; border: 1px solid var(--day-line) !important; }
+  & #sk-brief-buckets .sk-bucket .sk-bucket-count { background: var(--day-title) !important; color: #ffffff !important; }
+  & #sk-brief-buckets .sk-bucket .sk-bucket-title { color: color-mix(in srgb, var(--skf, var(--day-title)) 40%, var(--day-ink)) !important; }
+  & .sk-brow-when { color: #7a3d00 !important; }
+  & .ws-block dt { color: var(--day-title) !important; }
+  & .hb-allclear { color: var(--day-ink-2) !important; opacity: 1 !important; }
+  & :is(.sk-dialog-x, .sk-close, .qa-x, .mqa-x, .plan-panel-close, [aria-label="Close"]) { background: #ffffff !important; color: var(--day-ink) !important; border-image: none !important; }
+}
+
+/* The Party scene by day (read by app/components/scenes/gatsby.ts) */
+html[data-theme="light"] {
+  --dp-top: #4aa5ec; --dp-mid: #a6d8f8; --dp-hor: #fff0cf; --dp-shore: #6fa06a; --dp-water: #4fa3c9; --dp-waterHi: #ffffff; --dp-house: #efe3cc; --dp-houseShade: #cdb891; --dp-trim: #c9973f; --dp-win: #9fd0e6; --dp-lawn: #6fae55; --dp-lawnShade: #4c8a3e; --dp-stone: #e6d8bd; --dp-stoneShade: #c2ad86; --dp-rim: #fff6df; --dp-amb: #cfe8f6; --dp-key: #fff8e4;
+}

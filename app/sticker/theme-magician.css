@@ -512,6 +512,7 @@ html[data-pack="magician"] .frontier-shell .sk-app .sk-hero > .mg-window { posit
   background: radial-gradient(circle at 50% 50%, #4a2a9a, #1a0f40 70%); box-shadow: 0 0 0 1px #f2cf3a, inset 0 0 0 4px #1a0f40, inset 0 0 0 5px #f2cf3a99, 0 0 22px #f2cf3a80, 0 14px 30px #000000a6; }
 .sk-app .mg-window .mg-back > .mg-lemn { position: absolute; left: 18%; right: 18%; top: 50%; height: 22%; transform: translateY(-50%);
   background: linear-gradient(90deg, #b8860f, #fbe08a 45%, #fffbe6 50%, #fbe08a 55%, #b8860f); -webkit-mask: var(--mg-i-lemn) center / contain no-repeat; mask: var(--mg-i-lemn) center / contain no-repeat; filter: drop-shadow(0 0 5px #f2cf3acc); }
+.sk-app .mg-window .mg-suit { display: block; filter: drop-shadow(0 0 6px #fbe08ab3) drop-shadow(0 6px 10px #00000073); will-change: transform; }
 .sk-app .mg-window .mg-mote { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle, #fffbe6, #fbe08a 45%, transparent 70%); box-shadow: 0 0 8px 2px #f2cf3a99; }
 .sk-app .mg-window .mg-rose { filter: drop-shadow(0 2px 3px #00000080); }
 .sk-app .mg-window .mg-wand { filter: drop-shadow(0 0 6px #fff6cc) drop-shadow(0 0 14px #f2cf3a); }

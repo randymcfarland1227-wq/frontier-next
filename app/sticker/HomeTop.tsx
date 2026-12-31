@@ -22,6 +22,7 @@ import { DoneTodayPop, HabitsTasksPop, NeedsYouPop, OpenPop, type OpenSite } fro
 import type { useShortTermFocus } from "../components/FocusSection";
 import { useThemePack } from "../components/ThemeScene";
 import { AirToGround, Dsky, SkyWindow } from "./LiftoffBits";
+import { MageWindow, Spell } from "./MagicianBits";
 
 const time = (d: Date) =>
   d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -398,6 +399,7 @@ export function HomeTop({
   return (
     <div className="sk-hero">
       <SkyWindow kind="header" />
+      <MageWindow />
       <header className="sk-top">
         <div>
           <p className="sk-greet">{greeting(now)} Randy</p>
@@ -419,7 +421,10 @@ export function HomeTop({
               <AirToGround />
             </div>
           ) : (
-            <p className="sk-status">{status}</p>
+            <>
+              <p className="sk-status">{status}</p>
+              <Spell />
+            </>
           )}
         </div>
         <DayLine now={now} />

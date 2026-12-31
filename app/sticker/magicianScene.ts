@@ -6,6 +6,8 @@
  * Decorative only; the canvas loop runs only while the tab is visible, and reduced motion paints one still frame.
  */
 
+import { mountMagicianTraffic } from "./magicianTraffic";
+
 export type MagicianHandle = { setNight(night: boolean): void; destroy(): void };
 
 const photoUrl = (name: string) => `${(import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/"}themes/${name}`;
@@ -16,7 +18,7 @@ const GOLD = [251, 224, 138], SUN = [255, 250, 228];
 const rgba = (c: number[], a: number) => "rgba(" + c.join(",") + "," + a + ")";
 
 /** Pieces cut from the real 1909 card (public/themes/magician-*.webp), handed to the stylesheet as --mg-i-* images. */
-const PIECES = ["swag", "swag-l", "garland-r", "lemn", "wand", "md-wand", "md-cup", "md-pent", "md-sword", "md-lemn", "md-rose"];
+const PIECES = ["lemn", "wand", "card"];
 
 export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandle {
   const root = document.documentElement;
@@ -32,7 +34,10 @@ export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandl
   const photo = document.createElement("div");
   photo.className = "tpm-photo";
   const cv = document.createElement("canvas");
-  host.append(photo, cv);
+  // on every page but Home the card itself stands in his sky, as it lies on his table (theme-magician.css)
+  const stand = document.createElement("i");
+  stand.className = "mg-stand";
+  host.appendChild(photo); host.appendChild(cv); host.appendChild(stand);
   const g = cv.getContext("2d")!;
   let night = night0;
   let w = 0, h = 0, dpr = 1, raf = 0, last = 0, t = 0;
@@ -111,17 +116,23 @@ export function mountMagician(host: HTMLElement, night0: boolean): MagicianHandl
   }
   const onVis = () => { if (!document.hidden && !raf && !reduce) { last = 0; raf = requestAnimationFrame(loop); } };
 
+  // now and then something from the card crosses the world behind the page (magicianTraffic.ts)
+  let stopTraffic = mountMagicianTraffic(host, night, "page");
   setPhoto(); fit();
   if (reduce) paint(0); else raf = requestAnimationFrame(loop);
   window.addEventListener("resize", fit);
   document.addEventListener("visibilitychange", onVis);
   return {
-    setNight(n: boolean) { night = n; setPhoto(); if (reduce) paint(0); },
+    setNight(n: boolean) {
+      if (n !== night) { stopTraffic(); stopTraffic = mountMagicianTraffic(host, n, "page"); }
+      night = n; setPhoto(); if (reduce) paint(0);
+    },
     destroy() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", fit);
       document.removeEventListener("visibilitychange", onVis);
-      photo.remove(); cv.remove();
+      stopTraffic();
+      photo.remove(); cv.remove(); stand.remove();
       syms.forEach((d) => d.remove());
       for (const p of PIECES) root.style.removeProperty(`--mg-i-${p}`);
     },

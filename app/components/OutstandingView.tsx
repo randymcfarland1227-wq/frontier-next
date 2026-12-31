@@ -675,9 +675,20 @@ export function outstandingParts(
     if (due) cashAdv.push({key:f.key, name:f.name || "Advance", amount:due.bill.amount, date:due.due, done:Boolean(paidAt[key])});
   }
   const liab = nc(/non.?car|liabilit/i);
-  const advances: OwedLine[] = rowsOf(liab)
+  const advancesAll: OwedLine[] = rowsOf(liab)
     .filter((r) => !/t-?mobile/i.test(r.map((c) => c.text).join(" ")))
     .map((r) => sheetLine(r, 0, 3, 1));
+  // Randy 2026-12-31: an old advance past due so long he marked it aged is a debt to fix (Debts), not a cash
+  // advance that's late or overdue. The sheet row is untouched; the mark is a finding on the line's key.
+  const isAged = (l: OwedLine) => Boolean(findingOf(found, l.key)?.aged) && !l.done;
+  const agedLines: OwedLine[] = [...cashAdv, ...advancesAll].filter(isAged).map((l) => ({
+    ...l,
+    name: /advance/i.test(l.name) ? l.name : `${l.name.trim()} cash advance`,
+    note: "Aged · needs fixing",
+    date: undefined,
+  }));
+  const advances = advancesAll.filter((l) => !isAged(l));
+  for (let i = cashAdv.length - 1; i >= 0; i--) if (isAged(cashAdv[i])) cashAdv.splice(i, 1);
 
   const allLiab = (file?.items || []).filter((i) => i.group === "liability");
   // Randy 2026-12-04: unpaid balances he asked to keep as liabilities (overdue Flex rent, past-due Progressive) are Debts,
@@ -697,6 +708,7 @@ export function outstandingParts(
     ...liabItems.filter((i) => i.project).map(item),
   ];
   const debts: OwedLine[] = [
+    ...agedLines,
     ...liabItems.filter((i) => /t-?mobile/i.test(i.name)).map(item),
     ...allLiab.filter((i) => i.paylater).map(item),
     ...(file?.items || []).filter((i) => i.group === "behind" && KEEP_AS_LIABILITY.has(i.id)).map(item),
@@ -723,6 +735,7 @@ export function outstandingParts(
     payLater: mark(payLater, true),
     cashAdv: mark(cashAdv),
     advances: mark(advances),
+    aged: mark(agedLines),
     taxes: mark(taxes),
     projects: mark(projects),
     personal: mark(personal),
@@ -1010,11 +1023,12 @@ function OwedBox({
   );
 }
 
-export function CashAdvanceSection({cashAdv, advances, paidAt, cell, onOpen}: {
-  cashAdv: OwedLine[]; advances: OwedLine[]; paidAt: Record<string,string>; cell: CellView; onOpen: (id:string)=>void;
+export function CashAdvanceSection({cashAdv, advances, aged = [], paidAt, cell, onOpen}: {
+  cashAdv: OwedLine[]; advances: OwedLine[]; aged?: OwedLine[]; paidAt: Record<string,string>; cell: CellView; onOpen: (id:string)=>void;
 }) {
   const lines=[...cashAdv,...advances].filter(l=>!l.key.startsWith("cash-advance:"));
   return <CashAdvanceAccounts paidAt={paidAt} legacy={lines.map(l=>({key:l.key,name:l.name,amount:l.amount ?? undefined,due:l.date,done:l.done,unverified:l.unverified}))}
+    aged={aged.filter(l=>!l.done).map(l=>({key:l.key,name:l.name,amount:l.amount ?? undefined}))}
     renderLegacy={keys=><OwedCol embedded tone="card" title="Existing advances" cell={cell} onOpen={onOpen} paidAt={paidAt} groups={[["Existing advances",lines.filter(l=>keys.includes(l.key))]]}/>} />;
 }
 

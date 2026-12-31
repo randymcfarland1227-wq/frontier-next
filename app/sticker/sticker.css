@@ -8031,9 +8031,9 @@ button.ob-line-name { text-align: left; }
 .sk-app .money-view .skm-subtab.is-on .skm-subtab-f { opacity: 1; }
 
 /* Cash advances: one line per source — Source · Last advance · Repay date · Status · To repay · [Paid] */
-.sk-app .mb-ca-cols, .sk-app .mb-ca-accounts .mb-ca-row { display: grid; grid-template-columns: minmax(84px, 1fr) minmax(0, 1.4fr) 104px 96px 84px; gap: 10px; align-items: center; }
+.sk-app .mb-ca-cols, .sk-app .mb-ca-accounts .mb-ca-row { display: grid; grid-template-columns: minmax(84px, 1fr) minmax(0, 1.3fr) 96px 92px 84px 84px; gap: 10px; align-items: center; }
 .sk-app .mb-ca-cols { margin: 0 -10px; padding: 6px 82px 6px 12px; background: color-mix(in srgb, var(--mt-soft, #fde68a) 55%, var(--sk-paper)); border-bottom: 2px solid var(--mt, #e59a00); font: 800 10.5px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--sk-ink); }
-.sk-app .mb-ca-cols > :nth-child(5) { text-align: right; }
+.sk-app .mb-ca-cols > :is(:nth-child(5), :nth-child(6)) { text-align: right; }
 .sk-app .money-view .mb-ca-accounts li { display: grid; grid-template-columns: minmax(0, 1fr) 62px; align-items: center; gap: 0 10px; border-top: 0 !important; border-bottom: 1px solid var(--sk-line); }
 .sk-app .money-view .mb-ca-accounts li:last-child { border-bottom: 0; }
 .sk-app .money-view .mb-ca-accounts li > button.mb-ca-row { padding: 6px 2px; min-height: 34px; color: var(--sk-ink-2); font-size: 12.5px; }
@@ -8050,6 +8050,18 @@ button.ob-line-name { text-align: left; }
 .frontier-shell[data-color-mode="dark"] .sk-app .mb-ca-st.is-soon { color: #fcd34d; }
 .frontier-shell[data-color-mode="dark"] .sk-app .mb-ca-st.is-clear { color: #6ee7b7; }
 .sk-app .mb-ca-accounts .mb-ca-pay { justify-self: end; }
+/* Can borrow (Randy's own figure per source) and old advances kept as a debt to fix */
+.sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-avail { text-align: right; color: var(--sk-ink); font-variant-numeric: tabular-nums; }
+.sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-avail.is-zero { color: var(--sk-ink-2); }
+.sk-app .mb-ca-avail > em { display: none; font-style: normal; }
+.sk-app .mb-ca-st.is-aged { background: color-mix(in srgb, var(--sk-needs) 20%, transparent); color: var(--sk-ink); }
+.sk-app .mb-ca .skm-fig .mb-ca-figline { display: block; }
+.sk-app .mb-ca-avail-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--sk-s1) var(--sk-s2); margin-top: var(--sk-s3); }
+.sk-app .mb-ca-avail-form label { display: flex; flex-direction: column; gap: var(--sk-s1); min-width: 0; font: var(--sk-caption); }
+.sk-app .mb-ca-avail-form input { width: 100%; min-width: 0; box-sizing: border-box; height: 35px; padding: 5px 8px; border: 1px solid var(--sk-line); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+.sk-app .mb-ca-avail-form p { grid-column: 1 / -1; margin: 0; }
+.sk-app .mb-ca-draws li.is-aged > span:not(.mb-ca-st) { flex: 1; }
+.sk-app .mb-ca-agebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sk-s2); margin: var(--sk-s2) 0 0; }
 @media (max-width: 640px) {
   .sk-app .mb-ca-cols { display: none; }
   .sk-app .money-view .mb-ca-accounts .mb-ca-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 8px; }
@@ -8058,6 +8070,10 @@ button.ob-line-name { text-align: left; }
   .sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-when { grid-column: 1; grid-row: 2; font-size: 11px; }
   .sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-st { grid-column: 2; grid-row: 1 / 3; }
   .sk-app .money-view .mb-ca-accounts .mb-ca-row > strong { grid-column: 3; grid-row: 1 / 3; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-avail { grid-column: 1; grid-row: 3; text-align: left; font-size: 11px; }
+  .sk-app .mb-ca-avail > em { display: inline; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > .mb-ca-st { grid-row: 1 / 4; }
+  .sk-app .money-view .mb-ca-accounts .mb-ca-row > strong { grid-row: 1 / 4; }
 }
 
 /* Pop-outs: a coloured band behind the name, and every section inside framed with its own small head */

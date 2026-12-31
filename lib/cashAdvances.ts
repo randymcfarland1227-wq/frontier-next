@@ -1,14 +1,14 @@
 /** Provider accounts and separate advance draws use the existing per-record finance findings backup. */
 import { loadFindings, setFinding, type Finding, type FindingStore } from './finFindings';
 
-export const CASH_PROVIDERS = ['Dave', 'Cleo', 'EarnIn', 'MoneyLion', 'Brigit', 'Tilt'];
+export const CASH_PROVIDERS = ['Dave', 'Cleo', 'EarnIn', 'MoneyLion', 'Brigit', 'Tilt', 'FloatMe'];
 export const cashProviderName = (name: string) => {
   const base = name.replace(/\s+(?:advance\s+repay(?:ment)?|advance|repay(?:ment)?)$/i, '').trim();
   const identity = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
   return CASH_PROVIDERS.find(p => identity(p) === identity(base)) || base;
 };
 export const cashProviderKey = (name: string) => `cash-provider:${cashProviderName(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
-export type CashProvider = { key: string; name: string; removed: boolean };
+export type CashProvider = { key: string; name: string; removed: boolean; available?: number; availableOn?: string };
 export function cashProviders(store: FindingStore, names: string[] = []): CashProvider[] {
   const all = new Map<string, CashProvider>();
   for (const name of [...CASH_PROVIDERS, ...names]) {
@@ -17,10 +17,26 @@ export function cashProviders(store: FindingStore, names: string[] = []): CashPr
   }
   for (const f of Object.values(store)) {
     if (!f?.key.startsWith('cash-provider:') || !f.name) continue;
-    all.set(f.key, { key: f.key, name: f.name, removed: Boolean(f.gone) });
+    all.set(f.key, { key: f.key, name: f.name, removed: Boolean(f.gone), available: f.gone ? undefined : f.available, availableOn: f.gone ? undefined : f.availableOn });
   }
   return [...all.values()].sort((a,b) => a.name.localeCompare(b.name));
 }
+/** Mark an old advance line aged (a debt to fix, under Debts) or put it back with the cash advances. */
+export function setCashAged(lineKey: string, name: string, on: boolean) {
+  setFinding(lineKey, { label: name, aged: on || undefined });
+}
+
+/** Randy's own figure for what a source will lend now. Blank clears it. */
+export function setCashAvailable(provider: CashProvider, amount: number | null, day: string) {
+  const store = loadFindings();
+  if (amount === null) {
+    if (store[provider.key] && !store[provider.key].gone) setFinding(provider.key, { name: provider.name, available: undefined, availableOn: undefined });
+    return;
+  }
+  if (!Number.isFinite(amount) || amount < 0) throw new Error('Type an amount of 0 or more.');
+  setFinding(provider.key, { name: provider.name, available: Math.round(amount * 100) / 100, availableOn: day });
+}
+
 export const cashDraws = (store: FindingStore, provider: string): Finding[] =>
   Object.values(store).filter(f => f && !f.gone && f.cashAdvance?.provider === provider);
 

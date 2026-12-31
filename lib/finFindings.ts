@@ -65,6 +65,11 @@ export type Finding = {
   payments?: FindingPayment[];
   /** A separate advance draw; provider account survives repayment. Each draw has its own record. */
   cashAdvance?: { provider: string; received: number; takenOn: string };
+  /** cash-provider: records: what the app says it will lend now, as Randy typed it, and the day he typed it */
+  available?: number;
+  availableOn?: string;
+  /** A cash advance line (sheet row) past due so long Randy keeps it as a debt to fix: shown under Debts, never as overdue */
+  aged?: boolean;
   at: string;
   gone?: boolean;
 };

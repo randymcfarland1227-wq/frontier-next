@@ -1,0 +1,510 @@
+{
+  "source": "ticktick",
+  "metrics": {
+    "dueToday": 3,
+    "overdue": 4,
+    "habits": 36
+  },
+  "featured": [
+    {
+      "id": "6a93a4ba8f08defd9591a81c",
+      "title": "Life Path & Active Project Direction",
+      "detail": "SHORT TERM • What do I want? • What immediate problem does it solve? • What method or milestone gets me there? • Why am I doing it? GROWTH STRATEGY • Choose one pattern or habit to",
+      "meta": "Overdue · Life Planning",
+      "originUrl": "https://ticktick.com/webapp/#p/69dd701e1ca911a95e9a97c7/tasks/6a93a4ba8f08defd9591a81c",
+      "completable": false
+    },
+    {
+      "id": "6a9fb6d68f08ecb120d1a125",
+      "title": "Daily Work & Income Flow",
+      "detail": "Complete the active Job, Resale, and Candle actions. Items marked “when needed” may be skipped when they do not apply.",
+      "meta": "Overdue · Life Planning",
+      "originUrl": "https://ticktick.com/webapp/#p/69dd701e1ca911a95e9a97c7/tasks/6a9fb6d68f08ecb120d1a125",
+      "completable": false
+    },
+    {
+      "id": "69cef56677461102bc8969e4",
+      "title": "Music Month Review",
+      "detail": "[Monthly Music Review](https://docs.google.com/document/d/1nxgWIYZ-1jaaYeraiSaXYPbr-58amkJT5ZbuWHTCwgQ/edit?tab=t.0#heading=h.nqhdk9kcwqzo)",
+      "meta": "Overdue · Creativity",
+      "originUrl": "https://ticktick.com/webapp/#p/69def09b442591a95e9af9db/tasks/69cef56677461102bc8969e4",
+      "completable": false
+    },
+    {
+      "id": "6a124c4c639b9152c7faa9b4",
+      "title": "Music Session- Main",
+      "detail": "May 19- Short production was done --- May 26-Small production session done using train horn- good stuff tbh --- June 2- No session Done --- June 9- Bonaroo ( No Session Done) --- J",
+      "meta": "Overdue · Creativity",
+      "originUrl": "https://ticktick.com/webapp/#p/69def09b442591a95e9af9db/tasks/6a124c4c639b9152c7faa9b4",
+      "completable": false
+    },
+    {
+      "id": "69cefe89a8a19102bc8976dc",
+      "title": "Weekly Finances Review",
+      "detail": "- [x] **Personal Finance Allocation** ::-Review upcoming bills and needed expenses and allocate:: - [x] **Needed/Reoccurring Purchase Review** ::-Review inventory and sheet to see ",
+      "meta": "Due today · Life Planning",
+      "originUrl": "https://ticktick.com/webapp/#p/69dd701e1ca911a95e9a97c7/tasks/69cefe89a8a19102bc8976dc",
+      "completable": false
+    },
+    {
+      "id": "69f65956b6485118d36dca31",
+      "title": "Music  Session-Maintenance",
+      "detail": "Wed- May 20- No music Session Done --- Wed May 27- Production/ No session done --- June 3- No Session Done --- June 10- No Music Session Done ( Bonaroo) --- June 17- When it rains,",
+      "meta": "Due today · Creativity",
+      "originUrl": "https://ticktick.com/webapp/#p/69def09b442591a95e9af9db/tasks/69f65956b6485118d36dca31",
+      "completable": false
+    },
+    {
+      "id": "6a7e9d3c4a4491ef72a47fad",
+      "title": "Nail and Cuticle Care",
+      "detail": "Maintenance Organization",
+      "meta": "Due today · Maintenance Organization",
+      "originUrl": "https://ticktick.com/webapp/#p/69eef620b4b19119328b4dff/tasks/6a7e9d3c4a4491ef72a47fad",
+      "completable": false
+    },
+    {
+      "id": "habit-69ceedf0f95d5102bc895aab",
+      "title": "Medicine and Vitamins",
+      "detail": "Check-ins: 37",
+      "meta": "Habit",
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "completable": false
+    },
+    {
+      "id": "habit-69ceeea92fe4d102bc895b75",
+      "title": "Healthy Minds Session-Awareness",
+      "detail": "Check-ins: 2",
+      "meta": "Habit",
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "completable": false
+    },
+    {
+      "id": "habit-69ceeef031ee1102bc895baa",
+      "title": "Face Washing & Care",
+      "detail": "Check-ins: 39",
+      "meta": "Habit",
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "completable": false
+    },
+    {
+      "id": "habit-69ceef1f31849102bc895c5f",
+      "title": "Moisturize Body",
+      "detail": "Check-ins: 11",
+      "meta": "Habit",
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "completable": false
+    },
+    {
+      "id": "habit-69cef07abe6e5102bc896025",
+      "title": "Wipe Room Surfaces",
+      "detail": "Check-ins: 20",
+      "meta": "Habit",
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "completable": false
+    }
+  ],
+  "tasks": [
+    {
+      "id": "6a93a4ba8f08defd9591a81c",
+      "title": "Life Path & Active Project Direction",
+      "detail": "SHORT TERM • What do I want? • What immediate problem does it solve? • What method or milestone gets me there? • Why am I doing it? GROWTH STRATEGY • Choose one pattern or habit to",
+      "status": "open",
+      "due": "2026-10-27",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#p/69dd701e1ca911a95e9a97c7/tasks/6a93a4ba8f08defd9591a81c",
+      "kind": "task",
+      "projectId": "69dd701e1ca911a95e9a97c7"
+    },
+    {
+      "id": "6a9fb6d68f08ecb120d1a125",
+      "title": "Daily Work & Income Flow",
+      "detail": "Complete the active Job, Resale, and Candle actions. Items marked “when needed” may be skipped when they do not apply.",
+      "status": "open",
+      "due": "2026-10-27",
+      "starred": true,
+      "originUrl": "https://ticktick.com/webapp/#p/69dd701e1ca911a95e9a97c7/tasks/6a9fb6d68f08ecb120d1a125",
+      "kind": "task",
+      "projectId": "69dd701e1ca911a95e9a97c7"
+    },
+    {
+      "id": "69cef56677461102bc8969e4",
+      "title": "Music Month Review",
+      "detail": "[Monthly Music Review](https://docs.google.com/document/d/1nxgWIYZ-1jaaYeraiSaXYPbr-58amkJT5ZbuWHTCwgQ/edit?tab=t.0#heading=h.nqhdk9kcwqzo)",
+      "status": "open",
+      "due": "2026-10-27",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#p/69def09b442591a95e9af9db/tasks/69cef56677461102bc8969e4",
+      "kind": "task",
+      "projectId": "69def09b442591a95e9af9db"
+    },
+    {
+      "id": "6a124c4c639b9152c7faa9b4",
+      "title": "Music Session- Main",
+      "detail": "May 19- Short production was done --- May 26-Small production session done using train horn- good stuff tbh --- June 2- No session Done --- June 9- Bonaroo ( No Session Done) --- J",
+      "status": "open",
+      "due": "2026-10-27",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#p/69def09b442591a95e9af9db/tasks/6a124c4c639b9152c7faa9b4",
+      "kind": "task",
+      "projectId": "69def09b442591a95e9af9db"
+    },
+    {
+      "id": "69cefe89a8a19102bc8976dc",
+      "title": "Weekly Finances Review",
+      "detail": "- [x] **Personal Finance Allocation** ::-Review upcoming bills and needed expenses and allocate:: - [x] **Needed/Reoccurring Purchase Review** ::-Review inventory and sheet to see ",
+      "status": "open",
+      "due": "2026-10-28",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#p/69dd701e1ca911a95e9a97c7/tasks/69cefe89a8a19102bc8976dc",
+      "kind": "task",
+      "projectId": "69dd701e1ca911a95e9a97c7"
+    },
+    {
+      "id": "69f65956b6485118d36dca31",
+      "title": "Music  Session-Maintenance",
+      "detail": "Wed- May 20- No music Session Done --- Wed May 27- Production/ No session done --- June 3- No Session Done --- June 10- No Music Session Done ( Bonaroo) --- June 17- When it rains,",
+      "status": "open",
+      "due": "2026-10-28",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#p/69def09b442591a95e9af9db/tasks/69f65956b6485118d36dca31",
+      "kind": "task",
+      "projectId": "69def09b442591a95e9af9db"
+    },
+    {
+      "id": "6a7e9d3c4a4491ef72a47fad",
+      "title": "Nail and Cuticle Care",
+      "detail": "Maintenance Organization",
+      "status": "open",
+      "due": "2026-10-28",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#p/69eef620b4b19119328b4dff/tasks/6a7e9d3c4a4491ef72a47fad",
+      "kind": "task",
+      "projectId": "69eef620b4b19119328b4dff"
+    },
+    {
+      "id": "habit-69ceedf0f95d5102bc895aab",
+      "title": "Medicine and Vitamins",
+      "detail": "Check-ins: 37",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69ceeea92fe4d102bc895b75",
+      "title": "Healthy Minds Session-Awareness",
+      "detail": "Check-ins: 2",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69ceeef031ee1102bc895baa",
+      "title": "Face Washing & Care",
+      "detail": "Check-ins: 39",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69ceef1f31849102bc895c5f",
+      "title": "Moisturize Body",
+      "detail": "Check-ins: 11",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69cef07abe6e5102bc896025",
+      "title": "Wipe Room Surfaces",
+      "detail": "Check-ins: 20",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69cef0cab8fe5102bc89607c",
+      "title": "Vacuum Room",
+      "detail": "Check-ins: 32",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69cef7a256f71102bc896e72",
+      "title": "Walk Marvel — Priority",
+      "detail": "Check-ins: 6",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69cfffa0cac5d1026a8d8ebe",
+      "title": "Healthy Minds Session- Connection",
+      "detail": "Check-ins: 2",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69d0000b178891026a8d8efa",
+      "title": "Healthy Minds Session- Insight",
+      "detail": "Check-ins: 0",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69d00098154891026a8d8f64",
+      "title": "Healthy Minds Session — Purpose",
+      "detail": "Check-ins: 2",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69d0010c05f211026a8d9016",
+      "title": "Healthy Mind Sessions- Foundations",
+      "detail": "Check-ins: 1",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69d002d0055a11026a8d9251",
+      "title": "Shower or Epsom Salt Bath",
+      "detail": "Check-ins: 15",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69d0076e237c51026a8d958d",
+      "title": "Vacuum Brush Marvel",
+      "detail": "Check-ins: 1",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69d0150bb3b091026a8d97ce",
+      "title": "Train/Play with Marvel",
+      "detail": "Check-ins: 6",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69db0d127d6151a95e9a5f49",
+      "title": "Put out Gym Clothes",
+      "detail": "Check-ins: 6",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69dd725de73dd117249a9837",
+      "title": "Read (Even 3 Pages)",
+      "detail": "Check-ins: 1",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69dd72cff6865117249a9b2d",
+      "title": "Smile to yourself",
+      "detail": "Check-ins: 88",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-69ffc3345a86910c1b75d411",
+      "title": "Journal or Self Discovery",
+      "detail": "Check-ins: 0",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a7e8b2d9a80983d7dae9e59",
+      "title": "Vocal Training / Warm-Ups",
+      "detail": "Check-ins: 0",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a939b628f087e0df42d25f2",
+      "title": "Teeth Brushing — Night Routine",
+      "detail": "Check-ins: 1",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a939b8e8f087e0df42d2bb6",
+      "title": "Full Gym Session — Complete Flow",
+      "detail": "Check-ins: 17",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a939b928f080f71bbb37508",
+      "title": "Active PT — Follow PDF",
+      "detail": "Check-ins: 7",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a939b9a8f08defd959116e4",
+      "title": "Drink 5 Bottles of Water",
+      "detail": "Check-ins: 3",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a939b9e8f08defd95911710",
+      "title": "Creatine and Fiber Supplements",
+      "detail": "Check-ins: 0",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a939bbb8f0861e0f0e21dcf",
+      "title": "Clean Room Reset",
+      "detail": "Check-ins: 11",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a939bbe8f08defd95911933",
+      "title": "Make Kitchen Usable",
+      "detail": "Check-ins: 15",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a939bc28f08defd95911956",
+      "title": "Daily Marvel Care — Attention + Enrichment",
+      "detail": "Check-ins: 1",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a93a46e8f0869c15168d502",
+      "title": "Daytime Rest / Quiet Reset",
+      "detail": "Check-ins: 12",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a93a4728f08defd9591a2d1",
+      "title": "Eat a Fruit or Vegetable",
+      "detail": "Check-ins: 11",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a93a4788f080f71bbb3fcdf",
+      "title": "Movement Break — Walk, Stretch, or Stand",
+      "detail": "Check-ins: 11",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a93a47b8f080f71bbb3fd1d",
+      "title": "Creative / Tinkering Session",
+      "detail": "Check-ins: 5",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a93a4858f080f71bbb3fdea",
+      "title": "Face Shaving — Every 3 Days",
+      "detail": "Check-ins: 3",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a93a4888f087e0df42e2033",
+      "title": "Body Shaving — Weekly",
+      "detail": "Check-ins: 1",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a9fb6ba8f08ecb120d19e23",
+      "title": "Cardio — Gym",
+      "detail": "Check-ins: 2",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a9fb6d18f0852d54c2d7860",
+      "title": "Recovery: TENS/Massage Gun/Dry Brush/Chair/Stretch-Yoga/Relax",
+      "detail": "Check-ins: 1",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    },
+    {
+      "id": "habit-6a9fb6da8f08ea0eca04480d",
+      "title": "Abdominal Training — Gym",
+      "detail": "Check-ins: 1",
+      "status": "open",
+      "starred": false,
+      "originUrl": "https://ticktick.com/webapp/#q/all/habit",
+      "kind": "habit"
+    }
+  ],
+  "refreshedAt": "2026-10-28T12:45:08.522Z"
+}

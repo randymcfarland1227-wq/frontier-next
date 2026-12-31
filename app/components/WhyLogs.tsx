@@ -241,7 +241,7 @@ function Home({ rows, onOpen }: { rows: LogRow[]; onOpen: (key: string) => void 
         <span>Log</span>
         <span>Last done</span>
         <span>Next due</span>
-        <span>Where it stands</span>
+        <span>Status</span>
         <span>Logged</span>
         <span />
       </div>

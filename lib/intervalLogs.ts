@@ -268,7 +268,7 @@ export function dueText(r: LogRow, today = todayIso()): string {
   if (r.state === 'free') return 'Whenever you need it';
   if (!r.next) return 'Never logged · due now';
   const gap = daysBetween(today, r.next);
-  if (r.state === 'done') return 'Done this round';
+  if (r.state === 'done') return 'Done';
   if (gap < 0) return `${-gap} day${gap === -1 ? '' : 's'} late`;
   if (gap === 0) return 'Due today';
   if (gap === 1) return 'Due tomorrow';

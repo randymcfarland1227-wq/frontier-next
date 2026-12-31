@@ -598,7 +598,7 @@ export function HomeView({
           </div>]));
   const renderTab = (t: TodayTab, pane = 0) =>
         t === "worksheet" ? (
-          <WorksheetTab mentions={mentionOpts} openMention={openMention} />
+          <WorksheetTab mentions={mentionOpts} openMention={openMention} bills={{ overdue: bills.length ? overdueBills : undefined, paid: paidKeys }} />
         ) : t === "rhythm" ? (
           <>
             <HeadsUp mode="card" ledger={ledger} schedule={schedule} snapshots={snapshots} />

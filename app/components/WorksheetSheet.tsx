@@ -6,11 +6,14 @@
  * (lib/sheetFormula.ts). Tab/Enter move on, Esc cancels, Delete clears, ⌘Z undoes, paste takes rows from a spreadsheet.
  * "@" in a cell opens the same link picker as the notes (money items first); a link is stored in the cell as
  * "@[label](key)" and shows as a chip that opens the item.
+ * The Overdue button, or "@overdue" in a cell, fills in every overdue bill from the selected cell (lib/overdueFill.ts);
+ * a cell that is just a bill link selects on a click and opens the bill on a double-click.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent as ReactChangeEvent, type ClipboardEvent as ReactClipboardEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { MentionOpt } from "./Worksheet";
 import { COL_W, MAX_COLS, MAX_COL_W, MAX_ROWS, MIN_COL_W, cellId, cleanFmt, type CellFmt, colName, evaluateSheet, mergeBoxes, type MergeBox, shown, toNumber, type SheetData } from "../../lib/sheetFormula";
+import { billLinkKey, fillOverdue, isOverdueCommand, isPaidLink, overdueRows, type SheetBills } from "../../lib/overdueFill";
 
 type At = { r: number; c: number };
 
@@ -25,12 +28,14 @@ const atQuery = (v: string, caret: number) => {
   const m = /(^|[\s(,=+])@([^@[\]\n]{0,40})$/.exec(v.slice(0, caret));
   return m ? { start: caret - m[2].length - 1, text: m[2] } : null;
 };
+/** The picker row that fills in the overdue list instead of linking one item. */
+const FILL_KEY = "fill:overdue";
 const closePal = (e: ReactMouseEvent) => {
   const d = (e.currentTarget as HTMLElement).closest("details");
   if (d) d.open = false;
 };
 
-export function SheetGrid({ data, onChange, tools, mentions, openMention }: { data: SheetData; onChange: (d: SheetData) => void; tools?: ReactNode; mentions?: MentionOpt[]; openMention?: (key: string) => void }) {
+export function SheetGrid({ data, onChange, tools, mentions, openMention, bills }: { data: SheetData; onChange: (d: SheetData) => void; tools?: ReactNode; mentions?: MentionOpt[]; openMention?: (key: string) => void; bills?: SheetBills }) {
   const [sheet, setSheetState] = useState<SheetData>(data);
   // the latest grid, so a commit followed by a move in the same event doesn't work from a stale copy
   const cur = useRef<SheetData>(data);
@@ -105,13 +110,16 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
     setSel({ r: box.r0, c: box.c0 });
   };
   const mq = edit !== null && mentions?.length && !mqOff ? atQuery(edit, caret ?? edit.length) : null;
+  const canFill = !!bills;
   const matches = useMemo(() => {
     if (!mq || !mentions) return [];
     const n = mq.text.toLowerCase();
+    // "@over…" alone in a cell offers the whole overdue list first
+    const fill: MentionOpt[] = canFill && mq.start === 0 && n.length >= 4 && "overdue".startsWith(n) ? [{ key: FILL_KEY, label: "Overdue list", sub: "every overdue bill, amount and date", group: "Fill in" }] : [];
     const hit = mentions.filter((m) => !n || `${m.label} ${m.sub || ""} ${m.group}`.toLowerCase().includes(n));
     // finance first: the sheet is for money math
-    return [...hit.filter((m) => m.group === "Money"), ...hit.filter((m) => m.group !== "Money")].slice(0, 12);
-  }, [mq?.text, mentions]); // eslint-disable-line react-hooks/exhaustive-deps
+    return [...fill, ...hit.filter((m) => m.group === "Money"), ...hit.filter((m) => m.group !== "Money")].slice(0, 12);
+  }, [mq?.text, mentions, canFill]); // eslint-disable-line react-hooks/exhaustive-deps
   const openLink = (at: At, key: string) => {
     setSel(at);
     focusGrid();
@@ -120,6 +128,7 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
   const pickLink = (o: MentionOpt) => {
     const v = editRef.current;
     if (v === null || !mq) return;
+    if (o.key === FILL_KEY) return fillOverdueHere();
     const at = caret ?? v.length;
     const token = `@[${o.label.replace(/[[\]\n]/g, " ").trim()}](${o.key}) `;
     typed(v.slice(0, mq.start) + token + v.slice(at), mq.start + token.length);
@@ -167,6 +176,23 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
     const rows = Math.max(sheet.rows, grow?.rows ?? 0);
     const cols = Math.max(sheet.cols, grow?.cols ?? 0);
     if (changed || rows !== sheet.rows || cols !== sheet.cols) apply({ ...sheet, rows, cols, cells });
+  };
+  /** Every overdue bill as rows from the selected cell (one undo step); an open edit is dropped, not saved. */
+  const [note, setNote] = useState("");
+  const fillOverdueHere = () => {
+    setEdit(null);
+    setCaret(null);
+    focusGrid();
+    if (!bills?.overdue) return setNote("Bills are still loading. Try again in a moment.");
+    const rows = overdueRows(bills.overdue);
+    if (!rows.length) return setNote("Nothing is overdue.");
+    const at = { r: box.r0, c: box.c0 };
+    const done = fillOverdue(cur.current, at, rows);
+    if (!done) return setNote("The overdue list doesn’t fit here. Pick a cell higher up or further left.");
+    apply(done.sheet);
+    setSel(done.at);
+    const blank = rows.filter((r) => r.amount === undefined).length;
+    setNote(`${rows.length} overdue ${rows.length === 1 ? "bill" : "bills"} filled in at ${cellId(done.at.r, done.at.c)}${done.moved ? `, the first free spot below ${cellId(at.r, at.c)}` : ""}.${blank ? ` ${blank} ${blank === 1 ? "has" : "have"} no amount yet.` : ""} Double-click a name to open it.`);
   };
   // Column widths: drag the edge of a column letter (live while dragging, saved on release), double-click to fit.
   const [drag, setDrag] = useState<{ c: number; w: number } | null>(null);
@@ -217,6 +243,7 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
     const prev = from.pop();
     if (!prev) return;
     (back ? redo : undo).current.push(cur.current);
+    setNote("");
     setSheet(prev);
     onChange(prev);
   };
@@ -322,6 +349,7 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
       if (k === "ArrowUp") return e.preventDefault(), setMi((i) => (i - 1 + matches.length) % matches.length);
       if (k === "Enter" || k === "Tab") return e.preventDefault(), pickLink(matches[Math.min(mi, matches.length - 1)]);
     }
+    if (bills && (k === "Enter" || k === "Tab") && isOverdueCommand(editRef.current ?? "")) return e.preventDefault(), fillOverdueHere();
     if (mq && k === "Escape") return e.preventDefault(), setMqOff(true);
     if (k === "Escape") return e.preventDefault(), cancel();
     if (k === "Enter" || k === "Tab" || (!fromBar && (k === "ArrowUp" || k === "ArrowDown"))) {
@@ -346,7 +374,8 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
     else if (v !== null) return;
     e.preventDefault();
     if (e.shiftKey) return setSel(at, true), focusGrid();
-    if (here && v === null && !multi) return startEdit();
+    // a bill link waits for the double-click that opens it (Enter or the fx bar edits it)
+    if (here && v === null && !multi && !(openMention && billLinkKey(raw))) return startEdit();
     setSel(at);
     dragging.current = true;
     focusGrid();
@@ -428,6 +457,7 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
         <i />
         <button type="button" title="Add a row" disabled={sheet.rows >= MAX_ROWS} onClick={() => setCells({}, { rows: sheet.rows + 1 })}>+ Row</button>
         <button type="button" title="Add a column" disabled={sheet.cols >= MAX_COLS} onClick={() => setCells({}, { cols: sheet.cols + 1 })}>+ Col</button>
+        {bills ? <button type="button" title="Fill in every overdue bill from the selected cell: item, amount, date it was due (or type @overdue)" onClick={fillOverdueHere}>Overdue</button> : null}
         {tools}
       </div>
       <div className="sk-wsg-bar">
@@ -493,6 +523,7 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
                   const v = values[k];
                   const isNum = typeof v === "number" || (cellRaw !== "" && !cellRaw.startsWith("=") && toNumber(cellRaw) !== null);
                   const isErr = cellRaw.startsWith("=") && out.startsWith("#");
+                  const billKey = openMention ? billLinkKey(cellRaw) : null;
                   const f = sheet.fmt?.[k];
                   const style = f
                     ? {
@@ -519,7 +550,7 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
                       style={style}
                       onMouseDown={(e) => pickCell({ r, c }, e)}
                       onMouseEnter={(e) => dragging.current && e.buttons === 1 && edit === null && setSel({ r, c }, true)}
-                      onDoubleClick={() => on && edit === null && startEdit()}
+                      onDoubleClick={() => (billKey && edit === null ? openLink({ r, c }, billKey) : on && edit === null && startEdit())}
                     >
                       {on && edit !== null ? (
                         <input
@@ -537,7 +568,7 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
                           }}
                         />
                       ) : out.includes("@[") ? (
-                        <CellLinks text={out} onOpen={(key) => openLink({ r, c }, key)} />
+                        <CellLinks text={out} dbl={!!billKey} paid={(key) => isPaidLink(key, bills)} onOpen={(key) => openLink({ r, c }, key)} />
                       ) : (
                         out
                       )}
@@ -559,13 +590,14 @@ export function SheetGrid({ data, onChange, tools, mentions, openMention }: { da
           )) : <p>No matches for “{mq.text}”</p>}
         </div>
       ) : null}
-      <small className="sk-wsg-hint">Type = for math: =A1+B1 · =SUM(A1:A10) · AVERAGE, MIN, MAX, COUNT, ROUND, IF. Click a cell while typing a formula to add it.{mentions?.length ? " Type @ to link a bill, card, pay later or debt." : ""}</small>
+      <small className="sk-wsg-hint" role="status">{note}</small>
+      <small className="sk-wsg-hint">Type = for math: =A1+B1 · =SUM(A1:A10) · AVERAGE, MIN, MAX, COUNT, ROUND, IF. Click a cell while typing a formula to add it.{mentions?.length ? " Type @ to link a bill, card, pay later or debt." : ""}{bills ? " Type @overdue to fill in every overdue bill." : ""}</small>
     </section>
   );
 }
 
 /** Cell text with its @[label](key) tokens as clickable chips (same look as the notes' @ links). */
-function CellLinks({ text, onOpen: open }: { text: string; onOpen: (key: string) => void }) {
+function CellLinks({ text, onOpen: open, dbl, paid }: { text: string; onOpen: (key: string) => void; /** The cell opens it on a double-click; a single click only selects */ dbl?: boolean; paid: (key: string) => boolean }) {
   const out: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(LINK_RE)) {
@@ -574,11 +606,11 @@ function CellLinks({ text, onOpen: open }: { text: string; onOpen: (key: string)
     out.push(
       <a
         key={m.index}
-        className="sk-ws-mention"
+        className={`sk-ws-mention${paid(key) ? " is-paid" : ""}`}
         role="link"
         tabIndex={-1}
-        title={`${m[1]} — click to open`}
-        onMouseDown={(e) => {
+        title={`${m[1]}${paid(key) ? " (paid)" : ""} — ${dbl ? "double-click" : "click"} to open`}
+        onMouseDown={dbl ? undefined : (e) => {
           e.preventDefault();
           e.stopPropagation();
           open(key);

@@ -29,7 +29,19 @@ var LH_SCHEDULE = {
    * changes, change this one line to match.
    */
   KEY_PROPERTY: 'LIFEHUB_MAIL_KEY',
+  /**
+   * Money Watch (Dec 31): the hourly email check adds rows to this private sheet; this push carries them to Life Hub.
+   * Made on the first run if it doesn't exist; its id is kept in the script property below.
+   */
+  MONEY_WATCH_NAME: 'Life Hub · Money Watch',
+  MONEY_WATCH_TAB: 'Feed',
+  MONEY_WATCH_PROP: 'LH_MONEY_WATCH_SHEET',
+  MONEY_WATCH_DAYS: 45,
+  MONEY_WATCH_MAX: 400,
 };
+
+/** Money Watch Feed columns. Life Hub finds them by name (lib/moneyWatch.ts FEED_HEADERS). */
+var LH_MW_HEADERS = ['ID', 'Found', 'Email time', 'Company', 'Event', 'What happened', 'Amount', 'Date', 'Date is', 'Subject', 'Email link', 'Sure', 'Note'];
 
 /** Bills tab columns, in order. Life Hub finds them by name, so you can move them around. */
 var LH_BILL_HEADERS = ['Bill', 'Amount', 'Due day', 'Due date', 'Pay link', 'Autopay', 'Paid through', 'Notes'];
@@ -59,6 +71,12 @@ function pushLifeHubSchedule() {
   snapshot.calendars = cal.calendars;
   snapshot.events = cal.events;
   snapshot.bills = lhReadBills_();
+  // A problem with the Money Watch sheet never stops the calendar and bills from going out.
+  try {
+    snapshot.moneyWatch = lhReadMoneyWatch_();
+  } catch (e) {
+    snapshot.moneyWatch = { rows: [], error: String(e).slice(0, 200), readAt: new Date().toISOString() };
+  }
 
   var res = UrlFetchApp.fetch(LH_SCHEDULE.WORKER_URL, {
     method: 'post',
@@ -257,4 +275,81 @@ function lhEnsureBillsTab_(ss) {
   sheet.setColumnWidth(5, 260);
   sheet.setColumnWidth(8, 260);
   return sheet;
+}
+
+// ---------------------------------------------------------------------------
+// Money Watch feed (Dec 31)
+// ---------------------------------------------------------------------------
+
+/** The feed sheet: the one saved in the script property, or a new private one (first run). */
+function lhMoneyWatchSheet_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty(LH_SCHEDULE.MONEY_WATCH_PROP);
+  var ss = null;
+  if (id) {
+    try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; }
+  }
+  if (!ss) {
+    ss = SpreadsheetApp.create(LH_SCHEDULE.MONEY_WATCH_NAME);
+    props.setProperty(LH_SCHEDULE.MONEY_WATCH_PROP, ss.getId());
+  }
+  var sheet = ss.getSheetByName(LH_SCHEDULE.MONEY_WATCH_TAB);
+  if (!sheet) {
+    sheet = ss.getSheets().length === 1 && ss.getSheets()[0].getLastRow() === 0 ? ss.getSheets()[0] : ss.insertSheet();
+    sheet.setName(LH_SCHEDULE.MONEY_WATCH_TAB);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, LH_MW_HEADERS.length).setValues([LH_MW_HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1).setNote('Written by the hourly Money Watch check: one row per money email, never edited or deleted. Life Hub reads this tab every 10 minutes.');
+  }
+  return sheet;
+}
+
+/** Rows from the last MONEY_WATCH_DAYS days (by email time), newest last, as Life Hub reads them. */
+function lhReadMoneyWatch_() {
+  var sheet = lhMoneyWatchSheet_();
+  var last = sheet.getLastRow();
+  var out = { rows: [], readAt: new Date().toISOString() };
+  if (last < 2) return out;
+  var values = sheet.getRange(1, 1, last, sheet.getLastColumn()).getValues();
+  var col = {};
+  values[0].forEach(function (h, i) { col[String(h).trim().toLowerCase()] = i; });
+  var tz = Session.getScriptTimeZone();
+  var get = function (row, name) { return col[name] === undefined ? '' : row[col[name]]; };
+  var iso = function (v) { return v instanceof Date ? v.toISOString() : String(v || '').trim(); };
+  var day = function (v) { return v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v || '').trim().slice(0, 10); };
+  var since = Date.now() - LH_SCHEDULE.MONEY_WATCH_DAYS * 86400000;
+  for (var r = 1; r < values.length; r++) {
+    var row = values[r];
+    var id = String(get(row, 'id') || '').trim();
+    var emailAt = iso(get(row, 'email time'));
+    if (!id || !emailAt) continue;
+    var t = Date.parse(emailAt);
+    if (!isNaN(t) && t < since) continue;
+    var amount = get(row, 'amount');
+    out.rows.push({
+      id: id,
+      found: iso(get(row, 'found')),
+      emailAt: emailAt,
+      company: String(get(row, 'company') || '').trim(),
+      event: String(get(row, 'event') || '').trim(),
+      what: String(get(row, 'what happened') || '').trim(),
+      amount: amount === '' || amount === null ? '' : amount,
+      date: day(get(row, 'date')),
+      dateIs: String(get(row, 'date is') || '').trim(),
+      subject: String(get(row, 'subject') || '').trim(),
+      link: String(get(row, 'email link') || '').trim(),
+      sure: String(get(row, 'sure') || '').trim(),
+      note: String(get(row, 'note') || '').trim(),
+    });
+  }
+  if (out.rows.length > LH_SCHEDULE.MONEY_WATCH_MAX) out.rows = out.rows.slice(-LH_SCHEDULE.MONEY_WATCH_MAX);
+  return out;
+}
+
+/** Run once by hand if you want the sheet's link: makes the sheet if needed and logs its address. */
+function showMoneyWatchSheet() {
+  var sheet = lhMoneyWatchSheet_();
+  Logger.log('Money Watch sheet: ' + sheet.getParent().getUrl());
 }

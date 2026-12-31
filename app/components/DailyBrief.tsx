@@ -29,6 +29,7 @@ import { LOG_LABEL, useTickTickOff } from '../../lib/ticktickLog';
 import { inboxHeadline, needsYou, newUpdates, setInboxStatus, useInbox } from '../../lib/routineInbox';
 import { inboxSummary, RoutineInboxPop } from './RoutineInbox';
 import { DailySpark, useDailySpark } from './DailySpark';
+import { MoneyAlerts, useMoneyAlerts } from './MoneyAlerts';
 import './action-list-drag.css';
 
 const SEEN_KEY = 'lifehub-brief-seen';
@@ -281,7 +282,9 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
   const shown = buckets.filter(b => b.rows.length || (b.id === 'today' && inboxRow));
   // Today's Spark sits at the top of this column, above Do today (Randy, Dec 25); it keeps the column open on its own.
   const spark = useDailySpark();
-  const rest = shown.length > 0 || spark.visible;
+  // Money alerts (hourly email check) sit under the Spark, above Do today (Randy, Dec 31); they keep the column open too.
+  const moneyAlerts = useMoneyAlerts();
+  const rest = shown.length > 0 || spark.visible || moneyAlerts.length > 0;
   const all = [...sections.flatMap(s => s.rows.map(r => r.id)), ...buckets.flatMap(b => b.rows.flatMap(r => r.ids))];
   const fresh = all.filter(id => !seen.includes(id)).length;
   const markSeen = () => { writeSaved(SEEN_KEY, all); setSeen(all); };
@@ -342,7 +345,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
               </li>;
             })}</ul> : <p className="sk-brief-empty">{s.empty}</p>}
           </>}
-        </section>; return <>{sec(cols[0])}{rest ? <div className="sk-brief-rest sk-buckets" id="sk-brief-buckets"><DailySpark state={spark} />{shown.map(b => <section key={b.id} className={`sk-bucket is-${b.id}`} aria-label={b.title}>
+        </section>; return <>{sec(cols[0])}{rest ? <div className="sk-brief-rest sk-buckets" id="sk-brief-buckets"><DailySpark state={spark} /><MoneyAlerts where="brief" />{shown.map(b => <section key={b.id} className={`sk-bucket is-${b.id}`} aria-label={b.title}>
           <header className="sk-bucket-head">
             <button type="button" className="sk-bucket-fold" aria-expanded={!folds[`b:${b.id}`]} onClick={() => toggle(`b:${b.id}`)}>
               <span className="sk-bucket-title">{b.title}</span><span className="sk-bucket-count">{b.rows.length + (b.id === 'today' && inboxRow ? 1 : 0)}</span>

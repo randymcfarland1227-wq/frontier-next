@@ -157,3 +157,16 @@
 @media (max-width: 640px) {
   .sk-app .sk-gr-pills { grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); }
 }
+
+/* ── Nutrition | Fitness | Marvel all folded (Randy, Dec 31: "the three categories compress themselves and list up
+   and down instead of left to right"): with no open box beside them, the folded cards share one row across the full
+   width instead of squeezing into the narrow folded column, and wrap onto a second row only when the pane is narrow.
+   A folded card's name never clips: when its row is tight, its count pill drops under the name. ── */
+.sk-app #sk-rhythm .sk-rhythm-areas.is-all-shut { display: flex; flex-wrap: wrap; align-items: stretch; }
+.sk-app #sk-rhythm .sk-rhythm-areas.is-all-shut > .sk-group { flex: 1 1 230px; min-width: 0; animation: sk-rz-row-in .28s ease both; }
+.sk-app #sk-rhythm .sk-rhythm-areas.is-all-shut > .sk-group:nth-child(2) { animation-delay: .04s; }
+.sk-app #sk-rhythm .sk-rhythm-areas.is-all-shut > .sk-group:nth-child(3) { animation-delay: .08s; }
+.sk-app #sk-rhythm .sk-rhythm-areas .sk-group.is-shut > .sk-ghead { flex-wrap: wrap; row-gap: 4px; }
+.sk-app #sk-rhythm .sk-rhythm-areas .sk-group.is-shut > .sk-ghead > .sk-gfold { flex: none; max-width: 100%; }
+@keyframes sk-rz-row-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sk-app #sk-rhythm .sk-rhythm-areas.is-all-shut > .sk-group { animation: none; } }

@@ -7,6 +7,7 @@ import type { SourceId, SourceSnapshot, TaskItem } from './types';
 import { isOverdue } from './billEdits';
 import { dayKey, money, type BillDue } from './schedule';
 import { sourceById } from './sources';
+import { asideScopeOf, type AsideScope } from './overdueSetAside';
 
 export type BriefRow = {
   /** Stable id (for "new since you last looked") */
@@ -180,7 +181,7 @@ export type BucketRow = {
   plKeys?: string[];
   /** That pop-out's title */
   plTitle?: string;
-  /** Overdue bills set aside from this list (lib/overdueSetAside.ts); their keys stay in plKeys so the pop-out can bring them back */
+  /** Bills set aside from this list (lib/overdueSetAside.ts); their keys stay in plKeys so the pop-out can bring them back */
   aside?: string[];
 };
 export type Bucket = { id: 'today' | 'week' | 'focus'; title: string; hint: string; rows: BucketRow[] };
@@ -210,8 +211,14 @@ export const BILL_FOLDS: [string, string, (d: BillDue) => boolean][] = [
 /** Days from today to the end of this payment cycle: next Tuesday (a Tuesday counts the following one). */
 export const daysToCycleEnd = (now: Date) => ((2 - now.getDay() + 7) % 7) || 7;
 
+/** Payments still ahead in this pay cycle (tomorrow → next Tuesday), soonest first. */
+export const upcomingDues = (bills: BillDue[], now: Date): BillDue[] => {
+  const end = daysToCycleEnd(now);
+  return bills.filter(d => !d.skipped && d.bill.kind !== 'plan' && d.days >= 1 && d.days <= end).sort((a, b) => a.due.localeCompare(b.due));
+};
+
 const tickLabel = (n: number) => `TickTick · ${n} today`;
-/** "2 set aside" on the overdue line (lib/overdueSetAside.ts), or '' when none. */
+/** "2 set aside" on a bill list line (lib/overdueSetAside.ts), or '' when none. */
 export const asideNote = (n: number) => (n > 0 ? `${n} set aside` : '');
 
 function group(id: string, label: string, tag: BucketTag, tone: BucketRow['tone'], rows: BucketRow[], popTitle?: string): BucketRow[] {
@@ -225,7 +232,7 @@ function group(id: string, label: string, tag: BucketTag, tone: BucketRow['tone'
 }
 
 /** Buckets for the right column. `sections` are buildBrief's (already filtered for cleared rows). */
-export function briefBuckets(sections: BriefSection[], bills: BillDue[], events: BucketEvent[], focusCards: BucketFocus[], steps: FocusStep[], now = new Date(), isAside: (billKey: string) => boolean = () => false): Bucket[] {
+export function briefBuckets(sections: BriefSection[], bills: BillDue[], events: BucketEvent[], focusCards: BucketFocus[], steps: FocusStep[], now = new Date(), isAside: (billKey: string, scope: AsideScope) => boolean = () => false): Bucket[] {
   const rows = (id: BriefSection['id']) => sections.find(s => s.id === id)?.rows || [];
   const live = new Set(rows('money').map(r => r.id));
   // Sales: a "you made the sale" email and its End Listing row become one Ship + end listing row.
@@ -269,12 +276,19 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
     return out;
   };
   const fold = (ds: BillDue[], key: string) => foldWith(ds, key, billRow);
-  // Overdue bills Randy set aside (✕ in the overdue list, Randy 12-31) leave the list, its count and its total.
-  const late = fold(open.filter(d => d.days < 0 && !isAside(d.key)), 'late');
-  const aside = open.filter(d => d.days < 0 && isAside(d.key)).map(d => d.key);
-  const lateGroup = group('g:late', `${late.length} overdue`, '$', 'late', late).map(r => (r.id === 'g:late' && aside.length
-    ? { ...r, aside, plKeys: [...(r.plKeys || []), ...aside], note: [r.note, asideNote(aside.length)].filter(Boolean).join(' · ') } : r));
-  const due = fold(open.filter(d => d.days === 0), 'due');
+  // Bills Randy set aside (✕ in the Overdue, Due today or Upcoming Due list, Randy 12-31) leave that list, its count and its total.
+  const inList = (d: BillDue) => !isAside(d.key, asideScopeOf(d.days));
+  const withAside = (rs: BucketRow[], id: string, ds: BillDue[]): BucketRow[] => {
+    const aside = ds.filter(d => !inList(d)).map(d => d.key);
+    return !aside.length ? rs : rs.map(r => (r.id === id
+      ? { ...r, aside, plKeys: [...(r.plKeys || []), ...aside], note: [r.note, asideNote(aside.length)].filter(Boolean).join(' · ') } : r));
+  };
+  const lateDues = open.filter(d => d.days < 0);
+  const late = fold(lateDues.filter(inList), 'late');
+  const lateGroup = withAside(group('g:late', `${late.length} overdue`, '$', 'late', late), 'g:late', lateDues);
+  const todayDues = open.filter(d => d.days === 0);
+  const due = fold(todayDues.filter(inList), 'due');
+  const dueGroup = withAside(group('g:due', `${due.length} due today`, '$', 'today', due), 'g:due', todayDues);
   const tasks: BucketRow[] = rows('tasks').map(r => ({ id: r.id, tag: 'task', tone: 'today', title: r.title, note: r.note, pins: r.pin ? [r.pin] : [], ids: [r.id], openPin: r.pin, go: r.go, off: r.off }));
   // TickTick tasks due today / overdue fold into one list row (2026-12-04, Randy): sending it puts them on the
   // Action List as one list; a single one only goes on its own when sent from inside the unfolded list. Even one task is a list row.
@@ -301,7 +315,7 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
   });
   // Upcoming payments in this pay cycle (tomorrow → next Tuesday): one grouped line that opens the same list pop-out as
   // Overdue (mark paid there; ✕ clears it for today and it comes back tomorrow). Randy 12-10.
-  const cycleEnd = daysToCycleEnd(now);
+  // Never folded into Pay laters, Credit cards …: every bill on its own, soonest first (Randy 12-31).
   const upRow = (d: BillDue): BucketRow => {
     const day = new Date(`${d.due}T12:00:00`);
     return { id: `bill:${d.key}`, tag: '$', tone: 'week', title: d.bill.name, amount: d.bill.amount || 0,
@@ -309,7 +323,9 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
       note: [d.bill.amount ? money(d.bill.amount) : '', day.toLocaleDateString([], { month: 'short', day: 'numeric' })].filter(Boolean).join(' · '),
       pins: [`radall:${d.key}`], ids: [`bill:${d.key}`], billKey: d.key, go: 'money' };
   };
-  const upcoming = foldWith(bills.filter(d => !d.skipped && d.bill.kind !== 'plan' && d.days >= 1 && d.days <= cycleEnd).sort((a, b) => a.due.localeCompare(b.due)), 'week', upRow);
+  const upDues = upcomingDues(bills, now);
+  const upcoming = upDues.filter(inList).map(upRow);
+  const upGroup = withAside(group('g:week', 'Upcoming Due', '$', 'week', upcoming, 'Upcoming Due'), 'g:week', upDues);
   const upTotal = sum(upcoming);
   const other: BucketRow[] = mail.map(r => ({ id: r.id, tag: 'mail', title: r.title, note: r.note, pins: r.pin ? [r.pin] : [], ids: [r.id], openPin: r.pin, go: r.go }));
   // Focus next steps: the next open task of each short-term focus card.
@@ -322,8 +338,8 @@ export function briefBuckets(sections: BriefSection[], bills: BillDue[], events:
     focus.push({ id: `fstep:${s.id}`, tag: 'focus', title: s.title, note: s.detail, pins: [`self:${s.id}`], ids: [`fstep:${s.id}`], openPin: `self:${s.id}` });
   }
   return [
-    { id: 'today', title: 'Do today', hint: 'Ship, pay, reply, do', rows: [...ship, ...lateGroup, ...group('g:due', `${due.length} due today`, '$', 'today', due), ...replies, ...tickRows, ...otherTasks] },
-    { id: 'week', title: 'This week', hint: upcoming.length ? `${money(upTotal)} to pay by Tue · next 7 days` : 'Next 7 days', rows: [...(upcoming.length === 1 ? upcoming : group('g:week', 'Upcoming Due', '$', 'week', upcoming, 'Upcoming Due')), ...week, ...group('g:mail', `${other.length} other mail`, 'mail', undefined, other)] },
+    { id: 'today', title: 'Do today', hint: 'Ship, pay, reply, do', rows: [...ship, ...lateGroup, ...dueGroup, ...replies, ...tickRows, ...otherTasks] },
+    { id: 'week', title: 'This week', hint: upcoming.length ? `${money(upTotal)} to pay by Tue · next 7 days` : 'Next 7 days', rows: [...upGroup, ...week, ...group('g:mail', `${other.length} other mail`, 'mail', undefined, other)] },
     { id: 'focus', title: 'Focus next steps', hint: 'Next open task per focus card', rows: focus },
   ];
 }

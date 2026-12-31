@@ -3,6 +3,7 @@
 /** Linking a short-term focus to Finance: which debt-file items a link means, and the deep link into Finance. */
 
 import { writeSaved } from './storage';
+import type { AsideScope } from './overdueSetAside';
 
 export const OPEN_DEBT_KEY = 'lifehub-open-debt';
 
@@ -49,7 +50,7 @@ export const requestUnpayBill = (dueKey: string) => window.dispatchEvent(new Cus
 
 /** Open the grouped "Pay laters" list pop-out (PayLaterGroupHost) for these bill keys. */
 export const OPEN_PL_GROUP_EVENT = 'lifehub:open-paylater-group';
-/** scope 'overdue': the list is Do today's overdue bills, so each bill gets an ✕ that sets it aside (lib/overdueSetAside.ts);
- *  showAside opens it with the set-aside fold open. */
-export type PayLaterGroupOpts = { scope?: 'overdue'; showAside?: boolean };
+/** scope: the list is one of the Daily Brief's (Overdue, Due today, Upcoming Due), so each bill gets an ✕ that sets it aside
+ *  in that list (lib/overdueSetAside.ts); 'upcoming' also lists every bill on its own row by date. showAside opens it with the set-aside fold open. */
+export type PayLaterGroupOpts = { scope?: AsideScope; showAside?: boolean };
 export const openPayLaterGroup = (keys: string[], title = 'Pay laters', opts: PayLaterGroupOpts = {}) => window.dispatchEvent(new CustomEvent(OPEN_PL_GROUP_EVENT, { detail: { keys, title, ...opts } }));

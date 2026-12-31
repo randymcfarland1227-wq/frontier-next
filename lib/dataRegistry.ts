@@ -111,7 +111,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-open-debt', backup: 'cache' },
   { key: 'lifehub-outstanding-open', backup: 'device' },
   { key: 'lifehub-overdue-folded', backup: 'device' },
-  { key: 'lifehub-overdue-aside-open', backup: 'device', note: 'Daily Brief › Do today › overdue list: the Set aside fold is open (the set-aside marks themselves are cloud-synced in the hidden list as overdue::<bill key>)' },
+  { key: 'lifehub-overdue-aside-open', backup: 'device', note: 'Daily Brief › Overdue, Due today and Upcoming Due lists: the Set aside fold is open (the set-aside marks themselves are cloud-synced in the hidden list as overdue::, due-today:: or upcoming-due::<bill key>)' },
   { key: 'lifehub-owed-complete', backup: 'cloud' },
   { key: 'lifehub-pay-plans', backup: 'cloud', note: "Money page payment plans — cloud-synced" },
   { key: 'lifehub-peculiar-umbrellas-v1', backup: 'device' },

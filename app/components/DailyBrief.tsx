@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { briefBuckets, buildBrief, type BriefSection, type BucketRow, type BucketTag } from '../../lib/dailyBrief';
+import { briefBuckets, buildBrief, upcomingDues, type BriefSection, type BucketRow, type BucketTag } from '../../lib/dailyBrief';
 import { focusPinItems } from '../../lib/focusPins';
 import { REFRESH_EVENT } from '../../lib/syncNow';
 import { addToMix, createMix, doneInMix, endMix, groupSteps, liveMixes, loadLanes, openTaskPanel, placePin, PLAN, requestOpenMix, unpin, updatePinDetails } from '../../lib/priorityPins';
@@ -10,7 +10,7 @@ import { useInProgress } from '../../lib/inProgress';
 import { openMoneyDue } from './MoneyPage';
 import { openPayLaterGroup } from '../../lib/finLinks';
 import { useHiddenItems } from '../../lib/siteMoves';
-import { isSetAside } from '../../lib/overdueSetAside';
+import { asideScopeOf, isSetAside, type AsideScope } from '../../lib/overdueSetAside';
 import type { PriorityItem } from './PriorityPanel';
 import { LOCAL_WRITE_EVENT, readSaved, writeSaved } from '../../lib/storage';
 import { eventEnd, eventStart, type BillDue, type ScheduleSnapshot } from '../../lib/schedule';
@@ -241,20 +241,26 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
     const w = [...shipWords(r.title)];
     return planShips.some(p => w.filter(x => p.has(x)).length >= Math.min(3, w.length));
   };
-  // Overdue bills set aside with the ✕ in the overdue list (lib/overdueSetAside.ts) leave Do today's overdue line.
+  // Bills set aside with the ✕ in the Overdue, Due today or Upcoming Due list (lib/overdueSetAside.ts) leave that list's line.
   const hiddenItems = useHiddenItems();
-  const aside = (key: string) => isSetAside(hiddenItems, key);
-  const buckets = briefBuckets(sections, bills,
+  const aside = (key: string, scope: AsideScope) => isSetAside(hiddenItems, key, scope);
+  // Bills cleared for today stay cleared when a set-aside one is brought back into their list.
+  const liveBills = bills.filter(d => !gone[`bill:${d.key}`]);
+  const buckets = briefBuckets(sections, liveBills,
     soon.map(e => ({ id: e.id, title: e.title, start: eventStart(e), allDay: e.allDay })),
     focusCards, steps, new Date(nowMs), aside)
     .map(b => ({ ...b, rows: withoutActionListRows(b.rows, key => lanes[key]?.lane === PLAN).filter(r => !r.ids.every(id => gone[id]) && !(r.tag === 'ship' && shipOnList(r))) }))
     // The "$ to pay by Tue" hint only stays while a payment row is still showing (pinned/cleared ones are gone).
     .map(b => b.id === 'week' && !b.rows.some(r => r.tag === '$') ? { ...b, hint: 'Next 7 days' } : b);
-  // When no overdue line is showing (one bill left, or all set aside), the head offers a way back to the set-aside ones.
+  // When a list's line isn't showing (one bill left, or all set aside), the head offers a way back to its set-aside ones.
   const moneyIds = new Set((sections.find(x => x.id === 'money')?.rows || []).map(r => r.id));
-  const overdueKeys = bills.filter(d => d.days < 0 && moneyIds.has(`bill:${d.key}`)).map(d => d.key);
-  const asideKeys = overdueKeys.filter(aside);
-  const lateLine = buckets.some(b => b.rows.some(r => r.id === 'g:late'));
+  const dueNow = bills.filter(d => d.days <= 0 && moneyIds.has(`bill:${d.key}`));
+  const asideLinks = ([['overdue', 'g:late', 'Overdue', ''], ['today', 'g:due', 'Due today', ' (due today)'], ['upcoming', 'g:week', 'Upcoming Due', ' (upcoming)']] as [AsideScope, string, string, string][])
+    .map(([scope, line, title, where]) => {
+      const keys = (scope === 'upcoming' ? upcomingDues(liveBills, new Date(nowMs)) : dueNow.filter(d => asideScopeOf(d.days) === scope)).map(d => d.key);
+      return { scope, line, title, where, keys, count: keys.filter(k => aside(k, scope)).length };
+    })
+    .filter(l => l.count && !buckets.some(b => b.rows.some(r => r.id === l.line)));
   const [unfold, setUnfold] = useState<Record<string, boolean>>({});
   // In progress marks: the class a theme can draw on (the Magician's yellow number and bar).
   const ip = useInProgress();
@@ -299,7 +305,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
     const kids = r.plKeys ? undefined : r.children;
     const isOpen = Boolean(unfold[r.id]);
     const isNew = r.ids.some(id => !seen.includes(id));
-    const open = r.plKeys ? () => openPayLaterGroup(r.plKeys!, r.plTitle, r.tone === 'late' ? { scope: 'overdue' } : undefined) : kids ? () => setUnfold(u => ({ ...u, [r.id]: !u[r.id] })) : r.billKey ? () => openMoneyDue(r.billKey!) : r.openPin ? () => openTaskPanel(r.openPin!) : r.go && r.go !== 'money' ? () => enter(r.go as SpaceId) : undefined;
+    const open = r.plKeys ? () => openPayLaterGroup(r.plKeys!, r.plTitle, { scope: r.tone === 'late' ? 'overdue' : r.tone === 'week' ? 'upcoming' : 'today' }) : kids ? () => setUnfold(u => ({ ...u, [r.id]: !u[r.id] })) : r.billKey ? () => openMoneyDue(r.billKey!) : r.openPin ? () => openTaskPanel(r.openPin!) : r.go && r.go !== 'money' ? () => enter(r.go as SpaceId) : undefined;
     const pinned = onList(r);
     return <li key={r.id} className={`sk-brow${r.tone ? ` is-${r.tone}` : ''}${kids ? ' is-group' : ''}${isOpen ? ' is-open' : ''}${r.off ? ' is-off' : ip.isOn(r.openPin) ? ' is-prog' : ''}`}>
       <div className="sk-brow-line">
@@ -319,7 +325,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
     <Group tone="needs" icon="sun" title="Daily Brief" className="sk-brief" meta={fresh ? `${fresh} new since you last looked` : 'Your actions, replies, focus and due items'} actions={<>
       <span className="sk-updated" title="Newest source update; each section uses its latest available feed"><Icon name="refresh" size={12} />{updated ? `Updated ${updated}` : 'Not updated yet'}</span>
       {hidden ? <button type="button" className="sk-link" onClick={restoreAll} title="Bring back what you cleared today"><Icon name="eye" size={14} />Show {hidden} Cleared</button> : null}
-      {asideKeys.length && !lateLine ? <button type="button" className="sk-link" onClick={() => openPayLaterGroup(overdueKeys, 'Overdue', { scope: 'overdue', showAside: true })} title="Overdue bills you set aside from the overdue list; open to bring them back"><Icon name="eye" size={14} />Show {asideKeys.length} set aside</button> : null}
+      {asideLinks.map(l => <button key={l.scope} type="button" className="sk-link" onClick={() => openPayLaterGroup(l.keys, l.title, { scope: l.scope, showAside: true })} title={`Bills you set aside from the ${l.title} list; open to bring them back`}><Icon name="eye" size={14} />Show {l.count} set aside{l.where}</button>)}
       {fresh ? <button type="button" className="sk-link" onClick={markSeen} title="Clears the new marks; items stay until they’re dealt with"><Icon name="eye" size={14} />Mark Seen</button> : null}
       <button type="button" className="sk-link sk-brief-refresh" onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))} title="Pull the latest available source feeds"><Icon name="refresh" size={14} />Refresh Sources</button>
     </>}>

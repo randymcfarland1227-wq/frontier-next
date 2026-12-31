@@ -1,15 +1,26 @@
-/* Overdue list: ✕ to set one bill aside, the Undo line and the "Set aside" fold (PayLaterGroup.tsx, Randy 12-31).
+/* Overdue, Due today and Upcoming Due lists: ✕ to set one bill aside, the Undo line and the "Set aside" fold (PayLaterGroup.tsx, Randy 12-31).
    Tokens only, so every look (Classic, Art Deco, Mission liftoff, The Magician, The Sword in the Stone) paints it. */
 
-/* The overdue list gets a fourth column for the ✕ (an empty gap on group and paid rows, so every amount lines up);
+/* These lists get a fourth column for the ✕ (an empty gap on group and paid rows, so every amount lines up);
    the ✕ stays a little quiet until hovered or focused. */
-.sk-app .sk-listdlg-tasks.is-overdue > li { grid-template-columns: auto minmax(0, 1fr) auto 28px; }
+.sk-app .sk-listdlg-tasks.has-aside > li { grid-template-columns: auto minmax(0, 1fr) auto 28px; }
 .sk-app .sk-listdlg-tasks .sk-pl-aside { width: 28px; min-width: 28px; min-height: 28px; padding: 0; opacity: .72; transition: opacity .15s ease, color .15s ease; }
 .sk-app .sk-listdlg-tasks .sk-pl-aside:is(:hover, :focus-visible) { opacity: 1; color: var(--sk-ink); }
 @media (hover: none) {
   /* Phone: always fully shown, with a full-size touch target. */
-  .sk-app .sk-listdlg-tasks.is-overdue > li { grid-template-columns: auto minmax(0, 1fr) auto 44px; }
+  .sk-app .sk-listdlg-tasks.has-aside > li { grid-template-columns: auto minmax(0, 1fr) auto 44px; }
   .sk-app .sk-listdlg-tasks .sk-pl-aside { opacity: 1; width: 44px; min-width: 44px; min-height: 44px; }
+}
+
+/* Upcoming Due: a flat list led by a date tab on each row, so it reads as "what's coming, when" and not like Overdue. */
+.sk-app .sk-listdlg-tasks.is-upcoming { gap: 0; }
+.sk-app .sk-listdlg-tasks.is-upcoming > li { grid-template-columns: auto 46px minmax(0, 1fr) auto 28px; padding: 3px 0; border-bottom: 1px solid var(--sk-line); }
+.sk-app .sk-listdlg-tasks.is-upcoming > li:last-child { border-bottom: 0; }
+.sk-app .sk-listdlg .sk-pl-date { display: grid; justify-items: center; padding: 2px 0 3px; border-radius: 6px; background: color-mix(in srgb, var(--sk-tint) 18%, transparent); color: var(--sk-ink); line-height: 1.15; }
+.sk-app .sk-listdlg .sk-pl-date b { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.sk-app .sk-listdlg .sk-pl-date small { font-size: 11px; white-space: nowrap; }
+@media (hover: none) {
+  .sk-app .sk-listdlg-tasks.is-upcoming > li { grid-template-columns: auto 46px minmax(0, 1fr) auto 44px; padding: 0; }
 }
 
 /* "Klarna is set aside. Undo" under the count line. */

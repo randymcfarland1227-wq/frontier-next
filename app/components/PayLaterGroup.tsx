@@ -13,7 +13,7 @@ import { bringBack, isSetAside, setAside } from "../../lib/overdueSetAside";
 import { readSaved, writeSaved } from "../../lib/storage";
 import "./overdue-aside.css";
 
-/** Device key: the "Set aside" fold in the overdue list is open. */
+/** Device key: the "Set aside" fold in the Overdue, Due today and Upcoming Due lists is open. */
 const ASIDE_OPEN_KEY = "lifehub-overdue-aside-open";
 
 const usd = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -24,9 +24,21 @@ const whenAhead = (d: BillDue) => {
   return [d.days === 1 ? "Tomorrow" : day.toLocaleDateString([], { weekday: "short" }), d.days === 1 ? "" : `${d.days} days away`, day.toLocaleDateString([], { month: "short", day: "numeric" })].filter(Boolean).join(" · ");
 };
 
+/** Date cell that leads each Upcoming Due row: "TOM" or "SAT" over "Jan 2". */
+function DateCell({ due }: { due: BillDue }) {
+  const day = new Date(`${due.due}T12:00:00`);
+  return (
+    <span className="sk-pl-date">
+      <b>{due.days === 1 ? "Tom" : day.toLocaleDateString([], { weekday: "short" })}</b>
+      <small>{day.toLocaleDateString([], { month: "short", day: "numeric" })}</small>
+    </span>
+  );
+}
+
 /**
  * A grouped bill line's list pop-out (same look as a site list): Pay laters, or a day group such as
  * Overdue / Due today. In a day group the pay laters (and rent) stay one row each that opens their own list.
+ * Upcoming Due is flat instead: every bill on its own row, date first, soonest at the top (Randy 12-31).
  */
 export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt: Record<string, string> }) {
   const [view, setView] = useState<View | null>(null);
@@ -51,11 +63,12 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
   }, [undo]);
   if (!view) return null;
   const close = () => setView(null);
-  const overdue = view.scope === "overdue";
+  const scope = view.scope;
+  const upcoming = scope === "upcoming";
   // Paid bills leave the list as soon as they're marked paid (Randy 12-31); the payment stays in Money.
-  // Overdue list only: bills Randy set aside with the ✕ leave the list, its counts and total, and wait in the
+  // Overdue, Due today and Upcoming Due lists: bills Randy set aside with the ✕ leave the list, its counts and total, and wait in the
   // "Set aside" fold at the bottom (Randy 12-31). Nothing changes in Money.
-  const { rows, aside: asideRows, paid: paidCount } = billListRows(view.keys, bills, paidAt, (k) => overdue && isSetAside(hidden, k));
+  const { rows, aside: asideRows, paid: paidCount } = billListRows(view.keys, bills, paidAt, (k) => Boolean(scope) && isSetAside(hidden, k, scope!));
   const total = rows.reduce((t, r) => t + (r.due.bill.amount || 0), 0);
   type Row = (typeof rows)[number];
   const toggleAside = () => {
@@ -64,7 +77,7 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
   };
   // Pay laters, rent, credit cards, cash advances and subscriptions each stay one row (with its own total) that opens their own list
   // (rent: Randy 12-10; the rest: Randy 12-17). Its list keeps the set-aside ones too, so they can be brought back from inside it.
-  const folds = BILL_FOLDS
+  const folds = (upcoming ? [] : BILL_FOLDS)
     .map(([, title, test]) => ({ title, test: (r: Row) => test(r.due), list: view.title === title ? [] : rows.filter((r) => test(r.due)), keys: [...rows, ...asideRows].filter((r) => test(r.due)).map((r) => r.k) }))
     .filter((g) => g.list.length >= 2)
     .map((g) => ({ ...g, total: g.list.reduce((t, r) => t + (r.due.bill.amount || 0), 0), first: g.list[0].due }));
@@ -96,10 +109,10 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
       {undo ? (
         <p className="sk-sec sk-pl-undo" role="status">
           {undo.name} is set aside.
-          <button type="button" className="sk-link" onClick={() => { bringBack(undo.k); setUndo(null); }}>Undo</button>
+          <button type="button" className="sk-link" onClick={() => { if (scope) bringBack(undo.k, scope); setUndo(null); }}>Undo</button>
         </p>
       ) : null}
-      <ul className={`sk-listdlg-tasks${overdue ? " is-overdue" : ""}`}>
+      <ul className={`sk-listdlg-tasks${scope ? " has-aside" : ""}${upcoming ? " is-upcoming" : ""}`}>
         {entries.map((e) => {
           if ("fold" in e) {
             const g = e.fold;
@@ -113,7 +126,7 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
               <small className="sk-pl-when"> · {when(g.first)} · {g.list.length} left</small>
             </button>
             <span className="sk-pl-amt">{g.total ? usd(g.total) : ""} ›</span>
-            {overdue ? <span className="sk-pl-aside-gap" aria-hidden="true" /> : null}
+            {scope ? <span className="sk-pl-aside-gap" aria-hidden="true" /> : null}
           </li>);
           }
           const { k, due } = e.row;
@@ -131,20 +144,21 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
             >
               <Icon name="check" size={12} />
             </button>
+            {upcoming ? <DateCell due={due} /> : null}
             <button type="button" className="sk-fd-taskopen" title="Open it in Money" onClick={() => openBillPop(k)}>
               {due.bill.name}
               {/* Tiny source tag (Klarna, Affirm …) so a pay later shows where it's from; none when the sheet has no provider (Randy 12-17). */}
               {due.bill.provider ? <span className="sk-pl-src" title={`Pay later through ${due.bill.provider}`}>{due.bill.provider}</span> : null}
-              <small className="sk-pl-when"> · {when(due)}</small>
+              {upcoming ? null : <small className="sk-pl-when"> · {when(due)}</small>}
             </button>
             <span className="sk-pl-amt">{due.bill.amount != null ? usd(due.bill.amount) : ""}</span>
-            {overdue ? (
+            {scope ? (
               <button
                 type="button"
                 className="sk-btn is-small is-icon is-quiet sk-pl-aside"
                 aria-label={`Set ${due.bill.name} aside`}
-                title="Take it out of this overdue list for now. It stays unpaid in Money; bring it back any time from Set aside below."
-                onClick={() => { setAside(k); setUndo({ k, name: due.bill.name }); }}
+                title="Take it out of this list for now. It stays unpaid in Money; bring it back any time from Set aside below."
+                onClick={() => { setAside(k, scope); setUndo({ k, name: due.bill.name }); }}
               >
                 <Icon name="close" size={12} />
               </button>
@@ -165,7 +179,7 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
                     <small className="sk-pl-when"> · {when(due)}</small>
                   </button>
                   <span className="sk-pl-amt">{due.bill.amount != null ? usd(due.bill.amount) : ""}</span>
-                  <button type="button" className="sk-btn is-small" onClick={() => bringBack(k)} title="Put it back in the overdue list">
+                  <button type="button" className="sk-btn is-small" onClick={() => { if (scope) bringBack(k, scope); }} title="Put it back in this list">
                     Bring back
                   </button>
                 </li>

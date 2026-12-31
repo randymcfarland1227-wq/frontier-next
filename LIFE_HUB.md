@@ -670,6 +670,15 @@ and no way to turn a list into one task's subtasks.
   left Money's open dues is dropped from the list at once; only the "N of M paid" count remembers it. The payment record is
   unchanged (ledger, sheet cross-off, Money's Paid this month). A group row (Pay laters …) with nothing open leaves too.
 
+## Set aside in Overdue, Due today and Upcoming Due (Dec 31)
+- ✕ on a bill in one of those pop-outs takes only that bill out of that list (count and total too) into its "Set aside" fold;
+  Bring back undoes it. View mark only: nothing changes in Money. Marks are cloud-synced, no expiry (`lib/overdueSetAside.ts`).
+- Marks are per list (`overdue::`, `due-today::`, `upcoming-due::`), so a bill set aside in Upcoming Due shows again in Due
+  today on its day, and one set aside in Due today shows again in Overdue the day after.
+- When a list's brief line isn't showing (one bill left, or all set aside), the Daily Brief head has "Show N set aside".
+- Upcoming Due is flat: no Pay laters / Credit cards … rows, one row per bill, date first, soonest at the top. The ✕ on the
+  brief line still clears the whole list for the day.
+
 ## Money Watch: hourly bill news from Gmail, shown only in Life Hub (Dec 31)
 - Randy, Dec 31: bill and payment news from his email should reach him only through Life Hub, never as chat messages
   (unless he asks). The Mac "Money Watch" Claude Code chat + log.md plan was dropped: a scheduled cloud run can't message

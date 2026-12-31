@@ -1,0 +1,10 @@
+{
+  "sources": [
+    "gmail",
+    "radall",
+    "outlook",
+    "ticktick"
+  ],
+  "refreshedAt": "2026-10-28T12:45:08.522Z",
+  "note": "Static connector snapshots for GitHub Pages. Refresh by agent MCP sync + commit."
+}

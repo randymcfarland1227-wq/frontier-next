@@ -1,6 +1,6 @@
 /**
  * Status updates (Randy, Dec 31): things he asked to have checked and reported on every day, even when nothing
- * changed (a Toyota payment extension being processed, a reply to a letter). One line each in Daily Brief › Do today,
+ * changed (say, waiting on a company to process a request, or on a reply to a letter). One line each in Daily Brief › Do today,
  * under Needs you. This file only reads the rows; lib/statusUpdates.ts shows and dismisses them.
  *
  * How the rows get here (no Worker or Apps Script change):
@@ -21,9 +21,9 @@ export type StatusState = 'new' | 'none' | 'done';
 export type StatusRow = {
   /** `status:<item>:<YYYY-MM-DD>`: one per item per day, so a dismissed line comes back with the next check */
   id: string;
-  /** The item's stable key, e.g. `toyota-extension` */
+  /** The item's stable key, e.g. `car-plan` */
   item: string;
-  /** Short name shown on the line, e.g. "Toyota extension" */
+  /** Short name shown on the line, e.g. "Car plan" */
   name: string;
   /** When the check ran (ISO) */
   checkedAt: string;

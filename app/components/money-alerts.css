@@ -41,7 +41,7 @@
 .sk-app .mw-alert-title { flex: 1 1 100%; min-width: 0; font: var(--sk-body); font-weight: 650; color: var(--sk-ink); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sk-app .mw-alert-mark, .sk-app .mw-alert-unsure, .sk-app .mw-pop-kind {
   font: var(--sk-caption); padding: 2px 8px; border-radius: 999px;
-  color: color-mix(in srgb, var(--mwk) 62%, var(--sk-ink)); background: color-mix(in srgb, var(--mwk) 16%, transparent);
+  color: color-mix(in srgb, var(--mwk) 40%, var(--sk-ink)); background: color-mix(in srgb, var(--mwk) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--mwk) 32%, transparent);
 }
 .sk-app .mw-alert-unsure { --mwk: var(--sk-ops); }
@@ -73,7 +73,7 @@
 .sk-app .mw-pop-actions .sk-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 
 /* Daily Updates log: the feed's verb chip in its kind's colour */
-.sk-app .mw-verb { display: inline-block; font: var(--sk-caption); padding: 2px 8px; border-radius: 999px; color: color-mix(in srgb, var(--mwk) 62%, var(--sk-ink)); background: color-mix(in srgb, var(--mwk) 16%, transparent); border: 1px solid color-mix(in srgb, var(--mwk) 32%, transparent); }
+.sk-app .mw-verb { display: inline-block; font: var(--sk-caption); padding: 2px 8px; border-radius: 999px; color: color-mix(in srgb, var(--mwk) 40%, var(--sk-ink)); background: color-mix(in srgb, var(--mwk) 16%, transparent); border: 1px solid color-mix(in srgb, var(--mwk) 32%, transparent); }
 
 @keyframes mw-rise { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes mw-pulse {

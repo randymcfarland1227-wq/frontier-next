@@ -1,13 +1,15 @@
 /* Overdue list: ✕ to set one bill aside, the Undo line and the "Set aside" fold (PayLaterGroup.tsx, Randy 12-31).
    Tokens only, so every look (Classic, Art Deco, Mission liftoff, The Magician, The Sword in the Stone) paints it. */
 
-/* A row with the ✕ gets a fourth column; the ✕ stays small and quiet until hovered or focused. */
-.sk-app .sk-listdlg-tasks li.has-aside { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-.sk-app .sk-listdlg-tasks .sk-pl-aside { min-width: 28px; min-height: 28px; padding: 0; opacity: .72; transition: opacity .15s ease, color .15s ease; }
+/* The overdue list gets a fourth column for the ✕ (an empty gap on group and paid rows, so every amount lines up);
+   the ✕ stays a little quiet until hovered or focused. */
+.sk-app .sk-listdlg-tasks.is-overdue > li { grid-template-columns: auto minmax(0, 1fr) auto 28px; }
+.sk-app .sk-listdlg-tasks .sk-pl-aside { width: 28px; min-width: 28px; min-height: 28px; padding: 0; opacity: .72; transition: opacity .15s ease, color .15s ease; }
 .sk-app .sk-listdlg-tasks .sk-pl-aside:is(:hover, :focus-visible) { opacity: 1; color: var(--sk-ink); }
 @media (hover: none) {
   /* Phone: always fully shown, with a full-size touch target. */
-  .sk-app .sk-listdlg-tasks .sk-pl-aside { opacity: 1; min-width: 44px; min-height: 44px; }
+  .sk-app .sk-listdlg-tasks.is-overdue > li { grid-template-columns: auto minmax(0, 1fr) auto 44px; }
+  .sk-app .sk-listdlg-tasks .sk-pl-aside { opacity: 1; width: 44px; min-width: 44px; min-height: 44px; }
 }
 
 /* "Klarna is set aside. Undo" under the count line. */

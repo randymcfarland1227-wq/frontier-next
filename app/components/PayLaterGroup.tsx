@@ -109,7 +109,7 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
           <button type="button" className="sk-link" onClick={() => { bringBack(undo.k); setUndo(null); }}>Undo</button>
         </p>
       ) : null}
-      <ul className="sk-listdlg-tasks">
+      <ul className={`sk-listdlg-tasks${overdue ? " is-overdue" : ""}`}>
         {entries.map((e) => {
           if ("fold" in e) {
             const g = e.fold;
@@ -123,12 +123,13 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
               <small className="sk-pl-when"> · {g.first ? `${when(g.first)} · ${g.open.length} left` : "all paid"}</small>
             </button>
             <span className="sk-pl-amt">{g.total ? usd(g.total) : "Paid"} ›</span>
+            {overdue ? <span className="sk-pl-aside-gap" aria-hidden="true" /> : null}
           </li>);
           }
           const { k, due, paid } = e.row;
           const canAside = overdue && !paid && Boolean(due);
           return (
-          <li key={k} className={[paid ? "is-done" : "", canAside ? "has-aside" : ""].filter(Boolean).join(" ")}>
+          <li key={k} className={paid ? "is-done" : ""}>
             <button
               type="button"
               className={`sk-circle${paid ? " is-done" : ""}`}
@@ -160,7 +161,7 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
               >
                 <Icon name="close" size={12} />
               </button>
-            ) : null}
+            ) : overdue ? <span className="sk-pl-aside-gap" aria-hidden="true" /> : null}
           </li>);
         })}
       </ul>

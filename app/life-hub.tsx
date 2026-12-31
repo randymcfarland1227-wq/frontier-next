@@ -99,6 +99,7 @@ import { DECK, loadLanes, openTaskPanel, pinKey, unpin, updatePinDetails } from 
 import { carryBillFollowUps } from '../lib/billFollowUps';
 import { BillFollowUpPop } from './components/BillFollowUpPop';
 import { MoneyWatchHost } from './components/MoneyAlerts';
+import { PayLaterRestartsImport } from './components/PayLaterRestarts';
 import { checkInTickTickHabit, getHabitSchedule, pullTickTickDone, unmarkTickTickHabit } from '../lib/ticktickDone';
 import {
   bucketSuggestions,
@@ -1709,6 +1710,7 @@ goalsData ? (
       <MoneyPanelHost model={moneyModel} dues={moneyDues} monthDues={monthDues} paidAt={paidAt} onPaid={payBill} />
       <BillFollowUpPop />
       <MoneyWatchHost />
+      <PayLaterRestartsImport />
       <MoneyQuickAddHost model={moneyModel} dues={moneyDues} onSave={sheet.save} />
       <QuickAddHost {...selfAdd} />
       <DebtPopHost />

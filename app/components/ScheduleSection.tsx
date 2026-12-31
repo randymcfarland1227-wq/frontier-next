@@ -41,6 +41,7 @@ import { isOverdue } from '../../lib/billEdits';
 import { type CalItem } from './CalendarView';
 import { WeekStrip } from './WeekStrip';
 import { tint } from '../../lib/themeTint';
+import { PayLaterRestarts } from './PayLaterRestarts';
 
 const PLAN_COLOR = '#7b4a68';
 const EVENT_COLOR = '#b4532a';
@@ -1467,6 +1468,7 @@ export function ScheduleSection({
           <div className="sk-sched-lists">
             <div className="sk-col">
               <ListHead title="Upcoming" meta="Next 7 days" />
+              <PayLaterRestarts />
               <Upcoming events={events} bills={shownBills} tasks={shownTasks} schedule={schedule} onShow={show} limit={16} />
               <Overdue bills={bills} onBillPaid={onBillPaid} />
             </div>
@@ -1556,6 +1558,7 @@ export function ScheduleSection({
           <div className="sched-rail sk-sched-lists" role="group" aria-label="Coming up, events, not confirmed, bills">
             <div className="sk-col">
               <ListHead title="Coming Up" meta="Next 7 days" />
+              <PayLaterRestarts />
               <Upcoming events={events} schedule={schedule} onShow={show} />
               <Overdue bills={bills} onBillPaid={onBillPaid} />
             </div>

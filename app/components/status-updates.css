@@ -12,8 +12,8 @@
 #sk-brief-buckets .sk-st-line[data-state="new"] > .sk-brow-line { box-shadow: inset 3px 0 0 var(--sk-tint); }
 #sk-brief-buckets .sk-st-line[data-state="done"] > .sk-brow-line { box-shadow: inset 3px 0 0 var(--sk-done); }
 #sk-brief-buckets .sk-st-line .sk-brow-main small { white-space: normal; }
-#sk-brief-buckets .sk-st-mark { flex: none; margin-left: var(--sk-s1); padding: 0 var(--sk-s2); border-radius: 999px; font: var(--sk-caption); color: var(--sk-paper); background: var(--sk-tint); }
-#sk-brief-buckets .sk-st-line[data-state="done"] .sk-st-mark { color: var(--sk-on-fill); background: var(--sk-done); }
+#sk-brief-buckets .sk-st-mark { flex: none; margin-left: var(--sk-s1); padding: 0 var(--sk-s2); border-radius: 999px; font: var(--sk-caption); color: var(--sk-tint); background: color-mix(in srgb, var(--sk-tint) 16%, transparent); border: 1px solid color-mix(in srgb, var(--sk-tint) 45%, transparent); }
+#sk-brief-buckets .sk-st-line[data-state="done"] .sk-st-mark { color: var(--sk-ink); background: color-mix(in srgb, var(--sk-done) 40%, transparent); border-color: color-mix(in srgb, var(--sk-done) 70%, transparent); }
 #sk-brief-buckets .sk-st-undo { display: inline-flex; align-items: center; gap: var(--sk-s1); color: var(--sk-ink); }
 #sk-brief-buckets .sk-st-undo .sk-link { font: inherit; font-weight: 700; padding: 0; }
 @keyframes sk-st-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }

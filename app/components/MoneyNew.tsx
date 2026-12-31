@@ -16,6 +16,7 @@
  * Paid works exactly as everywhere else (onPaid; Undo = requestUnpayBill). Nothing here decides what's paid.
  */
 
+import { MoneyAlerts } from './MoneyAlerts';
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { isOverdue } from '../../lib/billEdits';
 import { requestUnpayBill } from '../../lib/finLinks';
@@ -372,6 +373,7 @@ export function DueDeck({
         }
       />
       <NewAnswer main={answer.main} loud={answer.loud} sub={`${money(weekDue) || '$0'} due this week · ${cashText} on hand`} />
+      <MoneyAlerts where="money" />
       {view === 'calendar' ? <div className="mnx-classic-wrap">{calendar}</div> : null}
       {view === 'checkoff' ? (
         <div className="mnx-classic-wrap">

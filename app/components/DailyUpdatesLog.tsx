@@ -3,7 +3,7 @@
  * (Randy 2026-12-23). The same entries as the Updates list in the Needs you pop-out; marking one read there
  * takes it off that list, never out of this log. Nothing extra is saved.
  */
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Icon } from '../sticker/Icon';
 import { addSelfItem, setSelfHome } from '../../lib/adapters/self';
 import { markInboxTasked, setInboxStatus, splitUpdateTitle, updateDays, useInboxStore, type InboxItem } from '../../lib/routineInbox';
@@ -11,6 +11,8 @@ import { useRowMenu } from './RowMenu';
 import { PutOnMoney } from './PaymentUpdates';
 import { UPDATE_META_PREFIX } from '../../lib/billUpdates';
 import { useMoneyMeta } from '../../lib/moneyMeta';
+import { EVENT_INFO, isFeedItem } from '../../lib/moneyWatch';
+import { openMoneyWatch } from './MoneyAlerts';
 
 /** Days shown before "Show older days". */
 const FIRST_DAYS = 14;
@@ -19,6 +21,9 @@ const dayName = (d: string, opts: Intl.DateTimeFormatOptions) => (d ? new Date(`
 function Row({ r }: { r: InboxItem }) {
   const { verb, name } = splitUpdateTitle(r.title);
   const read = r.status === 'done' || r.status === 'dismissed';
+  // From the hourly Money Watch check (lib/moneyWatch.ts): its verb chip takes the kind's colour and the name opens the pop-out.
+  const feed = isFeedItem(r);
+  const feedColor = feed ? Object.values(EVENT_INFO).find((e) => e.verb === verb)?.color : undefined;
   const [placing, setPlacing] = useState(false);
   // On Money already: the daily check sent it as a payment, or it was put there from this row.
   const { get } = useMoneyMeta();
@@ -31,6 +36,7 @@ function Row({ r }: { r: InboxItem }) {
   };
   const { bind, menu } = useRowMenu(
     () => [
+      { label: 'Open the full story', onSelect: () => openMoneyWatch(r.id), hidden: !feed },
       { label: r.task ? 'Task made ✓' : 'Make a Finance task', onSelect: r.task ? undefined : makeTask, on: !!r.task },
       { label: 'Open email', href: r.link, hidden: !r.link },
       { label: onMoney ? 'On Money ✓ (change…)' : 'Put on Money…', onSelect: () => setPlacing(true), hidden: Boolean(r.bill) },
@@ -42,8 +48,8 @@ function Row({ r }: { r: InboxItem }) {
   return (
     <>
     <tr {...bind}>
-      <td className="frl-name">{name}{menu}</td>
-      <td>{verb ? <span className={`frl-step is-${verb === 'Changed' ? 'waiting' : 'done'}`}>{verb}</span> : '—'}</td>
+      <td className="frl-name">{feed ? <button type="button" className="sk-link" onClick={() => openMoneyWatch(r.id)} title="Open the full story">{name}</button> : name}{menu}</td>
+      <td>{verb ? feedColor ? <span className="mw-verb" style={{ '--mwk': feedColor } as CSSProperties}>{verb}</span> : <span className={`frl-step is-${verb === 'Changed' ? 'waiting' : 'done'}`}>{verb}</span> : '—'}</td>
       <td className="dul-what">
         {r.detail}
         {r.notes?.map((n) => <small key={n}>{n}</small>)}
@@ -77,7 +83,7 @@ export function DailyUpdatesLog() {
         <span className="sk-sec skm-fmeta">{total ? `${total} ${total === 1 ? 'update' : 'updates'} · last ${dayName(days[0].day, { month: 'short', day: 'numeric', year: 'numeric' })}` : 'nothing logged yet'}</span>
       </summary>
       <div className="skm-fbody frl-list">
-        <p className="frl-hint">What the daily check added or changed from your emails, newest day first. Marking one read keeps it here. Right-click or long-press a row to make it a task, or to put a payment on Money.</p>
+        <p className="frl-hint">What the daily check added or changed from your emails, and the hourly Money Watch check's bill news, newest day first. Tap a Money Watch name for its full story. Marking one read keeps it here. Right-click or long-press a row to make it a task, or to put a payment on Money.</p>
         {shown.map((d, i) => (
           <details key={d.day || 'none'} className="skm-fold mg mg-fold frl-entry is-later" open={i === 0}>
             <summary className="mg-head">

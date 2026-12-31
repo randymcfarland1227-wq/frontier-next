@@ -20,6 +20,7 @@
 import { useEffect, useState } from 'react';
 import { readSaved, writeSaved } from './storage';
 import { isNotMineInbox } from './notMine';
+import { FEED_VERBS, MONEY_FEED_EVENT, feedInboxItem, loadFeedRows, withFeed } from './moneyWatch';
 
 export const INBOX_KEY = 'lifehub-routine-inbox';
 const EVENT = 'lifehub:routine-inbox';
@@ -64,6 +65,18 @@ export const INBOX_GROUPS: { id: InboxGroup; title: string }[] = [
 ];
 
 export const loadInbox = (): InboxStore => readSaved<InboxStore>(INBOX_KEY, {});
+/** What Life Hub shows: the saved store plus the hourly Money Watch feed's updates (lib/moneyWatch.ts). */
+export const loadInboxWithFeed = (): InboxStore => withFeed(loadInbox(), loadFeedRows());
+/** The saved store, with a Money Watch update copied in when Randy acts on one that isn't saved yet. */
+function loadFor(ids: string[]): InboxStore {
+  const s = loadInbox();
+  const missing = ids.filter((id) => !s[id]);
+  if (!missing.length) return s;
+  const feed = new Map(loadFeedRows().map((r) => { const i = feedInboxItem(r); return [i.id, i] as const; }));
+  const next = { ...s };
+  for (const id of missing) { const i = feed.get(id); if (i) next[id] = i; }
+  return next;
+}
 /** Everything still showing: open, waiting on the next run, or answered and not yet cleared. */
 export const openInbox = (s: InboxStore = loadInbox()) => Object.values(s).filter((i) => i && i.title && i.status !== 'done' && i.status !== 'dismissed');
 export const isUpdate = (i: InboxItem) => i.kind === 'update';
@@ -89,7 +102,7 @@ function put(next: InboxStore) {
 
 /** Save Randy's answer; the next daily check reads it and acts on it. Empty text takes the reply back. */
 export function replyToInbox(id: string, text: string) {
-  const s = loadInbox();
+  const s = loadFor([id]);
   if (!s[id]) return;
   const at = new Date().toISOString();
   const reply = text.trim();
@@ -97,7 +110,7 @@ export function replyToInbox(id: string, text: string) {
 }
 
 export function setInboxStatus(ids: string[], status: InboxItem['status']) {
-  const s = loadInbox();
+  const s = loadFor(ids);
   const at = new Date().toISOString();
   const next = { ...s };
   for (const id of ids) if (next[id]) next[id] = { ...next[id], status, at };
@@ -106,7 +119,7 @@ export function setInboxStatus(ids: string[], status: InboxItem['status']) {
 
 /** A finding made into a task: it leaves the list as handled (status done) and remembers where the task went. */
 export function markInboxTasked(id: string, where: string) {
-  const s = loadInbox();
+  const s = loadFor([id]);
   if (!s[id]) return;
   const at = new Date().toISOString();
   put({ ...s, [id]: { ...s[id], status: 'done', task: { where, at }, at } });
@@ -123,9 +136,13 @@ export function updateDays(s: InboxStore): { day: string; items: InboxItem[] }[]
   return [...days].sort(([a], [b]) => b.localeCompare(a)).map(([day, items]) => ({ day, items }));
 }
 
+/** Verbs an update title can start with: the daily check's, plus the Money Watch feed's ("Failed: Acme Insurance"). */
+const UPDATE_VERBS = [...new Set(['Added', 'Changed', 'Paid', ...FEED_VERBS])];
+export const UPDATE_VERB_RE = new RegExp(`^(${UPDATE_VERBS.join('|')}): `); // plain words only, nothing to escape
+
 /** "Added: Four+ subscription" → { verb: 'Added', name: 'Four+ subscription' } */
 export function splitUpdateTitle(title: string): { verb?: string; name: string } {
-  const m = /^(Added|Changed|Paid): (.+)$/.exec(title);
+  const m = new RegExp(`${UPDATE_VERB_RE.source}(.+)$`).exec(title);
   return m ? { verb: m[1], name: m[2] } : { name: title };
 }
 
@@ -133,15 +150,17 @@ export function splitUpdateTitle(title: string): { verb?: string; name: string }
 export const shownInbox = (s: InboxStore): InboxStore => Object.fromEntries(Object.entries(s).filter(([, i]) => !(i && isNotMineInbox(i))));
 
 export function useInboxStore(): InboxStore {
-  const [s, setS] = useState<InboxStore>(() => shownInbox(loadInbox()));
+  const [s, setS] = useState<InboxStore>(() => shownInbox(loadInboxWithFeed()));
   useEffect(() => {
-    const on = () => setS(shownInbox(loadInbox()));
+    const on = () => setS(shownInbox(loadInboxWithFeed()));
     window.addEventListener(EVENT, on);
+    window.addEventListener(MONEY_FEED_EVENT, on);
     window.addEventListener('lifehub:synced', on);
     const t = window.setTimeout(on, 0);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener(EVENT, on);
+      window.removeEventListener(MONEY_FEED_EVENT, on);
       window.removeEventListener('lifehub:synced', on);
     };
   }, []);

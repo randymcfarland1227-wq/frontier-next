@@ -10,12 +10,13 @@
 import { syncKeyHeader } from './cloudSync';
 import { readSaved, writeSaved } from './storage';
 import type { CompletionLedger } from './completions';
+import { MONEY_FEED_EVENT, SCHEDULE_CACHE_KEY, parseMoneyWatch, type MoneyWatchSnapshot } from './moneyWatch';
 
 const WORKER_BASE =
   (import.meta as ImportMeta & { env?: { VITE_WORKER_URL?: string } }).env?.VITE_WORKER_URL ||
   'https://frontier-work-room.randymcfarland1227.workers.dev';
 
-const CACHE_KEY = 'lifehub-schedule-cache';
+const CACHE_KEY = SCHEDULE_CACHE_KEY;
 
 /** My answer to an event: owner/yes = on the schedule; invited/maybe = not confirmed yet. */
 export type MyStatus = 'owner' | 'yes' | 'maybe' | 'invited' | 'no';
@@ -93,6 +94,8 @@ export type ScheduleSnapshot = {
   calendars?: Array<{ name: string; color?: string }>;
   events: CalEvent[];
   bills: Bill[];
+  /** Money Watch feed (lib/moneyWatch.ts), carried in by the same 10-minute push */
+  moneyWatch?: MoneyWatchSnapshot;
 };
 
 export function loadCachedSchedule(): ScheduleSnapshot | null {
@@ -111,8 +114,10 @@ export async function pullScheduleSnapshot(): Promise<ScheduleSnapshot | null> {
       calendars: Array.isArray(s.calendars) ? s.calendars : [],
       events: Array.isArray(s.events) ? s.events.filter(e => e && e.id && e.start && e.end) : [],
       bills: Array.isArray(s.bills) ? s.bills.filter(b => b && b.id && b.name) : [],
+      moneyWatch: parseMoneyWatch(s.moneyWatch),
     };
     writeSaved(CACHE_KEY, snap);
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(MONEY_FEED_EVENT));
     return snap;
   } catch {
     return null;

@@ -83,7 +83,7 @@ export function DailyUpdatesLog() {
         <span className="sk-sec skm-fmeta">{total ? `${total} ${total === 1 ? 'update' : 'updates'} · last ${dayName(days[0].day, { month: 'short', day: 'numeric', year: 'numeric' })}` : 'nothing logged yet'}</span>
       </summary>
       <div className="skm-fbody frl-list">
-        <p className="frl-hint">What the daily check added or changed from your emails, and the hourly Money Watch check's bill news, newest day first. Tap a Money Watch name for its full story. Marking one read keeps it here. Right-click or long-press a row to make it a task, or to put a payment on Money.</p>
+        <p className="frl-hint">What the daily check added or changed from your emails, and the hourly Money Watch check&rsquo;s bill news, newest day first. Tap a Money Watch name for its full story. Marking one read keeps it here. Right-click or long-press a row to make it a task, or to put a payment on Money.</p>
         {shown.map((d, i) => (
           <details key={d.day || 'none'} className="skm-fold mg mg-fold frl-entry is-later" open={i === 0}>
             <summary className="mg-head">

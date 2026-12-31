@@ -61,7 +61,7 @@ export type MoneyWatchSnapshot = { rows: MoneyFeedRow[]; readAt?: string };
 /** What each kind is called, its plain-words explanation, and its colour (a money / meaning token). */
 export const EVENT_INFO: Record<MoneyEventKind, { label: string; explain: string; color: string; verb: string }> = {
   failed: { label: "Didn't go through", explain: 'The company tried to take the payment and it failed, so it is still owed.', color: 'var(--sk-needs)', verb: 'Failed' },
-  shutoff: { label: 'Cancel or shutoff notice', explain: 'The company says the service or policy stops unless it is paid by the date.', color: 'var(--sk-alert-ink)', verb: 'Shutoff' },
+  shutoff: { label: 'Cancel or shutoff notice', explain: 'The company says the service or policy stops unless it is paid by the date.', color: 'var(--sk-needs)', verb: 'Shutoff' },
   past_due: { label: 'Past due', explain: 'The due date has passed and no payment has reached them yet.', color: 'var(--sk-owed)', verb: 'Overdue' },
   due: { label: 'Due', explain: 'A payment is coming up on the date shown.', color: 'var(--sk-due)', verb: 'Due' },
   autopay: { label: 'Autopay set', explain: 'Autopay means the company takes the payment by itself on the date shown.', color: 'var(--sk-plan)', verb: 'Autopay' },

@@ -13,6 +13,7 @@ const WORKER_BASE =
   (import.meta as ImportMeta & { env?: { VITE_WORKER_URL?: string } }).env?.VITE_WORKER_URL ||
   'https://frontier-work-room.randymcfarland1227.workers.dev';
 
+export type OpenTickTickTask = OpenTask;
 type OpenTask = {
   id: string;
   projectId?: string;
@@ -25,12 +26,20 @@ type OpenTask = {
   tags?: string[];
 };
 
+/** The last open list read (every dated open task, future ones too), for Why › Logs' next due dates. Read-only. */
+let lastOpen: OpenTask[] | null = null;
+export const TICKTICK_OPEN_EVENT = 'lifehub:ticktick-open';
+export const latestOpenTickTick = () => lastOpen;
+
 export async function fetchOpenTickTick(): Promise<OpenTask[] | null> {
   try {
     const res = await fetch(`${WORKER_BASE}/api/ticktick/open`, { headers: syncKeyHeader(), cache: 'no-store' });
     if (!res.ok) return null;
     const body = (await res.json()) as { ok?: boolean; tasks?: OpenTask[] };
-    return body.ok && Array.isArray(body.tasks) ? body.tasks : null;
+    if (!body.ok || !Array.isArray(body.tasks)) return null;
+    lastOpen = body.tasks;
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(TICKTICK_OPEN_EVENT));
+    return body.tasks;
   } catch {
     return null;
   }

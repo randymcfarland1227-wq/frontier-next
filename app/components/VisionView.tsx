@@ -78,7 +78,7 @@ export function VisionView({ goals: hub, links, ledger, captures, onGoals }: {
 
   return (
     <div className="vz">
-      <SegTabs className="vz-modes" items={[{ id: 'dream', label: 'Dream' }, { id: 'window', label: 'Window', count: v.goals.length }]} value={mode} onPick={setMode} label="Vision" />
+      <SegTabs className="vz-modes" items={[{ id: 'dream', label: 'Dream' }, { id: 'window', label: 'Window', count: v.goals.length }]} value={mode} onPick={setMode} label="2027 Vision" />
       {mode === 'dream' ? <VisionDream sparks={v.sparks} goals={v.goals} onOpen={setOpen} onWindow={() => setMode('window')} /> : <>
       <div className="vz-top">
         <div className="vz-stage">

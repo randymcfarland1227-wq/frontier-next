@@ -647,3 +647,18 @@ and no way to turn a list into one task's subtasks.
   `money:debt:` dues, inbox group `debts`, and text naming a collector or settlement are never hidden.
 - Taking a name off `NOT_MINE` brings everything back. The daily update routine (on his Mac:
   `~/.claude/scheduled-tasks/life-hub-daily-updates/SKILL.md`) should also skip the bill; Life Hub hides it either way.
+
+## Why › Logs: every interval log in one list; Vision is "2027 Vision" (Dec 30)
+- Randy, Dec 30: Logs should list all his interval logs (name, last done, next due), each opening to its set questions and
+  every past round. Logs = prompted, routine, on a rhythm; Being = unprompted journal. The Vision tab reads "2027 Vision".
+- `lib/intervalLogs.ts` `LOG_DEFS`: his TickTick interval logs (rhythm + questions from each task's details, Dec 30):
+  Next Step Awareness, Life Path & Active Project Direction, Personal Check In (every 2 weeks), Weekly Finances Review,
+  Venture Sweep, plus three kept elsewhere (Goal Review → Goals & Effort, Music Month Review → his Google Doc, link read from
+  the TickTick task at run time, never typed into code; Marvel Review → Marvel's Den). The step back (overview) is one entry.
+- Nothing is written until he logs a round or edits questions: then the log becomes an `item:` in `lifehub-being` (same
+  name, so `completionLogs.logTargetFor` finds it on check-off). His saved item wins over the starting questions.
+- Last done = newest of a Life Hub round and a TickTick check-off of the same name (completion ledger). Next due = the open
+  TickTick task's date (`latestOpenTickTick()` in lib/ticktickLive.ts, the list Life Hub already reads; read-only), else last
+  done + one rhythm. Nothing is written to TickTick.
+- `WhyLogs.tsx`: list grouped by rhythm (folding groups, `useFold('logs-<rhythm>')`), one line per log; a log page with facts,
+  this round's form (saved only once something is typed) and a rail of that log's past rounds (open to read back / add).

@@ -367,6 +367,9 @@ html[data-pack="deco"] .sk-app .sk-send-out { color: #efe5d4; }
 html[data-pack="deco"] .sk-app .sk-send-done p { color: #f6f1e8; }
 html[data-pack="deco"] .sk-app .sk-send-done p .sk-icon { color: #8fe0c5; }
 
+/* app/components/vision.css */
+html[data-pack="deco"] .sk-app :is(.vz, .vz-pop) { --vz-dark: #0f1118; --vz-lead: #21232c; --vz-gold: #deb267; --vz-gold-2: #eee0c9; --vz-gold-3: #966b21; --vz-band: #191c27; --vz-band-hi: #313548; --vz-band-tx: #fbf8f3; --vz-metal: #387280; --vz-on-gold: #221a0b; --vz-home: #d0952e; --vz-money: #1b9c71; --vz-work: #3662db; --vz-body: #c52e3d; --vz-mind: #25778c; --vz-spirit: #8ea7eb; --vz-music: #5fbdd5; --vz-people: #d56b3e; --vz-marvel: #20b483; --vz-adventure: #32a0bc; }
+
 /* app/components/worksheet-panes.css */
 html[data-pack="deco"] .sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane.is-active .sk-ws-edit { border-color: color-mix(in srgb, #96d4e3 55%, var(--sk-line)); box-shadow: 0 0 0 1px color-mix(in srgb, #96d4e3 30%, transparent), 0 0 22px color-mix(in srgb, #96d4e3 16%, transparent); }
 html[data-pack="deco"] .sk-app .sk-ws-dockchip { border: 1px solid color-mix(in srgb, #96d4e3 40%, var(--sk-line)); background: color-mix(in srgb, var(--sk-paper) 80%, #96d4e3 10%); }

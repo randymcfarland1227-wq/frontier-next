@@ -379,6 +379,17 @@ html[data-pack="camelot"] .sk-app .sk-send-out { color: #d4e1ef; }
 html[data-pack="camelot"] .sk-app .sk-send-done p { color: #e8eff6; }
 html[data-pack="camelot"] .sk-app .sk-send-done p .sk-icon { color: #8fe0b1; }
 
+/* app/components/vision.css */
+html[data-pack="camelot"] .sk-app :is(.vz, .vz-pop) { --vz-dark: #0f1218; --vz-lead: #22252b; --vz-gold: #f4c351; --vz-gold-2: #f9e7be; --vz-gold-3: #a87a0f; --vz-band: #1a1e26; --vz-band-hi: #333946; --vz-band-tx: #f3f7fb; --vz-metal: #245894; --vz-on-gold: #291e04; --vz-home: #e2a71c; --vz-money: #219652; --vz-work: #2b82e6; --vz-body: #d3202c; --vz-mind: #1b9690; --vz-spirit: #8ebaeb; --vz-music: #4594ef; --vz-people: #e4a22f; --vz-marvel: #26ae5f; --vz-adventure: #24cac2; }
+html[data-pack="camelot"] .sk-app .vz-panel { border: 1px solid var(--sk-edge); }
+html[data-pack="camelot"] .sk-app .vz-dot { border: 1px solid var(--sk-edge); }
+html[data-pack="camelot"] .sk-app .vz-gem { border: 1px solid var(--sk-edge); }
+html[data-pack="camelot"] .sk-app .vz-start :is(button, .vz-start-row)::before { border: 1px solid var(--sk-edge); }
+html[data-pack="camelot"] .sk-app :is(.vz-all, .vz-parts) { border: 1px solid var(--sk-edge); }
+html[data-pack="camelot"] .sk-app .vz-col-head { border-bottom: 1px solid var(--sk-edge); }
+html[data-pack="camelot"] .sk-app .vz-spk { border: 1px solid var(--sk-edge); }
+html[data-pack="camelot"] .sk-app .vz-make input, html[data-pack="camelot"] .sk-app .vz-make select { border: 1px solid var(--sk-edge); }
+
 /* app/components/worksheet-panes.css */
 html[data-pack="camelot"] .sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane.is-active .sk-ws-edit { border-color: color-mix(in srgb, #85b9f4 55%, var(--sk-line)); box-shadow: 0 0 0 1px color-mix(in srgb, #85b9f4 30%, transparent), 0 0 22px color-mix(in srgb, #85b9f4 16%, transparent); }
 html[data-pack="camelot"] .sk-app .sk-ws-dockchip { border: 1px solid color-mix(in srgb, #85b9f4 40%, var(--sk-line)); background: color-mix(in srgb, var(--sk-paper) 80%, #85b9f4 10%); }

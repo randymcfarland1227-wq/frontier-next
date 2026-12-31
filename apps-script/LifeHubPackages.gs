@@ -32,65 +32,142 @@ const LHP_STATUS = [
 
 const LHP_MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 
-/** Pushes packages found in recent mail; returns a short note for the sync log. */
+// One run opens at most this many threads; the rest wait for the next run (10 minutes later).
+const LHP_MAX_OPEN = 30;
+const LHP_MAX_SENT = 100;
+
+function lhpProp_(props, name) {
+  try { return JSON.parse(props.getProperty(name) || '{}') || {}; } catch (e) { return {}; }
+}
+
+/**
+ * Pushes packages found in mail that changed since the last run; returns a short note for the sync log.
+ * Two small lists in Script properties keep the script inside Gmail's daily read limit:
+ *   LHP_SEEN = { threadId: time of its last message }: finished threads, not opened again until they change.
+ *     A thread that could not be read, or whose findings the Worker did not accept, is left out and retried.
+ *   LHP_SENT = { tracking or "order:<n>": [status rank, email time, order number] }: what the Worker already has.
+ */
 function lhPushPackages_(key) {
-  const threads = GmailApp.search(LHP_QUERY, 0, 60);
-  const cutoff = Date.now() - 21 * 864e5;
-  const msgs = [];
-  threads.forEach(function (t) {
-    t.getMessages().forEach(function (m) { if (m.getDate().getTime() >= cutoff) msgs.push(m); });
-  });
-  msgs.sort(function (a, b) { return a.getDate() - b.getDate(); });
-
-  const best = {}; // tracking or "order:<n>" → update
-  msgs.forEach(function (m) {
-    lhpParseMessage_(m).forEach(function (u) {
-      const k = u.tracking || 'order:' + u.order;
-      const cur = best[k];
-      // Later mail wins unless it would move the status backward.
-      if (!cur || lhpRank_(u.status) >= lhpRank_(cur.status)) {
-        best[k] = Object.assign({}, cur || {}, u, { eta: u.eta || (cur && cur.eta) });
-      }
-    });
-  });
-  const updates = Object.keys(best).map(function (k) { return best[k]; });
-  if (!updates.length) return 'packages: none in mail (' + msgs.length + ' emails read)';
-  const found = ' [' + updates.map(function (u) { return (u.tracking || 'order ' + u.order) + ' ' + u.status; }).join(', ') + '; ' + msgs.length + ' emails]';
-
-  // Skip the POST when nothing changed since the last send (but resend at least hourly).
   const props = PropertiesService.getScriptProperties();
-  const sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(updates)));
-  const lastSig = props.getProperty('LHP_SIG2') || '';
-  const lastAt = Number(props.getProperty('LHP_LAST_AT') || 0);
-  if (sig === lastSig && Date.now() - lastAt < 60 * 60 * 1000) return 'packages: ' + updates.length + ' unchanged' + found;
-
-  const res = UrlFetchApp.fetch(LIFE_HUB_PACKAGES_URL, {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { 'X-Mail-Key': key },
-    payload: JSON.stringify({ updates: updates }),
-    muteHttpExceptions: true,
+  const seen = lhpProp_(props, 'LHP_SEEN');
+  const sent = lhpProp_(props, 'LHP_SENT');
+  const cutoff = Date.now() - 21 * 864e5;
+  const next = {};
+  const changed = [];
+  GmailApp.search(LHP_QUERY, 0, 60).forEach(function (t) {
+    const id = t.getId();
+    const last = t.getLastMessageDate().getTime();
+    if (seen[id] === last) next[id] = last;
+    else changed.push({ id: id, last: last, thread: t });
   });
-  let reply = {};
-  try { reply = JSON.parse(res.getContentText()); } catch (e) { reply = {}; }
-  if (res.getResponseCode() === 200 && reply.ok) {
-    props.setProperty('LHP_SIG2', sig);
-    props.setProperty('LHP_LAST_AT', String(Date.now()));
+  // Oldest first, so a backlog reaches the Worker in the order it happened.
+  changed.sort(function (a, b) { return a.last - b.last; });
+
+  const found = []; // { at, threadId, u }
+  const read = [];
+  let emails = 0;
+  let failed = 0;
+  let limit = false;
+  changed.slice(0, LHP_MAX_OPEN).forEach(function (c) {
+    if (limit) return;
+    let ok = true;
+    const failure = function (e) {
+      ok = false;
+      if (/too many times/i.test(String(e))) limit = true; // daily limit: every other read would fail too
+    };
+    try {
+      c.thread.getMessages().forEach(function (m) {
+        if (limit) return;
+        try {
+          const at = m.getDate().getTime();
+          if (at < cutoff) return;
+          lhpParseMessage_(m).forEach(function (u) { found.push({ at: at, threadId: c.id, u: u }); });
+          emails++;
+        } catch (e) { failure(e); }
+      });
+    } catch (e) { failure(e); }
+    if (ok) read.push(c); else failed++;
+  });
+  found.sort(function (a, b) { return a.at - b.at; });
+
+  const best = {}; // tracking or "order:<n>" → { u, at }
+  const sending = {}; // threads whose findings are in this send
+  found.forEach(function (f) {
+    const k = f.u.tracking || 'order:' + f.u.order;
+    const had = sent[k];
+    // The Worker has this one, or a later one that is at least as far along.
+    if (had && f.at <= had[1] && lhpRank_(f.u.status) <= had[0]) return;
+    sending[f.threadId] = true;
+    const cur = best[k];
+    // Later mail wins unless it would move the status backward.
+    if (!cur || lhpRank_(f.u.status) >= lhpRank_(cur.u.status)) {
+      best[k] = { at: f.at, u: Object.assign({}, cur ? cur.u : {}, f.u, { eta: f.u.eta || (cur && cur.u.eta) }) };
+    }
+  });
+  const keys = Object.keys(best);
+  const updates = keys.map(function (k) {
+    // The Worker drops a stored order number when a later update has none, so send it along again.
+    const order = best[k].u.order || (sent[k] && sent[k][2]);
+    return order ? Object.assign({}, best[k].u, { order: order }) : best[k].u;
+  });
+
+  let code = 0;
+  let stored = 0;
+  let ok = true;
+  for (let i = 0; ok && i < updates.length; i += 100) { // the Worker takes 100 at a time
+    const res = UrlFetchApp.fetch(LIFE_HUB_PACKAGES_URL, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'X-Mail-Key': key },
+      payload: JSON.stringify({ updates: updates.slice(i, i + 100) }),
+      muteHttpExceptions: true,
+    });
+    let reply = {};
+    try { reply = JSON.parse(res.getContentText()) || {}; } catch (e) { reply = {}; }
+    code = res.getResponseCode();
+    ok = code === 200 && reply.ok === true;
+    stored += reply.stored || 0;
   }
-  return 'packages HTTP ' + res.getResponseCode() + ' · ' + updates.length + ' found · ' + (reply.stored || 0) + ' sent' + found;
+
+  // LHP_SENT is saved first: if the second save fails, the threads are only read once more.
+  if (ok && keys.length) {
+    keys.forEach(function (k, i) {
+      const rank = lhpRank_(updates[i].status);
+      const had = sent[k];
+      if (!had || rank >= had[0]) sent[k] = [rank, best[k].at].concat(updates[i].order ? [updates[i].order] : []);
+    });
+    const keep = {};
+    Object.keys(sent).filter(function (k) { return sent[k][1] >= cutoff; })
+      .sort(function (a, b) { return sent[b][1] - sent[a][1]; }).slice(0, LHP_MAX_SENT)
+      .forEach(function (k) { keep[k] = sent[k]; });
+    props.setProperty('LHP_SENT', JSON.stringify(keep));
+  }
+  read.forEach(function (c) { if (ok || !sending[c.id]) next[c.id] = c.last; });
+  const nextSeen = JSON.stringify(next);
+  if (nextSeen !== props.getProperty('LHP_SEEN')) props.setProperty('LHP_SEEN', nextSeen);
+
+  const waiting = changed.length - read.length - failed;
+  const tail = ' (' + changed.length + ' changed threads, ' + emails + ' emails read' +
+    (failed ? ', ' + failed + ' unreadable, will retry' : '') + (waiting ? ', ' + waiting + ' left for the next run' : '') +
+    (limit ? ', Gmail daily limit reached' : '') + ')';
+  if (!updates.length) return 'packages: nothing new' + tail;
+  return 'packages HTTP ' + code + ' · ' + updates.length + ' found · ' + (ok ? stored + ' sent' : 'will retry') + ' [' +
+    updates.map(function (u) { return (u.tracking || 'order ' + u.order) + ' ' + u.status; }).join(', ') + ']' + tail;
 }
 
 function lhpRank_(s) {
   return { ordered: 0, tosend: 0, shipped: 1, transit: 2, problem: 2, out: 3, pickup: 3, delivered: 4 }[s] || 0;
 }
 
-/** Every tracking number (and order number) in one message, with status / ETA read around it. */
+/**
+ * Every tracking number (and order number) in one message, with status / ETA read around it.
+ * A Gmail read error is thrown, never treated as an empty email: the caller retries that thread.
+ */
 function lhpParseMessage_(m) {
   const subject = m.getSubject() || '';
   const from = (m.getFrom() || '').toLowerCase();
   if (/informeddelivery/.test(from) || /^your daily digest/i.test(subject)) return lhpParseDigest_(m);
-  let body = '';
-  try { body = m.getPlainBody() || ''; } catch (e) { body = ''; }
+  let body = m.getPlainBody() || '';
   body = body.replace(/<[^>]+>/g, ' ').replace(/[ \t ͏‌]+/g, ' ');
   if (body.length > 60000) body = body.slice(0, 60000);
   const text = subject + '\n' + body;
@@ -169,8 +246,7 @@ function lhpFindTracking_(text, from) {
  * / Outbound. Each package's ETA is read from the text after its own number (never a neighbour's).
  */
 function lhpParseDigest_(m) {
-  let html = '';
-  try { html = m.getBody() || ''; } catch (e) { return []; }
+  const html = m.getBody() || '';
   const text = html.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
   const start = text.search(/PACKAGES\s+View Dashboard/i);

@@ -3246,7 +3246,7 @@ function SubTaskPop({
   return createPortal(
     <div className="drawer-wrap open plan-panel-wrap sk-itempop-wrap">
       <button className="drawer-scrim" onClick={close} aria-label="Close details" />
-      <aside ref={panelRef} className="plan-panel plan-panel-compact sk-itempop" role="dialog" aria-modal="true" aria-labelledby="item-pop-title">
+      <aside ref={panelRef} className="plan-panel plan-panel-compact sk-itempop" data-site="self" role="dialog" aria-modal="true" aria-labelledby="item-pop-title">
         <header className="plan-panel-header">
           <div className="plan-panel-head">
             <span className="plan-panel-site sk-itempop-from" title={`${cardTitle} › ${listName}`}>

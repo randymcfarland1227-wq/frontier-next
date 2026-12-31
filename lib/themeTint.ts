@@ -4,8 +4,8 @@
  * stylesheet uses (scripts/build-deco-recolor.py): navy and indigo darks become midnight navy, bluish whites champagne
  * pearl, and every accent the nearest Deco colour (wine, copper, gold, emerald, parlor teal, cobalt, blush rose), the old
  * violet accent becoming parlor teal. Under Mission liftoff (html[data-pack="liftoff"]) the same happens with that look's
- * rule (scripts/build-liftoff-recolor.py): abort red, gold foil (amber and orange too), console teal, LOX frost and
- * wall-screen blue, hull-navy darks and flight-plan cream pales. Under The Magician the card's colours
+ * rule (scripts/build-liftoff-recolor.py): nine Flight Plan colours (abort red, Kapton gold, GO green,
+ * lunar teal, NASA blue, LOX violet and more), hull-navy darks and flight-plan white pales. Under The Magician the card's colours
  * (magicianColor). Under The Sword in the Stone (html[data-pack="camelot"]) by
  * scripts/build-camelot-recolor.py: crimson, sunrise gold, green, teal and sky blue. Other looks get the colour back unchanged.
  * Randy 2026-12-30: "the whole site needs to be themed".
@@ -98,16 +98,19 @@ export function decoColor(c: string): string {
   return fmt(fromHls(jh / 360, nl, ns), a);
 }
 
-// Mission liftoff: abort red, gold foil, console teal, LOX frost, wall-screen blue
-const LIFTOFF: Jewel[] = [[0, 0.72], [44, 0.7], [168, 0.62], [194, 0.72], [222, 0.8]];
+// Mission liftoff, Flight Plan palette: abort red, Kapton gold, lime, GO green, lunar teal, sky, NASA blue, LOX violet, purple
+const LIFTOFF: Jewel[] = [[4, 0.78], [42, 0.86], [96, 0.58], [148, 0.62], [174, 0.64], [196, 0.82], [222, 0.86], [252, 0.78], [272, 0.62]];
 function liftoffJewel(h: number): Jewel {
-  if (h < 12 || h >= 340) return LIFTOFF[0];
+  if (h < 12 || h >= 345) return LIFTOFF[0];
   if (h < 70) return LIFTOFF[1];
-  if (h < 170) return LIFTOFF[2];
-  if (h < 205) return LIFTOFF[3];
-  if (h < 245) return LIFTOFF[4];
-  if (h < 296) return LIFTOFF[2];
-  return LIFTOFF[3];
+  if (h < 110) return LIFTOFF[2];
+  if (h < 160) return LIFTOFF[3];
+  if (h < 185) return LIFTOFF[4];
+  if (h < 205) return LIFTOFF[5];
+  if (h < 245) return LIFTOFF[6];
+  if (h < 275) return LIFTOFF[7];
+  if (h < 310) return LIFTOFF[8];
+  return LIFTOFF[5];
 }
 
 /** The Mission liftoff version of one colour (same rule as scripts/build-liftoff-recolor.py). */
@@ -122,11 +125,11 @@ export function liftoffColor(c: string): string {
   if (l < 0.24) {
     if ((hd >= 190 && hd <= 300) || s < 0.3) return fmt(fromHls(222 / 360, l, Math.min(Math.max(s * 1.1, 0.46), 0.62)), a);
     const [jh, js] = liftoffJewel(hd);
-    if (jh === 44) return fmt(fromHls(26 / 360, l, Math.min(s, 0.5)), a); // dark gold: bronze, never khaki
+    if (jh === 42) return fmt(fromHls(26 / 360, l, Math.min(s, 0.5)), a); // dark gold: bronze, never khaki
     return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
   }
   if (l > 0.86) {
-    if ((hd >= 190 && hd <= 300) || s < 0.35) return fmt(fromHls(42 / 360, l, Math.min(0.42, Math.max(0.24, s * 0.5))), a);
+    if ((hd >= 190 && hd <= 300) || s < 0.35) return fmt(fromHls(220 / 360, l, 0.28), a); // pale ink: flight-plan white
     const [jh, js] = liftoffJewel(hd);
     return fmt(fromHls(jh / 360, l, Math.min(s, js)), a);
   }

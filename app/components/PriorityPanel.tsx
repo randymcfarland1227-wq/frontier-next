@@ -304,6 +304,7 @@ export function PriorityPanel({
       <aside
         ref={panelRef}
         className="plan-panel plan-panel-compact"
+        data-site={item.source}
         style={{ '--card-accent': `var(--c-${item.source})` } as CSSProperties}
         role="dialog" aria-modal="true" aria-labelledby="plan-panel-title">
         <header className="plan-panel-header">

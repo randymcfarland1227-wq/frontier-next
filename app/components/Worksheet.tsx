@@ -20,6 +20,7 @@ import { readSaved, writeSaved } from "../../lib/storage";
 import { Icon } from "../sticker/Icon";
 import { sheetOf, shown, evaluateSheet, type SheetData } from "../../lib/sheetFormula";
 import { SheetGrid } from "./WorksheetSheet";
+import type { SheetBills } from "../../lib/overdueFill";
 import "./worksheet-panes.css";
 
 export type MentionOpt = { key: string; label: string; sub?: string; group: string };
@@ -65,7 +66,7 @@ function LayoutSwitch({ layout, onLayout, rail }: { layout: PaneLayout; onLayout
   );
 }
 
-export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]; openMention: (key: string) => void }) {
+export function WorksheetTab({ mentions, openMention, bills }: { mentions: MentionOpt[]; openMention: (key: string) => void; bills?: SheetBills }) {
   const store = useWorksheets();
   const sheets = useMemo(() => Object.values(store).filter((s) => !s.gone).sort((a, b) => b.at.localeCompare(a.at)), [store]);
   const [openId, setOpenIdState] = useState<string>(() => readSaved<string>("sk-worksheet-open", ""));
@@ -307,6 +308,7 @@ export function WorksheetTab({ mentions, openMention }: { mentions: MentionOpt[]
                     at={cur.at}
                     mentions={mentions}
                     openMention={openMention}
+                    bills={bills}
                     compact={multi}
                     dock={multi ? (i === active ? dock : null) : undefined}
                     tools={tools}
@@ -562,8 +564,10 @@ function TintPicker({ square, multi, tint, onSet, onClose }: { square: number; m
   );
 }
 
-function Editor({ id, title, html, sheet, view: startView, at, mentions, openMention, compact, dock, tools }: {
+function Editor({ id, title, html, sheet, view: startView, at, mentions, openMention, bills, compact, dock, tools }: {
   id: string; title: string; html: string; sheet?: SheetData; view?: "notes" | "sheet"; at: string; mentions: MentionOpt[]; openMention: (key: string) => void;
+  /** Overdue and paid bills, for the sheet's Overdue list */
+  bills?: SheetBills;
   /** More than one square shows: smaller title, and the toolbar goes to the shared bar (`dock`) only while this square is active. */
   compact?: boolean;
   dock?: HTMLElement | null;
@@ -792,7 +796,7 @@ function Editor({ id, title, html, sheet, view: startView, at, mentions, openMen
       {dock === undefined ? bar : dock && bar ? createPortal(bar, dock) : null}
       {sheetSeen ? (
         <div hidden={view !== "sheet"}>
-          <SheetGrid data={sheetStart} tools={flipBtn} mentions={mentions} openMention={openMention} onChange={(d) => { saveWorksheet(id, { sheet: d }); setSaved(new Date().toISOString()); }} />
+          <SheetGrid data={sheetStart} tools={flipBtn} mentions={mentions} openMention={openMention} bills={bills} onChange={(d) => { saveWorksheet(id, { sheet: d }); setSaved(new Date().toISOString()); }} />
         </div>
       ) : null}
       <div className="sk-ws-page" hidden={view === "sheet"}>

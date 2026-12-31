@@ -35,20 +35,20 @@ Edited: night grade (blue hour), edges widened, crops for the dashboard screens.
 The Magician photos (magician-night.webp, magician-day.webp)
 magician-night.webp: based on Edmund Dulac's 1908 illustration for Shakespeare's The Tempest (Prospero, "We are such stuff as dreams are made on"), public domain, scan via Standard Ebooks
 https://standardebooks.org/images/artworks/871.jpg
-Edited: cropped, deep violet night grade.
+Edited: cropped, deep violet night grade; publisher stamp and scan edges removed, cleaned of grain and sharpened (2026-12-30).
 magician-day.webp: based on "White garden at Sissinghurst Castle" by nick macneill, geograph.org.uk via Wikimedia Commons, CC BY-SA 2.0
 https://commons.wikimedia.org/wiki/File:White_garden_at_Sissinghurst_Castle_-_geograph.org.uk_-_2231291.jpg
-Edited: cropped (visitor removed), warm grade, enlarged. This edited file is shared under CC BY-SA 2.0.
+Edited: cropped (visitor removed), warm grade, enlarged, sharpened (2026-12-30). This edited file is shared under CC BY-SA 2.0.
 Card colours and ∞ mark: the Magician of the 1909 Rider-Waite-Smith tarot by Pamela Colman Smith, public domain.
 
-The Sword in the Stone photos (camelot-day.webp, camelot-night.webp, camelot-stone.webp, camelot-sword.webp)
+The Sword in the Stone photos (camelot-day.webp, camelot-land.webp, camelot-night.webp, camelot-stone.webp, camelot-block.webp, camelot-sword.webp)
 camelot-day.webp: based on "Tintagel Sunset 3 (2760004684).jpg" by Tony Hisgett, Wikimedia Commons, CC BY 2.0
 https://commons.wikimedia.org/wiki/File:Tintagel_Sunset_3_(2760004684).jpg
-Edited: cropped and resized.
+Edited: cropped and resized. camelot-land.webp is the same photo's headland and sea, cut below the horizon, used under the night sky.
 camelot-night.webp and camelot-stone.webp: based on "Yosemite cliff under stars (Unsplash).jpg", Wikimedia Commons, CC0 1.0
 https://commons.wikimedia.org/wiki/File:Yosemite_cliff_under_stars_(Unsplash).jpg
-Edited: cropped and resized; the stone is a piece of the granite cut out with a soft top edge.
+Edited: cropped and resized; the stone is a piece of the granite cut out with a soft top edge. camelot-block.webp is a squared block cut from the same granite ("a great stone four square", Malory).
 camelot-sword.webp (and app/sticker/camelot/*.webp): Sword, about 1400 to 1430, The Metropolitan Museum of Art, Open Access, CC0 1.0 (image DP146428)
 Edited: cut out, turned upright, edges cleaned.
 The Plough (Arthur's Wain) in the dashboard is drawn from the real positions of its seven stars.
-magician-swag.webp, magician-swag-l.webp, magician-garland-r.webp, magician-lemn.webp, magician-wand.webp, magician-md-*.webp: rose swag, garland, ∞, wand and round medallions (wand, cup, pentacle, sword, ∞, rose) cut from Pamela Colman Smith's The Magician, Rider-Waite-Smith tarot (1909), public domain
+magician-card.webp (the whole card, on the Dashboard table, crossing the sky and standing behind other pages), magician-lemn.webp, magician-wand.webp, magician-fly-rose.webp, magician-fly-rose-2.webp: ∞, wand and two roses of his arbour, cut from Pamela Colman Smith's The Magician, Rider-Waite-Smith tarot (1909), public domain

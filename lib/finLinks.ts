@@ -49,4 +49,7 @@ export const requestUnpayBill = (dueKey: string) => window.dispatchEvent(new Cus
 
 /** Open the grouped "Pay laters" list pop-out (PayLaterGroupHost) for these bill keys. */
 export const OPEN_PL_GROUP_EVENT = 'lifehub:open-paylater-group';
-export const openPayLaterGroup = (keys: string[], title = 'Pay laters') => window.dispatchEvent(new CustomEvent(OPEN_PL_GROUP_EVENT, { detail: { keys, title } }));
+/** scope 'overdue': the list is Do today's overdue bills, so each bill gets an ✕ that sets it aside (lib/overdueSetAside.ts);
+ *  showAside opens it with the set-aside fold open. */
+export type PayLaterGroupOpts = { scope?: 'overdue'; showAside?: boolean };
+export const openPayLaterGroup = (keys: string[], title = 'Pay laters', opts: PayLaterGroupOpts = {}) => window.dispatchEvent(new CustomEvent(OPEN_PL_GROUP_EVENT, { detail: { keys, title, ...opts } }));

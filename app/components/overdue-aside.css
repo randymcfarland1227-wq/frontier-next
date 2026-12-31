@@ -1,0 +1,27 @@
+/* Overdue list: ✕ to set one bill aside, the Undo line and the "Set aside" fold (PayLaterGroup.tsx, Randy 12-31).
+   Tokens only, so every look (Classic, Art Deco, Mission liftoff, The Magician, The Sword in the Stone) paints it. */
+
+/* The overdue list gets a fourth column for the ✕ (an empty gap on group and paid rows, so every amount lines up);
+   the ✕ stays a little quiet until hovered or focused. */
+.sk-app .sk-listdlg-tasks.is-overdue > li { grid-template-columns: auto minmax(0, 1fr) auto 28px; }
+.sk-app .sk-listdlg-tasks .sk-pl-aside { width: 28px; min-width: 28px; min-height: 28px; padding: 0; opacity: .72; transition: opacity .15s ease, color .15s ease; }
+.sk-app .sk-listdlg-tasks .sk-pl-aside:is(:hover, :focus-visible) { opacity: 1; color: var(--sk-ink); }
+@media (hover: none) {
+  /* Phone: always fully shown, with a full-size touch target. */
+  .sk-app .sk-listdlg-tasks.is-overdue > li { grid-template-columns: auto minmax(0, 1fr) auto 44px; }
+  .sk-app .sk-listdlg-tasks .sk-pl-aside { opacity: 1; width: 44px; min-width: 44px; min-height: 44px; }
+}
+
+/* "Klarna is set aside. Undo" under the count line. */
+.sk-app .sk-listdlg .sk-pl-undo { display: flex; align-items: center; gap: var(--sk-s2); margin: 0; color: var(--sk-ink); animation: sk-pl-undo-in .22s ease both; }
+@keyframes sk-pl-undo-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+/* The fold at the bottom: same list look, set apart by a divider; rows are name · amount · Bring back. */
+.sk-app .sk-listdlg .sk-pl-asidebox { display: grid; gap: var(--sk-s2); padding-top: var(--sk-s2); border-top: 1px solid var(--sk-line); }
+.sk-app .sk-listdlg-tasks li.is-aside { grid-template-columns: minmax(0, 1fr) auto auto; }
+.sk-app .sk-listdlg-tasks li.is-aside .sk-fd-taskopen { color: var(--sk-ink-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .sk-listdlg .sk-pl-undo { animation: none; }
+  .sk-app .sk-listdlg-tasks .sk-pl-aside { transition: none; }
+}

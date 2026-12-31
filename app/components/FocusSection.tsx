@@ -1173,6 +1173,9 @@ export function FocusSection({
       cols.push(stack);
     }
   }
+  // All three folded (Randy, Dec 31): no open column to sit beside, so the folded cards share one row across the
+  // full width (wrapping when narrow) instead of squeezing into the narrow folded column.
+  const allShut = cols.length === 1 && cols[0].shut;
   const template = cols.map((c) => (c.shut ? "minmax(200px, .55fr)" : `minmax(0, ${c.weight}fr)`)).join(" ");
   const body = (
       <div id={bare ? "sk-rhythm" : undefined} className="sk-rhythm-v2" data-day={day}>
@@ -1180,8 +1183,8 @@ export function FocusSection({
         <div className="sk-rhythm-rule" role="separator">
           <span>Nutrition · Fitness · Marvel</span>
         </div>
-        <div className="sk-trio sk-rhythm sk-rhythm-areas" style={{ "--rhythm-cols": template } as CSSProperties}>
-          {cols.map((c) =>
+        <div className={`sk-trio sk-rhythm sk-rhythm-areas${allShut ? " is-all-shut" : ""}`} style={allShut ? undefined : ({ "--rhythm-cols": template } as CSSProperties)}>
+          {allShut ? cols[0].els : cols.map((c) =>
             c.shut ? (
               <div key={c.key} className="sk-rhythm-stack">
                 {c.els}

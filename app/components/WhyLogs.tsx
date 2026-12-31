@@ -225,7 +225,7 @@ export function WhyLogs({
 
 function Home({ rows, onOpen }: { rows: LogRow[]; onOpen: (key: string) => void }) {
   const groups = RHYTHM_ORDER.map((every) => ({ every, rows: rows.filter((r) => r.every === every) })).filter((g) => g.rows.length);
-  let n = 0;
+  const starts = groups.map((_, gi) => groups.slice(0, gi).reduce((sum, g) => sum + g.rows.length, 0));
   return (
     <article className="mr-journal lg-journal lg-home">
       <span className="mr-shine" aria-hidden="true" />
@@ -239,8 +239,8 @@ function Home({ rows, onOpen }: { rows: LogRow[]; onOpen: (key: string) => void 
         <span>Logged</span>
         <span />
       </div>
-      {groups.map((g) => (
-        <RhythmGroup key={g.every} every={g.every} rows={g.rows} start={(n += g.rows.length) - g.rows.length} onOpen={onOpen} />
+      {groups.map((g, gi) => (
+        <RhythmGroup key={g.every} every={g.every} rows={g.rows} start={starts[gi]} onOpen={onOpen} />
       ))}
     </article>
   );
@@ -426,7 +426,9 @@ function Elsewhere({ row, enter, onGoals }: { row: LogRow; enter: (id: SpaceId) 
 /** This round's questions. Nothing is saved until the first answer, so opening a log never leaves a blank entry. */
 function LogForm({ row, onDone }: { row: LogRow; onDone: (kept: boolean) => void }) {
   const rowRef = useRef(row);
-  rowRef.current = row;
+  useEffect(() => {
+    rowRef.current = row;
+  }, [row]);
   const itemId = useRef(row.item?.id || '');
   const saved = useRef(false);
   const [draft, setDraft] = useState<BeingEntry>(() => ({

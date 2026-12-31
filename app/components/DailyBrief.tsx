@@ -6,6 +6,7 @@ import { focusPinItems } from '../../lib/focusPins';
 import { REFRESH_EVENT } from '../../lib/syncNow';
 import { addToMix, createMix, doneInMix, endMix, groupSteps, liveMixes, loadLanes, openTaskPanel, placePin, PLAN, requestOpenMix, unpin, updatePinDetails } from '../../lib/priorityPins';
 import { useFeaturedLevels } from '../../lib/featuredLevels';
+import { useInProgress } from '../../lib/inProgress';
 import { openMoneyDue } from './MoneyPage';
 import { openPayLaterGroup } from '../../lib/finLinks';
 import type { PriorityItem } from './PriorityPanel';
@@ -242,6 +243,8 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
     // The "$ to pay by Tue" hint only stays while a payment row is still showing (pinned/cleared ones are gone).
     .map(b => b.id === 'week' && !b.rows.some(r => r.tag === '$') ? { ...b, hint: 'Next 7 days' } : b);
   const [unfold, setUnfold] = useState<Record<string, boolean>>({});
+  // In progress marks: the class a theme can draw on (the Magician's yellow number and bar).
+  const ip = useInProgress();
   const inbox = useInbox();
   const [inboxOpen, setInboxOpen] = useState(false);
   const inboxRow = inbox.length ? <li key="inbox" className="sk-brow is-today is-inbox">
@@ -278,7 +281,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
     const isNew = r.ids.some(id => !seen.includes(id));
     const open = r.plKeys ? () => openPayLaterGroup(r.plKeys!, r.plTitle) : kids ? () => setUnfold(u => ({ ...u, [r.id]: !u[r.id] })) : r.billKey ? () => openMoneyDue(r.billKey!) : r.openPin ? () => openTaskPanel(r.openPin!) : r.go && r.go !== 'money' ? () => enter(r.go as SpaceId) : undefined;
     const pinned = onList(r);
-    return <li key={r.id} className={`sk-brow${r.tone ? ` is-${r.tone}` : ''}${kids ? ' is-group' : ''}${isOpen ? ' is-open' : ''}${r.off ? ' is-off' : ''}`}>
+    return <li key={r.id} className={`sk-brow${r.tone ? ` is-${r.tone}` : ''}${kids ? ' is-group' : ''}${isOpen ? ' is-open' : ''}${r.off ? ' is-off' : ip.isOn(r.openPin) ? ' is-prog' : ''}`}>
       <div className="sk-brow-line">
         <span className="sk-btag" data-tag={r.tag}>{TAG_LABEL[r.tag]}</span>
         <button type="button" className="sk-brow-main" onClick={open} aria-expanded={kids ? isOpen : undefined} title={[r.title, r.note].filter(Boolean).join(' · ')}>
@@ -312,13 +315,13 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
               const canDrag = s.id === 'doing' && s.rows.length > 1;
               const held = canDrag && drag?.from === ri;
               const dragStyle = canDrag && drag ? ({ transform: `translateY(${held ? drag.dy : shiftOf(ri)}px)` } as CSSProperties) : undefined;
-              return <li key={r.id} className={`sk-brief-entry${r.off ? ' is-off' : ''}${canDrag ? ' sk-al-row' : ''}${held ? ' is-held' : ''}`} data-focus-priority={r.priority} style={dragStyle}>
+              return <li key={r.id} className={`sk-brief-entry${r.off ? ' is-off' : ip.isOn(r.pin) ? ' is-prog' : ''}${canDrag ? ' sk-al-row' : ''}${held ? ' is-held' : ''}`} data-focus-priority={r.priority} style={dragStyle}>
                 {canDrag ? <button type="button" className="sk-al-grip" aria-label={`Move ${r.title} (drag, or use the up and down arrow keys)`} title="Drag to reorder"
                   onPointerDown={gripDown(ri)} onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={() => { dragAt.current = null; setDrag(null); }}
                   onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); moveStep(ri, ri + (e.key === 'ArrowUp' ? -1 : 1)); } }}>
                   <svg viewBox="0 0 8 14" aria-hidden="true"><circle cx="2" cy="2" r="1.2" /><circle cx="6" cy="2" r="1.2" /><circle cx="2" cy="7" r="1.2" /><circle cx="6" cy="7" r="1.2" /><circle cx="2" cy="12" r="1.2" /><circle cx="6" cy="12" r="1.2" /></svg>
                 </button> : null}
-                {open ? <button type="button" className="sk-brief-open" onClick={open} title={[r.title, r.note, r.priority ? FOCUS_PRIORITY_LABEL[r.priority] : ''].filter(Boolean).join(' · ')}>
+                {open ? <button type="button" className="sk-brief-open" onClick={open} title={[r.title, r.note, r.priority ? FOCUS_PRIORITY_LABEL[r.priority] : '', ip.isOn(r.pin) ? 'In progress' : ''].filter(Boolean).join(' · ')}>
                   <span className="sk-brief-title">{isNew && !s.compact ? <Dot tone="needs" hint="New since you last looked" /> : null}{r.marker ? <span className="sk-brief-kind">{r.marker}</span> : null}{r.title}{r.when ? <em className="sk-brief-when">{r.when}</em> : null}</span>
                   {r.note || r.off ? <small>{[r.off, r.note].filter(Boolean).join(' · ')}</small> : null}
                 </button> : <span className="sk-brief-open"><span className="sk-brief-title">{r.title}{r.when ? <em className="sk-brief-when">{r.when}</em> : null}</span><small>{r.note}</small></span>}

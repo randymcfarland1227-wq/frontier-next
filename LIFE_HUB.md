@@ -689,3 +689,16 @@ and no way to turn a list into one task's subtasks.
   company clears one, a newer email of the same kind replaces it. Each opens the email's pop-out (`MoneyWatchHost`).
 - Nothing here changes Money's paid/overdue state or the sheet: the Mac daily check still settles bills. Xfinity Mobile
   is hidden like everywhere else (`shownInbox`).
+
+## Status updates in Daily Brief (Dec 31)
+- Randy asked for a daily "Status updates" line for things he asked to have checked, shown even when nothing changed,
+  each dismissible. What is watched lives only in the routine's prompt and his private sheet, never in this repo.
+- Shown in Do today right under Needs you (`app/components/StatusUpdates.tsx`): head line "Status updates · N checked
+  today", then one line per item = short name, "Checked today 3:40 AM", the finding. Tap a line = pop-out (finding,
+  details, newest email + Open in Gmail, earlier checks). ✕ on a line (or on the head, for all) dismisses until the next
+  day's check, with an 8 s Undo; stored in the cloud hidden list as `status::<row id>` (phone and Mac match).
+- Data path, no Worker or Apps Script change: the daily status check (a Claude routine with Gmail) appends one row per
+  item per day to the Feed tab of the private Money Watch sheet with ID `status:<item>:<YYYY-MM-DD>` (format in
+  `lib/statusRows.ts`). Mail Sync's 10-minute push already sends that tab; `parseMoneyWatch` moves `status:` rows to
+  `moneyWatch.status` so they never show as money updates or alerts. An item drops off 10 days after its last check;
+  Event `status-done` marks it settled.

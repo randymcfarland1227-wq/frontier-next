@@ -1,0 +1,43 @@
+/* Daily Brief › Do today › Status updates (StatusUpdates.tsx, Randy 12-31). Built on the Do today row parts
+   (.sk-brow, .sk-brow-kids), so every look that paints Do today paints these too. Tokens only, no typed-in colours. */
+
+/* Meaning tokens are pastel fills in most looks, too pale for a tag, so the tag takes the deep info colour. */
+#sk-brief-buckets .sk-btag[data-tag="status"] { --tg: var(--sk-tint); }
+#sk-brief-buckets .sk-brow.is-status > .sk-brow-line .sk-brow-text { font-weight: 600; }
+#sk-brief-buckets .sk-brow.is-status .sk-st-headtext { cursor: default; }
+/* The lines are always open: the point is seeing at a glance that each thing was checked. */
+#sk-brief-buckets .sk-st-lines .sk-brow-line { animation: sk-st-in .28s cubic-bezier(.22, 1, .36, 1) both; }
+#sk-brief-buckets .sk-st-lines > li:nth-child(2) .sk-brow-line { animation-delay: .04s; }
+#sk-brief-buckets .sk-st-lines > li:nth-child(3) .sk-brow-line { animation-delay: .08s; }
+#sk-brief-buckets .sk-st-line[data-state="new"] > .sk-brow-line { box-shadow: inset 3px 0 0 var(--sk-tint); }
+#sk-brief-buckets .sk-st-line[data-state="done"] > .sk-brow-line { box-shadow: inset 3px 0 0 var(--sk-done); }
+#sk-brief-buckets .sk-st-line .sk-brow-main small { white-space: normal; }
+#sk-brief-buckets .sk-st-mark { flex: none; margin-left: var(--sk-s1); padding: 0 var(--sk-s2); border-radius: 999px; font: var(--sk-caption); color: var(--sk-tint); background: color-mix(in srgb, var(--sk-tint) 16%, transparent); border: 1px solid color-mix(in srgb, var(--sk-tint) 45%, transparent); }
+#sk-brief-buckets .sk-st-line[data-state="done"] .sk-st-mark { color: var(--sk-ink); background: color-mix(in srgb, var(--sk-done) 40%, transparent); border-color: color-mix(in srgb, var(--sk-done) 70%, transparent); }
+#sk-brief-buckets .sk-st-undo { display: inline-flex; align-items: center; gap: var(--sk-s1); color: var(--sk-ink); }
+#sk-brief-buckets .sk-st-undo .sk-link { font: inherit; font-weight: 700; padding: 0; }
+@keyframes sk-st-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+/* The pop-out (shared Dialog, so it portals into .sk-app and takes every look's dialog colours). */
+.sk-app .sk-st-pop { width: min(560px, 100%); display: grid; gap: var(--sk-s3); }
+.sk-app .sk-st-pop .sk-dialog-head { margin-bottom: 0; }
+.sk-app .sk-st-pop-dot { flex: none; width: 12px; height: 12px; border-radius: 999px; background: var(--sk-ink-2); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sk-ink-2) 22%, transparent); }
+.sk-app .sk-st-pop-dot[data-state="new"] { background: var(--sk-tint); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sk-tint) 22%, transparent); }
+.sk-app .sk-st-pop-dot[data-state="done"] { background: var(--sk-done); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sk-done) 22%, transparent); }
+.sk-app .sk-st-pop-title { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sk-app .sk-st-pop-title b { font: var(--sk-headline); }
+.sk-app .sk-st-pop-title small { font: var(--sk-secondary); color: var(--sk-ink-2); }
+.sk-app .sk-st-part { display: grid; gap: var(--sk-s1); padding: var(--sk-s3) var(--sk-s4); border-radius: 12px; background: var(--sk-side); }
+.sk-app .sk-st-part h3 { margin: 0; font: var(--sk-caption); letter-spacing: .04em; text-transform: uppercase; color: var(--sk-ink-2); }
+.sk-app .sk-st-part p { margin: 0; font: var(--sk-body); color: var(--sk-ink); }
+.sk-app .sk-st-part p.sk-st-detail { font: var(--sk-secondary); white-space: pre-line; }
+.sk-app .sk-st-part .sk-btn { justify-self: start; margin-top: var(--sk-s1); }
+.sk-app .sk-st-earlier { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sk-s1); }
+.sk-app .sk-st-earlier li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: var(--sk-s2); font: var(--sk-secondary); color: var(--sk-ink); }
+.sk-app .sk-st-earlier li span:first-child { color: var(--sk-ink-2); }
+.sk-app .sk-st-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sk-s2); }
+.sk-app .sk-st-foot > span { flex: 1 1 220px; font: var(--sk-secondary); color: var(--sk-ink-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  #sk-brief-buckets .sk-st-lines .sk-brow-line { animation: none; }
+}

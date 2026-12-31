@@ -14,43 +14,95 @@
      crimson       needs you, late            teal   habits       white     words
    Type: Sora for titles and figures (wide, modern, bright), Manrope for everything you read. One pairing everywhere. */
 
-/* ── Scenery (camelotScene.ts draws the moving light, stars and shooting stars into the canvas) ── */
+/* ── Scenery (fourth take, Randy 2026-12-30: "a rich background color or animations… inspiring"). camelotScene.ts
+   draws the stars, the wheeling Wain, birds and motes into the canvas; everything here glides on transform/opacity. ── */
 html[data-pack="camelot"] .sk-app .tp-camelot {
-  display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: #05070d;
+  display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: var(--cmx-deep);
+  /* canvas colours, read by camelotScene.ts as "r,g,b" */
+  --cmx-star: 232,238,255; --cmx-glow: 150,180,255; --cmx-mote: 255,226,160; --cmx-bird: 26,20,52; --cmx-wain: 255,214,120;
+  --cmx-deep: #071033;
 }
+.sk-app .tp-camelot > * { position: absolute; pointer-events: none; }
+/* the sky itself: day = deep azure high up, rose and gold at the horizon; night = sapphire into royal violet */
+.sk-app .tp-camelot > .cm-sky { inset: 0; background: linear-gradient(180deg, #0a2a8a 0%, #1f5ad0 34%, #6c7fe0 56%, #f08a6a 70%, #ffc65a 76%, #ffd98a 80%); }
+.sk-app .tp-camelot[data-mode="night"] > .cm-sky {
+  background: radial-gradient(70% 55% at 42% 74%, #3a3ab8b3, transparent 70%),
+    linear-gradient(180deg, #050a2e 0%, #0c1a6b 38%, #2a1f8f 62%, #4b2a9e 74%, #1b2c86 82%);
+}
+/* day: the real Tintagel sunrise, made vivid; its clouds stay real */
 .sk-app .tp-camelot > .cm-photo {
-  position: absolute; inset: -6%; background: center 46% / cover no-repeat; transform-origin: 41% 47%;
-  opacity: 0; transition: opacity 1.4s ease; animation: cm-pan 38s ease-in-out infinite alternate;
+  inset: -6%; background: center 46% / cover no-repeat; transform-origin: 41% 47%; opacity: 0; transition: opacity 1.4s ease;
+  animation: cm-pan 40s ease-in-out infinite alternate; filter: saturate(1.45) contrast(1.08);
 }
 .sk-app .tp-camelot > .cm-photo.is-in { opacity: 1; }
-.sk-app .tp-camelot[data-mode="night"] > .cm-photo { background-position: center 30%; filter: saturate(1.15) brightness(.9); animation-duration: 60s; }
-.sk-app .tp-camelot > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; }
-/* sun rays turning out of the real sun in the photo (day) */
+.sk-app .tp-camelot[data-mode="night"] > .cm-photo { display: none; }
+/* colour the brown haze: azure above, gold kept low (the photo's own light shows through) */
+.sk-app .tp-camelot > .cm-tint { inset: 0; mix-blend-mode: color; opacity: .62; background: linear-gradient(180deg, #1550d8 0%, #2f6ae0 36%, #9a7ae0 52%, #ff9a50 64%, #ffb640 72%, #1d3fa0 84%); }
+.sk-app .tp-camelot[data-mode="night"] > .cm-tint { display: none; }
+/* night: the headland and the sea from the same photo, under the Moon */
+.sk-app .tp-camelot > .cm-land { left: 0; right: 0; bottom: 0; height: 32vh; background: center bottom / 100% 100% no-repeat; display: none; filter: brightness(.34) saturate(.7) hue-rotate(185deg); }
+.sk-app .tp-camelot[data-mode="night"] > .cm-land { display: block; }
+.sk-app .tp-camelot > .cm-moon {
+  display: none; left: 42%; top: 22%; width: 74px; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%;
+  background: radial-gradient(circle at 42% 40%, #fffef4 0 40%, #f2ecd2 62%, #dcd3b4 100%);
+  box-shadow: 0 0 40px 10px #fff6d659, 0 0 160px 60px #8e9cff33;
+}
+.sk-app .tp-camelot[data-mode="night"] > .cm-moon { display: block; }
+/* the Moon's path on the water, shimmering */
+.sk-app .tp-camelot > .cm-path {
+  display: none; left: 42%; bottom: 0; width: 15vw; height: 30vh; translate: -50% 0; mix-blend-mode: screen; transform-origin: 50% 0;
+  background: repeating-linear-gradient(180deg, #fff3cf00 0 5px, #fff3cf8c 5px 6px, #fff3cf00 6px 11px);
+  -webkit-mask-image: radial-gradient(50% 100% at 50% 0%, #000 0%, transparent 100%); mask-image: radial-gradient(50% 100% at 50% 0%, #000 0%, transparent 100%);
+  animation: cm-shimmer 3.2s ease-in-out infinite alternate;
+}
+.sk-app .tp-camelot[data-mode="night"] > .cm-path { display: block; }
+/* sun rays turning out of the real sun (day) */
 .sk-app .tp-camelot > .cm-rays {
-  position: absolute; left: 41%; top: 44%; width: 240vmax; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; mix-blend-mode: screen; z-index: 1;
-  background: repeating-conic-gradient(from 0deg, #fff1c838 0deg 1.8deg, transparent 1.8deg 6.5deg);
+  left: 41%; top: 44%; width: 240vmax; aspect-ratio: 1; transform: translate(-50%, -50%); mix-blend-mode: screen;
+  background: repeating-conic-gradient(from 0deg, #fff1c84d 0deg 1.8deg, transparent 1.8deg 6.5deg);
   -webkit-mask-image: radial-gradient(closest-side, #000 3%, transparent 62%); mask-image: radial-gradient(closest-side, #000 3%, transparent 62%);
   animation: cm-spin 90s linear infinite;
 }
 .sk-app .tp-camelot[data-mode="night"] > .cm-rays { display: none; }
-/* the light itself, breathing */
 .sk-app .tp-camelot > .cm-glow {
-  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; z-index: 1; animation: cm-breathe 7s ease-in-out infinite alternate;
-  background: radial-gradient(30% 36% at 41% 44%, #ffe9b880, transparent 70%), radial-gradient(60% 30% at 50% 100%, #ffb86a26, transparent 70%);
+  inset: 0; mix-blend-mode: screen; animation: cm-breathe 7s ease-in-out infinite alternate;
+  background: radial-gradient(30% 36% at 41% 44%, #ffe2a0a6, transparent 70%), radial-gradient(60% 30% at 50% 100%, #ff9a5a33, transparent 70%);
 }
-.sk-app .tp-camelot[data-mode="night"] > .cm-glow {
-  background: radial-gradient(50% 36% at 28% 8%, #3b8fe02e, transparent 70%), radial-gradient(40% 30% at 80% 20%, #8a6ff026, transparent 70%);
-  animation-duration: 11s;
-}
-/* only a light vignette at the very edges, so the sky stays bright behind the glass */
-.sk-app .tp-camelot::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
-  background: radial-gradient(140% 110% at 45% 40%, transparent 62%, #04060c8c 100%);
-}
-html[data-scrolling] .sk-app .tp-camelot > :is(.cm-photo, .cm-rays) { animation-play-state: paused; }
+.sk-app .tp-camelot[data-mode="night"] > .cm-glow { background: radial-gradient(26% 30% at 42% 22%, #c9d2ff3d, transparent 70%), radial-gradient(40% 30% at 85% 12%, #8a6ff033, transparent 70%); animation-duration: 11s; }
+/* sea mist drifting along the water, two banks at different speeds */
+.sk-app .tp-camelot > .cm-mist { left: -30%; width: 160%; height: 22vh; bottom: 12vh; opacity: .55; animation: cm-drift 70s ease-in-out infinite alternate;
+  background: radial-gradient(28% 50% at 20% 60%, #fff2dd80, transparent 70%), radial-gradient(22% 40% at 55% 50%, #ffe6c466, transparent 70%), radial-gradient(30% 46% at 85% 60%, #fff2dd73, transparent 70%); }
+.sk-app .tp-camelot > .cm-mist.is-b { bottom: 4vh; height: 18vh; opacity: .4; animation-duration: 95s; animation-direction: alternate-reverse; }
+.sk-app .tp-camelot[data-mode="night"] > .cm-mist { opacity: .3; filter: hue-rotate(200deg) brightness(.75); }
+.sk-app .tp-camelot > canvas { inset: 0; width: 100%; height: 100%; display: block; }
+/* every page but Home: the stone itself, with the sword in it, under a slowly sweeping shaft of light */
+.sk-app .tp-camelot > .cm-relic { display: none; right: 4vw; bottom: 0; width: min(30vw, 420px); height: 92vh; }
+.sk-app:not([data-page="home"]) .tp-camelot > .cm-relic { display: block; }
+.sk-app:not([data-page="home"]) .tp-camelot > :is(.cm-rays, .cm-path) { opacity: .45; }
+.sk-app .tp-camelot .cm-relic > * { position: absolute; }
+.sk-app .tp-camelot .cm-relic-stone { left: 0; bottom: 4vh; width: 100%; filter: drop-shadow(0 18px 30px #02041ab3); }
+.sk-app .tp-camelot[data-mode="night"] .cm-relic-stone { filter: drop-shadow(0 18px 30px #02041ab3) brightness(.62) saturate(.8); }
+.sk-app .cmw-sky[data-mode="night"] ~ .cmw-relic .cmw-stone { filter: drop-shadow(0 6px 14px #02041ab3) brightness(.7); }
+.sk-app .tp-camelot .cm-relic-sword { left: 50%; bottom: calc(4vh + min(30vw, 420px) * .36); width: 15%; translate: -50% 0; overflow: hidden; height: 80vh; }
+.sk-app .tp-camelot .cm-relic-sword > img { position: absolute; left: 0; bottom: -18%; width: 100%; filter: drop-shadow(0 0 14px #ffe6a873) brightness(1.08); }
+.sk-app .tp-camelot[data-mode="night"] .cm-relic-sword > img { filter: drop-shadow(0 0 16px #b8c6ff80) brightness(.95); }
+/* a glint running down the steel every few seconds */
+.sk-app .tp-camelot .cm-glint { left: 0; right: 0; top: 0; height: 18%; background: linear-gradient(180deg, transparent, #ffffffe6 50%, transparent); mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 45% 55%, transparent 70%); mask-image: linear-gradient(90deg, transparent 30%, #000 45% 55%, transparent 70%);
+  animation: cm-glint 7s ease-in-out infinite; transform: translateY(-120%); }
+.sk-app .tp-camelot .cm-shaft { left: -40%; width: 180%; top: -10vh; height: 110vh; transform-origin: 50% 0; mix-blend-mode: screen; animation: cm-sway 16s ease-in-out infinite alternate;
+  background: linear-gradient(180deg, #fff0c45c 0%, #ffe2a02e 60%, transparent 92%);
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); }
+.sk-app .tp-camelot[data-mode="night"] .cm-shaft { background: linear-gradient(180deg, #d8dcff4d 0%, #b8c2ff24 60%, transparent 92%); }
+html[data-scrolling] .sk-app .tp-camelot > :is(.cm-photo, .cm-rays, .cm-mist) { animation-play-state: paused; }
 @keyframes cm-pan { from { transform: scale(1.02) translate3d(-1.2%, .6%, 0); } to { transform: scale(1.1) translate3d(1.4%, -1.2%, 0); } }
 @keyframes cm-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 @keyframes cm-breathe { from { opacity: .55; } to { opacity: 1; } }
+@keyframes cm-drift { from { transform: translate3d(-6%, 0, 0); } to { transform: translate3d(10%, -1.5vh, 0); } }
+@keyframes cm-shimmer { from { opacity: .55; transform: scaleX(.9); } to { opacity: 1; transform: scaleX(1.12); } }
+@keyframes cm-glint { 0%, 62% { transform: translateY(-120%); } 88%, 100% { transform: translateY(620%); } }
+@keyframes cm-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .sk-app .tp-camelot > *, .sk-app .tp-camelot .cm-relic > *, .sk-app .tp-camelot .cm-relic-sword > * { animation: none !important; } }
 
 /* ── Palette and type (the same deep glass in day and night) ── */
 html[data-pack="camelot"] .sk-app {
@@ -58,7 +110,7 @@ html[data-pack="camelot"] .sk-app {
   --cm-gold: #f7bd52; --cm-gold-hi: #ffdc8f; --cm-teal: #35c2b8; --cm-ink: #f7f8fb; --cm-ink-2: #d7deeb;
   --cm-font-title: "Sora", "Manrope", system-ui, sans-serif;
   --cm-font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --cm-glass: linear-gradient(180deg, #0f1a3385 0%, #0a122699 100%);
+  --cm-glass: linear-gradient(180deg, #14247091 0%, #0c1752a6 100%);
   --cm-rim-hi: linear-gradient(90deg, transparent, #ffd98ab3 30%, #8cc6ffb3 70%, transparent);
   --cm-shadow: 0 18px 50px #00000059, 0 2px 8px #00000040;
   --cm-r: 18px;
@@ -66,7 +118,7 @@ html[data-pack="camelot"] .sk-app {
 html[data-pack="camelot"] .frontier-shell[data-color-mode] .sk-app {
   --tp-base: #05070d; --tp-bg: #05070d;
   --tp-side: #070b16;
-  --tp-side-paint: linear-gradient(180deg, #0b1326c7 0%, #070c1ad1 100%);
+  --tp-side-paint: linear-gradient(180deg, #0d1a5cc7 0%, #0a1040d6 100%);
   --tp-side-tx: #f7f8fb; --tp-side-edge: #ffffff14;
   --tp-side-glow: 1px 0 0 #ffffff14, 12px 0 40px #0000004d;
   --tp-nav-on: linear-gradient(90deg, #4aa3ff40, #4aa3ff14); --tp-nav-on-tx: #ffffff; --tp-accent: #f7bd52;
@@ -75,7 +127,7 @@ html[data-pack="camelot"] .frontier-shell[data-color-mode] .sk-app {
   --tp-ro-base: #0a1226; --tp-ro-mix: 30%; --tp-ro-tx: #f7f8fb; --tp-ro-shadow: #00000059;
   --tp-t1: #f0525a; --tp-t2: #3fbf73; --tp-t3: #4aa3ff; --tp-t4: #f7bd52; --tp-t5: #35c2b8;
   --tp-head-tx: #f7f8fb; --tp-head-glow: 0 1px 12px #00000080;
-  --sk-page: #05070d; --sk-grid: #0a1226; --sk-paper: #0d1730; --sk-side: #070b16; --sk-wash: #05070d26;
+  --sk-page: #05070d; --sk-grid: #0a1226; --sk-paper: #101c58; --sk-side: #070b16; --sk-wash: #05070d26;
   --sk-ink: #f7f8fb; --sk-ink-2: #d7deeb; --sk-line: #ffffff1f; --sk-hover: #ffffff12;
   --sk-tint: #8cc6ff; --sk-edge: #ffffff26; --sk-alert: #f0525a; --sk-alert-ink: #ffd0d3; --sk-on-fill: #05070d;
   --sk-needs: #f0525a; --sk-needs-soft: #f0525a29; --sk-done: #3fbf73; --sk-open: #4aa3ff; --sk-habit: #35c2b8;
@@ -92,6 +144,17 @@ html[data-pack="camelot"] .frontier-shell[data-color-mode] .sk-app {
   --sk-plan: #c8d2e0; --sk-shop: #ffdc8f; --sk-sub: #a6e3bb;
   color-scheme: dark;
 }
+
+/* by day the glass turns sunlit azure (still deep enough for white words), never the lavender-grey of a pale sky
+   seen through blur; night keeps the sapphire above */
+html[data-pack="camelot"][data-theme="light"] .frontier-shell[data-color-mode] .sk-app {
+  --cm-glass: linear-gradient(180deg, #1a44b0d4 0%, #12328ede 100%);
+  --tp-side-paint: linear-gradient(180deg, #173fa8d1 0%, #10308ad9 100%);
+  --sk-paper: #153a9e; --tp-ro-base: #12328e;
+}
+html[data-pack="camelot"][data-theme="light"] .frontier-shell .sk-app .sk-main { background: linear-gradient(180deg, #0a26828c 0%, #0a2682a6 100%) !important; }
+html[data-pack="camelot"][data-theme="light"] .frontier-shell .sk-app :is(.sk-link, a:not(.sk-btn)) { color: #d4e8ff !important; }
+html[data-pack="camelot"][data-theme="light"] .frontier-shell .sk-app[data-page="home"] .sk-main { background: transparent !important; }
 
 /* one type pairing everywhere: Manrope to read, Sora for titles, figures and names */
 html[data-pack="camelot"] .sk-app,
@@ -146,8 +209,8 @@ html[data-pack="camelot"] .sk-app .sk-tabbar { border-top: 1px solid #ffffff1a !
 html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero {
   position: relative; isolation: isolate; clip-path: none !important; overflow: visible !important;
   border: 1px solid #ffffff1f !important; border-radius: var(--cm-r) !important; box-shadow: var(--cm-shadow) !important;
-  background: var(--cm-glass) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  /* the header is a window onto the living sky (CamelotBits.tsx); its scrim lives inside the window (.cmw::after) */
+  background: #08114a !important;
 }
 html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-page="home"] .sk-hero::after {
   content: ""; position: absolute; left: 24px; right: 24px; top: -1px; height: 1px; pointer-events: none; z-index: 1;
@@ -164,7 +227,8 @@ html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk
   border: 1px solid color-mix(in srgb, var(--skf) 45%, #ffffff1f) !important; border-radius: 14px !important;
   background:
     radial-gradient(120% 90% at 20% 0%, color-mix(in srgb, var(--skf) 42%, transparent) 0%, transparent 70%),
-    linear-gradient(180deg, #ffffff12, #ffffff05) !important;
+    linear-gradient(180deg, #0c1b62e0, #08124ad6) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--skf) 60%, #fff), 0 8px 22px #00000040 !important;
   transition: transform .25s ease, box-shadow .3s ease;
 }
@@ -179,7 +243,9 @@ html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk
 html[data-pack="camelot"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-hero .sk-ro .sk-ro-note { color: var(--cm-ink-2) !important; }
 html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-ro-top { font-weight: 600 !important; letter-spacing: .01em; text-transform: none; }
 html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-figure { font-weight: 600 !important; }
-html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter { background: #ffffff1f !important; border-radius: 99px !important; clip-path: none !important; height: 5px; }
+/* each meter is a blade: the steel fills with light toward its point */
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter { position: relative; overflow: visible; background: linear-gradient(180deg, #ffffff38, #ffffff14) !important; border-radius: 0 !important; height: 6px;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%) !important; }
 html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-meter i { background: linear-gradient(90deg, color-mix(in srgb, var(--skf) 70%, #fff), #fff) !important; box-shadow: 0 0 8px color-mix(in srgb, var(--skf) 60%, transparent); border-radius: 99px; }
 html[data-pack="camelot"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(2) { --cm-i: 1; }
 html[data-pack="camelot"] .sk-app .sk-hero .sk-readouts > .sk-ro:nth-child(3) { --cm-i: 2; }
@@ -387,7 +453,7 @@ html[data-pack="camelot"] .frontier-shell[data-color-mode] .sk-app .sk-seg.sk-se
 }
 
 /* ── Every page shows the sky: the page itself is clear, with a soft wash so words read over a bright sunrise ── */
-html[data-pack="camelot"] .frontier-shell .sk-app .sk-main { background: linear-gradient(180deg, #05070d66 0%, #05070d80 100%) !important; }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-main { background: linear-gradient(180deg, #060c3a4d 0%, #060c3a73 100%) !important; }
 html[data-pack="camelot"] .frontier-shell .sk-app[data-page="home"] .sk-main { background: transparent !important; }
 /* Money's own bars, strips and tiles become the same glass as everything else */
 html[data-pack="camelot"] .frontier-shell .sk-app :is(.mnx-tabs, .mnx-subbar, .mnx-tiles, .cs-card, .dbt-sum, .mny-card, .mnx-card) {
@@ -414,3 +480,65 @@ html[data-pack="camelot"] .frontier-shell[data-color-mode] .sk-app .sk-seg.sk-to
 @media (prefers-reduced-motion: reduce) {
   .sk-app .tp-camelot > :is(.cm-photo, .cm-rays, .cm-glow), html[data-pack="camelot"] .sk-app .sk-hero .sk-ro::after { animation: none !important; }
 }
+
+/* ══ The header window (CamelotBits.tsx): the sky, sharp; the sword in its stone on the right, rising as tasks get
+   done; Malory's gold letters beside it. Sits behind the header's words (z -1 inside the isolated hero). ══ */
+.sk-app .cmw { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero > .cmw { position: absolute !important; inset: 0 !important; z-index: -1 !important; margin: 0 !important; }
+.sk-app .cmw > * { position: absolute; }
+/* a deep scrim on the left keeps the words clear; the right stays open sky around the sword */
+.sk-app .cmw::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, #08114af2 0%, #08114ad1 36%, #08114a80 56%, #08114a1a 74%, #08114a00 84%); }
+html[data-pack="camelot"] .sk-app .cmw > .tp-camelot.cmw-sky { position: absolute; inset: 0; z-index: 0; display: block; }
+.sk-app .cmw-sky > .cm-relic { display: none !important; }
+/* by day the sun comes up right behind the sword, away from the words */
+.sk-app .cmw-sky > .cm-photo { background-size: 190% auto; background-position: 0% 42%; animation-duration: 60s; filter: saturate(1.5) contrast(1.1) brightness(.78); }
+.sk-app .cmw-sky > .cm-rays { opacity: .3; }
+.sk-app .cmw-sky:not([data-mode="night"]) ~ .cmw-relic > .cm-shaft { opacity: .5; }
+.sk-app .cmw-sky > :is(.cm-rays) { left: 84%; top: 62%; }
+.sk-app .cmw-sky > .cm-glow { background: radial-gradient(10% 46% at 84% 64%, #ffe2a080, transparent 70%) !important; }
+.sk-app .cmw-sky > .cm-land { height: 46%; }
+.sk-app .cmw-sky > .cm-moon { left: 93%; top: 30%; width: 22px; }
+.sk-app .cmw-sky > .cm-path { left: 93%; width: 60px; height: 40%; }
+.sk-app .cmw-sky > .cm-mist { height: 40%; bottom: 0; }
+/* the sword in the stone */
+.sk-app .cmw-relic { right: 82px; bottom: 2px; width: 96px; height: 100%; z-index: 2; }
+.sk-app .cmw-relic > * { position: absolute; }
+.sk-app .cmw-relic > .cm-shaft { left: -40%; width: 180%; top: -30%; height: 130%; transform-origin: 50% 0; mix-blend-mode: screen; animation: cm-sway 14s ease-in-out infinite alternate;
+  background: linear-gradient(180deg, #fff0c400 0%, #fff0c466 30%, #ffe2a02e 75%, transparent 100%); clip-path: polygon(42% 0, 58% 0, 92% 100%, 8% 100%); }
+.sk-app .cmw-stone { left: 0; bottom: 0; width: 100%; filter: drop-shadow(0 6px 14px #02041ab3); }
+/* the blade stands in the stone; --rise (0 to 1: share of today's tasks done) lifts it out */
+.sk-app .cmw-sword { left: 50%; bottom: 36px; width: 15px; height: 140px; translate: -50% 0; overflow: hidden; }
+.sk-app .cmw-sword > img { position: absolute; left: 0; width: 100%; bottom: calc(-38px + var(--rise, 0) * 36px); transition: bottom 1.6s cubic-bezier(.2, .8, .2, 1);
+  filter: drop-shadow(0 0 5px #ffe6a8cc) brightness(1.12); }
+.sk-app .cmw-relic.is-drawn .cmw-sword > img { filter: drop-shadow(0 0 10px #fff4c8) drop-shadow(0 0 24px #ffd06a) brightness(1.2); }
+.sk-app .cmw-sword > .cm-glint { position: absolute; left: 0; right: 0; top: 0; height: 22%; background: linear-gradient(180deg, transparent, #ffffffeb 50%, transparent); mix-blend-mode: screen;
+  animation: cm-glint 6s ease-in-out infinite; transform: translateY(-120%); }
+html[data-pack="camelot"] .sk-app .tp-camelot[data-mode="night"] ~ .cmw-relic .cmw-sword > img { filter: drop-shadow(0 0 8px #c8d2ff) brightness(1); }
+html[data-pack="camelot"] .sk-app .tp-camelot[data-mode="night"] ~ .cmw-relic > .cm-shaft { background: linear-gradient(180deg, #d8dcff00 0%, #d8dcff59 30%, #b8c2ff24 75%, transparent 100%); }
+/* Malory's gold letters, beside the stone, on a soft pool of deep blue so they read over the brightest dawn */
+.sk-app .cmw-words::before { content: ""; position: absolute; inset: -14px -18px -10px -40px; z-index: -1; background: radial-gradient(closest-side, #0a1a5ccc, #0a1a5c66 60%, transparent); }
+.sk-app .cmw-words { right: 196px; bottom: 12px; width: 250px; margin: 0; z-index: 2; isolation: isolate; text-align: right;
+  font: italic 500 11.5px/1.4 var(--cm-font-title) !important; color: #ffe3a1 !important; letter-spacing: .01em; text-shadow: 0 0 10px #08114a, 0 0 4px #08114a, 0 0 2px #08114a; }
+.sk-app .cmw-words > span { display: block; margin-top: 2px; font: 600 9.5px/1.3 var(--cm-font-body) !important; font-style: normal !important; letter-spacing: .14em; text-transform: uppercase; color: #ffe9b8 !important; }
+@media (max-width: 1180px) { .sk-app .cmw-words { display: none; } }
+@media (max-width: 760px) { .sk-app .cmw-relic { right: 12px; top: 0; bottom: auto; width: 70px; height: 118px; } .sk-app .cmw-sword { bottom: 26px; height: 96px; width: 11px; } .sk-app .cmw-sword > img { bottom: calc(-28px + var(--rise, 0) * 26px); } }
+@media (prefers-reduced-motion: reduce) { .sk-app .cmw-relic > *, .sk-app .cmw-sword > * { animation: none !important; transition: none !important; } }
+
+/* ── Words over the open sky (contrast measured on the real pixels, 2026-12-30) ── */
+/* the day line sits on a pane of deep glass, so its hours read over the brightest dawn */
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-dl { background: linear-gradient(180deg, #0a1a5cbf, #08114ad1) !important; border-color: #ffffff26 !important;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-dl :is(.sk-dl-marks span, .sk-dl-sun) { color: #e3e9fb !important; opacity: 1 !important; }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-ro .sk-figure i { color: #b4bce0 !important; opacity: 1 !important; }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-hero .sk-hero-actions .sk-btn.is-prominent { background: linear-gradient(180deg, #2468cf, #1a52b4) !important; }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-seg button[aria-pressed="true"] .sk-tabn { background: #04101f !important; color: #ffffff !important; }
+html[data-pack="camelot"] .frontier-shell .sk-app :is(.map-card-name span, .ws-block h2 span) { color: var(--cm-ink-2) !important; opacity: 1 !important; }
+html[data-pack="camelot"] .frontier-shell .sk-app .sk-brow-focus { color: #d4e8ff !important; }
+/* the dashboard's Sword panel: dark ink on its gold head */
+html[data-pack="camelot"] .frontier-shell .sk-app .hb-panel:has(.cm-stage) > .hb-head :is(.hb-title-t, .hb-meta, .hb-fold, .hb-grip) { color: #1a1204 !important; opacity: 1 !important; }
+/* phone: the header is tall and narrow, so the whole of it gets the deep scrim, lighter at the top right where the sword stands */
+@media (max-width: 760px) {
+  .sk-app .cmw::after { background: radial-gradient(50% 30% at 100% 0%, #08114a26, transparent 100%), linear-gradient(180deg, #08114ab8 0%, #08114ad9 100%); }
+}
+html[data-pack="camelot"] .frontier-shell .sk-app :is(.sk-bucket-hint, .sk-all-boxh span) { color: var(--cm-ink-2) !important; opacity: 1 !important; }

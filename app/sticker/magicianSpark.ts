@@ -13,6 +13,9 @@ const JEWEL = [[251, 224, 138], [240, 190, 60], [224, 68, 42], [80, 130, 240], [
 const GOLD = JEWEL[0], GLOW = [255, 236, 190], WARM = [255, 214, 140], WHITE = [255, 248, 226];
 const rgba = (c: number[], a: number) => "rgba(" + c.join(",") + "," + a + ")";
 type Ring = { x: number; y: number; age: number };
+/** A rose petal from his arbour: falls and turns, crimson for what was needing you. */
+type Petal = { x: number; y: number; vx: number; vy: number; rot: number; spin: number; age: number; life: number; s: number };
+const ROSE = [234, 58, 79], ROSE_HI = [255, 122, 120];
 
 export function installMagicianSpark(app: HTMLElement): () => void {
   const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -21,8 +24,9 @@ export function installMagicianSpark(app: HTMLElement): () => void {
   cv.setAttribute("aria-hidden", "true");
   app.appendChild(cv);
   const g = cv.getContext("2d")!;
-  let bits: Bit[] = [];
-  let rings: Ring[] = [];
+  const bits: Bit[] = [];
+  const rings: Ring[] = [];
+  const petals: Petal[] = [];
   let raf = 0, last = 0;
   let dpr = 1;
 
@@ -44,6 +48,9 @@ export function installMagicianSpark(app: HTMLElement): () => void {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
       const sp = 90 + Math.random() * 150;
       bits.push({ x, y, px: x, py: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, age: 0, life: 0.55 + Math.random() * 0.45, w: 1.2 + Math.random() * 1.3, hot: i % 3 === 0, col: JEWEL[i % JEWEL.length] });
+    }
+    for (let i = 0; i < 5; i++) {
+      petals.push({ x: x + (Math.random() - 0.5) * 20, y, vx: (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 60, rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * 7, age: 0, life: 1.4 + Math.random() * 0.6, s: 4 + Math.random() * 3 });
     }
     if (!raf) { last = 0; raf = requestAnimationFrame(loop); }
   }
@@ -94,7 +101,23 @@ export function installMagicianSpark(app: HTMLElement): () => void {
       g.beginPath(); g.moveTo(b.px, b.py); g.lineTo(b.x, b.y); g.stroke();
     }
     g.globalCompositeOperation = "source-over";
-    if (bits.length || rings.length) raf = requestAnimationFrame(loop);
+    // the petals: drawn after the light so they read as solid, falling and turning as they go
+    for (let i = petals.length - 1; i >= 0; i--) {
+      const q = petals[i];
+      q.age += dt;
+      if (q.age > q.life) { petals.splice(i, 1); continue; }
+      q.vx *= 1 - 1.5 * dt; q.vy += 160 * dt; q.vy *= 1 - 1.2 * dt;
+      q.x += (q.vx + Math.sin(q.age * 5 + q.rot) * 30) * dt; q.y += q.vy * dt; q.rot += q.spin * dt;
+      const l = Math.min(1, (q.life - q.age) / 0.4);
+      g.save();
+      g.translate(q.x, q.y); g.rotate(q.rot); g.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(q.age * 4 + q.rot)));
+      const f = g.createLinearGradient(-q.s, 0, q.s, 0);
+      f.addColorStop(0, rgba(ROSE, 0.95 * l)); f.addColorStop(1, rgba(ROSE_HI, 0.95 * l));
+      g.fillStyle = f;
+      g.beginPath(); g.ellipse(0, 0, q.s, q.s * 0.62, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+    if (bits.length || rings.length || petals.length) raf = requestAnimationFrame(loop);
     else { raf = 0; g.clearRect(0, 0, cv.width, cv.height); }
   }
 

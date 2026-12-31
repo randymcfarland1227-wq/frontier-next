@@ -7,6 +7,7 @@ import { ListHead } from "../sticker/kit";
 import { OPEN_PL_GROUP_EVENT, openBillPop, requestPayBill, type PayLaterGroupOpts } from "../../lib/finLinks";
 import type { BillDue } from "../../lib/schedule";
 import { BILL_FOLDS } from "../../lib/dailyBrief";
+import { billListRows } from "../../lib/billListRows";
 import { useHiddenItems } from "../../lib/siteMoves";
 import { bringBack, isSetAside, setAside } from "../../lib/overdueSetAside";
 import { readSaved, writeSaved } from "../../lib/storage";
@@ -51,20 +52,11 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
   if (!view) return null;
   const close = () => setView(null);
   const overdue = view.scope === "overdue";
-  const all = view.keys
-    .map((k) => {
-      const due = bills.find((b) => b.key === k);
-      return { k, due, paid: Boolean(paidAt[k]) || !due };
-    })
-    // Oldest first, so the furthest-overdue one leads (Randy 12-10).
-    .sort((a, b) => (a.due?.due || "9999").localeCompare(b.due?.due || "9999"));
+  // Paid bills leave the list as soon as they're marked paid (Randy 12-31); the payment stays in Money.
   // Overdue list only: bills Randy set aside with the ✕ leave the list, its counts and total, and wait in the
-  // "Set aside" fold at the bottom (Randy 12-31). Nothing changes in Money; a paid one is just paid.
-  const isAside = (r: (typeof all)[number]) => overdue && !r.paid && isSetAside(hidden, r.k);
-  const asideRows = all.filter(isAside);
-  const rows = all.filter((r) => !isAside(r));
-  const left = rows.filter((r) => !r.paid);
-  const total = left.reduce((t, r) => t + (r.due?.bill.amount || 0), 0);
+  // "Set aside" fold at the bottom (Randy 12-31). Nothing changes in Money.
+  const { rows, aside: asideRows, paid: paidCount } = billListRows(view.keys, bills, paidAt, (k) => overdue && isSetAside(hidden, k));
+  const total = rows.reduce((t, r) => t + (r.due.bill.amount || 0), 0);
   type Row = (typeof rows)[number];
   const toggleAside = () => {
     writeSaved(ASIDE_OPEN_KEY, !asideOpen);
@@ -73,20 +65,18 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
   // Pay laters, rent, credit cards, cash advances and subscriptions each stay one row (with its own total) that opens their own list
   // (rent: Randy 12-10; the rest: Randy 12-17). Its list keeps the set-aside ones too, so they can be brought back from inside it.
   const folds = BILL_FOLDS
-    .map(([, title, test]) => ({ title, test: (r: Row) => Boolean(r.due && test(r.due)), list: view.title === title ? [] : rows.filter((r) => Boolean(r.due && test(r.due))), keys: all.filter((r) => Boolean(r.due && test(r.due))).map((r) => r.k) }))
+    .map(([, title, test]) => ({ title, test: (r: Row) => test(r.due), list: view.title === title ? [] : rows.filter((r) => test(r.due)), keys: [...rows, ...asideRows].filter((r) => test(r.due)).map((r) => r.k) }))
     .filter((g) => g.list.length >= 2)
-    .map((g) => {
-      const open = g.list.filter((r) => !r.paid);
-      return { ...g, open, total: open.reduce((t, r) => t + (r.due?.bill.amount || 0), 0), first: open[0]?.due };
-    });
+    .map((g) => ({ ...g, total: g.list.reduce((t, r) => t + (r.due.bill.amount || 0), 0), first: g.list[0].due }));
   type Fold = (typeof folds)[number];
   const shown = rows.filter((r) => !folds.some((g) => g.test(r)));
   // One list in date order: a folded group sits where its oldest open bill would, and reads that bill's days.
   const when = (d: BillDue) => (d.days < 0 ? `${-d.days}d overdue` : d.days === 0 ? "due today" : whenAhead(d));
-  const entries: ({ fold: Fold; at: string; paid: boolean } | { row: Row; at: string; paid: boolean })[] = [
-    ...folds.map((fold) => ({ fold, at: fold.first?.due || "9999", paid: !fold.open.length })),
-    ...shown.map((row) => ({ row, at: row.due?.due || "9999", paid: row.paid })),
-  ].sort((a, b) => Number(a.paid) - Number(b.paid) || a.at.localeCompare(b.at));
+  const entries: ({ fold: Fold; at: string } | { row: Row; at: string })[] = [
+    ...folds.map((fold) => ({ fold, at: fold.first.due })),
+    ...shown.map((row) => ({ row, at: row.due.due })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  const all = paidCount + rows.length;
   return (
     <Dialog label={view.title} onClose={close} className="sk-listdlg">
       <header className="sk-dialog-head">
@@ -101,7 +91,7 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
         </button>
       </header>
       <p className="sk-sec">
-        {rows.length - left.length} of {rows.length} paid{total ? ` · ${usd(total)} left` : ""}{asideRows.length ? ` · ${asideRows.length} set aside` : ""}
+        {paidCount} of {all} paid{total ? ` · ${usd(total)} left` : ""}{asideRows.length ? ` · ${asideRows.length} set aside` : ""}
       </p>
       {undo ? (
         <p className="sk-sec sk-pl-undo" role="status">
@@ -114,30 +104,27 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
           if ("fold" in e) {
             const g = e.fold;
             return (
-          <li key={g.title} className={g.open.length ? "" : "is-done"}>
-            <button type="button" className={`sk-circle${g.open.length ? "" : " is-done"}`} aria-label={`Open the ${g.title.toLowerCase()} list`} title={`Open the ${g.title.toLowerCase()} list to mark each one paid`} onClick={() => setView({ keys: g.keys, title: g.title, back: view, scope: view.scope })}>
+          <li key={g.title}>
+            <button type="button" className="sk-circle" aria-label={`Open the ${g.title.toLowerCase()} list`} title={`Open the ${g.title.toLowerCase()} list to mark each one paid`} onClick={() => setView({ keys: g.keys, title: g.title, back: view, scope: view.scope })}>
               <Icon name="check" size={12} />
             </button>
             <button type="button" className="sk-fd-taskopen" title={`Open the ${g.title.toLowerCase()} list`} onClick={() => setView({ keys: g.keys, title: g.title, back: view, scope: view.scope })}>
               {g.title}
-              <small className="sk-pl-when"> · {g.first ? `${when(g.first)} · ${g.open.length} left` : "all paid"}</small>
+              <small className="sk-pl-when"> · {when(g.first)} · {g.list.length} left</small>
             </button>
-            <span className="sk-pl-amt">{g.total ? usd(g.total) : "Paid"} ›</span>
+            <span className="sk-pl-amt">{g.total ? usd(g.total) : ""} ›</span>
             {overdue ? <span className="sk-pl-aside-gap" aria-hidden="true" /> : null}
           </li>);
           }
-          const { k, due, paid } = e.row;
-          const canAside = overdue && !paid && Boolean(due);
+          const { k, due } = e.row;
           return (
-          <li key={k} className={paid ? "is-done" : ""}>
+          <li key={k}>
             <button
               type="button"
-              className={`sk-circle${paid ? " is-done" : ""}`}
-              disabled={paid || !due}
-              aria-label={paid ? `${due?.bill.name || k} is paid` : `Mark ${due?.bill.name} paid`}
-              title={paid ? "Paid" : "Marks it paid in Money too (crosses it off the sheet)"}
+              className="sk-circle"
+              aria-label={`Mark ${due.bill.name} paid`}
+              title="Marks it paid in Money too (crosses it off the sheet)"
               onClick={() => {
-                if (!due) return;
                 const amt = due.bill.amount != null ? ` (${usd(due.bill.amount)})` : "";
                 if (window.confirm(`Mark ${due.bill.name}${amt} paid? It's crossed off in Money too.`)) requestPayBill(due.key);
               }}
@@ -145,23 +132,23 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
               <Icon name="check" size={12} />
             </button>
             <button type="button" className="sk-fd-taskopen" title="Open it in Money" onClick={() => openBillPop(k)}>
-              {due?.bill.name || "Paid"}
+              {due.bill.name}
               {/* Tiny source tag (Klarna, Affirm …) so a pay later shows where it's from; none when the sheet has no provider (Randy 12-17). */}
-              {due?.bill.provider ? <span className="sk-pl-src" title={`Pay later through ${due.bill.provider}`}>{due.bill.provider}</span> : null}
-              {due && !paid ? <small className="sk-pl-when"> · {when(due)}</small> : null}
+              {due.bill.provider ? <span className="sk-pl-src" title={`Pay later through ${due.bill.provider}`}>{due.bill.provider}</span> : null}
+              <small className="sk-pl-when"> · {when(due)}</small>
             </button>
-            <span className="sk-pl-amt">{paid ? "Paid" : due?.bill.amount != null ? usd(due.bill.amount) : ""}</span>
-            {canAside ? (
+            <span className="sk-pl-amt">{due.bill.amount != null ? usd(due.bill.amount) : ""}</span>
+            {overdue ? (
               <button
                 type="button"
                 className="sk-btn is-small is-icon is-quiet sk-pl-aside"
-                aria-label={`Set ${due!.bill.name} aside`}
+                aria-label={`Set ${due.bill.name} aside`}
                 title="Take it out of this overdue list for now. It stays unpaid in Money; bring it back any time from Set aside below."
-                onClick={() => { setAside(k); setUndo({ k, name: due!.bill.name }); }}
+                onClick={() => { setAside(k); setUndo({ k, name: due.bill.name }); }}
               >
                 <Icon name="close" size={12} />
               </button>
-            ) : overdue ? <span className="sk-pl-aside-gap" aria-hidden="true" /> : null}
+            ) : null}
           </li>);
         })}
       </ul>
@@ -173,11 +160,11 @@ export function PayLaterGroupHost({ bills, paidAt }: { bills: BillDue[]; paidAt:
               {asideRows.map(({ k, due }) => (
                 <li key={k} className="is-aside">
                   <button type="button" className="sk-fd-taskopen" title="Open it in Money" onClick={() => openBillPop(k)}>
-                    {due!.bill.name}
-                    {due!.bill.provider ? <span className="sk-pl-src" title={`Pay later through ${due!.bill.provider}`}>{due!.bill.provider}</span> : null}
-                    <small className="sk-pl-when"> · {when(due!)}</small>
+                    {due.bill.name}
+                    {due.bill.provider ? <span className="sk-pl-src" title={`Pay later through ${due.bill.provider}`}>{due.bill.provider}</span> : null}
+                    <small className="sk-pl-when"> · {when(due)}</small>
                   </button>
-                  <span className="sk-pl-amt">{due!.bill.amount != null ? usd(due!.bill.amount) : ""}</span>
+                  <span className="sk-pl-amt">{due.bill.amount != null ? usd(due.bill.amount) : ""}</span>
                   <button type="button" className="sk-btn is-small" onClick={() => bringBack(k)} title="Put it back in the overdue list">
                     Bring back
                   </button>

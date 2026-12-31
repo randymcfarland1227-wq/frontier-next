@@ -669,3 +669,23 @@ and no way to turn a list into one task's subtasks.
   opened with, so a bill marked paid used to stay as a struck-out "Paid · Paid" row. Now a bill that has a paid date or has
   left Money's open dues is dropped from the list at once; only the "N of M paid" count remembers it. The payment record is
   unchanged (ledger, sheet cross-off, Money's Paid this month). A group row (Pay laters …) with nothing open leaves too.
+
+## Money Watch: hourly bill news from Gmail, shown only in Life Hub (Dec 31)
+- Randy, Dec 31: bill and payment news from his email should reach him only through Life Hub, never as chat messages
+  (unless he asks). The Mac "Money Watch" Claude Code chat + log.md plan was dropped: a scheduled cloud run can't message
+  that chat without his tap each time, and can't read files on his Mac.
+- **Flow**: hourly Claude routine (Duet channel, has his Gmail) → appends rows to the private Google Sheet
+  **"Life Hub · Money Watch"**, tab **Feed** (columns `FEED_HEADERS` in `lib/moneyWatch.ts`; one row per money email, rows
+  are never edited or deleted) → Mail Sync's existing 10-minute schedule push (`apps-script/LifeHubSchedule.gs`
+  `lhReadMoneyWatch_`, last 45 days, 400 rows max) adds it to the schedule snapshot as `moneyWatch` → the Worker stores the
+  snapshot as is (no Worker change) → `lib/schedule.ts` keeps it in `lifehub-schedule-cache` and fires `lifehub:money-feed`.
+  The script makes the sheet on its first run and keeps its id in Script Property `LH_MONEY_WATCH_SHEET`
+  (`showMoneyWatchSheet` logs its link).
+- **On Life Hub**: each row is an Update (`mw:<id>`, merged in `useInboxStore` under what's saved), so it shows in
+  Needs you › Updates and Money › Daily Updates (verb chip in the kind's colour; the name opens the pop-out). Marking read /
+  making a task saves like the daily check's updates (cloud-synced inbox). Urgent kinds become **Money alerts**
+  (`app/components/MoneyAlerts.tsx`): Daily Brief's right column under the Spark, and the top of Money › Due (new look).
+  Alerts = payment failed (last 14 days), cancel/shutoff within 5 days, due today; a newer "paid" email for the same
+  company clears one, a newer email of the same kind replaces it. Each opens the email's pop-out (`MoneyWatchHost`).
+- Nothing here changes Money's paid/overdue state or the sheet: the Mac daily check still settles bills. Xfinity Mobile
+  is hidden like everywhere else (`shownInbox`).

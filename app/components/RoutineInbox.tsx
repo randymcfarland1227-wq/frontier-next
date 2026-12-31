@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { INBOX_GROUPS, inboxHeadline, isUpdate, markInboxTasked, needsYou, newUpdates, replyToInbox, setInboxStatus, type InboxItem } from '../../lib/routineInbox';
+import { INBOX_GROUPS, UPDATE_VERB_RE, inboxHeadline, isUpdate, markInboxTasked, needsYou, newUpdates, replyToInbox, setInboxStatus, type InboxItem } from '../../lib/routineInbox';
 import { addSelfItem } from '../../lib/adapters/self';
 import { SELF_HOMES } from '../../lib/siteMoves';
 import { addStepToList, eventTargetLists } from '../../lib/combineProjects';
@@ -33,7 +33,7 @@ const taskDetail = (r: InboxItem) => [r.detail, ...(r.notes || []), `From the da
  * Pick where it goes: Self or a site, or a list inside a project. Projects come in chunks; one opens at a time.
  */
 function MakeTask({ r, onMade, onClose }: { r: InboxItem; onMade: (title: string, where: string) => void; onClose: () => void }) {
-  const [title, setTitle] = useState(isUpdate(r) ? r.title.replace(/^(Added|Changed|Paid): /, '') : r.title);
+  const [title, setTitle] = useState(isUpdate(r) ? r.title.replace(UPDATE_VERB_RE, '') : r.title);
   const [chunk, setChunk] = useState<string | null>(null);
   const projects = useMemo(() => eventTargetLists(), []);
   const t = title.trim();

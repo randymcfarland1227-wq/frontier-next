@@ -143,7 +143,7 @@
 /* One line per log: dot · name · last done · next due · where it stands · logged · arrow */
 .sk-app .lg-home { padding-bottom: clamp(12px, 1.6vw, 20px); }
 .sk-app .lg-colheads,
-.sk-app .lg-line { display: grid; grid-template-columns: 12px minmax(200px, 2fr) minmax(96px, 1fr) minmax(96px, 1fr) minmax(130px, 1.1fr) minmax(70px, 0.6fr) 18px; align-items: center; gap: 14px; }
+.sk-app .lg-line { display: grid; grid-template-columns: 12px minmax(170px, 2fr) minmax(88px, 0.9fr) minmax(88px, 0.9fr) minmax(112px, 1fr) minmax(54px, 0.55fr) 16px; align-items: center; gap: 12px; }
 .sk-app .lg-colheads { padding: 16px calc(clamp(20px, 2.8vw, 38px) + 16px) 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mr-ink-3); }
 .sk-app .lg-rhythm { padding-top: clamp(10px, 1.2vw, 16px); padding-bottom: 4px; }
 .sk-app .lg-rhythm + .lg-rhythm { padding-bottom: 4px; }
@@ -188,7 +188,7 @@
 .sk-app .lg-line.is-elsewhere .lg-line-name em { color: var(--mr-tender); }
 .sk-app .lg-cell { display: flex; flex-direction: column; font-size: 14px; font-weight: 600; color: var(--mr-ink-2); white-space: nowrap; }
 .sk-app .lg-cell small { display: none; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mr-ink-3); }
-.sk-app .lg-state { justify-self: start; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; color: var(--mr-ink); background: color-mix(in srgb, var(--lg-tone) 26%, transparent); border: 1px solid color-mix(in srgb, var(--lg-tone) 55%, transparent); }
+.sk-app .lg-state { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; color: var(--mr-ink); background: color-mix(in srgb, var(--lg-tone) 26%, transparent); border: 1px solid color-mix(in srgb, var(--lg-tone) 55%, transparent); }
 .sk-app .lg-go { color: var(--mr-ink-3); transition: transform 0.3s var(--mr-ease), color 0.3s ease; }
 .sk-app .lg-line:hover .lg-go { color: var(--mr-ink); transform: translateX(3px); }
 @media (max-width: 760px) {
@@ -222,6 +222,9 @@
 /* Past rounds rail for one log */
 .sk-app .lg-rail-list { max-height: min(70vh, 720px); overflow-y: auto; padding-right: 2px; }
 .sk-app .lg-rail .mr-row-title.is-titled { font-size: 14px; }
+.sk-app .lg-rail-sub { margin-top: 6px; }
+.sk-app .mr-page.lg-page .lg-rail-sub h3 { font-size: 15px; }
+.sk-app .lg-ticks { max-height: 260px; overflow-y: auto; }
 .sk-app .lg-rail-note { margin: 2px 6px 0; font-size: 12.5px; line-height: 1.45; color: var(--mr-ink-3); }
 .sk-app .lg-ticks { margin: 0; padding: 0 6px; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--mr-ink-2); }
 .sk-app .lg-ticks li { display: flex; align-items: center; gap: 8px; }

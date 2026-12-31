@@ -97,6 +97,12 @@ export function WhyLogs({
   const itemOf = (e: BeingEntry) => items.find((i) => i.id === e.item);
   const rowOfItem = (id: string) => rows.find((r) => r.item?.id === id)?.key || `item:${id}`;
   const back = () => setOpen(from ? { kind: 'log', key: from.key } : null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const viewKey = open ? `${open.kind}:${'id' in open ? open.id : 'key' in open ? open.key : ''}` : 'home';
+  useEffect(() => {
+    const el = topRef.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [viewKey]);
 
   const startOverview = (fromKey?: string) => {
     const o = newOverview();
@@ -120,7 +126,7 @@ export function WhyLogs({
             : 'Your check-ins on a rhythm';
 
   return (
-    <div className={`mr-page lg-page is-${tone}`}>
+    <div ref={topRef} className={`mr-page lg-page is-${tone}`}>
       <div className="mr-sky" aria-hidden="true">
         <i />
         <i />
@@ -295,7 +301,7 @@ function LogLine({ r, i, onOpen }: { r: LogRow; i: number; onOpen: () => void })
       <span className="lg-state">{dueText(r)}</span>
       <span className="lg-cell is-count">
         <small>Logged</small>
-        {r.kind === 'elsewhere' ? (r.ticked.length ? `${r.ticked.length} in TickTick` : '—') : logged}
+        {r.kind === 'elsewhere' ? (r.ticked.length ? `${r.ticked.length} ticked` : '—') : logged}
       </span>
       <span className="lg-go" aria-hidden="true">
         <Icon name="arrow" />
@@ -340,7 +346,7 @@ function LogPage({
             sub={row.every === 'any' ? undefined : row.nextFrom === 'ticktick' ? 'Date from TickTick' : row.next ? 'One round after the last' : 'Never logged'}
             tone={row.state}
           />
-          <Fact label={row.kind === 'overview' ? 'Step backs' : 'Logged here'} value={String(logged)} />
+          {row.kind === 'elsewhere' ? null : <Fact label={row.kind === 'overview' ? 'Step backs' : 'Logged here'} value={String(logged)} />}
           {row.ticked.length ? <Fact label="Ticked in TickTick" value={String(row.ticked.length)} sub={`Last ${shortDay(row.ticked[0].slice(0, 10))}`} /> : null}
         </div>
         {row.note ? <p className="lg-note">{row.note}</p> : null}
@@ -525,12 +531,12 @@ function LogRail({ row, openId, onOpen }: { row: LogRow; openId: string | null; 
     row.kind === 'overview'
       ? (row.overviews || []).map((o) => ({ kind: 'overview' as const, id: o.id, date: o.date, title: o.title.trim() || 'Step back', line: o.findings[0] || o.text.trim().split('\n')[0] || '', remove: () => removeOverview(o) }))
       : row.cycles.map((e) => ({ kind: 'entry' as const, id: e.id, date: e.date, title: shortDay(e.date), line: e.answers.find((a) => a.trim()) || '', remove: () => removeEntry(e) }));
-  const ticks = row.kind === 'elsewhere' ? row.ticked : [];
+  const ticks = row.ticked.slice(0, 26);
   return (
     <aside className="mr-rail lg-rail">
       <div className="mr-rail-head">
-        <h3>{row.kind === 'elsewhere' ? 'Past rounds' : 'Past rounds'}</h3>
-        <span className="mr-soft">{list.length || ticks.length || ''}</span>
+        <h3>Past rounds</h3>
+        <span className="mr-soft">{list.length || ''}</span>
       </div>
       {list.length ? (
         <div className="mr-rail-list lg-rail-list">
@@ -538,25 +544,26 @@ function LogRail({ row, openId, onOpen }: { row: LogRow; openId: string | null; 
             <LogRowItem key={l.id} l={l} n={n} current={l.id === openId} chip={row.kind === 'overview' ? 'Step back' : RHYTHM_GROUP[row.every]} onOpen={() => onOpen({ kind: l.kind, id: l.id, from: row.key })} />
           ))}
         </div>
-      ) : ticks.length ? (
-        <ul className="lg-ticks">
-          {ticks.map((t) => (
-            <li key={t}>
-              <Icon name="spark" /> Ticked off in TickTick · {shortDay(t.slice(0, 10))}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mr-rail-empty">{row.kind === 'elsewhere' ? 'No check-offs read from TickTick yet.' : 'Each round you log lands here, newest first.'}</p>
-      )}
-      {list.length && row.ticked.length && row.kind === 'here' ? (
-        <p className="lg-rail-note">
-          Also ticked off in TickTick {row.ticked.length} time{row.ticked.length === 1 ? '' : 's'}, last {shortDay(row.ticked[0].slice(0, 10))}. Those rounds have no answers here.
-        </p>
-      ) : !list.length && row.ticked.length && row.kind === 'here' ? (
-        <p className="lg-rail-note">
-          Ticked off in TickTick {row.ticked.length} time{row.ticked.length === 1 ? '' : 's'} (last {shortDay(row.ticked[0].slice(0, 10))}), with no answers kept. Rounds you log here show up above.
-        </p>
+      ) : row.kind !== 'elsewhere' ? (
+        <p className="mr-rail-empty">{row.kind === 'overview' ? 'Each step back you log lands here.' : 'Each round you answer here lands in this list, newest first, and opens to read back.'}</p>
+      ) : null}
+      {ticks.length ? (
+        <>
+          <div className="mr-rail-head lg-rail-sub">
+            <h3>Ticked off in TickTick</h3>
+            <span className="mr-soft">{row.ticked.length}</span>
+          </div>
+          <ul className="lg-ticks">
+            {ticks.map((t) => (
+              <li key={t}>
+                <Icon name="spark" /> {shortDay(t.slice(0, 10))}
+              </li>
+            ))}
+          </ul>
+          {row.kind === 'here' ? <p className="lg-rail-note">TickTick keeps the check-off only, so these rounds have no answers to open.</p> : null}
+        </>
+      ) : row.kind === 'elsewhere' ? (
+        <p className="mr-rail-empty">No check-offs read from TickTick yet.</p>
       ) : null}
     </aside>
   );

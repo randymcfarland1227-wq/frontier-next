@@ -258,8 +258,9 @@ export function shortDay(day?: string): string {
   if (!day) return '';
   const d = new Date(`${day}T12:00:00`);
   if (Number.isNaN(d.getTime())) return day;
-  const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+  // The year only when it's far off (a date within ~10 months reads fine without it, Jan 3 next year included).
+  const near = Math.abs(d.getTime() - Date.now()) < 300 * 86400000;
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...(near ? {} : { year: 'numeric' }) });
 }
 
 /** "Due today", "3 days late", "in 4 days", "Done this round" … */
@@ -267,7 +268,7 @@ export function dueText(r: LogRow, today = todayIso()): string {
   if (r.state === 'free') return 'Whenever you need it';
   if (!r.next) return 'Never logged · due now';
   const gap = daysBetween(today, r.next);
-  if (r.state === 'done') return `Done · next ${shortDay(r.next)}`;
+  if (r.state === 'done') return 'Done this round';
   if (gap < 0) return `${-gap} day${gap === -1 ? '' : 's'} late`;
   if (gap === 0) return 'Due today';
   if (gap === 1) return 'Due tomorrow';

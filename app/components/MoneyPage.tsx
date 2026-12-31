@@ -4395,15 +4395,20 @@ function NotesField({ src, hubSub }: { src: string; hubSub?: LifeSub }) {
 }
 
 /** A subscription's shared panel: how long, this month's charge, next charge, where it's paid from. */
+/** A subscription's payments, soonest first, and the one its pop-out shows (this month's, else the first). */
+function subPayments(name: string, dues: BillDue[]) {
+  const list = dues.filter(d => d.bill.kind === 'sub' && [d.bill.origName, d.bill.nameBeforeLabel ?? d.bill.name].some(label => label?.trim().toLowerCase() === name.trim().toLowerCase()));
+  const cur = [...list].sort((a, b) => a.due.localeCompare(b.due));
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  return { list, cur, thisMonth, mine: cur.find(d => d.due.startsWith(thisMonth)) || cur[0] };
+}
+
 function SubPanel({ name, model, dues, paidAt, onPaid, onBack, onClose }: { name: string; model: MoneyModel; dues: BillDue[]; paidAt: Record<string, string>; onPaid: (d: BillDue) => void; onBack?: () => void; onClose: () => void }) {
   const fromOf = usePayFrom();
-  const list = dues.filter(d => d.bill.kind === 'sub' && [d.bill.origName, d.bill.nameBeforeLabel ?? d.bill.name].some(label => label?.trim().toLowerCase() === name.trim().toLowerCase()));
+  const { list, cur, thisMonth, mine } = subPayments(name, dues);
   const banks = bankRows(model).filter(r => !r.resale);
   const cards = cardSummaries(model).map(c => c.name.replace(/\s+/g, ' '));
-  const cur = [...list].sort((a, b) => a.due.localeCompare(b.due));
   const open = cur.find(d => !PAID_STATES.includes(monthState(d, paidAt)));
-  const thisMonth = new Date().toISOString().slice(0, 7);
-  const mine = cur.find(d => d.due.startsWith(thisMonth)) || cur[0];
   const state = mine ? monthState(mine, paidAt) : undefined;
   // Renamed on Life Hub: the hub sub and pay-from stay under the sheet / original name.
   const orig = (mine?.bill.origName ?? name).trim();
@@ -6550,7 +6555,15 @@ export function MoneyPanelHost({ model, dues, monthDues, paidAt, onPaid }: { mod
     const on = (e: Event) => {
       const key = String((e as CustomEvent).detail);
       const d = all.find(x => x.key === key);
-      const ent = d && model ? entityOfDue(d, model, monthDues, metaGet) : undefined;
+      let ent = d && model ? entityOfDue(d, model, monthDues, metaGet) : undefined;
+      // An overdue payment opens as itself when its card / loan / subscription shows another one (November's Toyota
+      // while the loan is on December), so Mark paid never lands on the wrong month.
+      if (d && ent && model && isOverdue(d)) {
+        const shows = ent.type === 'loan' ? loanRows(model, monthDues, metaGet).find(r => r.name === ent!.id)?.due
+          : ent.type === 'card' ? cardRows(model, monthDues, metaGet).find(r => r.name === ent!.id)?.due
+          : subPayments(ent.id, all).mine;
+        if (shows?.key !== d.key) ent = undefined;
+      }
       setPanel({ type: ent ? ent.type : 'item', id: ent ? ent.id : key });
     };
     window.addEventListener(OPEN_MONEY_DUE_EVENT, on);

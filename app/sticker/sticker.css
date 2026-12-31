@@ -8998,3 +8998,8 @@ button.ob-line-name { text-align: left; }
 @media (max-width: 520px) {
   .sk-app .sk-hero .sk-readouts .sk-ro .sk-figure, .sk-app .sk-hero .sk-readouts .sk-ro-split .sk-figure { font-size: 13.5px; }
 }
+
+/* Worksheet sheet: bill links open on a double-click (double-tap on phones); a paid one is crossed off */
+.sk-app .sk-wsg-table td:has(.sk-ws-mention) { touch-action: manipulation; }
+.sk-app .sk-wsg-table td .sk-ws-mention.is-paid { text-decoration: line-through; opacity: .6; }
+.sk-app .sk-wsg-hint:empty { display: none; }

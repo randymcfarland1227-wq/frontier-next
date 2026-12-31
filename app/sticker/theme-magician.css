@@ -155,8 +155,6 @@ html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-row, .sk-brief-entry)
 }
 html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-row, .sk-brief-entry):hover { background: linear-gradient(90deg, color-mix(in srgb, var(--skf, #f0be3c) 18%, transparent), transparent 80%) !important; }
 html[data-pack="magician"] .frontier-shell .sk-app .sk-brief-section.is-numbered :is(.sk-row, .sk-brief-entry) { border-left: 0 !important; }
-html[data-pack="magician"] .frontier-shell .sk-app .sk-circle { background: #0b072099 !important; border: 1.5px solid color-mix(in srgb, var(--skf, #f0be3c) 80%, #fff) !important; box-shadow: 0 0 8px color-mix(in srgb, var(--skf, #f0be3c) 35%, transparent) !important; }
-html[data-pack="magician"] .frontier-shell .sk-app .sk-circle.is-on { background: #f0be3c !important; border-color: #fbe08a !important; }
 /* the section colours: the card's seven, down the page */
 html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 1) { --skf: var(--mg-crimson); }
 html[data-pack="magician"] .sk-app .sk-brief-section:nth-child(6n + 2) { --skf: var(--mg-scarlet); }
@@ -235,22 +233,6 @@ html[data-pack="magician"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel
 }
 html[data-pack="magician"] .sk-app .sk-dialog:not(.sk-ref-view) > .sk-dialog-head { background: transparent !important; border-bottom: 1px solid #ffffff1a !important; box-shadow: none !important; }
 html[data-pack="magician"] .sk-app :is(.sk-dialog .sk-dialog-head .sk-title, .plan-panel-compact h2, .sk-dialog h2) { font-family: var(--mg-font-title) !important; letter-spacing: .06em; font-weight: 400 !important; color: #fff8e6 !important; }
-/* task pop-out: each part a glass card lit in its colour */
-html[data-pack="magician"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--mgj, #8b5cf6) 18%, transparent), #ffffff05 60%) !important;
-  border: 1px solid #ffffff1a !important; border-radius: 14px !important; box-shadow: inset 3px 0 0 var(--mgj, #8b5cf6) !important;
-}
-html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-property:first-child { --mgj: var(--mg-lapis); }
-html[data-pack="magician"] .sk-app .plan-panel-compact [aria-labelledby="plan-lock"] { --mgj: var(--mg-violet); }
-html[data-pack="magician"] .sk-app .plan-panel-compact [aria-labelledby="plan-before"] { --mgj: var(--mg-scarlet); }
-html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-property.plan-panel-note { --mgj: var(--mg-quick); }
-html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-subtasks { --mgj: var(--mg-gold); }
-html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-worksheet { --mgj: var(--mg-leaf); }
-html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-done {
-  background: linear-gradient(180deg, #fbe08a, #f0be3c 50%, #c9930f) !important; color: #1a1000 !important; border: 1px solid #fff2c4 !important; border-radius: 12px !important;
-  box-shadow: 0 6px 20px #f0be3c59 !important; font-weight: 700;
-}
-html[data-pack="magician"] .sk-app .plan-panel-compact .plan-subs-meter > span { background: linear-gradient(90deg, #c9930f, #f0be3c, #fbe08a) !important; box-shadow: 0 0 10px #f0be3c99; }
 /* + quick add: each side and chunk its own colour */
 html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-chunk) { --skf: var(--c, #8b5cf6); }
 html[data-pack="magician"] .sk-app :is(.qa-side, .mqa-chunk, .qa-self):nth-child(6n + 1) { --c: #b08cff !important; }
@@ -451,13 +433,11 @@ html[data-pack="magician"] .sk-app .sk-seg:not(.sk-today-tabs) > button:is([aria
   border-color: #f2cf3a !important; color: #fff8e6 !important; box-shadow: 0 0 0 1px #000000a6, 0 0 16px #d9362a8c, inset 0 1px 0 #ffffff59 !important;
 }
 html[data-pack="magician"] .sk-app .sk-btn:not(.is-prominent) { border-color: #f2cf3a59 !important; background: #1a0f3acc !important; }
-html[data-pack="magician"] .sk-app .sk-circle { border-color: color-mix(in srgb, var(--skf, #f2cf3a) 70%, #f2cf3a) !important; }
 
 /* pop-outs: gilt edge, the head lit in the card's yellow */
 html[data-pack="magician"] .sk-app :is(.sk-dialog:not(.sk-ref-view), .plan-panel-compact, .qa-pop, .mqa-pop, .sk-dir-pop, .hp-pop) {
   border: 1.5px solid transparent !important; background: radial-gradient(90% 40% at 50% 0%, #f2cf3a1f, transparent 70%) padding-box, var(--mg-glass-solid) padding-box, var(--mg-gilt) border-box !important;
 }
-html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-done { background: var(--mg-gilt) !important; }
 
 /* Money, site pages and the framed Body and Music pages: the same thin gilt glass, no hung decorations */
 html[data-pack="magician"] .frontier-shell .sk-app :is(.mnx-tabbar, .mnx-subbar, .cs-card, .dbt-sum, .mnx-tile, .dbt-tile, .room.sksite .sk-group, .why-flow-frame) {
@@ -589,3 +569,47 @@ html[data-pack="magician"] .frontier-shell .sk-app .sk-all-box > .sk-all-boxh {
   background: color-mix(in srgb, var(--site, #8a7bb0) 38%, #120d20) !important; border-bottom: 1px solid color-mix(in srgb, var(--site, #8a7bb0) 60%, transparent) !important;
 }
 html[data-pack="magician"] .frontier-shell .sk-app .sk-all-box > .sk-all-boxh, html[data-pack="magician"] .frontier-shell .sk-app .sk-all-box > .sk-all-boxh > span { color: color-mix(in srgb, var(--site, #8a7bb0) 25%, #fff) !important; }
+
+/* ── Task pop-outs, calm (Randy 2026-12-31: "a color bomb ... every single color is different") ──
+   One neutral dark sheet. The only colour is the site the task came from, on the head. The parts share one
+   quiet panel split by hairlines, as in Classic. Done is green, the colour of done. */
+html[data-pack="magician"] {
+  --mg-sheet: linear-gradient(170deg, #181424fa, #0d0b16fc); --mg-part: #ffffff09; --mg-sheet-line: #ffffff17; --mg-field: #0a0812;
+  --mg-prog: #ffd83d; --mg-on-prog: #1a1200; --mg-ring: #c9bcf2; --mg-done: #2fa86c;
+}
+html[data-pack="magician"] .sk-app :is(.plan-panel-compact, .sk-dialog.sk-fdetail:not(.sk-ref-view)) {
+  background: var(--mg-sheet) padding-box, linear-gradient(135deg, #e0aa2e99, #f2cf3a33 40%, #e0aa2e66) border-box !important;
+}
+html[data-pack="magician"] .sk-app .plan-panel-compact { --pp-accent: var(--site, var(--mg-violet)); --pp-group: var(--mg-part); --pp-hair: var(--mg-sheet-line); --pp-field: var(--mg-field); }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-header {
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--pp-accent) 26%, transparent), transparent 62%) !important; border-bottom: 1px solid var(--mg-sheet-line) !important;
+}
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-name:not(:hover, :focus) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+html[data-pack="magician"] .sk-app .plan-panel-compact :is(.plan-panel-property, .plan-panel-subtasks, .plan-panel-worksheet) { background: var(--mg-part) !important; border-color: var(--mg-sheet-line) !important; box-shadow: none !important; }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-actions { background: #0d0b16 !important; border-top: 1px solid var(--mg-sheet-line) !important; }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-panel-done { background: var(--mg-done) !important; color: #04150c !important; border: 1px solid #ffffff40 !important; border-radius: 12px !important; font-weight: 700; }
+html[data-pack="magician"] .sk-app .plan-panel-compact .plan-subs-meter > span { background: var(--mg-done) !important; }
+html[data-pack="magician"] .sk-app .sk-fdetail.sk-fdetail { --pv-why: var(--mg-ring); --pv-scope: var(--mg-ring); --pv-notes: var(--mg-ring); }
+
+/* ── In progress: yellow, and yellow on a task means only this (Randy 2026-12-31: "zero indication") ──
+   Open circles are a pale ring. A task in progress gets a half-filled yellow circle and its number on a solid
+   yellow coin; a row with neither gets a yellow bar at its edge. Hover still shows green, the way it finishes. */
+html[data-pack="magician"] .frontier-shell .sk-app .sk-circle { background: #0b072099 !important; border: 1.5px solid color-mix(in srgb, var(--mg-ring) 75%, transparent) !important; box-shadow: none !important; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-circle:is(.is-on, :hover) { background: var(--mg-done) !important; border-color: var(--mg-done) !important; }
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-circle.lh-inprog-check, .sk-hp-check.lh-inprog-check, .is-prog > .sk-brief-done .sk-circle):not(:hover, .is-on) {
+  background: linear-gradient(90deg, var(--mg-prog) 50%, #0b0720 50%) !important; border-color: var(--mg-prog) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mg-prog) 28%, transparent) !important;
+}
+html[data-pack="magician"] .sk-app .plan-panel-compact input[type="checkbox"].lh-inprog-check:not(:checked) { border-color: var(--mg-prog) !important; background: linear-gradient(90deg, var(--mg-prog) 50%, transparent 50%) !important; }
+html[data-pack="magician"] :is(.row-action, .row-check, .plan-panel-done).lh-inprog-check { box-shadow: 0 0 0 2px var(--mg-prog) !important; }
+html[data-pack="magician"] .sk-app .lh-inprog { text-decoration-color: var(--mg-prog); }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-num { color: color-mix(in srgb, var(--mg-ring) 80%, #fff) !important; }
+html[data-pack="magician"] .frontier-shell .sk-app .sk-row.is-numbered:has(> .lh-inprog-check, > * > .lh-inprog-check, > .sk-rmain .lh-inprog) > .sk-num {
+  justify-self: center; display: grid; place-items: center; width: 20px; height: 20px; margin: 0 -3px; border-radius: 50%;
+  background: var(--mg-prog) !important; color: var(--mg-on-prog) !important; font-weight: 800;
+}
+html[data-pack="magician"] .frontier-shell .sk-app .sk-brief-section.is-numbered .sk-brief-entry.is-prog .sk-brief-title::before {
+  content: counter(briefn); display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%;
+  background: var(--mg-prog); color: var(--mg-on-prog); font-weight: 800; font-size: 12px; opacity: 1;
+}
+html[data-pack="magician"] .frontier-shell .sk-app :is(.sk-row:not(.is-numbered):has(> .sk-rmain .lh-inprog), #sk-brief-buckets .sk-brow.is-prog > .sk-brow-line) { box-shadow: inset 3px 0 0 var(--mg-prog) !important; }

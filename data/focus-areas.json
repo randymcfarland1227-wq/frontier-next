@@ -1,0 +1,373 @@
+{
+  "version": 1,
+  "note": "Local Flow integration: seven stable bucket IDs plus creative and connection. Original pace weights and exclusions retained for explicit review. Saved/manual history changes only through reviewed task sorting. Move OS is relocation. Exact routine overrides share the Flow mapping.",
+  "areas": [
+    {
+      "id": "self",
+      "name": "Mind & Grounding",
+      "weight": 0.15,
+      "sourceMap": [
+        {
+          "source": "self"
+        },
+        {
+          "source": "ticktick",
+          "match": {
+            "projectIds": [
+              "69def09b442591a95e9af9db",
+              "69f65a3753619118d36dd220"
+            ]
+          }
+        },
+        {
+          "source": "ticktick",
+          "match": {
+            "kinds": [
+              "habit"
+            ],
+            "titleIncludes": [
+              "healthy mind",
+              "journal",
+              "read",
+              "smile",
+              "vocal",
+              "creative",
+              "rest"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "name": "Money & Financial Independence",
+      "weight": 0.15,
+      "sourceMap": [
+        {
+          "source": "radall"
+        },
+        {
+          "source": "resale"
+        },
+        {
+          "source": "ticktick",
+          "match": {
+            "titleIncludes": [
+              "bill",
+              "budget",
+              "pay"
+            ]
+          }
+        },
+        {
+          "source": "ticktick",
+          "match": {
+            "projectIds": [
+              "69dd701e1ca911a95e9a97c7"
+            ],
+            "titleIncludes": [
+              "financ",
+              "budget",
+              "bill"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "Body & Physical Care",
+      "weight": 0.15,
+      "sourceMap": [
+        {
+          "source": "ticktick",
+          "match": {
+            "projectIds": [
+              "69dd6ff6d3e8d1a95e9a96ca"
+            ]
+          }
+        },
+        {
+          "source": "ticktick",
+          "match": {
+            "kinds": [
+              "habit"
+            ]
+          }
+        },
+        {
+          "source": "ticktick",
+          "match": {
+            "projectIds": [
+              "69eef620b4b19119328b4dff"
+            ],
+            "titleIncludes": [
+              "foot care",
+              "nail",
+              "moisturiz"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "name": "Role & Professional Development",
+      "weight": 0.15,
+      "sourceMap": [
+        {
+          "source": "role"
+        },
+        {
+          "source": "ticktick",
+          "match": {
+            "projectIds": [
+              "69dd70fc2cf911a95e9a9def"
+            ]
+          }
+        },
+        {
+          "source": "ticktick",
+          "match": {
+            "projectIds": [
+              "69dd701e1ca911a95e9a97c7"
+            ],
+            "titleIncludes": [
+              "work & income",
+              "job"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "venture",
+      "name": "Ventures & Opportunities",
+      "weight": 0.15,
+      "sourceMap": [
+        {
+          "source": "candle"
+        },
+        {
+          "source": "income"
+        }
+      ]
+    },
+    {
+      "id": "marvel",
+      "name": "Marvel · Care & Connection",
+      "weight": 0.1,
+      "sourceMap": [
+        {
+          "source": "ticktick",
+          "match": {
+            "projectIds": [
+              "69dd705c1bd491a95e9a99ca"
+            ]
+          }
+        },
+        {
+          "source": "ticktick",
+          "match": {
+            "kinds": [
+              "habit"
+            ],
+            "titleIncludes": [
+              "marvel"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "name": "Life Care, Organization & Systems",
+      "weight": 0.15,
+      "sourceMap": [
+        {
+          "source": "ticktick",
+          "match": {
+            "projectIds": [
+              "69eef620b4b19119328b4dff"
+            ]
+          }
+        },
+        {
+          "source": "ticktick",
+          "match": {
+            "kinds": [
+              "habit"
+            ],
+            "titleIncludes": [
+              "vacuum",
+              "clean",
+              "kitchen",
+              "wipe"
+            ]
+          }
+        },
+        {
+          "source": "ticktick",
+          "match": {
+            "projectIds": [
+              "69dd701e1ca911a95e9a97c7"
+            ]
+          }
+        },
+        {
+          "source": "move"
+        },
+        {
+          "source": "gmail"
+        },
+        {
+          "source": "outlook"
+        },
+        {
+          "source": "repair"
+        }
+      ]
+    },
+    {
+      "id": "creative",
+      "name": "Music & Creative Expression",
+      "weight": 0,
+      "sourceMap": []
+    },
+    {
+      "id": "connection",
+      "name": "People, Connection & Experiences",
+      "weight": 0,
+      "sourceMap": []
+    }
+  ],
+  "excludeSources": [
+    "repair"
+  ],
+  "rulesVersion": 3,
+  "routines": {
+    "api": "https://script.google.com/macros/s/AKfycbzNe80Y8hAb_zRq7k2eiivtdIjLOeuBlojrOzdXGtSQux4bb6zebj85GrVsSk0Rbsxrhw/exec?action=routines",
+    "snapshot": "data/routines.json",
+    "categoryAreas": {
+      "mind": "self",
+      "soul": "self",
+      "body": "body",
+      "cleaning": "home",
+      "organizing": "home",
+      "dog": "marvel"
+    },
+    "routineAreas": {
+      "organizing-personal-finance-allocation": "money",
+      "organizing-savings-allocations": "money",
+      "organizing-needed-purchases": "money",
+      "organizing-goal-effort-review": "home",
+      "organizing-week-planner-prep": "home",
+      "organizing-next-step-awareness-review": "home",
+      "organizing-family-altruism-review": "connection",
+      "organizing-family-finance-review": "money",
+      "mind-open-job-search": "work",
+      "organizing-side-hustle-progress": "venture",
+      "organizing-life-path-note": "home",
+      "organizing-job-search-map-note": "work",
+      "mind-healthy-minds-session": "self",
+      "mind-journaling": "self",
+      "mind-reading": "self",
+      "mind-clothes-audit": "home",
+      "mind-smile-to-yourself": "self",
+      "mind-weekday-reminders": "self",
+      "mind-personal-check-in": "self",
+      "body-cardio-training": "body",
+      "body-protein-intake": "body",
+      "body-vitamins-supplements": "body",
+      "body-abdominal-training": "body",
+      "body-water-intake": "body",
+      "body-moisturize-body": "body",
+      "body-feet-care": "body",
+      "body-weekly-bath": "body",
+      "body-washing-face-complexion": "body",
+      "body-getting-haircut": "body",
+      "body-put-out-gym-clothes": "body",
+      "body-nail-cuticle-care": "body",
+      "soul-main-session": "creative",
+      "soul-support-session": "creative",
+      "soul-maintenance-session": "creative",
+      "soul-monthly-review": "creative",
+      "soul-vocal-training": "creative",
+      "soul-pinterest-reset": "creative",
+      "cleaning-wash-bedding": "home",
+      "cleaning-vacuum-room": "home",
+      "cleaning-wipe-room-surfaces": "home",
+      "cleaning-vacuum-car": "home",
+      "cleaning-clean-laundry": "home",
+      "cleaning-clean-phone-laptop-glasses": "home",
+      "cleaning-clean-tote-bag": "home",
+      "cleaning-clean-headphones": "home",
+      "cleaning-wash-tote-bag": "home",
+      "organizing-digital-declutter": "home",
+      "organizing-water-plants": "home",
+      "organizing-organize-drawers": "home",
+      "organizing-weekly-grocery-shop": "home",
+      "organizing-meal-prepping": "home",
+      "organizing-reset-medicine-holder": "home",
+      "dog-daily-brushing": "marvel",
+      "dog-play-sessions": "marvel",
+      "dog-cuddling": "marvel",
+      "dog-behavior-training": "marvel",
+      "dog-walks": "marvel",
+      "dog-command-training": "marvel",
+      "dog-weekly-vacuum-marvel": "marvel",
+      "dog-brush-teeth": "marvel",
+      "dog-supply-inventory-count": "marvel",
+      "dog-behavior-train-audit": "marvel",
+      "dog-supply-organization": "marvel",
+      "dog-clip-nails": "marvel",
+      "dog-behavioral-audit": "marvel",
+      "body-teeth-night": "body",
+      "body-full-gym-session": "body",
+      "body-active-pt": "body",
+      "body-creatine-fiber": "body",
+      "cleaning-room-reset": "home",
+      "cleaning-kitchen-usable": "home",
+      "mind-daytime-rest": "self",
+      "body-fruit-vegetable": "body",
+      "body-movement-break": "body",
+      "soul-creative-tinkering": "creative",
+      "body-face-shaving": "body",
+      "body-body-shaving": "body",
+      "body-recovery-options": "body",
+      "cleaning-bathroom-weekly": "home",
+      "cleaning-wash-towels": "home",
+      "organizing-instagram-review": "home",
+      "body-nutrition-flow-note": "body",
+      "body-gym-standards-note": "body",
+      "dog-marvel-care-note": "marvel",
+      "soul-music-log-note": "creative",
+      "soul-creative-project-menu-note": "creative",
+      "mind-rest-sleep-note": "self"
+    }
+  },
+  "ignore": {
+    "note": "Not tasks — never listed, never counted. Empty for TickTick since 2026-10-08: Randy wants the TickTick card to match TickTick's own count, so orientation items (reminders, standards, menus) live in noCredit instead (listed, no credit).",
+    "ticktick": {
+      "titleIncludes": [],
+      "titles": []
+    }
+  },
+  "noCredit": {
+    "note": "Orientation / container items (Flow): shown and counted on the TickTick card like any task, but checking them off earns no completion credit and they are not Balance workload.",
+    "ticktick": {
+      "titles": [
+        "Nutrition Flow — Use Macro Tracker",
+        "Gym Session Standards",
+        "Life Path & Active Project Direction",
+        "Daily Work & Income Flow",
+        "Creative / Tinkering & Project Menu",
+        "Open Grounding (Reminders)",
+        "Rest & Sleep Priorities"
+      ],
+      "titleIncludes": [
+        "reminder"
+      ]
+    }
+  }
+}

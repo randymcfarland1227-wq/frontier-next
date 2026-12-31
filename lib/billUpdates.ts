@@ -24,6 +24,7 @@ import type { BillDue } from './schedule';
 import type { MoneyItem, MoneyKind, MoneyModel } from './money';
 import type { MetaEntry, MoneyMeta } from './moneyMeta';
 import type { InboxItem, InboxStore } from './routineInbox';
+import { billNameMatch } from './billNames';
 
 export type BillUpdateStatus = 'due' | 'paid' | 'failed';
 export const BILL_UPDATE_TEXT: Record<BillUpdateStatus, string> = { due: 'Still due', paid: 'Paid', failed: "Didn't go through" };
@@ -51,7 +52,7 @@ export type BillUpdate = {
 export type InboxBill = { name: string; due: string; amount?: number; status: BillUpdateStatus; kind?: MoneyKind; note?: string };
 
 export const UPDATE_META_PREFIX = 'upd:';
-// Kept here (same as money.ts MONEY_KINDS / schedule.ts day helpers) so this file needs nothing but types.
+// Kept here (same as money.ts MONEY_KINDS / schedule.ts day helpers) so this file needs nothing but types and lib/billNames.ts (which imports nothing).
 const KIND_LABEL: Record<MoneyKind, string> = { bill: 'Bill', card: 'Card min', sub: 'Subscription', paylater: 'Pay later', cash: 'Cash advance', plan: 'Planned' };
 const KINDS = Object.keys(KIND_LABEL) as MoneyKind[];
 const fromDayKey = (key: string) => { const [y, m, d] = key.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
@@ -84,15 +85,19 @@ export function collectBillUpdates(meta: MoneyMeta, inbox: InboxStore): BillUpda
   return out.sort((a, b) => a.at.localeCompare(b.at));
 }
 
-/** Same bill? Exact loose name, or one name starting with the other ("Root" / "Root Insurance"). */
+/**
+ * Same bill? Exact loose name (2), or one name with more whole words than the other ("Root" / "Root Insurance") (1).
+ * A word that only starts the same is another bill ("Apple" / "AppleCare", Dec 31): see lib/billNames.ts.
+ */
 function nameScore(update: string, names: Array<string | undefined>): number {
   const u = loose(update);
   let best = 0;
   for (const n of names) {
     const v = n ? loose(n) : '';
     if (!v || !u) continue;
-    if (v === u) return 2;
-    if (Math.min(u.length, v.length) >= 4 && (v.startsWith(u) || u.startsWith(v))) best = 1;
+    const match = billNameMatch(update, n!);
+    if (match === 'same') return 2;
+    if (match === 'loose' && Math.min(u.length, v.length) >= 4) best = 1;
   }
   return best;
 }
@@ -187,11 +192,15 @@ export function resolveBillUpdates(known: BillDue[], crossed: BillDue[], updates
       const like = [...known, ...crossed]
         .filter(d => kindOk(u, d.bill.kind) && nameScore(u.name, namesOf(d)))
         .sort((a, b) => nameScore(u.name, namesOf(b)) - nameScore(u.name, namesOf(a)) || b.due.localeCompare(a.due))[0];
-      const kind = (u.kind || like?.bill.kind || 'bill') as MoneyKind;
-      const name = like ? (like.bill.origName ?? like.bill.name) : u.name;
+      // Take the known bill's name only when the update names it less fully ("Root" → "Root Insurance"). A fuller
+      // name is a bill of its own ("Apple Card" next to "Apple"), so it keeps its own name, amount and kind.
+      const likeName = like ? like.bill.origName ?? like.bill.name : '';
+      const same = like && (nameScore(u.name, namesOf(like)) === 2 || loose(u.name).length < loose(likeName).length) ? like : undefined;
+      const kind = (u.kind || same?.bill.kind || 'bill') as MoneyKind;
+      const name = same ? likeName : u.name;
       const key = `money:upd:${kind}:${slug(name)}:${u.due}`;
       target = {
-        bill: { id: key, name, amount: u.amount ?? like?.bill.amount, kind, notes: [KIND_LABEL[kind] || 'Bill', 'From an update'].join(' · ') },
+        bill: { id: key, name, amount: u.amount ?? same?.bill.amount, kind, notes: [KIND_LABEL[kind] || 'Bill', 'From an update'].join(' · ') },
         due: u.due, days: daysBetween(t, fromDayKey(u.due)), key,
       };
       added.set(key, target);

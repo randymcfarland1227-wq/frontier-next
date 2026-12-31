@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { readSaved, writeSaved, STORAGE_KEYS } from './storage';
 import { addDays, dayKey, daysBetween, fromDayKey, startOfDay, type BillDue } from './schedule';
 import { isNotMineSub } from './notMine';
+import { amountsClose, billNameMatch } from './billNames';
 
 export type SubStatus = 'active' | 'trial' | 'paused' | 'cancelled';
 
@@ -183,14 +184,31 @@ export function lifeSubDues(subs: LifeSub[], paid: Set<string>, today = new Date
 
 const subName = (n: string) => n.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, '');
 
-/** Life Hub subscription charges minus the ones the sheet already lists that month (same name, either spelling). */
+/** Name without notes in brackets: "Google One (200 GB)" → "Google One". */
+const bare = (n: string) => n.replace(/\(.*?\)/g, ' ');
+
+/**
+ * The sheet's charge for this Life Hub subscription, the same month: the same name, or a longer/shorter name
+ * ("Claude" / "Claude Pro") within 3 days and about the same amount. A name that only starts the same
+ * (Apple $7 on the 13th / AppleCare $10.99 on the 1st) is a different subscription.
+ */
+export function isSheetTwin(hub: BillDue, sheet: BillDue): boolean {
+  if (hub.due.slice(0, 7) !== sheet.due.slice(0, 7)) return false;
+  const match = billNameMatch(bare(hub.bill.name), bare(sheet.bill.name));
+  if (match === 'same') return true;
+  return match === 'loose'
+    && Math.abs(daysBetween(fromDayKey(hub.due), fromDayKey(sheet.due))) <= 3
+    && amountsClose(hub.bill.amount, sheet.bill.amount);
+}
+
+/** Life Hub subscription charges minus the ones the sheet already lists that month (see isSheetTwin). */
 export function withoutSheetTwins(subDues: BillDue[], sheetDues: BillDue[]): BillDue[] {
-  const sheet = sheetDues.filter(d => d.bill.kind === 'sub').map(d => ({ n: subName(d.bill.name), m: d.due.slice(0, 7) }));
+  const sheet = sheetDues.filter(d => d.bill.kind === 'sub');
   const seen = new Set<string>();
   return subDues.filter(d => {
     const n = subName(d.bill.name);
     const m = d.due.slice(0, 7);
-    if (sheet.some(s => s.m === m && s.n && n && (s.n.startsWith(n) || n.startsWith(s.n)))) return false;
+    if (sheet.some(s => isSheetTwin(d, s))) return false;
     // Two Life Hub subscriptions with the same name in one month are one charge.
     const k = `${n}:${m}`;
     if (seen.has(k)) return false;

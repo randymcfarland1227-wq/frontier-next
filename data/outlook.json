@@ -1,0 +1,11 @@
+{
+  "source": "outlook",
+  "metrics": {
+    "blue": 0,
+    "unread": 0,
+    "flagged": 0
+  },
+  "featured": [],
+  "tasks": [],
+  "refreshedAt": "2026-10-28T12:45:08.522Z"
+}

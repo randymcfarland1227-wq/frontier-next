@@ -1,0 +1,311 @@
+/* ══ Mission liftoff: one design system (Randy 2026-12-30, round 3: "there needs to be consistency here that it's truly lacking") ══
+   Loads after theme-liftoff.css and wins over it. Four decisions, all taken from the 1960s programme, then used everywhere:
+   (a) Palette: the programme's own colours, one meaning each (see the tokens below); red is late and nothing else.
+   (b) Type: a title face, a text face and a number face, set once as --ml-font-title / --ml-font-body / --ml-font-num.
+   (c) One light box: a thin glass panel with a 1px hairline and a fine top rule in its colour. Rows inside have no box of
+       their own: a hairline between rows and a short tick at the left in the group's colour. No frame inside a frame.
+   (d) One heading: the title face in capitals, small and tracked, in the colour of what it heads, with its count beside it.
+   A group's header, its rows, ticks and tags all take one colour (--ml-g), so This week is one colour from top to bottom.
+   Every site has its own colour (--ml-s-<site>) in the All view, its tab and its column. */
+
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app {
+  /* Flight Plan, night: NASA blue, Kapton gold, GO green, LOX violet, lunar teal, sky, Mercury silver, abort red */
+  --ml-c-blue: #5b8cff; --ml-c-gold: #f3b93b; --ml-c-green: #3ddc8f; --ml-c-violet: #9d8cff; --ml-c-teal: #33d1c1;
+  --ml-c-sky: #62cdff; --ml-c-silver: #c3cee0; --ml-c-red: #ff5a4c; --ml-c-lime: #b6e35a; --ml-c-white: #eef3ff;
+  --ml-ink: #eef3ff; --ml-ink-2: #b4c2dc; --ml-hair: #ffffff1c; --ml-hair-2: #ffffff0f;
+  --ml-glass: #070d1fb8; --ml-glass-2: #0a1430c4; --ml-glass-solid: #0a1228f2; --ml-plate: #060b1ae6;
+  --ml-side-a: #070c1cf2; --ml-side-b: #04070ff5;
+  --ml-here: var(--ml-c-blue);
+}
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
+  /* Flight Plan, day: the same colours one step deeper so they read on sunlit glass */
+  --ml-c-blue: #2552d9; --ml-c-gold: #b27700; --ml-c-green: #0e8f55; --ml-c-violet: #5b43d6; --ml-c-teal: #0b8578;
+  --ml-c-sky: #0a78b8; --ml-c-silver: #4f5f7d; --ml-c-red: #d3261b; --ml-c-lime: #4f7f0b; --ml-c-white: #0d1a3a;
+  --ml-ink: #0b1733; --ml-ink-2: #34456b; --ml-hair: #0b17332b; --ml-hair-2: #0b173314;
+  --ml-glass: #e6efff6b; --ml-glass-2: #f4f8ffd9; --ml-glass-solid: #f6f9fffa; --ml-plate: #f4f8ffeb;
+  --ml-side-a: #0d1f4af0; --ml-side-b: #0a1736f5;
+  --ml-here: var(--ml-c-blue);
+}
+
+html[data-pack="liftoff"] .frontier-shell .sk-app { --ml-hero-ink: #ffffff; --ml-shade: #0008; --ml-shade-2: #0009; --ml-drop: #0000004d; }
+/* Meanings, the same in every palette. */
+html[data-pack="liftoff"] .frontier-shell .sk-app {
+  --sk-needs: var(--ml-c-red); --sk-done: var(--ml-c-gold); --sk-open: var(--ml-c-blue); --sk-habit: var(--ml-c-sky);
+  --sk-sched: var(--ml-c-violet); --sk-ground: var(--ml-c-green); --sk-marvel: var(--ml-c-gold); --sk-ops: var(--ml-c-silver);
+  --sk-focus: var(--ml-c-teal); --sk-role: var(--ml-c-violet); --sk-vent: var(--ml-c-green);
+  --sk-ink: var(--ml-ink); --sk-ink-2: var(--ml-ink-2); --tp-side-tx: var(--ml-ink);
+  /* every site keeps one colour wherever it shows */
+  --ml-s-ticktick: var(--ml-c-blue); --ml-s-radall: var(--ml-c-green); --ml-s-self: var(--ml-c-violet); --ml-s-gmail: var(--ml-c-gold);
+  --ml-s-outlook: var(--ml-c-sky); --ml-s-repair: var(--ml-c-silver); --ml-s-role: var(--ml-c-teal); --ml-s-move: var(--ml-c-lime);
+  --ml-s-venture: var(--ml-c-green); --ml-s-resale: var(--ml-c-gold); --ml-s-candle: var(--ml-c-violet); --ml-s-music: var(--ml-c-sky);
+  --ml-s-jots: var(--ml-c-white); --ml-s-making: var(--ml-c-teal);
+  --ml-g: var(--ml-here);
+}
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="ticktick"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-ticktick { --ml-g: var(--ml-s-ticktick); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="radall"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-radall { --ml-g: var(--ml-s-radall); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="self"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-self { --ml-g: var(--ml-s-self); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="gmail"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-gmail { --ml-g: var(--ml-s-gmail); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="outlook"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-outlook { --ml-g: var(--ml-s-outlook); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="repair"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-repair { --ml-g: var(--ml-s-repair); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="role"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-role { --ml-g: var(--ml-s-role); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="move"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-move { --ml-g: var(--ml-s-move); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="venture"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-venture { --ml-g: var(--ml-s-venture); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="resale"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-resale { --ml-g: var(--ml-s-resale); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="candle"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-candle { --ml-g: var(--ml-s-candle); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="music"], html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-music { --ml-g: var(--ml-s-music); }
+html[data-pack="liftoff"] .frontier-shell .sk-app [data-site="making"] { --ml-g: var(--ml-s-making); }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-jots { --ml-g: var(--ml-s-jots); }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-tab-all { --ml-g: var(--ml-here); }
+
+/* ── (b) Type. Default: Jost titles (Futura, the face of the Apollo 11 plaque), IBM Plex Sans text and IBM Plex Mono
+   numbers (IBM's computers ran Mission Control's Real Time Computer Complex). ── */
+html[data-pack="liftoff"] .frontier-shell .sk-app {
+  --ml-font-title: "Jost", "Futura", "Century Gothic", system-ui, sans-serif;
+  --ml-font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --ml-font-num: "ML Colon", "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+  --ml-title-w: 600; --ml-title-track: .1em; --ml-title-size: 12.5px;
+  font-family: var(--ml-font-body);
+}
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(input, textarea, select, button) { font-family: inherit; }
+
+/* ── (d) One heading. Section titles, group titles, list titles and site column titles. ── */
+html[data-pack="liftoff"] .frontier-shell .sk-app :is(.sk-section > .sk-shead .sk-sec, #sk-brief-buckets .sk-bucket-title, .sk-listh .sk-hl, .sk-all-boxh, .sk-ghead .sk-gt, .sk-ghead h3, .sk-ghead h4) {
+  font-family: var(--ml-font-title) !important; font-weight: var(--ml-title-w) !important; font-size: var(--ml-title-size) !important;
+  letter-spacing: var(--ml-title-track) !important; text-transform: uppercase; line-height: 1.2;
+}
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-section > .sk-shead .sk-sec { font-size: calc(var(--ml-title-size) + 1.5px) !important; color: var(--ml-ink) !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-section > .sk-shead .sk-sec::before { content: none !important; }
+
+/* ── The greeting leads the header. ── */
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-greet {
+  font-family: var(--ml-font-title) !important; font-weight: 500 !important; font-size: clamp(26px, 2.5vw, 34px) !important;
+  line-height: 1.05 !important; letter-spacing: .01em !important; text-transform: none; margin: 0 0 6px !important;
+  color: var(--ml-hero-ink) !important; text-shadow: 0 1px 0 var(--ml-shade), 0 0 24px var(--ml-shade-2) !important;
+}
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-dateline h1.sk-large {
+  font-family: var(--ml-font-num) !important; font-weight: 400 !important; font-size: 12.5px !important; letter-spacing: .12em !important;
+  text-transform: uppercase; color: color-mix(in srgb, var(--ml-hero-ink) 78%, var(--ml-c-sky)) !important; text-shadow: 0 1px 0 var(--ml-shade) !important;
+}
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-dateline h1.sk-large span { font: inherit !important; color: inherit !important; }
+html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-status { font-family: var(--ml-font-body) !important; font-size: 12.5px !important; color: color-mix(in srgb, var(--ml-hero-ink) 85%, transparent) !important; }
+
+/* ── 1. Sidebar: no lamp bars, more room, even keys. ── */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi::before { content: none !important; display: none !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-nav { gap: 3px !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi {
+  padding: 0 10px !important; min-height: 36px !important; gap: 10px !important; border-radius: 8px !important;
+  background: transparent !important; border: 1px solid transparent !important; box-shadow: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi :is(.sk-navl, .sk-navs) {
+  font-family: var(--ml-font-body) !important; font-weight: 500 !important; letter-spacing: .01em !important; font-size: 14px !important; color: var(--ml-ink) !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:not([aria-current="page"]):hover { background: color-mix(in srgb, var(--ml-key, var(--ml-here)) 12%, transparent) !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi[aria-current="page"] {
+  background: color-mix(in srgb, var(--ml-key, var(--ml-here)) 20%, transparent) !important;
+  border-color: color-mix(in srgb, var(--ml-key, var(--ml-here)) 50%, transparent) !important; box-shadow: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi .ml-seat {
+  font-family: var(--ml-font-num) !important; font-size: 9px !important; letter-spacing: .08em !important; opacity: .55; margin-left: auto;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:nth-child(7n + 1) { --ml-key: var(--ml-c-blue); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:nth-child(7n + 2) { --ml-key: var(--ml-c-violet); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:nth-child(7n + 3) { --ml-key: var(--ml-c-gold); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:nth-child(7n + 4) { --ml-key: var(--ml-c-green); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:nth-child(7n + 5) { --ml-key: var(--ml-c-sky); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:nth-child(7n + 6) { --ml-key: var(--ml-c-teal); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:nth-child(7n + 7) { --ml-key: var(--ml-c-silver); }
+/* the site links under the pages: plain rows, each with its site's colour dot */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side :is(.sk-sitelink, .sk-side-site, .sk-sidelink) {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-side { background: linear-gradient(180deg, var(--ml-side-a), var(--ml-side-b)) !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-side { background: linear-gradient(180deg, var(--ml-side-a), var(--ml-side-b)) !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-side .sk-navi { background: transparent !important; border-color: transparent !important; }
+html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-side { --ml-ink: #eef3ff; --ml-c-blue: #7aa2ff; --ml-c-violet: #b3a6ff; --ml-c-gold: #ffc94d; --ml-c-green: #4fe39f; --ml-c-sky: #7fd6ff; --ml-c-teal: #4fe0d0; --ml-c-silver: #d0d9ea; }
+
+/* ── (c) One light box. Big sections are thin glass over the launch; groups inside are glass one step denser; rows are lines. ── */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-section {
+  background: var(--ml-glass) !important; border: 1px solid var(--ml-hair) !important; border-radius: 12px !important;
+  box-shadow: 0 10px 30px var(--ml-drop) !important; -webkit-backdrop-filter: blur(6px) saturate(1.2) !important; backdrop-filter: blur(6px) saturate(1.2) !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(.sk-group, .sk-bucket, .sk-dir-col, .sk-habit-group) { --ml-g: var(--skf, var(--ml-here)); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(.sk-group, .sk-bucket, .sk-all-box, .sk-dir-col, .sk-habit-group) {
+  background: var(--ml-glass-2) !important; border: 1px solid var(--ml-hair) !important; border-radius: 10px !important;
+  box-shadow: inset 0 2px 0 -0px color-mix(in srgb, var(--ml-g) 85%, transparent) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(.sk-group, .sk-bucket, .sk-all-box)::before { content: none !important; }
+/* a group that only holds other groups is not a box itself */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(.sk-group.sk-brief, .sk-group.sk-doing, .sk-group.sk-alltasks) {
+  background: transparent !important; border-color: transparent !important; box-shadow: none !important; border-image: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(.sk-group, .sk-bucket) > :is(.sk-ghead, .sk-bucket-head) {
+  background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--ml-g) !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets { gap: 10px !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-bucket { padding: 9px 10px 6px !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-bucket-head { padding: 0 2px 6px !important; }
+
+/* group colours: header, count, rows, ticks and tags are one family */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-bucket.is-today { --bk: var(--ml-c-blue); --skf: var(--ml-c-blue); --ml-g: var(--ml-c-blue); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-bucket.is-week { --bk: var(--ml-c-gold); --skf: var(--ml-c-gold); --ml-g: var(--ml-c-gold); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-bucket.is-focus { --bk: var(--ml-c-teal); --skf: var(--ml-c-teal); --ml-g: var(--ml-c-teal); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-bucket:not(.is-today):not(.is-week):not(.is-focus) { --ml-g: var(--ml-c-violet); --bk: var(--ml-c-violet); --skf: var(--ml-c-violet); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(#sk-brief-buckets .sk-bucket-title, .sk-all-boxh, .sk-all-boxh span) { color: var(--ml-g) !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(#sk-brief-buckets .sk-bucket-count, .sk-all-boxh .sk-count, .sk-all-boxh b) {
+  background: color-mix(in srgb, var(--ml-g) 22%, transparent) !important; color: var(--ml-g) !important; border: 1px solid color-mix(in srgb, var(--ml-g) 45%, transparent) !important;
+  font-family: var(--ml-font-num) !important; font-weight: 500 !important; box-shadow: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-bucket-hint { color: var(--ml-ink-2) !important; font-family: var(--ml-font-body) !important; }
+
+/* rows: no box of their own; a hairline between, a short tick in the group colour */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-bucket-rows { gap: 0 !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-brow-line {
+  background: transparent !important; border: 0 !important; border-radius: 6px !important; box-shadow: none !important;
+  border-top: 1px solid var(--ml-hair-2) !important; padding: 5px 6px 5px 10px !important; position: relative; transform: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-brow:first-child > .sk-brow-line { border-top-color: transparent !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-brow-line::before {
+  content: ""; position: absolute; left: 2px; top: 9px; bottom: 9px; width: 2px; border-radius: 2px; background: var(--ml-g);
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-brow-line:hover { background: color-mix(in srgb, var(--ml-g) 10%, transparent) !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets :is(.sk-brow-title, .sk-brow-text) { font-family: var(--ml-font-body) !important; font-weight: 500 !important; font-size: 13.5px !important; color: var(--ml-ink) !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-brow.is-late > .sk-brow-line .sk-brow-title { color: color-mix(in srgb, var(--ml-c-red) 70%, var(--ml-ink)) !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-brow-line :is(small, .sk-brow-sub, .sk-brow-meta) { color: var(--ml-ink-2) !important; font-family: var(--ml-font-body) !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(#sk-brief-buckets .sk-btag, #sk-brief-buckets .sk-brow-when) {
+  background: transparent !important; color: var(--ml-g) !important; border: 1px solid color-mix(in srgb, var(--ml-g) 50%, transparent) !important;
+  font-family: var(--ml-font-num) !important; font-weight: 500 !important; letter-spacing: .06em !important; border-radius: 3px !important; box-shadow: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app #sk-brief-buckets .sk-brow-line :is(button.sk-circle, .sk-circle) { border-color: color-mix(in srgb, var(--ml-g) 70%, transparent) !important; }
+
+/* ── Action List and On Deck: one hairline box each, the empty text plain. ── */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-brief-section.is-numbered {
+  background: var(--ml-glass-2) !important; border: 1px solid var(--ml-hair) !important; border-radius: 10px !important; padding: 8px 10px !important;
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ml-c-white) 70%, transparent) !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-listh { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-listh .sk-hl { color: var(--ml-ink) !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-listh .sk-sec { font-family: var(--ml-font-num) !important; background: transparent !important; color: var(--ml-ink-2) !important; border: 1px solid var(--ml-hair) !important; box-shadow: none !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(.sk-brief-empty, .sk-doing-empty, .sk-deck-empty) {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--ml-ink-2) !important; padding: 4px 2px !important; width: auto !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-doing :is(.sk-doing-col, .sk-doing-list, .sk-deck, .sk-doing-deck, .sk-doing-al) {
+  background: transparent !important; border: 1px solid var(--ml-hair) !important; border-radius: 8px !important; box-shadow: none !important;
+}
+
+/* ── Doing Now & Sites, and the Sites tab: thin glass like Today, never white. ── */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(#sk-priority, #sk-review) .sk-gbody { background: transparent !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(.sk-sitetabs-bar, .sk-alltasks .sk-ghead, .sk-alltasks .sk-alltasks-head) {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app :is(.sk-doing, .sk-alltasks) :is(input[type="search"], input[type="text"], .sk-search, .sk-pull) {
+  background: var(--ml-plate) !important; border: 1px solid var(--ml-hair) !important; box-shadow: none !important; color: var(--ml-ink) !important;
+}
+
+/* ── 6. All view: every site its own colour. ── */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-all-box { padding: 7px 8px !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-all-box[data-site] { --skf: var(--ml-g); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-all-box .sk-all-row { border-radius: 4px; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-all-box .sk-all-row:hover { background: color-mix(in srgb, var(--ml-g) 12%, transparent) !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-all-box .sk-circle { border-color: var(--ml-g) !important; background: transparent !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-all-box .sk-all-row * { font-family: var(--ml-font-body); }
+/* the site tabs carry the same colour: a dot of it, and the lit tab is tinted with it */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-sitetabs .sk-today-tabs > button {
+  background: transparent !important; border: 1px solid var(--ml-hair) !important; box-shadow: none !important; color: var(--ml-ink) !important; border-radius: 6px !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-sitetabs .sk-today-tabs > button[class*="sk-tab-"] { box-shadow: inset 0 -2px 0 var(--ml-g) !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-sitetabs .sk-today-tabs > button[aria-pressed="true"],
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-sitetabs .sk-today-tabs > button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--ml-g, var(--ml-here)) 24%, transparent) !important; border-color: color-mix(in srgb, var(--ml-g, var(--ml-here)) 60%, transparent) !important;
+}
+
+/* ── Tabs everywhere: one quiet key; the lit one takes the "you are here" colour. ── */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-seg > button {
+  font-family: var(--ml-font-body) !important; font-weight: 500 !important; letter-spacing: .01em !important;
+}
+
+/* ── Review and every other plain group: same glass, header in the group's colour, no bands or pills ── */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app.sk-app :is(.sk-group, .sk-bucket) > :is(.sk-ghead, .sk-bucket-head) {
+  background: transparent !important; background-image: none !important; box-shadow: none !important; border: 0 !important;
+  border-bottom: 1px solid var(--ml-hair-2) !important; color: var(--ml-g) !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.sk-ghead > .sk-hl, .sk-ghead .sk-hl, .mg-title) {
+  background: none !important; background-image: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+  color: var(--ml-g, var(--ml-ink)) !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-ghead .sk-hl::before { content: none !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-ghead :is(.sk-ghead-meta, .sk-sec) {
+  background: none !important; border: 0 !important; box-shadow: none !important; color: var(--ml-ink-2) !important; font-family: var(--ml-font-num) !important;
+}
+
+/* Review: period counts are light readouts, the chosen one tinted */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-periods > button {
+  background: transparent !important; background-image: none !important; border: 1px solid var(--ml-hair) !important; border-radius: 8px !important;
+  box-shadow: none !important; color: var(--ml-ink) !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-periods > button :is(b, strong, .sk-num, span:first-child) { font-family: var(--ml-font-num) !important; color: var(--ml-g) !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-periods > button:is([aria-pressed="true"], .is-on, .on, .active) {
+  background: color-mix(in srgb, var(--ml-c-blue) 16%, transparent) !important; border-color: color-mix(in srgb, var(--ml-c-blue) 60%, transparent) !important;
+}
+/* "Need an Area" is a to-do, not lateness: violet, not red */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-callout {
+  background: color-mix(in srgb, var(--ml-c-violet) 13%, transparent) !important; background-image: none !important;
+  border: 1px solid color-mix(in srgb, var(--ml-c-violet) 45%, transparent) !important; border-radius: 8px !important;
+  box-shadow: inset 2px 0 0 var(--ml-c-violet) !important; color: var(--ml-ink) !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-callout :is(.sk-hl, span, small) { color: var(--ml-ink) !important; background: none !important; }
+/* tags: thin outlines in their meaning's colour */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-tag {
+  --ml-t: var(--skf, var(--ml-ink-2));
+  background: color-mix(in srgb, var(--ml-t) 10%, transparent) !important; background-image: none !important;
+  border: 1px solid color-mix(in srgb, var(--ml-t) 50%, transparent) !important; box-shadow: none !important;
+  color: var(--ml-t) !important; font-family: var(--ml-font-num) !important; text-shadow: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-bal-tags .sk-tag.tone-alert { --ml-t: var(--ml-c-gold); }
+/* balance meters: a hairline track with a slim fill */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.sk-meter, .sk-bar-done) {
+  background: var(--ml-hair) !important; background-image: none !important; border: 0 !important; box-shadow: none !important; height: 4px !important; border-radius: 4px !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-meter > i { background: var(--ml-g) !important; background-image: none !important; border-radius: 4px !important; box-shadow: none !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-bar { background: transparent !important; border-color: var(--ml-hair) !important; }
+
+/* Site pages: featured rows are rows, not boxes; Done is a thin gold outline (gold = done) */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .featured-strip { gap: 0 !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .featured-row {
+  background: transparent !important; background-image: none !important; border: 0 !important; border-top: 1px solid var(--ml-hair-2) !important;
+  border-radius: 0 !important; box-shadow: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .featured-row:hover { background: color-mix(in srgb, var(--ml-here) 8%, transparent) !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .row-action {
+  background: transparent !important; background-image: none !important; border: 1px solid color-mix(in srgb, var(--ml-c-gold) 60%, transparent) !important;
+  box-shadow: none !important; color: var(--ml-c-gold) !important; border-radius: 6px !important; font-family: var(--ml-font-num) !important; text-shadow: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .row-action:hover { background: color-mix(in srgb, var(--ml-c-gold) 16%, transparent) !important; }
+
+/* Money at a glance: light readouts, red kept only for the late count */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .mnx-gl-tiles > * {
+  background: color-mix(in srgb, var(--ml-ink) 4%, transparent) !important; background-image: none !important;
+  border: 1px solid var(--ml-hair) !important; border-radius: 8px !important; box-shadow: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .mnx-gl-tiles > .is-hot {
+  background: color-mix(in srgb, var(--ml-c-red) 12%, transparent) !important; border-color: color-mix(in srgb, var(--ml-c-red) 50%, transparent) !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.mnx-gl-row) { border-radius: 0 !important; background: transparent !important; border: 0 !important; border-top: 1px solid var(--ml-hair-2) !important; box-shadow: none !important; }
+
+/* Every tone takes its Flight Plan colour (the older layers left pale tints behind that wash out by day) */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.tone-done, .tone-marvel) { --skf: var(--ml-c-gold); --ml-g: var(--ml-c-gold); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.tone-open) { --skf: var(--ml-c-blue); --ml-g: var(--ml-c-blue); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.tone-needs, .tone-alert) { --skf: var(--ml-c-red); --ml-g: var(--ml-c-red); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.tone-habit) { --skf: var(--ml-c-sky); --ml-g: var(--ml-c-sky); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.tone-sched, .tone-role) { --skf: var(--ml-c-violet); --ml-g: var(--ml-c-violet); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.tone-ground, .tone-vent) { --skf: var(--ml-c-green); --ml-g: var(--ml-c-green); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.tone-focus) { --skf: var(--ml-c-teal); --ml-g: var(--ml-c-teal); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.tone-ops) { --skf: var(--ml-c-silver); --ml-g: var(--ml-c-silver); }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app.sk-app :is(.sk-group, .sk-bucket, .sk-all-box, .sk-dir-col, .sk-habit-group):not(.sk-brief, .sk-doing, .sk-alltasks) {
+  background: var(--ml-glass-2) !important; background-image: none !important;
+}
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app :is(.sk-fc-plus) {
+  background: transparent !important; border: 1px solid color-mix(in srgb, var(--ml-g) 60%, transparent) !important; color: var(--ml-g) !important; box-shadow: none !important;
+}
+/* the chosen period readout keeps ink text */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .sk-periods > button > :not(:first-child) { color: var(--ml-ink-2) !important; }

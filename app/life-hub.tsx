@@ -54,6 +54,7 @@ import './sticker/theme-deco.css';
 import './sticker/theme-liftoff-recolor.css';
 import './sticker/theme-liftoff-shapes.css';
 import './sticker/theme-liftoff.css';
+import './sticker/theme-liftoff-system.css';
 import './sticker/theme-magician-recolor.css';
 import './sticker/theme-magician.css';
 import './sticker/theme-camelot-recolor.css';

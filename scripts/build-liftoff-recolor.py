@@ -30,19 +30,30 @@ PROPS = re.compile(r"^(--[\w-]+|color|background(-color|-image)?|border(-(top|ri
                    r"column-rule(-color)?|filter|-webkit-text-fill-color|-webkit-text-stroke(-color)?|scrollbar-color)$")
 COLOR = re.compile(r"#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3,4}\b|rgba?\([^()]*\)")
 
-# Mission liftoff: abort red, gold foil, console teal, LOX frost, wall-screen blue
-JEWELS = [(0, .72), (44, .70), (168, .62), (194, .72), (222, .80)]
+# The 1960s space programme palette (Randy 2026-12-30: "so many 60s space theme references", not the same colours as the
+# other looks). Each band of the app's own hues lands on one colour of the period, so Money, Role Hub and every list keep
+# as many different colours as Classic has, instead of five. One colour, one meaning: red is late and nothing else.
+# Flight Plan palette (Randy picked it 2026-12-30 over Mission Control and Space Age).
+OPTS = {
+    # Flight Plan: NASA blue, Kapton gold, GO green, LOX violet, lunar teal, sky, Mercury silver, abort red
+    "a": {"red": (4, .78), "amber": (42, .86), "lime": (96, .58), "green": (148, .62), "teal": (174, .64), "cyan": (196, .82),
+          "blue": (222, .86), "violet": (252, .78), "purple": (272, .62), "pink": (196, .82), "ink": (220, .28)},
+}
+OPT = OPTS["a"]  # Flight Plan, Randy's pick 2026-12-30
+INK_H, INK_S = OPT["ink"]
 
 def jewel_for(h):
-    """Reds stay abort red; orange and amber become gold foil (never orange at night); greens and the app's violet
-    accent become console teal (the colour you press); cyans and pinks become LOX frost; blues the wall-screen blue."""
-    if h < 12 or h >= 340: return JEWELS[0]
-    if h < 70: return JEWELS[1]
-    if h < 170: return JEWELS[2]
-    if h < 205: return JEWELS[3]
-    if h < 245: return JEWELS[4]
-    if h < 296: return JEWELS[2]
-    return JEWELS[3]
+    """Bands of the app's own hues, each onto one period colour. Orange joins amber (no orange at night)."""
+    if h < 12 or h >= 345: return OPT["red"]
+    if h < 70: return OPT["amber"]
+    if h < 110: return OPT["lime"]
+    if h < 160: return OPT["green"]
+    if h < 185: return OPT["teal"]
+    if h < 205: return OPT["cyan"]
+    if h < 245: return OPT["blue"]
+    if h < 275: return OPT["violet"]
+    if h < 310: return OPT["purple"]
+    return OPT["pink"]
 
 def parse(c):
     c = c.strip()
@@ -89,14 +100,14 @@ def remap(c, fill=False):
             nh, ns = 222 / 360, min(max(s * 1.1, 0.46), 0.62)  # clearly navy: thinner tints read as grey
         else:
             jh, js = jewel_for(hd)
-            if jh == 44: jh, js = (222, 0.5) if fill and l < 0.4 else (26, 0.5)  # dark gold reads as khaki: hull navy as a fill, bronze as ink
+            if jh == OPT["amber"][0]: jh, js = (222, 0.5) if fill and l < 0.4 else (26, 0.5)  # dark gold reads as khaki: hull navy as a fill, bronze as ink
             nh, ns = jh / 360, min(s, js)
         rr, gg, bb = colorsys.hls_to_rgb(nh, l, ns)
         return fmt(rr * 255, gg * 255, bb * 255, a)
     if l > 0.86:
         # pale fills and light ink: bluish whites become flight-plan cream, pale tints keep a hint of their colour
         if 190 <= hd <= 300 or s < 0.35 or (fill and 18 <= hd <= 58):
-            nh, ns = (214 / 360, 0.8) if fill else (42 / 360, min(0.42, max(0.24, s * 0.5)))
+            nh, ns = (214 / 360, 0.8) if fill else (INK_H / 360, INK_S)
         else:
             jh, js = jewel_for(hd)
             nh, ns = jh / 360, min(s, js)
@@ -164,6 +175,7 @@ FILL = re.compile(r"^background|^--[\w-]*(bg|paper|page|surface|fill|soft|wash|s
 BG_EXTRA = re.compile(r"(?:^|;)\s*((?:-webkit-)?background-(?:clip|size|position|repeat|origin|attachment|blend-mode))\s*:\s*([^;]+)")
 FONT = re.compile(r"^(font|font-family|--[\w-]+)$")
 WIDE = re.compile(r"[\"']?Unbounded[\"']?|[\"']LH Title[\"']")
+BODY = re.compile(r"[\"']DM Sans[\"']")
 
 def fonts(body):
     """The wide sticker face (and the old Barlow titles) become Jost. Jost draws smaller, so sizes go up a tenth to look the same."""
@@ -173,11 +185,13 @@ def fonts(body):
         prop, val = (x.strip() for x in d.split(":", 1))
         if FONT.match(prop) and WIDE.search(val):
             hit = "Unbounded" in val
-            v = WIDE.sub('"Jost"', val)
+            v = WIDE.sub("var(--ml-font-title)", val)
             if hit:
                 v = re.sub(r"\b[78]00\b", "600", v, count=1)
                 v = re.sub(r"(\d+(?:\.\d+)?)px", lambda m: f"{round(float(m.group(1)) * 2.2) / 2:g}px" if float(m.group(1)) <= 24 else m.group(0), v, count=1)
             out.append(f"{prop}: {v}")
+        elif FONT.match(prop) and BODY.search(val):
+            out.append(f"{prop}: {BODY.sub('var(--ml-font-body)', val)}")
     if hit:
         m = re.search(r"(?:^|;)\s*font-size\s*:\s*([\d.]+)px", body)
         if m and float(m.group(1)) <= 24: out.append(f"font-size: {round(float(m.group(1)) * 2.2) / 2:g}px")

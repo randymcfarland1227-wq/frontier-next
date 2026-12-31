@@ -30,6 +30,8 @@ import { inboxHeadline, needsYou, newUpdates, setInboxStatus, useInbox } from '.
 import { inboxSummary, RoutineInboxPop } from './RoutineInbox';
 import { DailySpark, useDailySpark } from './DailySpark';
 import { MoneyAlerts, useMoneyAlerts } from './MoneyAlerts';
+import { StatusUpdatesRow } from './StatusUpdates';
+import { useStatusLines } from '../../lib/statusUpdates';
 import './action-list-drag.css';
 
 const SEEN_KEY = 'lifehub-brief-seen';
@@ -268,6 +270,11 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
       <button type="button" className="sk-brow-clear" aria-label={needsYou(inbox).length ? 'Dismiss open findings' : 'Mark updates as read'} title={needsYou(inbox).length ? 'Dismiss the open ones (they won’t come back); replies and updates stay' : 'Mark the updates as read'} onClick={() => (needsYou(inbox).length ? setInboxStatus(needsYou(inbox).filter(i => !i.status).map(i => i.id), 'dismissed') : setInboxStatus(newUpdates(inbox).map(i => i.id), 'done'))}><Icon name="close" size={11} /></button>
     </div>
   </li> : null;
+  // Status updates (Randy, Dec 31): the daily check on things he asked to hear about, right under Needs you.
+  const statusLines = useStatusLines();
+  // Always mounted (it draws nothing when empty), so the Undo after dismissing the last line still shows.
+  const statusRow = <StatusUpdatesRow key="status" lines={statusLines} />;
+  const todayExtra = (inboxRow ? 1 : 0) + (statusLines.length ? 1 : 0);
   const sendToList = (r: BucketRow) => {
     if (onList(r)) { r.pins.forEach(unpin); return; }
     // Hub-only pins (appointments) carry their own title; the catalog reads it from the pin.
@@ -279,7 +286,7 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
     else placePin(r.pins[0], PLAN);
   };
   // Bucket cards with nothing in them stay hidden, Do today included (Randy, Dec 14): with all cleared, only the Action List shows.
-  const shown = buckets.filter(b => b.rows.length || (b.id === 'today' && inboxRow));
+  const shown = buckets.filter(b => b.rows.length || (b.id === 'today' && todayExtra));
   // Today's Spark sits at the top of this column, above Do today (Randy, Dec 25); it keeps the column open on its own.
   const spark = useDailySpark();
   // Money alerts (hourly email check) sit under the Spark, above Do today (Randy, Dec 31); they keep the column open too.
@@ -348,11 +355,11 @@ export function DailyBrief({ snapshots, bills, schedule, enter, focus, events, o
         </section>; return <>{sec(cols[0])}{rest ? <div className="sk-brief-rest sk-buckets" id="sk-brief-buckets"><DailySpark state={spark} /><MoneyAlerts where="brief" />{shown.map(b => <section key={b.id} className={`sk-bucket is-${b.id}`} aria-label={b.title}>
           <header className="sk-bucket-head">
             <button type="button" className="sk-bucket-fold" aria-expanded={!folds[`b:${b.id}`]} onClick={() => toggle(`b:${b.id}`)}>
-              <span className="sk-bucket-title">{b.title}</span><span className="sk-bucket-count">{b.rows.length + (b.id === 'today' && inboxRow ? 1 : 0)}</span>
+              <span className="sk-bucket-title">{b.title}</span><span className="sk-bucket-count">{b.rows.length + (b.id === 'today' ? todayExtra : 0)}</span>
             </button>
             <span className="sk-bucket-hint">{b.hint}</span>
           </header>
-          {folds[`b:${b.id}`] ? null : b.rows.length || (b.id === 'today' && inboxRow) ? <ul className="sk-bucket-rows">{b.id === 'today' ? inboxRow : null}{b.rows.map(r => bucketRow(r, 0))}</ul> : <p className="sk-bucket-empty">{b.id === 'today' ? 'Nothing due today. Nice.' : b.id === 'week' ? 'Nothing on the calendar this week.' : 'No open focus tasks.'}</p>}
+          {folds[`b:${b.id}`] ? null : b.rows.length || (b.id === 'today' && todayExtra) ? <ul className="sk-bucket-rows">{b.id === 'today' ? inboxRow : null}{b.id === 'today' ? statusRow : null}{b.rows.map(r => bucketRow(r, 0))}</ul> : <p className="sk-bucket-empty">{b.id === 'today' ? 'Nothing due today. Nice.' : b.id === 'week' ? 'Nothing on the calendar this week.' : 'No open focus tasks.'}</p>}
         </section>)}</div> : null}</>; })()}
       </div>
     </Group>

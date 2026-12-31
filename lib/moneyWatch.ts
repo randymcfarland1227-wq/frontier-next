@@ -16,6 +16,7 @@
  */
 import type { InboxItem, InboxStore } from './routineInbox';
 import { readSaved } from './storage';
+import { isStatusRowId, parseStatusRow, type StatusRow } from './statusRows';
 
 /** lib/schedule.ts keeps its last snapshot here (named here so this file needs nothing from schedule.ts). */
 export const SCHEDULE_CACHE_KEY = 'lifehub-schedule-cache';
@@ -56,7 +57,8 @@ export type MoneyFeedRow = {
   note?: string;
 };
 
-export type MoneyWatchSnapshot = { rows: MoneyFeedRow[]; readAt?: string };
+/** `status` = the Status updates rows (ids starting `status:`), kept apart from the money feed (lib/statusRows.ts). */
+export type MoneyWatchSnapshot = { rows: MoneyFeedRow[]; status?: StatusRow[]; readAt?: string };
 
 /** What each kind is called, its plain-words explanation, and its colour (a money / meaning token). */
 export const EVENT_INFO: Record<MoneyEventKind, { label: string; explain: string; color: string; verb: string }> = {
@@ -122,15 +124,24 @@ export function parseFeedRow(raw: unknown): MoneyFeedRow | null {
 
 export function parseMoneyWatch(raw: unknown): MoneyWatchSnapshot | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const r = raw as { rows?: unknown; readAt?: unknown };
+  const r = raw as { rows?: unknown; status?: unknown; readAt?: unknown };
   if (!Array.isArray(r.rows)) return undefined;
+  // Status updates share the Feed tab (ids `status:<item>:<day>`); they never become money updates or alerts.
+  const isStatus = (x: unknown) => Boolean(x && typeof x === 'object' && isStatusRowId(str((x as { id?: unknown }).id)));
   const seen = new Set<string>();
-  const rows = r.rows.map(parseFeedRow).filter((x): x is MoneyFeedRow => {
+  const rows = r.rows.filter((x) => !isStatus(x)).map(parseFeedRow).filter((x): x is MoneyFeedRow => {
     if (!x || seen.has(x.id)) return false;
     seen.add(x.id);
     return true;
   });
-  return { rows, readAt: str(r.readAt) || undefined };
+  // A snapshot read straight from the Worker has them inside `rows`; the saved copy keeps them in `status`.
+  const seenS = new Set<string>();
+  const status = [...r.rows.filter(isStatus), ...(Array.isArray(r.status) ? r.status : [])].map(parseStatusRow).filter((x): x is StatusRow => {
+    if (!x || seenS.has(x.id)) return false;
+    seenS.add(x.id);
+    return true;
+  });
+  return { rows, ...(status.length ? { status } : {}), readAt: str(r.readAt) || undefined };
 }
 
 // ---------------------------------------------------------------------------

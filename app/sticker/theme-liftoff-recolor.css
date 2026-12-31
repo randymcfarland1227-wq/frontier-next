@@ -376,6 +376,14 @@ html[data-pack="liftoff"] .sk-app .sk-send-out { color: #eee6d5; }
 html[data-pack="liftoff"] .sk-app .sk-send-done p { color: #f6f2e8; }
 html[data-pack="liftoff"] .sk-app .sk-send-done p .sk-icon { color: #8fe0d0; }
 
+/* app/components/vision.css */
+html[data-pack="liftoff"] .sk-app :is(.vz, .vz-pop) { --vz-dark: #0a101d; --vz-lead: #151f38; --vz-gold: #eec657; --vz-gold-2: #f4e7c3; --vz-gold-3: #a77f10; --vz-band: #111a2f; --vz-band-hi: #213158; --vz-band-tx: #faf8f4; --vz-metal: #2c8c79; --vz-on-gold: #22150b; --vz-home: #e2ad1c; --vz-money: #189f84; --vz-work: #2b63e6; --vz-body: #d32020; --vz-mind: #0e80a3; --vz-spirit: #8eaaeb; --vz-music: #4fe5c7; --vz-people: #e4b42f; --vz-marvel: #1cb899; --vz-adventure: #13acdb; }
+html[data-pack="liftoff"] .sk-app .vz-panel { border: 1px solid var(--sk-edge); }
+html[data-pack="liftoff"] .sk-app .vz-dot { border: 1px solid var(--sk-edge); }
+html[data-pack="liftoff"] .sk-app .vz-start :is(button, .vz-start-row)::before { border: 1px solid var(--sk-edge); }
+html[data-pack="liftoff"] .sk-app :is(.vz-all, .vz-parts) { border: 1px solid var(--sk-edge); }
+html[data-pack="liftoff"] .sk-app .vz-col-head { border-bottom: 1px solid var(--sk-edge); }
+
 /* app/components/worksheet-panes.css */
 html[data-pack="liftoff"] .sk-app .sk-ws-grid:not(.is-1) .sk-ws-pane.is-active .sk-ws-edit { border-color: color-mix(in srgb, #8ceeda 55%, var(--sk-line)); box-shadow: 0 0 0 1px color-mix(in srgb, #8ceeda 30%, transparent), 0 0 22px color-mix(in srgb, #8ceeda 16%, transparent); }
 html[data-pack="liftoff"] .sk-app .sk-ws-dockchip { border: 1px solid color-mix(in srgb, #8ceeda 40%, var(--sk-line)); background: color-mix(in srgb, var(--sk-paper) 80%, #8ceeda 10%); }

@@ -662,3 +662,10 @@ and no way to turn a list into one task's subtasks.
   done + one rhythm. Nothing is written to TickTick.
 - `WhyLogs.tsx`: list grouped by rhythm (folding groups, `useFold('logs-<rhythm>')`), one line per log; a log page with facts,
   this round's form (saved only once something is typed) and a rail of that log's past rounds (open to read back / add).
+
+## Bill list pop-outs: paid ones leave the list (Dec 31)
+- `lib/billListRows.ts` builds the rows of the bill list pop-out (`PayLaterGroup.tsx`: Do today's Overdue / Due today,
+  Pay laters, Rent, Credit cards, Cash advances, Subscriptions, focus-card pay later lists). The pop-out keeps the keys it
+  opened with, so a bill marked paid used to stay as a struck-out "Paid · Paid" row. Now a bill that has a paid date or has
+  left Money's open dues is dropped from the list at once; only the "N of M paid" count remembers it. The payment record is
+  unchanged (ledger, sheet cross-off, Money's Paid this month). A group row (Pay laters …) with nothing open leaves too.

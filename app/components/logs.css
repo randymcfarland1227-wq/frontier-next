@@ -143,7 +143,7 @@
 /* One line per log: dot · name · last done · next due · where it stands · logged · arrow */
 .sk-app .lg-home { padding-bottom: clamp(12px, 1.6vw, 20px); }
 .sk-app .lg-colheads,
-.sk-app .lg-line { display: grid; grid-template-columns: 12px minmax(150px, 2fr) 112px minmax(88px, 0.9fr) minmax(88px, 0.9fr) 136px minmax(50px, 0.5fr) 16px; align-items: center; gap: 12px; }
+.sk-app .lg-line { display: grid; grid-template-columns: 12px minmax(180px, 2.2fr) minmax(96px, 0.8fr) minmax(100px, 0.9fr) minmax(100px, 0.9fr) 136px minmax(70px, 0.6fr) 16px; align-items: center; gap: 12px; }
 .sk-app .lg-table { padding: 4px clamp(20px, 2.8vw, 38px) clamp(14px, 1.6vw, 20px); }
 .sk-app .lg-table .lg-lines { margin-top: 8px; }
 .sk-app .lg-colheads { padding: 14px 30px 2px 16px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mr-ink-3); }
@@ -229,3 +229,4 @@
 .sk-app .lg-cell.lg-every.is-biweekly { color: var(--mr-tender); }
 .sk-app .lg-cell.lg-every.is-monthly { color: var(--mr-violet); }
 .sk-app .lg-cell.lg-every:is(.is-quarterly, .is-yearly, .is-any) { color: var(--mr-bright); }
+.sk-app .mr-layout.lg-full { grid-template-columns: minmax(0, 1fr); }

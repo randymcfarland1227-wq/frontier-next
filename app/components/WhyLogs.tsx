@@ -166,7 +166,8 @@ export function WhyLogs({
         </div>
       </header>
 
-      <div className="mr-layout">
+      {/* The list uses the full width: every log keeps its own past rounds, so no all-logs rail beside it. */}
+      <div className={`mr-layout${view === 'home' ? ' lg-full' : ''}`}>
         {entry ? (
           <GuidedPage
             key={entry.id}
@@ -211,7 +212,7 @@ export function WhyLogs({
           <LogRail row={row} openId={null} onOpen={(o) => setOpen(o)} />
         ) : from && (entry || overview) ? (
           <LogRail row={from} openId={(entry || overview)?.id || null} onOpen={(o) => setOpen(o)} />
-        ) : (
+        ) : view === 'home' ? null : (
           <Rail entries={entries} overviews={overviews} itemOf={itemOf} openId={open && 'id' in open ? open.id : null} onOpen={(o) => setOpen(o)} />
         )}
       </div>

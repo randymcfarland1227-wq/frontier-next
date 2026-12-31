@@ -58,7 +58,8 @@ const daysFrom = (key: string) => { const [y, m, d] = key.split('-').map(Number)
 /** The urgent cards. `where` keeps the fold separate on Home and on Money. */
 export function MoneyAlerts({ where }: { where: 'brief' | 'money' }) {
   const alerts = useMoneyAlerts();
-  const [shut, toggle] = useFold(`money-alerts-${where}`);
+  // The 'brief-' prefix keeps it open on a phone (Collapsible PHONE_OPEN): urgent money news is never folded away by default.
+  const [shut, toggle] = useFold(where === 'brief' ? 'brief-money-alerts' : 'brief-money-alerts-money');
   if (!alerts.length) return null;
   return (
     <section className={`mw-alerts is-${where}`} aria-label="Money alerts">

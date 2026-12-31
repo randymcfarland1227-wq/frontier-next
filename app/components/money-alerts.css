@@ -17,7 +17,7 @@
 .sk-app .mw-alerts-fold:focus-visible { outline: 2px solid var(--sk-tint); outline-offset: 3px; }
 .sk-app .mw-alerts-chev { transform: rotate(90deg); transition: transform .25s cubic-bezier(.22, 1, .36, 1); color: var(--sk-ink-2); }
 .sk-app .mw-alerts-fold[aria-expanded="false"] .mw-alerts-chev { transform: rotate(0deg); }
-.sk-app .mw-alerts-title { font: var(--sk-label); color: var(--sk-ink); }
+.sk-app .mw-alerts-title { font: var(--sk-label); color: var(--sk-ink); white-space: nowrap; }
 .sk-app .mw-alerts-count {
   min-width: 22px; height: 20px; padding: 0 7px; box-sizing: border-box; display: inline-grid; place-items: center;
   border-radius: 999px; font: var(--sk-caption); color: var(--sk-on-fill); background: var(--sk-needs);
@@ -82,6 +82,7 @@
 }
 
 @media (max-width: 640px) {
+  .sk-app .mw-alerts-hint { display: none; }
   .sk-app .mw-alert-list { grid-template-columns: minmax(0, 1fr); }
   .sk-app .mw-pop-facts { grid-template-columns: minmax(0, 1fr); }
   .sk-app .sk-dialog.mw-pop { padding: var(--sk-s4); }

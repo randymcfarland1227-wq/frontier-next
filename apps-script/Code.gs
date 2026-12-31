@@ -89,7 +89,14 @@ function syncStarredMail() {
   } catch (e) {
     pkgNote = ' · packages not sent (' + e + ')';
   }
-  return 'HTTP ' + res.getResponseCode() + ' · ' + items.length + ' starred sent · ' + unstarred + ' unstarred' + radall + schedule + moneyNote + pkgNote;
+  // Bill, payment and debt emails → Money Watch (LifeHubMoneyMail.js).
+  let moneyMailNote = '';
+  try {
+    moneyMailNote = ' · ' + lhPushMoneyMail_(key);
+  } catch (e) {
+    moneyMailNote = ' · money mail not sent (' + e + ')';
+  }
+  return 'HTTP ' + res.getResponseCode() + ' · ' + items.length + ' starred sent · ' + unstarred + ' unstarred' + radall + schedule + moneyNote + pkgNote + moneyMailNote;
 }
 
 // ---------------------------------------------------------------------------

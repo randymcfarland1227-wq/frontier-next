@@ -22,6 +22,7 @@ import { DoneTodayPop, HabitsTasksPop, NeedsYouPop, OpenPop, type OpenSite } fro
 import type { useShortTermFocus } from "../components/FocusSection";
 import { useThemePack } from "../components/ThemeScene";
 import { AirToGround, Dsky, SkyWindow } from "./LiftoffBits";
+import { CamelotWindow } from "./CamelotBits";
 import { MageWindow, Spell } from "./MagicianBits";
 
 const time = (d: Date) =>
@@ -399,6 +400,7 @@ export function HomeTop({
   return (
     <div className="sk-hero">
       <SkyWindow kind="header" />
+      <CamelotWindow done={tasksLogged} total={tasksTotal} />
       <MageWindow />
       <header className="sk-top">
         <div>

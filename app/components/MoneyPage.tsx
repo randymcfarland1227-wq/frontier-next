@@ -5823,7 +5823,7 @@ export function MoneyPage({
         ) : null}
 
         {tab === 'spend' && spendView === 'cash' ? (
-          <CashAdvanceSection cashAdv={parts.cashAdv} advances={parts.advances} paidAt={paidAt} cell={cell} onOpen={id => { requestOpenDebt(id); setTab('owed'); }} />
+          <CashAdvanceSection cashAdv={parts.cashAdv} advances={parts.advances} aged={parts.aged} paidAt={paidAt} cell={cell} onOpen={id => { requestOpenDebt(id); setTab('owed'); }} />
         ) : null}
 
         {tab === 'spend' && spendView === 'paylater' ? (

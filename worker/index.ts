@@ -1,5 +1,6 @@
 import handler from "vinext/server/app-router-entry";
 import { mergeState, normalizeState, stateCounts } from "../lib/syncState";
+import { mergeMoneyMail, recentMoneyMail, type MoneyMail } from "../lib/moneyMail";
 import { isPkgStatus, normTracking, statusMovesForward } from "../lib/packageStatus";
 import { trackDirect, type CarrierEnv, type TrackItem } from "./carriers";
 
@@ -1475,6 +1476,42 @@ async function handlePackagesMail(request: Request, env: Env): Promise<Response>
 }
 
 // ---------------------------------------------------------------------------
+// Money emails: the Mail Sync Apps Script (LifeHubMoneyMail.gs) POSTs bill, payment and debt emails as
+// they arrive (X-Mail-Key): id, thread, sender, subject and time only. Money Watch's watcher on the Mac
+// GETs them with the backup key. Kept 7 days in their own KV entry; written only when an email is new.
+// ---------------------------------------------------------------------------
+
+const MONEY_MAIL_KEY = "money-mail";
+
+async function handleMoneyMail(request: Request, env: Env): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
+  const load = async () => ((await env.LIFEHUB_STATE.get(MONEY_MAIL_KEY, "json")) as MoneyMail[] | null) || [];
+
+  if (request.method === "POST") {
+    if (!env.MAIL_PUSH_KEY || request.headers.get("X-Mail-Key") !== env.MAIL_PUSH_KEY) {
+      return jsonResponse({ ok: false, error: "wrong_key" }, 401, origin);
+    }
+    let raw: unknown[];
+    try {
+      const body = (await request.json()) as { messages?: unknown } | null;
+      if (!Array.isArray(body?.messages)) return jsonResponse({ ok: false, error: "bad_messages" }, 400, origin);
+      raw = body.messages.slice(0, 500);
+    } catch {
+      return jsonResponse({ ok: false, error: "invalid_json" }, 400, origin);
+    }
+    const { list, added } = mergeMoneyMail(await load(), raw, new Date());
+    if (added) await env.LIFEHUB_STATE.put(MONEY_MAIL_KEY, JSON.stringify(list));
+    return jsonResponse({ ok: true, added, kept: list.length }, 200, origin);
+  }
+
+  if (origin && !CORS_ALLOW_ORIGINS.has(origin)) return jsonResponse({ ok: false, error: "cors_denied" }, 403, origin);
+  if (!(await syncKeyAllowed(request, env))) return jsonResponse({ ok: false, error: "wrong_key" }, 401, origin);
+  if (request.method !== "GET") return jsonResponse({ ok: false, error: "method_not_allowed" }, 405, origin);
+  return jsonResponse({ ok: true, messages: recentMoneyMail(await load(), new Date()) }, 200, origin);
+}
+
+// ---------------------------------------------------------------------------
 // Sync now: Life Hub's Refresh button asks the Mail Sync Apps Script (web app, runs as Randy)
 // to push Gmail, Radall and Schedule right away instead of waiting for its 10-minute trigger.
 // The script answers POST with a 302 to its output, which is read with a GET.
@@ -1549,6 +1586,7 @@ export default {
 
     if (pathname === "/api/track") return handleTrack(request, env);
     if (pathname === "/api/packages/mail") return handlePackagesMail(request, env);
+    if (pathname === "/api/money-mail") return handleMoneyMail(request, env);
 
     if (pathname === "/api/sync/now") {
       return handleSyncNow(request, env);

@@ -23,13 +23,12 @@ import {
   type BeingItem,
   type BeingOverview,
 } from '../../lib/being';
-import { RHYTHM_GROUP, RHYTHM_ORDER, buildLogRows, docLink, dueText, shortDay, type LogRow } from '../../lib/intervalLogs';
+import { RHYTHM_GROUP, buildLogRows, docLink, dueText, shortDay, type LogRow } from '../../lib/intervalLogs';
 import { latestOpenTickTick, TICKTICK_OPEN_EVENT, type OpenTickTickTask } from '../../lib/ticktickLive';
 import type { CompletionLedger } from '../../lib/completions';
 import type { SpaceId } from '../../lib/types';
 import { Icon } from './BeingView';
 import { useRowMenu } from './RowMenu';
-import { useFold } from './Collapsible';
 import { WeeklyReviewHabits } from './HabitReview';
 import './being.css';
 import './logs.css';
@@ -229,48 +228,36 @@ export function WhyLogs({
 
 /* ---------- The list: every log, grouped by rhythm ---------- */
 
+/** Most pressing first: late, due today, due soon, then by next date; the step back (whenever) last. */
+const STATE_RANK: Record<LogRow['state'], number> = { late: 0, today: 1, soon: 2, later: 3, done: 4, free: 5 };
+function byNext(a: LogRow, b: LogRow) {
+  return STATE_RANK[a.state] - STATE_RANK[b.state] || (a.next || '9999').localeCompare(b.next || '9999') || a.title.localeCompare(b.title);
+}
+
 function Home({ rows, onOpen }: { rows: LogRow[]; onOpen: (key: string) => void }) {
-  const groups = RHYTHM_ORDER.map((every) => ({ every, rows: rows.filter((r) => r.every === every) })).filter((g) => g.rows.length);
-  const starts = groups.map((_, gi) => groups.slice(0, gi).reduce((sum, g) => sum + g.rows.length, 0));
+  const sorted = [...rows].sort(byNext);
   return (
     <article className="mr-journal lg-journal lg-home">
       <span className="mr-shine" aria-hidden="true" />
       <WeeklyReviewHabits />
-      <div className="lg-colheads" aria-hidden="true">
-        <span />
-        <span>Log</span>
-        <span>Last done</span>
-        <span>Next due</span>
-        <span>Status</span>
-        <span>Logged</span>
-        <span />
-      </div>
-      {groups.map((g, gi) => (
-        <RhythmGroup key={g.every} every={g.every} rows={g.rows} start={starts[gi]} onOpen={onOpen} />
-      ))}
-    </article>
-  );
-}
-
-function RhythmGroup({ every, rows, start, onOpen }: { every: BeingEvery; rows: LogRow[]; start: number; onOpen: (key: string) => void }) {
-  const [folded, toggle] = useFold(`logs-${every}`);
-  const due = rows.filter((r) => r.state === 'late' || r.state === 'today').length;
-  return (
-    <section className={`lg-group lg-rhythm is-${every}${folded ? ' is-folded' : ''}`}>
-      <button type="button" className="lg-rhythm-head" aria-expanded={!folded} onClick={toggle}>
-        <span className="lg-chev" aria-hidden="true" />
-        <h3>{RHYTHM_GROUP[every]}</h3>
-        <span className="lg-rhythm-count">{rows.length}</span>
-        {due ? <span className="lg-rhythm-due">{due} due</span> : null}
-      </button>
-      {folded ? null : (
+      <div className="lg-table">
+        <div className="lg-colheads" aria-hidden="true">
+          <span />
+          <span>Log</span>
+          <span>Repeats</span>
+          <span>Last done</span>
+          <span>Next due</span>
+          <span>Status</span>
+          <span>Logged</span>
+          <span />
+        </div>
         <div className="lg-lines">
-          {rows.map((r, i) => (
-            <LogLine key={r.key} r={r} i={start + i} onOpen={() => onOpen(r.key)} />
+          {sorted.map((r, i) => (
+            <LogLine key={r.key} r={r} i={i} onOpen={() => onOpen(r.key)} />
           ))}
         </div>
-      )}
-    </section>
+      </div>
+    </article>
   );
 }
 
@@ -289,6 +276,10 @@ function LogLine({ r, i, onOpen }: { r: LogRow; i: number; onOpen: () => void })
       <span className="lg-line-name">
         <b>{r.title}</b>
         <em>{kindLine(r)}</em>
+      </span>
+      <span className={`lg-cell lg-every is-${r.every}`}>
+        <small>Repeats</small>
+        {RHYTHM_GROUP[r.every]}
       </span>
       <span className="lg-cell">
         <small>Last done</small>
@@ -820,7 +811,7 @@ function RoutineEditor({ item, seed, entries, onDone }: { item: BeingItem | null
         <p className="lg-kind">{item || seed ? 'Edit log' : 'New log'}</p>
         <input className="mr-title" value={title} placeholder="Name it" aria-label="Name" onChange={(e) => setTitle(e.target.value)} />
         <div className="mr-meta">
-          <div className="lg-tabs lg-every" role="radiogroup" aria-label="How often">
+          <div className="lg-tabs lg-every-pick" role="radiogroup" aria-label="How often">
             {EVERY_ORDER.map((e) => (
               <button key={e} type="button" role="radio" aria-checked={every === e} className={every === e ? 'is-on' : ''} onClick={() => setEvery(e)}>
                 {RHYTHM_GROUP[e]}

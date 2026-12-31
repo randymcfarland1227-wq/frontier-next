@@ -33,19 +33,13 @@ COLOR = re.compile(r"#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3,4}\b|rgb
 # The 1960s space programme palette (Randy 2026-12-30: "so many 60s space theme references", not the same colours as the
 # other looks). Each band of the app's own hues lands on one colour of the period, so Money, Role Hub and every list keep
 # as many different colours as Classic has, instead of five. One colour, one meaning: red is late and nothing else.
-# ML_OPT picks a palette while Randy chooses (a = Flight Plan, b = Mission Control, c = Space Age); a is the default.
+# Flight Plan palette (Randy picked it 2026-12-30 over Mission Control and Space Age).
 OPTS = {
     # Flight Plan: NASA blue, Kapton gold, GO green, LOX violet, lunar teal, sky, Mercury silver, abort red
     "a": {"red": (4, .78), "amber": (42, .86), "lime": (96, .58), "green": (148, .62), "teal": (174, .64), "cyan": (196, .82),
           "blue": (222, .86), "violet": (252, .78), "purple": (272, .62), "pink": (196, .82), "ink": (220, .28)},
-    # Mission Control: console lamps (amber, white, green), CRT phosphor green, plot cyan, status blue, abort red
-    "b": {"red": (2, .80), "amber": (46, .95), "lime": (88, .72), "green": (138, .72), "teal": (160, .66), "cyan": (188, .86),
-          "blue": (212, .90), "violet": (236, .70), "purple": (236, .70), "pink": (188, .86), "ink": (150, .16)},
-    # Space Age: 1965 airline and World's Fair colour (ultramarine, turquoise, lemon, lime, cerulean, violet), red for late
-    "c": {"red": (356, .80), "amber": (50, .96), "lime": (84, .70), "green": (160, .70), "teal": (178, .82), "cyan": (200, .86),
-          "blue": (232, .86), "violet": (262, .80), "purple": (282, .62), "pink": (200, .86), "ink": (230, .32)},
 }
-OPT = OPTS[os.environ.get("ML_OPT", "a")]
+OPT = OPTS["a"]  # Flight Plan, Randy's pick 2026-12-30
 INK_H, INK_S = OPT["ink"]
 
 def jewel_for(h):

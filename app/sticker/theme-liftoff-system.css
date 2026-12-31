@@ -8,7 +8,6 @@
    A group's header, its rows, ticks and tags all take one colour (--ml-g), so This week is one colour from top to bottom.
    Every site has its own colour (--ml-s-<site>) in the All view, its tab and its column. */
 
-/* ── (a) Palette. Default = Flight Plan; data-ml-opt="b" / "c" are the other two while Randy chooses. ── */
 html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app {
   /* Flight Plan, night: NASA blue, Kapton gold, GO green, LOX violet, lunar teal, sky, Mercury silver, abort red */
   --ml-c-blue: #5b8cff; --ml-c-gold: #f3b93b; --ml-c-green: #3ddc8f; --ml-c-violet: #9d8cff; --ml-c-teal: #33d1c1;
@@ -24,36 +23,6 @@ html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app 
   --ml-ink: #0b1733; --ml-ink-2: #34456b; --ml-hair: #0b17332b; --ml-hair-2: #0b173314;
   --ml-glass: #e6efff6b; --ml-glass-2: #f4f8ffd9; --ml-glass-solid: #f6f9fffa; --ml-plate: #f4f8ffeb;
   --ml-here: var(--ml-c-blue);
-}
-/* Mission Control: console lamps (amber, white, green), CRT phosphor green, plot cyan, status blue */
-html[data-pack="liftoff"][data-ml-opt="b"] .frontier-shell[data-color-mode="dark"] .sk-app {
-  --ml-c-blue: #58a6ff; --ml-c-gold: #ffc23d; --ml-c-green: #63f29a; --ml-c-violet: #8f9bff; --ml-c-teal: #3fe0b8;
-  --ml-c-sky: #4fe3ff; --ml-c-silver: #d7e2d9; --ml-c-red: #ff4d45; --ml-c-lime: #c4f25a; --ml-c-white: #f1f7ef;
-  --ml-ink: #eef6ee; --ml-ink-2: #aec4bb; --ml-hair: #c9ffe01f; --ml-hair-2: #c9ffe00f;
-  --ml-glass: #052420c4; --ml-glass-2: #08332dd1; --ml-glass-solid: #072823f2; --ml-plate: #041d19e6;
-  --ml-here: var(--ml-c-green);
-}
-html[data-pack="liftoff"][data-ml-opt="b"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
-  --ml-c-blue: #1764cc; --ml-c-gold: #a86a00; --ml-c-green: #087a43; --ml-c-violet: #4a4fcc; --ml-c-teal: #057a64;
-  --ml-c-sky: #04759a; --ml-c-silver: #4b5f57; --ml-c-red: #cf2419; --ml-c-lime: #4d7a00; --ml-c-white: #0a1f1a;
-  --ml-ink: #0a1d19; --ml-ink-2: #31504a; --ml-hair: #0a1d192b; --ml-hair-2: #0a1d1914;
-  --ml-glass: #c9f2e47a; --ml-glass-2: #effbf6de; --ml-glass-solid: #f5fbf9fa; --ml-plate: #f3fbf8eb;
-  --ml-here: var(--ml-c-green);
-}
-/* Space Age: 1965 airline and World's Fair colour */
-html[data-pack="liftoff"][data-ml-opt="c"] .frontier-shell[data-color-mode="dark"] .sk-app {
-  --ml-c-blue: #5a6bff; --ml-c-gold: #ffd84a; --ml-c-green: #2fe0a6; --ml-c-violet: #a77bff; --ml-c-teal: #19d6d0;
-  --ml-c-sky: #4cb8ff; --ml-c-silver: #cfd4f2; --ml-c-red: #ff4766; --ml-c-lime: #b7f04a; --ml-c-white: #f1f2ff;
-  --ml-ink: #f1f2ff; --ml-ink-2: #b9bde6; --ml-hair: #c8ccff21; --ml-hair-2: #c8ccff10;
-  --ml-glass: #111766c4; --ml-glass-2: #171f85d1; --ml-glass-solid: #121870f2; --ml-plate: #0e1358e6;
-  --ml-here: var(--ml-c-teal);
-}
-html[data-pack="liftoff"][data-ml-opt="c"] .frontier-shell:not([data-color-mode="dark"]) .sk-app {
-  --ml-c-blue: #2f3fd6; --ml-c-gold: #9c7400; --ml-c-green: #00825a; --ml-c-violet: #6a35d6; --ml-c-teal: #00807c;
-  --ml-c-sky: #0467b8; --ml-c-silver: #4c5280; --ml-c-red: #d01a3c; --ml-c-lime: #4a7a00; --ml-c-white: #0e1240;
-  --ml-ink: #0d1140; --ml-ink-2: #383f78; --ml-hair: #0d11402b; --ml-hair-2: #0d114014;
-  --ml-glass: #d3d8ff7a; --ml-glass-2: #f2f3ffde; --ml-glass-solid: #f7f8fffa; --ml-plate: #f5f6ffeb;
-  --ml-here: var(--ml-c-teal);
 }
 
 /* Meanings, the same in every palette. */
@@ -94,20 +63,6 @@ html[data-pack="liftoff"] .frontier-shell .sk-app {
   --ml-title-w: 600; --ml-title-track: .1em; --ml-title-size: 12.5px;
   font-family: var(--ml-font-body);
 }
-/* Mission Control: Michroma (the Microgramma lettering on 1960s consoles and hardware), Red Hat Text, B612 Mono (cockpit) */
-html[data-pack="liftoff"][data-ml-opt="b"] .frontier-shell .sk-app {
-  --ml-font-title: "Michroma", "Eurostile", "Microgramma", system-ui, sans-serif;
-  --ml-font-body: "Red Hat Text", system-ui, sans-serif;
-  --ml-font-num: "ML Colon", "B612 Mono", "SFMono-Regular", Menlo, monospace;
-  --ml-title-w: 400; --ml-title-track: .08em; --ml-title-size: 11.5px;
-}
-/* Space Age: League Spartan (bold Futura cut of 1960s posters), Albert Sans, Space Mono */
-html[data-pack="liftoff"][data-ml-opt="c"] .frontier-shell .sk-app {
-  --ml-font-title: "League Spartan", "Futura", system-ui, sans-serif;
-  --ml-font-body: "Albert Sans", system-ui, sans-serif;
-  --ml-font-num: "ML Colon", "Space Mono", "SFMono-Regular", Menlo, monospace;
-  --ml-title-w: 700; --ml-title-track: .08em; --ml-title-size: 13px;
-}
 html[data-pack="liftoff"] .frontier-shell .sk-app :is(input, textarea, select, button) { font-family: inherit; }
 
 /* ── (d) One heading. Section titles, group titles, list titles and site column titles. ── */
@@ -124,7 +79,6 @@ html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-greet {
   line-height: 1.05 !important; letter-spacing: .01em !important; text-transform: none; margin: 0 0 6px !important;
   color: #ffffff !important; text-shadow: 0 1px 0 #0008, 0 0 24px #0009 !important;
 }
-html[data-pack="liftoff"][data-ml-opt="b"] .frontier-shell .sk-app .sk-hero .sk-greet { font-weight: 400 !important; font-size: clamp(21px, 2vw, 27px) !important; letter-spacing: .02em !important; }
 html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hero .sk-dateline h1.sk-large {
   font-family: var(--ml-font-num) !important; font-weight: 400 !important; font-size: 12.5px !important; letter-spacing: .12em !important;
   text-transform: uppercase; color: color-mix(in srgb, #ffffff 78%, var(--ml-c-sky)) !important; text-shadow: 0 1px 0 #0008 !important;
@@ -162,8 +116,6 @@ html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk
   background: transparent !important; border: 0 !important; box-shadow: none !important;
 }
 html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-side { background: linear-gradient(180deg, #070c1cf2, #04070ff5) !important; }
-html[data-pack="liftoff"][data-ml-opt="b"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-side { background: linear-gradient(180deg, #072520f2, #03120ff5) !important; }
-html[data-pack="liftoff"][data-ml-opt="c"] .frontier-shell[data-color-mode="dark"] .sk-app .sk-side { background: linear-gradient(180deg, #121866f2, #080b3af5) !important; }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-side { background: linear-gradient(180deg, #0d1f4af0, #0a1736f5) !important; }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-side .sk-navi { background: transparent !important; border-color: transparent !important; }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app .sk-side { --ml-ink: #eef3ff; --ml-c-blue: #7aa2ff; --ml-c-violet: #b3a6ff; --ml-c-gold: #ffc94d; --ml-c-green: #4fe39f; --ml-c-sky: #7fd6ff; --ml-c-teal: #4fe0d0; --ml-c-silver: #d0d9ea; }

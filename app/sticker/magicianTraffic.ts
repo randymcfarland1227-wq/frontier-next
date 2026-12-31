@@ -1,8 +1,9 @@
 /**
  * The Magician's sky traffic (Randy 2026-12-30: "there is no movement or animation behind it").
  * Every so often something from his card crosses the world behind the page: the card itself, turning slowly in the
- * air with gold light trailing it; a gust of his roses tumbling past; a spell of gold sparks sweeping an arc.
- * Every piece is cut from Pamela Colman Smith's 1909 card (public/themes/CREDITS.txt).
+ * air with gold light trailing it; one of the four tools from his table (wand, cup, sword, pentacle) drifting past;
+ * a gust of his roses tumbling past; a spell of gold sparks sweeping an arc.
+ * Every piece is cut from Pamela Colman Smith's 1909 cards (public/themes/CREDITS.txt).
  * Each piece is one element moved by the browser's own animator (transform and opacity only), so it glides.
  * Decorative: aria-hidden, no pointer events. Reduced motion sends nothing.
  */
@@ -35,6 +36,15 @@ function pic(n: string, cls: string, w: number, parent: HTMLElement, css: Partia
 }
 
 type Trip = { box: HTMLElement; ms: number };
+
+/** The four tools from the Aces, with each picture's width over its height. */
+const TOOLS: [string, number][] = [
+  ["wand", 146 / 300],
+  ["cup", 172 / 300],
+  ["sword", 250 / 300],
+  ["pentacle", 1],
+];
+let tools = Math.floor(Math.random() * TOOLS.length);
 
 export function mountMagicianTraffic(host: HTMLElement, night: boolean, kind: MageKind): () => void {
   if (reduced()) return () => {};
@@ -108,6 +118,25 @@ export function mountMagicianTraffic(host: HTMLElement, night: boolean, kind: Ma
       motes(t.box, w, h, t.ms, head ? 10 : 18, right);
       return t;
     },
+    /** One of the four tools on his table, the four Aces of the same deck, drifting across upright and rocking gently. */
+    tool() {
+      const { H } = box(), right = Math.random() < 0.5;
+      const [n, ratio] = TOOLS[tools++ % TOOLS.length];
+      const disc = ratio === 1;
+      const h = head ? Math.min(disc ? 40 : 58, H * 0.6) : disc ? rnd(84, 112) : rnd(130, 175), w = h * ratio;
+      const y0 = head ? H * 0.5 - h / 2 + rnd(-6, 6) : rnd(H * 0.18, H * 0.5);
+      const t = arc(w, h, head ? 40 : 56, right, y0, head ? rnd(3, 8) : rnd(40, 100));
+      const tip = pic(`fly-${n}`, "mg-suit", w, t.box, { height: `${h}px` });
+      const lean = disc ? 0 : right ? 10 : -10;
+      tip.animate(
+        disc
+          ? [{ transform: "rotate(0deg)" }, { transform: `rotate(${right ? 200 : -200}deg)` }]
+          : [{ transform: `rotate(${lean}deg)` }, { transform: `rotate(${-lean * 0.6}deg)`, offset: 0.5 }, { transform: `rotate(${lean}deg)` }],
+        { duration: t.ms, easing: "ease-in-out", fill: "both" },
+      );
+      motes(t.box, w, h, t.ms, head ? 8 : 14, right);
+      return t;
+    },
     /** A gust of roses from his arbour tumbling past. */
     roses() {
       const { W, H } = box(), right = Math.random() < 0.6;
@@ -159,7 +188,7 @@ export function mountMagicianTraffic(host: HTMLElement, night: boolean, kind: Ma
     seen = e.isIntersecting;
   });
   eye.observe(host);
-  const order = night ? ["card", "roses", "spell", "roses"] : ["roses", "card", "roses", "spell"];
+  const order = night ? ["card", "tool", "roses", "spell", "tool", "roses"] : ["roses", "tool", "card", "roses", "tool", "spell"];
   let turn = Math.floor(Math.random() * order.length);
   const send = () => {
     if (document.hidden || !seen || !host.isConnected || lane.clientWidth < 40) return later(4000, send);

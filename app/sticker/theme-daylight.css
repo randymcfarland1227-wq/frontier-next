@@ -231,3 +231,91 @@ html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="de
 html[data-theme="light"] {
   --dp-top: #4aa5ec; --dp-mid: #a6d8f8; --dp-hor: #fff0cf; --dp-shore: #6fa06a; --dp-water: #4fa3c9; --dp-waterHi: #ffffff; --dp-house: #efe3cc; --dp-houseShade: #cdb891; --dp-trim: #c9973f; --dp-win: #9fd0e6; --dp-lawn: #6fae55; --dp-lawnShade: #4c8a3e; --dp-stone: #e6d8bd; --dp-stoneShade: #c2ad86; --dp-rim: #fff6df; --dp-amb: #cfe8f6; --dp-key: #fff8e4;
 }
+
+/* ══ Money by day (checked against the real bills, 2026-12-31) ══
+   The recolour files give Money pale words and dark pop-outs made for night. By day: one dark ink for words, one deep
+   colour per meaning (paid, late, estimate, waiting), light panels everywhere. */
+html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="deco"], [data-pack="liftoff"])[data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app {
+  --day-ok: #0a6138; --day-bad: #ad1a14; --day-est: #6f4a00; --day-wait: #1a409f;
+
+  /* Money at a glance */
+  & .sk-dialog-back.mnx-glance-back { background: #ffffff66 !important; }
+  & .sk-dialog.mnx-glance { background: #ffffff !important; color: var(--day-ink) !important; border: 1px solid var(--day-line) !important; box-shadow: 0 24px 60px var(--day-shadow) !important; }
+  & .mnx-glance :is(.mnx-gl-title, .mnx-gl-date, .mnx-gl-ans, .mnx-gl-tile :is(small, b, span), .mnx-gl-h, .mnx-gl-n, .mnx-gl-row, .mnx-gl-row b, .mnx-gl-more) { color: var(--day-ink) !important; -webkit-text-fill-color: currentColor; opacity: 1; text-shadow: none !important; }
+  & .mnx-glance :is(.mnx-gl-date, .mnx-gl-tile small, .mnx-gl-tile span, .mnx-gl-h, .mnx-gl-more) { color: var(--day-ink-2) !important; }
+  & .mnx-glance :is(.mnx-gl-tile, .mnx-gl-row) { background: color-mix(in srgb, var(--day-hover) 42%, #ffffff) !important; border: 1px solid var(--day-line) !important; box-shadow: none !important; }
+  & .mnx-glance .mnx-gl-row:hover { background: var(--day-hover) !important; }
+  & .mnx-glance .mnx-gl-tile.is-hot { background: #ffe9e4 !important; border-color: #ad1a1466 !important; }
+  & .mnx-glance :is(.mnx-gl-ans em, .mnx-gl-tile.is-hot b, .mnx-gl-m) { color: var(--day-bad) !important; }
+  & .mnx-glance :is(.mnx-gl-x, .mnx-gl-close) { background: #ffffff !important; color: var(--day-ink) !important; border: 1px solid var(--day-line) !important; }
+  & .mnx-glance .mnx-gl-foot .sk-btn:not(.mnx-gl-close) { background: var(--day-on) !important; color: var(--day-on-tx) !important; border-color: transparent !important; text-shadow: none !important; }
+
+  & .money-view {
+    /* headings and quiet words */
+    & :is(h1, h2, h3, h4).sk-hl, & :is(h2, h3, h4).sk-hl > b, & .frl-body h4 { color: var(--day-title) !important; text-shadow: none !important; }
+    & :is(.skm-fmeta, .skm-fig, .skm-fig b, .skm-fig small, .mg-fig b, .mg-link, .mg-info, .sk-hl > .sk-cap, .shop-more, .mfc-x, .bal-del, .bal-weeknav button, .subs-sep, .subs-meta, .subs-amt small, .subs-status-pill, .subs-state.is-quiet, .ob-r.ob-h > span, .frl-summary, .frl-hint, .frl-bg p, .frl-bg-btn, .frl-body li, .mny-monthnav-sum, .mny-monthnav b, .mm-legend span, .mm-progress-figs *, .mm-counts span, .mnx-filter:not(.is-on), .mny-chip:not(.is-on), .dbt-notes summary, .dbt-src, .shop-amt, .shop-name, .mcell, .tp-task > :is(span, b), .skm-titles > .sk-btn) { color: var(--day-ink) !important; opacity: 1; text-shadow: none !important; }
+    & :is(.sk-ghead, .skm-head, .mg-head) { background: color-mix(in srgb, var(--day-hover) 55%, #ffffff) !important; }
+    & :is(.skw-day.is-today .skw-daysum, .skw-dayhead > :is(small, b), .mb-src-chip, .mb-src-chip :is(small, b), .dbt-sum-total b, .dbt-tile :is(span, b, small), .shop-group-n, .mm-now) { color: var(--day-ink) !important; -webkit-text-fill-color: currentColor; text-shadow: none !important; }
+
+    /* one deep colour per meaning */
+    & :is(.mb-ok, .shop-row.is-paid > span, li.is-paid > span, .mny-paid-pill, .frl-step.is-done, .frl-chip.is-settled, .cc-min-status, .subs-state.is-paid, .mb-ca-st.is-clear, .dbt-seen, .dbt-fall.is-latest, .mnx-grp-h :is(.mnx-grp-t, .mnx-grp-chev, .mnx-grp-n), span.is-paid > b, .mny-due-amt.is-in, .dbt-up, .cs-key .is-up) { color: var(--day-ok) !important; text-shadow: none !important; }
+    & :is(.mb-late, .mfc-pmeta small, .mfc-left.is-neg, .mfc-left.is-neg small, .mfc-net.is-neg, .mnx-day b, .mnx-ans-loud, span.is-late > b, .bal-line.is-overdue .bal-day, .ledger-paid.is-late, .cs-key .is-down, .frl-step.is-you, .frl-chip:is(.is-pastdue, .is-returned, .is-missing)) { color: var(--day-bad) !important; text-shadow: none !important; }
+    & :is(.dbt-est, .dbt-fall.is-est, .bal-num.is-pend) { color: var(--day-est) !important; }
+    & .frl-step.is-waiting { color: var(--day-wait) !important; }
+    & .mnx-answer.is-shop .mnx-ans-loud { color: var(--day-ink) !important; }
+    & .frl-step.is-done, & .frl-chip.is-settled, & .mny-paid-pill { background: #dcf5e6 !important; }
+    & .frl-step.is-you, & .frl-chip:is(.is-pastdue, .is-returned, .is-missing) { background: #ffe5e0 !important; }
+    & .frl-step.is-waiting { background: #e0eaff !important; }
+
+    /* filled pieces: white on a deep fill */
+    & .mny-flag.is-payby { background: var(--day-bad) !important; color: #ffffff !important; }
+    & .dbt-bureaus i.on { background: var(--day-ink) !important; color: #ffffff !important; }
+    & em.dbt-mark.is-paid, & i.dbt-done { background: var(--day-ok) !important; color: #ffffff !important; }
+    & :is(.mny-chip, .mny-btn, .bal-toggle > button, .mnx-filter).is-on { background: var(--day-on) !important; color: #ffffff !important; }
+
+    /* the title plate, tab figures, sub-tab bar and ledger heads: light, not black */
+    & .mb-finance-toolbar > h1 { background: #ffffffeb !important; color: var(--day-title) !important; text-shadow: none !important; }
+    & .mnx-tab .mnx-tab-f:not(.is-hot) { background: #ffffffd9 !important; color: var(--day-ink) !important; text-shadow: none !important; }
+    & .mnx-subbar { background: var(--day-panel) !important; }
+    & .bal-led-row.is-head { background: color-mix(in srgb, var(--day-hover) 75%, #ffffff) !important; }
+    & .bal-led-row.is-head > span { color: var(--day-ink) !important; }
+
+    /* credit scores chart */
+    & .cs-card { background: #ffffff !important; color: var(--day-ink) !important; }
+    & .cs-card :is(h3, p, .cs-foot, .cs-key > b) { color: var(--day-ink) !important; }
+    & .cs-card svg text { fill: var(--day-ink-2) !important; }
+    & .cs-card .cs-key { background: color-mix(in srgb, var(--day-hover) 38%, #ffffff) !important; border-color: var(--day-line) !important; }
+    & .cs-key.is-ex .cs-key-name { color: #1d48c4 !important; }
+    & .cs-key.is-eq .cs-key-name { color: #5a2fc0 !important; }
+    & .cs-key.is-tu .cs-key-name { color: #0b6274 !important; }
+    & .cs-ranges { background: var(--day-hover) !important; }
+    & .cs-ranges button { color: var(--day-ink) !important; }
+    & .cs-ranges button:is(.is-on, [aria-pressed="true"], [aria-selected="true"]) { background: var(--day-on) !important; color: #ffffff !important; }
+
+    /* leftovers from the live sweep */
+    & :is(.sk-hl, .sk-hl > *, .mg-title) { -webkit-text-fill-color: currentColor !important; }
+    & .mnx-tab .mnx-tab-f:not(.is-hot) { -webkit-text-fill-color: currentColor !important; }
+    & :is(.mg-body, .skm-fbody) { background: #ffffffe0 !important; }
+    & :is(.mny-monthnav, .mm-progress-figs, .mm-legend, .mm-counts, .mnx-filters, .dbt-notes) { background: #ffffffe6 !important; border-radius: 8px; padding: 4px 8px; }
+    & .mnx-filters .mnx-filter:not(.is-on) { background: transparent !important; }
+    & :is(.mfc-x, .mnx-grp-n, .shop-group-n, .mfc-addsolve, .shop-trigger-bar > button) { background: #ffffff !important; }
+    & :is(.shop-trigger-bar > button, .mnx-ans-sub, .subs-row .brand-mono, .mfc-pool-head > i) { color: var(--day-ink) !important; opacity: 1; }
+    & :is(.ledger-row.is-crossed :is(.ledger-day, .ledger-amt, .mny-item-link), .ledger-paid.is-undo .is-check, .ledger-cat-count, .bal-led-row.is-balanced .bal-num:not(.is-pend), .bal-add) { color: var(--day-ok) !important; }
+    & :is(.mnx-tag, .dc-chip) { color: var(--day-est) !important; }
+    & :is(.mfc-addsolve, .dbt-notes li a) { color: var(--day-wait) !important; }
+    & :is(.mfc-left.is-neg small, .dbt-fall, .subs-status-pill, .skw-dayhead small, .dbt-row small, .dbt-status, .mnx-grp-chev) { opacity: 1 !important; }
+    & .mny-panel table thead th { color: var(--day-ink) !important; }
+  }
+
+  /* the bill pop-out, and the same spots on the other pages */
+  & .sk-btn.is-prominent { background: linear-gradient(180deg, #0f7a4a, #0a6138) !important; color: #ffffff !important; opacity: 1; text-shadow: none !important; }
+  & .sk-btn.is-prominent > span { color: inherit !important; }
+  & .finance-drawer :is(.finance-name-title h3, .bill-level > label, .finance-priority-help > summary) { color: var(--day-ink) !important; -webkit-text-fill-color: currentColor; text-shadow: none !important; }
+  & .map-shelf { background: #ffffffe0 !important; border-radius: 10px; padding: 10px 12px; }
+  & .map-shelf :is(.map-shelf-title, a, span, small) { color: var(--day-ink) !important; }
+  & .vz-lenses > button[aria-pressed="true"] { background: var(--day-on) !important; }
+  & .sk-ftg-pin, & .sk-ftg-pin > span { opacity: 1 !important; }
+  & .vz-ask-do > .sk-btn.is-prominent.is-prominent.is-prominent { color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; }
+  & .sk-tab-all > .sk-tabn, & .sk-captabs > button:not([aria-pressed="true"], [aria-selected="true"], .is-on) { color: var(--day-ink) !important; -webkit-text-fill-color: currentColor; }
+}
+html[data-pack="magician"][data-theme="light"] .frontier-shell .sk-app .metric-actionable > strong { color: #ffffff !important; }

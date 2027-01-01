@@ -60,9 +60,10 @@ import './sticker/theme-magician.css';
 import './sticker/theme-camelot-recolor.css';
 import './sticker/theme-camelot.css';
 import './sticker/camelot-story.css';
+import './sticker/theme-daylight-generated.css';
+import './sticker/theme-daylight.css';
 import './sticker/smooth.css';
 import { HomeView } from './components/HomeView';
-import { useThemePack } from './components/ThemeScene';
 import { SourceCard } from './components/SourceCard';
 import { PAY_BILL_EVENT, UNPAY_BILL_EVENT, requestOpenDebt } from '../lib/finLinks';
 import { LOAN_ADJUST_EVENT, addLoanLog, balanceEdit, loanLog, loanRowByName, loanRowOfDue, payHubLoan, removeLoanLog, unpayHubLoan, type LoanAdjust } from '../lib/loanLog';
@@ -257,10 +258,6 @@ export function LifeHub() {
   const [ready, setReady] = useState(false);
   const [connectorSyncing, setConnectorSyncing] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-  // The Magician keeps its deep cards in day mode too; only its backdrop changes to the garden (Randy 2026-12-30).
-  // The Sword in the Stone does the same: its glass stays deep by day, and only its sky turns to the dawn photo.
-  const themePackNow = useThemePack();
-  const magician = themePackNow === 'magician' || themePackNow === 'camelot';
   const [ledger, saveLedgerState] = useState<CompletionLedger>({ entries: {} });
   // A refresh queued before Undo must not put its old completion list back on screen.
   const setLedger = useCallback((next: CompletionLedger) => {
@@ -1558,7 +1555,7 @@ goalsData ? (
   );
   return (
     <SiteListsContext.Provider value={{ store: displaySiteLists, snapshots: taskPools, complete: (site, taskId) => completeOnHub(site, taskId), reopen: (site, taskId) => reopenOnHub(site, taskId), doneOf: (site, taskId) => { const e = ledger.entries[`${site}::${taskId}`]; return e?.title ? { title: e.title, at: e.completedAt } : undefined; } }}>
-    <main className={`frontier-shell sk-on theme-${active === 'home' || active === 'settings' || active === 'why' || active === 'money' || active === 'body' || active === 'marvel' || active === 'musichub' || active === 'map' ? 'home' : active}`} data-color-mode={magician ? 'dark' : theme}>
+    <main className={`frontier-shell sk-on theme-${active === 'home' || active === 'settings' || active === 'why' || active === 'money' || active === 'body' || active === 'marvel' || active === 'musichub' || active === 'map' ? 'home' : active}`} data-color-mode={theme}>
       <StickerShell
         active={active}
         enter={enter}

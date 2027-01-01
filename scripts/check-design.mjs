@@ -210,7 +210,7 @@ const walk = (dir, test, out = []) => {
   return out;
 };
 // Theme files are where palettes live; the generated recolour file is rebuilt by a script.
-const PALETTE_FILES = new Set(['app/sticker/themes.css', 'app/sticker/theme-deco.css', 'app/sticker/theme-deco-recolor.css', 'app/sticker/theme-liftoff.css', 'app/sticker/theme-liftoff-recolor.css', 'app/sticker/theme-liftoff-shapes.css', 'app/sticker/theme-magician.css', 'app/sticker/theme-magician-recolor.css', 'app/sticker/theme-camelot.css', 'app/sticker/theme-camelot-recolor.css', 'app/sticker/camelot-story.css']);
+const PALETTE_FILES = new Set(['app/sticker/theme-daylight.css', 'app/sticker/theme-daylight-generated.css', 'app/sticker/themes.css', 'app/sticker/theme-deco.css', 'app/sticker/theme-deco-recolor.css', 'app/sticker/theme-liftoff.css', 'app/sticker/theme-liftoff-recolor.css', 'app/sticker/theme-liftoff-shapes.css', 'app/sticker/theme-magician.css', 'app/sticker/theme-magician-recolor.css', 'app/sticker/theme-camelot.css', 'app/sticker/theme-camelot-recolor.css', 'app/sticker/camelot-story.css']);
 function hardCoded() {
   const counts = {};
   for (const p of walk(join(ROOT, 'app'), (f) => f.endsWith('.css'))) {

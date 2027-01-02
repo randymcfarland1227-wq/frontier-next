@@ -5,9 +5,9 @@
 .p{width:390px;height:780px;overflow:hidden;position:relative;display:inline-block;margin:8px}.p iframe{width:390px;height:780px;border:0}</style></head>
 <body><div class="g" id="g"></div><div id="ph"></div>
 <script>
-const q=new URLSearchParams(location.search);const packs=(q.get('packs')||'classic').split(',');const open=q.get('open')||'';
+const q=new URLSearchParams(location.search);const packs=(q.get('packs')||'classic').split(',');const open=q.get('open')||'';const extra=[...q].filter(([k])=>!['packs','phone','open'].includes(k)).map(([k,v])=>'&'+k+'='+encodeURIComponent(v)).join('');
 setTimeout(()=>{const g=document.getElementById('g');
-for(const p of packs)for(const m of ['dark','light']){const d=document.createElement('div');d.className='c';d.innerHTML=`<b>${p} · ${m==='dark'?'night':'day'}</b><iframe src="index.html?pack=${p}&mode=${m}&open=${encodeURIComponent(open)}"></iframe>`;g.appendChild(d);}
-if(q.get('phone')){for(const m of ['dark','light']){const d=document.createElement('div');d.className='p';d.innerHTML=`<iframe src="index.html?pack=${q.get('phone')}&mode=${m}&open=${encodeURIComponent(open)}"></iframe>`;document.getElementById('ph').appendChild(d);}}
+for(const p of packs)for(const m of ['dark','light']){const d=document.createElement('div');d.className='c';d.innerHTML=`<b>${p} · ${m==='dark'?'night':'day'}</b><iframe src="index.html?pack=${p}&mode=${m}&open=${encodeURIComponent(open)}${extra}"></iframe>`;g.appendChild(d);}
+if(q.get('phone')){for(const m of ['dark','light']){const d=document.createElement('div');d.className='p';d.innerHTML=`<iframe src="index.html?pack=${q.get('phone')}&mode=${m}&open=${encodeURIComponent(open)}${extra}"></iframe>`;document.getElementById('ph').appendChild(d);}}
 },1500);
 </script></body></html>

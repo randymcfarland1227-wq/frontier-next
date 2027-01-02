@@ -322,3 +322,11 @@ html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="de
   & .sk-tab-all > .sk-tabn, & .sk-captabs > button:not([aria-pressed="true"], [aria-selected="true"], .is-on) { color: var(--day-ink) !important; -webkit-text-fill-color: currentColor; }
 }
 html[data-pack="magician"][data-theme="light"] .frontier-shell .sk-app .metric-actionable > strong { color: #ffffff !important; }
+
+/* The Magician by day turns the Habits & Tasks pop-out lily white, so its habit names take the day ink instead of the
+   night cream the recolour gives them (they were white on white). */
+html[data-pack="magician"][data-theme="light"] .sk-app .sk-hp-pop .sk-hp-row > span { color: var(--day-ink, #2b1550); }
+html[data-pack="magician"][data-theme="light"] .sk-app .sk-hp-pop .sk-hp-row > small { color: var(--day-ink-2, #54407a); }
+html[data-pack="magician"][data-theme="light"] .sk-app .sk-hp-pop :is(.sk-dir-title, .sk-dir-title .sk-icon, .sk-dir-colhead, .sk-dir-empty, .sk-hp-more, .sk-hp-empty) { color: var(--day-ink, #2b1550); }
+html[data-pack="magician"][data-theme="light"] .sk-app .sk-hp-pop .sk-dir-sum { color: var(--day-ink-2, #54407a); }
+html[data-pack="magician"][data-theme="light"] .sk-app .sk-hp-pop .sk-hp-foot { color: var(--day-ink, #2b1550); background: var(--day-key, #ffffff); border-color: var(--day-line, #c9930f66); }

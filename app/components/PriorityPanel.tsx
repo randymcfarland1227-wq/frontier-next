@@ -22,6 +22,7 @@ import { addSelfItem, SELF_ITEMS_EVENT } from '../../lib/adapters/self';
 import type { BillDue } from '../../lib/schedule';
 import { LinkedWorksheets } from './LinkedWorksheet';
 import { AgentRun } from './AgentRun';
+import { LogCard } from './CompletionLog';
 import { worksheetLinkPatch } from '../../lib/worksheets';
 import './priority-panel.css';
 
@@ -381,6 +382,8 @@ export function PriorityPanel({
         </header>
 
         <div className="plan-panel-body">
+        {/* Its log, before it's checked off (Randy, Jan 2 2027). Not on one that's already done. */}
+        {onReopen ? null : <LogCard source={item.source} id={item.id} title={item.title} detail={item.detail} onLeave={close} />}
         <AgentRun itemKey={item.key} accounts={subs.filter(b => !b.pin && !b.fin).map(b => b.text)} />
         <section className="plan-panel-sec plan-panel-property">
           <h3>

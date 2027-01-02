@@ -49,6 +49,10 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, #f2c12e 22%, transparent), 0 0 10px -2px color-mix(in srgb, #f2c12e 55%, transparent);
 }
 .sk-app .sk-hp-row > span > .lh-review-dot { margin-left: 5px; vertical-align: middle; }
+/* The name shrinks with an ellipsis so the review dot and Log button after it stay in view on long names. */
+.sk-app .sk-hp-row > span.sk-hp-line { display: flex; align-items: center; min-width: 0; }
+.sk-app .sk-hp-line > .sk-hp-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-app .sk-hp-line > :not(.sk-hp-name) { flex: none; }
 
 /* Mark buttons (Randy, Dec 29): Skip / Uncompleted on habits, Won't do on tasks, the same words as Daily Rhythm's row
    buttons, in the pop-out's glass. With a mouse they show on hover or keyboard focus; on a phone they always show. */

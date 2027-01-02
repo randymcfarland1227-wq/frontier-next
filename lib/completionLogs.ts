@@ -1,26 +1,35 @@
 /**
- * Check-off companions (Randy, Dec 23). Some TickTick habits and tasks have a log or a space that goes
- * with them. Checking one off on Life Hub still finishes it right away, as before; then this offers the
- * matching log in a pop-out, dated today and ready to type in:
- *  - guided: a Why › Logs routine with the same name (Next Step Awareness, Life Path, any weekly review
- *    he adds there) → its questions, each with an answer box.
+ * Logs that go with a habit or task (Randy, Dec 23; moved before the check-off Jan 2, 2027). Some TickTick
+ * habits and tasks have a log or a space that goes with them. The log now sits in the item's own pop-out (and
+ * as a small Log button on Daily Rhythm / Habits & Tasks rows), so it's done first and the item checked off
+ * after. Randy, Jan 2: "why would i mark something done then do it". Checking an item off no longer opens
+ * anything. The logs:
+ *  - guided: a Why › Logs log with the same name (Next Step Awareness, Life Path, Personal Check In, Weekly
+ *    Finances Review, Venture Sweep, or one he made) → its questions, each with an answer box.
  *  - weigh: the weigh-in and waist habits → Body's weight tracker (lib/weighIns.ts).
- *  - space: a session that lives on another site (music sessions, vocal warm-ups, Venture Sweep) → a
- *    one-tap way to open that site's page inside Life Hub.
- * Closing the pop-out or leaving it empty saves nothing, so there are no blank entries, and nothing about
- * the check-off ever waits on it.
+ *  - meal / water: Hit Macros and the water habit → today's meals / bottles.
+ *  - reflect: journal and self-discovery → a Being reflection.
+ *  - credit: the monthly credit check (a Self task too) → Money › Credit's score log.
+ *  - space / link: a log kept somewhere else (Body, Music Hub, Venture Lab, Goals & Effort, the music doc,
+ *    Marvel's Den) → a one-tap way there.
+ * Closing the log or leaving it empty saves nothing, so there are no blank entries.
  */
-import { readSaved } from './storage';
+import { readSaved, writeSaved } from './storage';
 import { BEING_KEY, STARTERS, type BeingItem } from './being';
-import type { SpaceId } from './types';
+import type { SourceId, SpaceId } from './types';
 import { loadEating } from './habitTiming';
 import { localDayKey } from './dayKey';
 import { waterToday } from './mealLog';
+import { isLogName, sameName } from './logNames';
+import { LOG_DEFS, alsoUrl, docLink, type LogDef } from './intervalLogs';
 
-export const OFFER_LOG_EVENT = 'lifehub:offer-log';
+export { sameName };
+
+export const OPEN_LOG_EVENT = 'lifehub:open-log';
 
 export type LogTarget =
-  | { kind: 'guided'; itemId?: string; starter?: number; title: string }
+  /** `def` = a Why › Logs log (lib/intervalLogs.ts LOG_DEFS) that may not be saved as his own log yet. */
+  | { kind: 'guided'; itemId?: string; starter?: number; def?: string; title: string }
   | { kind: 'weigh'; focus: 'weight' | 'waist' }
   | { kind: 'meal' }
   | { kind: 'water'; goal: number }
@@ -32,31 +41,19 @@ export type LogTarget =
   /** A site that only works in its own window (Marvel's Den keeps its logs behind its own sign-in), or a doc. */
   | { kind: 'link'; url: string; name: string; what: string };
 
-export type LogOffer = { target: LogTarget; taskTitle: string };
+/** A second way in that goes with the log (Money beside the finances review, a Being reflection beside the check-in). */
+export type LogExtra = { label: string; target: LogTarget };
+
+/** The log an item has: what opens, its name, extra ways in, and its page in Why › Logs (past rounds) if it has one. */
+export type ItemLog = { target: LogTarget; name: string; extras: LogExtra[]; logsKey?: string };
+
+export type LogOpen = ItemLog & { taskTitle: string };
 
 export const MARVELS_DEN_URL = 'https://marvels-den.randymcfarland1227.workers.dev/';
 
 const WEIGH_IN_HABIT = '6afc0f8e8f087a59c826d494'; // Weigh-in — Morning, Before Food
 const WAIST_HABIT = '6afc0f928f08cf67d963cb7a'; // Measure Belly (Waist at Navel)
 const MACROS_HABIT = '6afc0f948f088035a8cda5f6'; // Hit Macros — 2,450 kcal · 205g Protein
-
-const plain = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-/** Drops the filler words, unless that leaves nothing ("Weekly Review" stays "weekly review"). */
-const norm = (s: string) => plain(s).replace(/\b(review|reviews|weekly|log)\b/g, ' ').replace(/\s+/g, ' ').trim() || plain(s);
-
-/** Same name, give or take "Review" / "Weekly" and punctuation: "Next Step Awareness Review" ↔ "Next Step Awareness". */
-export function sameName(a: string, b: string): boolean {
-  const x = norm(a);
-  const y = norm(b);
-  if (!x || !y) return false;
-  if (x.length < 6 || y.length < 6) return x === y;
-  return x === y || x.includes(y) || y.includes(x);
-}
 
 function guidedItems(): BeingItem[] {
   const s = readSaved<Record<string, BeingItem & { kind?: string }>>(BEING_KEY, {});
@@ -69,6 +66,14 @@ export function logTargetFor(id: string, title: string, detail = ''): LogTarget 
   const t = title.toLowerCase();
   if (raw === WEIGH_IN_HABIT || /\bweigh[\s-]?in\b/.test(t)) return { kind: 'weigh', focus: 'weight' };
   if (raw === WAIST_HABIT || /measure belly|\bwaist\b/.test(t)) return { kind: 'weigh', focus: 'waist' };
+
+  // A Why › Logs log (Randy, Dec 30: Logs holds every interval log): its questions here, or the place it's kept.
+  const def = logDefFor(title);
+  if (def) {
+    if (def.home.kind !== 'here') return elsewhereTarget(def, detail);
+    const mine = guidedItems().find((i) => sameName(i.title, def.title) || def.tt.some((n) => sameName(i.title, n)));
+    return { kind: 'guided', itemId: mine?.id, def: def.id, title: mine?.title || def.title };
+  }
 
   const item = guidedItems().find((i) => sameName(i.title, title));
   if (item) return { kind: 'guided', itemId: item.id, title: item.title };
@@ -107,25 +112,67 @@ export function logTargetFor(id: string, title: string, detail = ''): LogTarget 
   return null;
 }
 
-/**
- * A Self task finished on Life Hub. Only the credit check offers a log here for now, so other Self tasks
- * whose names happen to match a habit's log (say, one titled "Journal") don't start popping one out.
- */
-export function offerSelfCompletionLog(title: string | undefined) {
-  if (typeof window === 'undefined' || !title) return;
-  const target = logTargetFor('', title);
-  if (target?.kind !== 'credit') return;
-  window.dispatchEvent(new CustomEvent<LogOffer>(OFFER_LOG_EVENT, { detail: { target, taskTitle: title } }));
+/** The Why › Logs log a task is, by name (its title or one of its TickTick names). */
+export function logDefFor(title: string): LogDef | undefined {
+  return LOG_DEFS.find((d) => isLogName(d.title, title) || d.tt.some((t) => isLogName(t, title)));
 }
 
-/** Called right after a TickTick check-off is recorded. Never throws and never blocks the check-off. */
-export function offerCompletionLog(id: string, title: string | undefined, detail?: string) {
-  if (typeof window === 'undefined' || !title) return;
-  try {
-    const target = logTargetFor(id, title, detail);
-    if (!target) return;
-    window.dispatchEvent(new CustomEvent<LogOffer>(OFFER_LOG_EVENT, { detail: { target, taskTitle: title } }));
-  } catch {
-    /* a log is a nice-to-have; the check-off already happened */
+/** A Why › Logs log kept somewhere else (Goals & Effort, the music doc, Marvel's Den) → the way there. */
+function elsewhereTarget(def: LogDef, detail: string): LogTarget | null {
+  const home = def.home;
+  if (home.kind !== 'elsewhere') return null;
+  const url = home.url || (home.urlFrom === 'doc' ? docLink(detail) : undefined);
+  if (url) return { kind: 'link', url, name: home.label, what: `Open ${home.label}` };
+  if (home.space) return { kind: 'space', space: home.space, name: home.label, what: `Open ${home.label}`, saved: home.saved };
+  return { kind: 'space', space: 'musichub', name: 'My Music Hub', what: 'Open Music Hub' };
+}
+
+const TARGET_NAME: Partial<Record<LogTarget['kind'], string>> = {
+  weigh: 'Body weight tracker',
+  meal: 'Today’s meals',
+  water: 'Water bottles',
+  reflect: 'Being reflection',
+  credit: 'Credit score log',
+};
+
+/**
+ * The log that goes with an item, or null when it has none. TickTick habits and tasks go by name; a Self task
+ * only for the monthly credit check, so a Self task that happens to be called "Journal" doesn't grow one.
+ */
+export function itemLogFor(source: SourceId | string, id: string, title: string, detail = ''): ItemLog | null {
+  if (!title) return null;
+  if (source === 'self') {
+    const t = logTargetFor('', title);
+    return t?.kind === 'credit' ? { target: t, name: TARGET_NAME.credit!, extras: [] } : null;
   }
+  if (source !== 'ticktick') return null;
+  const target = logTargetFor(id, title, detail);
+  if (!target) return null;
+  const def = target.kind === 'guided' || target.kind === 'link' || target.kind === 'space' ? logDefFor(title) : undefined;
+  const extras: LogExtra[] = [];
+  if (def?.also) {
+    const url = alsoUrl(def.also, detail);
+    const name = def.also.label.replace(/^Open (the )?/, '');
+    if (url) extras.push({ label: `${def.also.label} ↗`, target: { kind: 'link', url, name, what: def.also.label } });
+    else if (def.also.space)
+      extras.push({ label: def.also.urlFrom ? 'Open Music Hub' : def.also.label, target: { kind: 'space', space: def.also.space, name, what: def.also.label, saved: def.also.saved } });
+  }
+  // Personal Check In opened a Being reflection on check-off (his Dec 22 pick); it stays one tap away.
+  if (def?.id === 'personal-check-in') extras.push({ label: 'Write a Being reflection', target: { kind: 'reflect' } });
+  const name = target.kind === 'guided' ? target.title : target.kind === 'space' || target.kind === 'link' ? target.name : TARGET_NAME[target.kind] || title;
+  const logsKey = def ? `def:${def.id}` : target.kind === 'guided' && target.itemId ? `item:${target.itemId}` : undefined;
+  return { target, name, extras, ...(logsKey ? { logsKey } : {}) };
+}
+
+/** Opens the log pop-out (app/components/CompletionLog.tsx) for an item, before it's checked off. */
+export function openItemLog(log: ItemLog, taskTitle: string) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<LogOpen>(OPEN_LOG_EVENT, { detail: { ...log, taskTitle } }));
+}
+
+/** Why › Logs, opened on one log's page (its facts, this round's questions and past rounds). */
+export function openLogsPage(logsKey: string, enter: (id: SpaceId) => void) {
+  writeSaved('lifehub-logs-open', { kind: 'log', key: logsKey });
+  writeSaved('lifehub-why-tab', 'logs');
+  enter('why');
 }

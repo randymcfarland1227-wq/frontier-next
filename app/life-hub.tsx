@@ -152,7 +152,6 @@ import { withLaterShelf } from '../lib/scheduled';
 import { addToBListShelf, useRoleActive, withRoleShelves, withSiteBList, withTaggedShelves } from '../lib/roleShelves';
 import { LogsView } from './components/LogsView';
 import { CompletionLog } from './components/CompletionLog';
-import { offerCompletionLog, offerSelfCompletionLog } from '../lib/completionLogs';
 import { UpdateNotice } from './components/UpdateNotice';
 import { BackupGuard } from './components/BackupGuard';
 import { TaskSorting } from './components/TaskSorting';
@@ -1307,8 +1306,6 @@ export function LifeHub() {
         recordCompletion('self', id, { via: 'self', title, task: taskNow, focusAreaId: chosenArea || selfItem?.focusAreaId }),
       );
       syncSelf(toggleSelfComplete(id));
-      // The monthly credit check opens its score log (only when finishing, not when undoing).
-      if (!selfItem?.done) offerSelfCompletionLog(title || selfItem?.title);
       // A Gmail item moved to another site: finishing it also unstars the email.
       if (selfItem?.from?.source === 'gmail' && !selfItem.done) unstarGmail(selfItem.from.id);
       return;
@@ -1353,9 +1350,8 @@ export function LifeHub() {
     if (source === 'gmail') unstarGmail(id);
 
     if (source === 'ticktick') {
-      // A habit or task with its own log (weigh-in, a Why › Logs routine, a Music Hub session) offers it now,
-      // dated today. The check-off above is already done; skipping the log saves nothing.
-      offerCompletionLog(id, title, taskNow?.detail);
+      // Its log (weigh-in, a Why › Logs log, a Music Hub session) is in its pop-out and on its row, done before the
+      // check-off (Randy, Jan 2 2027), so checking it off opens nothing.
       const habit = isTickTickHabit({ id, kind: taskNow?.kind });
       if (habit) {
         checkInTickTickHabit(id);

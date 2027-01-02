@@ -175,3 +175,54 @@
 @media (prefers-reduced-motion: reduce) {
   .sk-app .sk-dialog.lp-pop, .sk-app .lp-glow i, .sk-app .lp-toast { animation: none; }
 }
+
+/* Log first (Randy, Jan 2 2027): the Log card at the top of a task's pop-out and the Log button on rows that have
+   no pop-out (Daily Rhythm, Habits & Tasks). Tokens only, so every look paints it. */
+.sk-app .plan-log {
+  position: relative; margin: 10px 0 6px; padding: 12px 12px 10px; border-radius: 14px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--sk-habit) 45%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--sk-habit) 24%, transparent), transparent 62%),
+    radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, var(--sk-tint) 16%, transparent), transparent 55%),
+    color-mix(in srgb, var(--sk-paper) 80%, transparent);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--sk-ink) 14%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  animation: plan-log-in .32s cubic-bezier(.2, .8, .2, 1) both;
+}
+.sk-app .plan-log.is-logged { border-color: color-mix(in srgb, var(--sk-done) 55%, transparent); }
+@keyframes plan-log-in { from { opacity: 0; transform: translateY(6px); } }
+.sk-app .plan-log-head { display: flex; align-items: flex-start; gap: 10px; }
+.sk-app .plan-log-orb {
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%;
+  color: var(--sk-on-fill); background: var(--sk-habit);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--sk-habit) 50%, transparent);
+  animation: plan-log-pulse 2.8s ease-in-out infinite;
+}
+.sk-app .plan-log.is-logged .plan-log-orb { background: var(--sk-done); animation: none; }
+@keyframes plan-log-pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--sk-habit) 0%, transparent), 0 0 18px color-mix(in srgb, var(--sk-habit) 45%, transparent); } }
+.sk-app .plan-log-head h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font: var(--sk-label); color: var(--sk-ink); }
+.sk-app .plan-log-tag {
+  padding: 1px 8px; border-radius: 999px; font: var(--sk-caption); color: var(--sk-ink);
+  background: color-mix(in srgb, var(--sk-habit) 22%, transparent); border: 1px solid color-mix(in srgb, var(--sk-habit) 45%, transparent);
+}
+.sk-app .plan-log.is-logged .plan-log-tag { background: color-mix(in srgb, var(--sk-done) 22%, transparent); border-color: color-mix(in srgb, var(--sk-done) 50%, transparent); }
+.sk-app .plan-log-line { margin: 3px 0 0; font: var(--sk-secondary); color: var(--sk-ink-2); }
+.sk-app .plan-log-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-left: 40px; }
+/* A long button name (a doc's title) wraps inside the button instead of running off a phone screen. */
+.sk-app .plan-log-actions .sk-btn { max-width: 100%; min-width: 0; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .sk-app .plan-log-actions { padding-left: 0; } }
+
+.sk-app .sk-logchip {
+  display: inline-flex; align-items: center; gap: 3px; flex: none; margin-left: 6px; padding: 1px 8px 1px 6px;
+  border-radius: 999px; border: 1px solid color-mix(in srgb, var(--sk-habit) 50%, transparent);
+  background: color-mix(in srgb, var(--sk-habit) 16%, transparent); color: var(--sk-ink);
+  font: var(--sk-caption); line-height: 1.5; cursor: pointer; vertical-align: middle;
+  transition: background .18s ease, transform .18s ease;
+}
+.sk-app .sk-logchip:hover { background: color-mix(in srgb, var(--sk-habit) 30%, transparent); transform: translateY(-1px); }
+.sk-app .sk-logchip:focus-visible { outline: 2px solid var(--sk-tint); outline-offset: 2px; }
+@media (pointer: coarse) { .sk-app .sk-logchip { padding: 4px 10px 4px 8px; } }
+@media (prefers-reduced-motion: reduce) {
+  .sk-app .plan-log, .sk-app .plan-log-orb { animation: none; }
+  .sk-app .sk-logchip { transition: none; }
+}

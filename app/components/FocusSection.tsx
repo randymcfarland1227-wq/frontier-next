@@ -10,6 +10,7 @@ import { useRowMenu, type RowMenuItem } from "./RowMenu";
 import { useInProgress } from "../../lib/inProgress";
 import { useHabitReview } from "../../lib/habitReview";
 import { ReviewDot } from "./HabitReview";
+import { LogChip } from "./CompletionLog";
 import { goalGroupOf } from "../../lib/goalTypes";
 import { habitOptions } from "../../lib/locks";
 import { FocusCards, FocusEntryDialog, useFinSummary, type LinkItem, type OpenFinance } from "./FocusCards";
@@ -365,6 +366,8 @@ function DayTasks({ tasks, complete, reopen, menu, here }: { tasks: DayTask[]; c
           {/* In progress: a yellow highlight on the circle; the yellow line only where there's no circle. */}
           <span className={t.id && !t.habit && !complete ? ip.lineClass(`ticktick:${t.id}`, t.done || Boolean(t.off)) : undefined}>{t.title}</span>
           {t.habit ? <ReviewDot id={t.id} title={t.title} /> : null}
+          {/* Its log, before it's checked off (Randy, Jan 2 2027) */}
+          {!t.done && !t.off ? <LogChip id={t.id} title={t.title} /> : null}
           {t.off ? <em className="sk-habit-tag">{LOG_LABEL[t.off]}</em> : null}
         </MenuLi>
       ))}
@@ -638,6 +641,7 @@ function TickTickHabits({
                         )}
                         <span>{r.title}</span>
                         <ReviewDot id={r.id} title={r.title} />
+                        <LogChip id={r.id} title={r.title} detail={r.task?.detail} />
                         <button type="button" className="sk-habit-act" onClick={() => { keep(r); void skip(r.task!); }} title="Skip today: you're choosing not to do it (TickTick Skip)">
                           Skip
                         </button>

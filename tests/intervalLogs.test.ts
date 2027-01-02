@@ -16,7 +16,11 @@ test('every TickTick interval log shows, plus the step back, even with nothing s
   for (const t of ['Next Step Awareness', 'Life Path & Active Project Direction', 'Personal Check In', 'Weekly Finances Review', 'Venture Sweep', 'Goal Review', 'Music Month Review', 'Marvel Review', 'Step back'])
     assert.ok(titles.includes(t), t);
   assert.equal(byTitle(rows, 'Step back').kind, 'overview');
-  assert.equal(byTitle(rows, 'Music Month Review').kind, 'elsewhere');
+  // Jan 2 2027: every log has its own questions now, the monthly reviews included.
+  for (const t of ['Goal Review', 'Music Month Review', 'Marvel Review']) {
+    assert.equal(byTitle(rows, t).kind, 'here', t);
+    assert.ok(byTitle(rows, t).questions.filter((q) => !q.startsWith('##')).length >= 4, t);
+  }
 });
 
 test('next due comes from the open TickTick task; last done from TickTick check-offs', () => {

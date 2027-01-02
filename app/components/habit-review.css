@@ -104,3 +104,21 @@
 }
 /* In a habit list row (flex, title may be cut short with …): the dot sits right after the title, never clipped. */
 .sk-app li > .lh-review-dot { margin-left: -3px; }
+
+/* "Reviewed in": which log the mark waits in (Randy, Jan 2 2027). Closed, one line; open, the logs in chunks by rhythm. */
+.sk-app .hr-logpick { display: grid; gap: var(--sk-s2); }
+.sk-app .hr-logpick-now {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border-radius: 12px; text-align: left;
+  border: 1px solid var(--sk-line); background: var(--sk-wash); color: var(--sk-ink); font: var(--sk-secondary); cursor: pointer;
+  transition: background .2s ease;
+}
+.sk-app .hr-logpick-now span { color: var(--sk-ink-2); }
+.sk-app .hr-logpick-now b { flex: 1; font-weight: 700; }
+.sk-app .hr-logpick-now:hover { background: var(--sk-hover); }
+.sk-app .hr-logpick-now:focus-visible { outline: 2px solid var(--sk-tint); outline-offset: 2px; }
+.sk-app .hr-logpick-chunks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sk-s2); animation: hr-rise .22s ease; }
+.sk-app .hr-logpick-chunk { display: grid; align-content: start; gap: 6px; padding: 10px; border-radius: 12px; border: 1px solid var(--sk-line); background: var(--sk-wash); }
+.sk-app .hr-logpick-chunk small { font: var(--sk-caption); color: var(--sk-ink-2); }
+.sk-app .hr-logpick-chunk .hr-chip { text-align: left; }
+.sk-app .hr-chip.is-on { background: var(--sk-hover); border-color: var(--sk-tint); font-weight: 700; }
+.sk-app .hr-chip em { font-style: normal; color: var(--sk-ink-2); }

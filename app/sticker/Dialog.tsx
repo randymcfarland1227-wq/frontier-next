@@ -34,7 +34,8 @@ export function Dialog({
     (el?.querySelector<HTMLElement>("[data-autofocus]") || el?.querySelector<HTMLElement>("button"))?.focus();
   }, []);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeNow.current();
+    // A pop-out opened over this one (the log over a task pop-out) takes Escape first and marks it handled.
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && closeNow.current();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);

@@ -230,3 +230,15 @@
 .sk-app .lg-cell.lg-every.is-monthly { color: var(--mr-violet); }
 .sk-app .lg-cell.lg-every:is(.is-quarterly, .is-yearly, .is-any) { color: var(--mr-bright); }
 .sk-app .mr-layout.lg-full { grid-template-columns: minmax(0, 1fr); }
+
+/* Last round's answer under each question (Randy, Jan 2 2027: "when I open it the next time, it has those answers"). */
+.sk-app .lg-prev {
+  display: grid; gap: 2px; margin-left: 32px; padding: 6px 12px; border-radius: 12px;
+  border-left: 3px solid color-mix(in srgb, var(--mr-lead) 55%, transparent);
+  background: color-mix(in srgb, var(--mr-lead) 9%, transparent);
+  font: var(--sk-secondary); color: var(--mr-ink-2); white-space: pre-wrap; overflow-wrap: anywhere;
+  animation: lg-prev-in .3s ease both;
+}
+.sk-app .lg-prev em { font: var(--sk-caption); font-style: normal; color: var(--mr-ink-2); letter-spacing: .04em; }
+@keyframes lg-prev-in { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .sk-app .lg-prev { animation: none; } }

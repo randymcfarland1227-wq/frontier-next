@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Dialog } from '../sticker/Dialog';
 import { Icon } from '../sticker/Icon';
-import { OFFER_LOG_EVENT, type LogOffer, type LogTarget } from '../../lib/completionLogs';
+import { OPEN_LOG_EVENT, itemLogFor, openItemLog, openLogsPage, sameName, type ItemLog, type LogOpen, type LogTarget } from '../../lib/completionLogs';
+import { LOG_DEFS } from '../../lib/intervalLogs';
+import { reviewsForLog, useHabitReview } from '../../lib/habitReview';
 import {
   STARTERS,
   headingText,
@@ -38,20 +40,36 @@ import { CreditScoreForm } from './CreditScores';
 import './completion-log.css';
 
 /**
- * The pop-out a check-off offers when the habit or task has a log (lib/completionLogs.ts). Rendered once
- * in Life Hub; it listens for the offer. Closing it, Not now, or leaving every box empty saves nothing.
+ * The log pop-out (lib/completionLogs.ts). Rendered once in Life Hub; it listens for openItemLog, which the Log
+ * card in a task's pop-out and the Log button on Daily Rhythm / Habits & Tasks rows send BEFORE the item is checked
+ * off (Randy, Jan 2 2027: "why would i mark something done then do it"). A Why › Logs log opens its own page there
+ * (this round's questions, last round's answers, habits marked for review); a page or site opens; the rest (weigh-in,
+ * meals, water, a reflection, credit scores) fill in right here. Closing, Not now, or leaving it empty saves nothing.
  */
 export function CompletionLog({ enter }: { enter: (id: SpaceId) => void }) {
-  const [offer, setOffer] = useState<(LogOffer & { n: number }) | null>(null);
+  const [offer, setOffer] = useState<(LogOpen & { n: number }) | null>(null);
   const [toast, setToast] = useState('');
+  const enterRef = useRef(enter);
+  useEffect(() => {
+    enterRef.current = enter;
+  });
   useEffect(() => {
     let n = 0;
     const on = (e: Event) => {
-      const d = (e as CustomEvent<LogOffer>).detail;
-      if (d?.target) setOffer({ ...d, n: ++n });
+      const d = (e as CustomEvent<LogOpen>).detail;
+      if (!d?.target) return;
+      const t = d.target;
+      // Runs inside the tap, so a new window isn't blocked.
+      if (d.logsKey) return openLogsPage(d.logsKey, enterRef.current);
+      if (t.kind === 'link') return void window.open(t.url, '_blank', 'noopener,noreferrer');
+      if (t.kind === 'space') {
+        for (const [k, v] of t.saved || []) writeSaved(k, v);
+        return enterRef.current(t.space);
+      }
+      setOffer({ ...d, n: ++n });
     };
-    window.addEventListener(OFFER_LOG_EVENT, on);
-    return () => window.removeEventListener(OFFER_LOG_EVENT, on);
+    window.addEventListener(OPEN_LOG_EVENT, on);
+    return () => window.removeEventListener(OPEN_LOG_EVENT, on);
   }, []);
   useEffect(() => {
     if (!toast) return;
@@ -79,10 +97,24 @@ export function CompletionLog({ enter }: { enter: (id: SpaceId) => void }) {
   );
 }
 
-function LogPop({ offer, onClose, enter }: { offer: LogOffer; onClose: (saved?: string) => void; enter: (id: SpaceId) => void }) {
+function LogPop({ offer, onClose, enter }: { offer: LogOpen; onClose: (saved?: string) => void; enter: (id: SpaceId) => void }) {
   const t = offer.target;
   const tone =
     t.kind === 'weigh' || t.kind === 'meal' || t.kind === 'water' ? 'is-body' : t.kind === 'space' || t.kind === 'link' ? 'is-space' : t.kind === 'reflect' ? 'is-reflect' : t.kind === 'credit' ? 'is-credit' : 'is-guided';
+  // It opens over the task's pop-out: Escape closes only this one.
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      closeRef.current();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
   return (
     <Dialog label={`Log for ${offer.taskTitle}`} onClose={() => onClose()} className={`lp-pop ${tone}`} backClassName="lp-back">
       <div className="lp-glow" aria-hidden="true">
@@ -91,8 +123,8 @@ function LogPop({ offer, onClose, enter }: { offer: LogOffer; onClose: (saved?: 
       </div>
       <header className="lp-head">
         <span className="lp-done">
-          <Icon name="check" size={12} />
-          Checked off
+          <Icon name="logs" size={12} />
+          Log first, then check it off
         </span>
         <button type="button" className="lp-x" aria-label="Close without saving" onClick={() => onClose()}>
           <Icon name="close" size={14} />
@@ -117,6 +149,109 @@ function LogPop({ offer, onClose, enter }: { offer: LogOffer; onClose: (saved?: 
         <SpaceCard target={t} onClose={onClose} enter={enter} />
       )}
     </Dialog>
+  );
+}
+
+/* ---------- The Log card in a task's pop-out, and the Log button on rows ---------- */
+
+/** What the log's button says and the line under its name. */
+function logWords(log: ItemLog): { go: string; line: string } {
+  const t = log.target;
+  if (log.logsKey) return { go: 'Open this round', line: 'Opens in Why › Logs with last round’s answers. Check the item off after.' };
+  switch (t.kind) {
+    case 'weigh':
+      return { go: t.focus === 'waist' ? 'Log today’s waist' : 'Log today’s weight', line: 'Saves to Body’s weight tracker.' };
+    case 'meal':
+      return { go: 'Add today’s meals', line: 'Today’s totals against your macro targets.' };
+    case 'water':
+      return { go: 'Set today’s bottles', line: `Your goal is ${t.goal} bottles.` };
+    case 'reflect':
+      return { go: 'Write a reflection', line: 'Saves to Why › Being.' };
+    case 'credit':
+      return { go: 'Log this month’s scores', line: 'Saves to Money › Credit.' };
+    case 'space':
+    case 'link':
+      return { go: t.kind === 'link' ? `Open ${t.name} ↗` : `Open ${t.name}`, line: t.what };
+    default:
+      return { go: 'Open the log', line: '' };
+  }
+}
+
+/** Logged today (a Why › Logs round with answers), and the habits waiting in it for review. */
+function useLogState(log: ItemLog | null) {
+  const { items, entries } = useBeing();
+  const { all } = useHabitReview();
+  const defId = log?.logsKey?.startsWith('def:') ? log.logsKey.slice(4) : undefined;
+  const def = defId ? LOG_DEFS.find((d) => d.id === defId) : undefined;
+  const itemId = log?.logsKey?.startsWith('item:') ? log.logsKey.slice(5) : undefined;
+  const item = itemId ? items.find((i) => i.id === itemId) : def ? items.find((i) => sameName(i.title, def.title) || def.tt.some((n) => sameName(i.title, n))) : undefined;
+  const today = todayIso();
+  const loggedToday = Boolean(item && entries.some((e) => e.item === item.id && e.date === today && e.answers.some((a) => a && a.trim())));
+  return { loggedToday, reviews: reviewsForLog(all, defId).length };
+}
+
+/** Top of a task's pop-out (PriorityPanel): the log that goes with it, one tap away, before the Done button. */
+export function LogCard({ source, id, title, detail, onLeave }: { source: string; id: string; title: string; detail?: string; onLeave?: () => void }) {
+  const log = useMemo(() => itemLogFor(source, id, title, detail), [source, id, title, detail]);
+  const { loggedToday, reviews } = useLogState(log);
+  if (!log) return null;
+  const w = logWords(log);
+  const go = (l: ItemLog) => {
+    // Leaving for another page (Why › Logs, Money…): the task pop-out closes first.
+    if (l.logsKey || l.target.kind === 'space') onLeave?.();
+    openItemLog(l, title);
+  };
+  return (
+    <section className={`plan-log${loggedToday ? ' is-logged' : ''}`} aria-labelledby="plan-log-h">
+      <div className="plan-log-head">
+        <span className="plan-log-orb" aria-hidden="true">
+          <Icon name={loggedToday ? 'check' : 'logs'} size={15} />
+        </span>
+        <div>
+          <h3 id="plan-log-h">
+            {log.name}
+            <span className="plan-log-tag">{loggedToday ? 'Logged today' : 'Log first'}</span>
+          </h3>
+          <p className="plan-log-line">
+            {w.line}
+            {reviews ? ` ${reviews} ${reviews === 1 ? 'habit is' : 'habits are'} marked for review in it.` : ''}
+          </p>
+        </div>
+      </div>
+      <div className="plan-log-actions">
+        <button type="button" className="sk-btn is-small is-prominent" onClick={() => go(log)}>
+          {w.go}
+        </button>
+        {log.extras.map((x) => (
+          <button key={x.label} type="button" className="sk-btn is-small" onClick={() => go({ target: x.target, name: x.label, extras: [] })}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** A small Log button after a row's title (rows with no pop-out of their own: Daily Rhythm, Habits & Tasks). */
+export function LogChip({ id, title, detail, onLeave }: { id?: string; title: string; detail?: string; onLeave?: () => void }) {
+  const log = useMemo(() => (id ? itemLogFor('ticktick', id, title, detail) : null), [id, title, detail]);
+  if (!log) return null;
+  const w = logWords(log);
+  return (
+    <button
+      type="button"
+      className="sk-logchip"
+      title={`${log.name}: ${w.line}`}
+      aria-label={`${w.go}: ${log.name}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (log.logsKey || log.target.kind === 'space') onLeave?.();
+        openItemLog(log, title);
+      }}
+    >
+      <Icon name="logs" size={11} />
+      Log
+    </button>
   );
 }
 
@@ -362,7 +497,7 @@ function SpaceCard({ target, onClose, enter }: { target: Extract<LogTarget, { ki
           {target.what}
         </button>
       </footer>
-      <p className="lp-fine">It’s already checked off either way.</p>
+      <p className="lp-fine">Check the item off when you’re back.</p>
     </>
   );
 }
@@ -380,7 +515,7 @@ function LinkCard({ target, onClose }: { target: Extract<LogTarget, { kind: 'lin
           {target.what}
         </a>
       </footer>
-      <p className="lp-fine">It’s already checked off either way.</p>
+      <p className="lp-fine">Check the item off when you’re back.</p>
     </>
   );
 }

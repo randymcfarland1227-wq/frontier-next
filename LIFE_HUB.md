@@ -711,3 +711,22 @@ and no way to turn a list into one task's subtasks.
   `lib/statusRows.ts`). Mail Sync's 10-minute push already sends that tab; `parseMoneyWatch` moves `status:` rows to
   `moneyWatch.status` so they never show as money updates or alerts. An item drops off 10 days after its last check;
   Event `status-done` marks it settled.
+
+## Logs before the check-off, every log with questions, review marks in the right log (Jan 2, 2027)
+- Randy: "why would i mark something done then do it". Checking an item off no longer opens its log. The log is in the
+  item's pop-out instead (`LogCard` at the top of PriorityPanel, hidden once it's done), and as a small Log button on
+  rows that have no pop-out (Daily Rhythm rows and the header Habits & Tasks pop-out, `LogChip`). Both call
+  `openItemLog` (lib/completionLogs.ts `itemLogFor`); `CompletionLog` handles it: a Why › Logs log opens its page
+  (`openLogsPage`, device key `lifehub-logs-open`), a page or site opens, the rest (weigh-in, meals, water, reflection,
+  credit scores) fill in right there over the pop-out (Escape closes only the log; Dialog skips an Escape that was
+  handled).
+- Which items: TickTick habits/tasks by name (weigh-in, waist, gym, Hit Macros, water, journal, Marvel, music session,
+  vocal, and every LOG_DEFS log), plus the Self monthly credit check. A task IS a Logs log when `isLogName` matches
+  (one-word names must match exactly, so "Walk Marvel" isn't Marvel Review). Personal Check In keeps his Dec 22 pick
+  (a Being reflection) as a second button beside its log.
+- Goal Review, Music Month Review and Marvel Review now have their own questions in LOG_DEFS (their TickTick tasks hold
+  none, so these are Claude's); their old place (Goals & Effort, the music doc, Marvel's Den) is the `also` button.
+  Each question shows last round's answer under it (`LastTime` in WhyLogs).
+- Habit review marks (lib/habitReview.ts) go to one log each: Marvel habits → Marvel Review, creative → Music Month
+  Review, the rest → Personal Check In; "Reviewed in" in the mark pop-out moves one (`reviewLog` on the mark). Each
+  log's round shows only its marks; the Logs page lists all of them with their log.

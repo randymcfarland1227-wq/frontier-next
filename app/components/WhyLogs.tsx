@@ -23,7 +23,7 @@ import {
   type BeingItem,
   type BeingOverview,
 } from '../../lib/being';
-import { RHYTHM_GROUP, buildLogRows, docLink, dueText, shortDay, type LogRow } from '../../lib/intervalLogs';
+import { RHYTHM_GROUP, alsoUrl, buildLogRows, docLink, dueText, shortDay, type LogRow } from '../../lib/intervalLogs';
 import { latestOpenTickTick, TICKTICK_OPEN_EVENT, type OpenTickTickTask } from '../../lib/ticktickLive';
 import type { CompletionLedger } from '../../lib/completions';
 import type { SpaceId } from '../../lib/types';
@@ -350,8 +350,19 @@ function LogPage({
               </button>
             ) : null}
             {row.def?.also ? (
-              <button type="button" className="mr-pill" onClick={() => enter(row.def!.also!.space)}>
-                {row.def.also.label} <Icon name="arrow" />
+              <button
+                type="button"
+                className="mr-pill"
+                onClick={() => {
+                  const also = row.def!.also!;
+                  const url = alsoUrl(also, row.ttDetail);
+                  if (url) return void window.open(url, '_blank', 'noopener,noreferrer');
+                  if (also.space === 'why') return onGoals();
+                  for (const [k, v] of also.saved || []) writeSaved(k, v);
+                  if (also.space) enter(also.space);
+                }}
+              >
+                {alsoUrl(row.def.also, row.ttDetail) || !row.def.also.urlFrom ? row.def.also.label : 'Open Music Hub'} <Icon name="arrow" />
               </button>
             ) : null}
           </div>
@@ -458,7 +469,7 @@ function LogForm({ row, onDone }: { row: LogRow; onDone: (kept: boolean) => void
         <span>This round</span>
         <DateChip date={draft.date} onChange={(date) => setDraft((d) => ({ ...d, date }))} />
       </div>
-      {row.every === 'weekly' ? <WeeklyReviewHabits compact /> : null}
+      <WeeklyReviewHabits compact log={row.def?.id} />
       <div className="lg-qs">
         {draft.questions.map((q, i) =>
           isHeading(q) ? (
@@ -471,6 +482,7 @@ function LogForm({ row, onDone }: { row: LogRow; onDone: (kept: boolean) => void
                 <b>{++n}</b>
                 {q}
               </span>
+              <LastTime row={row} q={q} skip={draft.id} />
               <AutoText
                 value={draft.answers[i] || ''}
                 placeholder="Your answer…"
@@ -513,6 +525,19 @@ function LogForm({ row, onDone }: { row: LogRow; onDone: (kept: boolean) => void
         </button>
       </footer>
     </>
+  );
+}
+
+/** What he answered to this question last round (Randy, Jan 2: "when I open it the next time, it has those answers"). */
+function LastTime({ row, q, skip }: { row: LogRow; q: string; skip: string }) {
+  const last = row.cycles.find((c) => c.id !== skip);
+  const text = last ? (last.answers[last.questions.indexOf(q)] || '').trim() : '';
+  if (!last || !text) return null;
+  return (
+    <span className="lg-prev">
+      <em>Last round · {shortDay(last.date)}</em>
+      {text}
+    </span>
   );
 }
 
@@ -589,7 +614,6 @@ function GuidedPage({ entry, item, onDone }: { entry: BeingEntry; item?: BeingIt
         </div>
         {item?.note ? <p className="lg-note">{item.note}</p> : null}
       </div>
-      {item?.every === 'weekly' ? <WeeklyReviewHabits compact /> : null}
       <div className="lg-qs">
         {draft.questions.map((q, i) =>
           isHeading(q) ? (

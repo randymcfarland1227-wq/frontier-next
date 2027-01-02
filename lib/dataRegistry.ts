@@ -88,6 +88,7 @@ export const SAVED_KEYS: SavedKey[] = [
   { key: 'lifehub-hub-stars', backup: 'cloud', note: "Stars Life Hub keeps for sources without their own (TickTick) — cloud-synced" },
   { key: 'lifehub-incoming', backup: 'cloud', note: "Incoming funds logged on Life Hub — cloud-synced" },
   { key: 'lifehub-logs-tab', backup: 'device' },
+  { key: 'lifehub-logs-open', backup: 'device' },
   { key: 'lifehub-money-accounts', backup: 'device' },
   { key: 'lifehub-money-cache', backup: 'cache' },
   { key: 'lifehub-money-due-view', backup: 'device', note: "Money (new look) › Due: List, Calendar or Check off the month (this device)" },

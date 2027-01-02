@@ -11,7 +11,7 @@
  * Next due  = the open TickTick task's date (lib/ticktickLive.ts, read-only), else last done + one interval.
  */
 import { EVERY_LABEL, STARTERS, todayIso, type BeingEntry, type BeingEvery, type BeingItem, type BeingOverview } from './being';
-import { sameName } from './completionLogs';
+import { sameName } from './logNames';
 import type { CompletionLedger } from './completions';
 import type { OpenTickTickTask } from './ticktickLive';
 import type { SpaceId } from './types';
@@ -22,6 +22,8 @@ export type LogHome =
   /** Kept somewhere else: a page inside Life Hub, or a doc / site in its own window. */
   | { kind: 'elsewhere'; label: string; space?: SpaceId; saved?: Array<[string, string]>; url?: string; urlFrom?: 'doc'; why: string };
 
+export type LogAlso = { label: string; space?: SpaceId; saved?: Array<[string, string]>; url?: string; urlFrom?: 'doc' };
+
 export type LogDef = {
   id: string;
   title: string;
@@ -31,8 +33,8 @@ export type LogDef = {
   home: LogHome;
   note?: string;
   questions: string[];
-  /** A page that goes with it (the log is still answered here) */
-  also?: { label: string; space: SpaceId };
+  /** A page that goes with it (the log is still answered here): a Life Hub page, a site, or the doc in the TickTick task's notes */
+  also?: LogAlso;
 };
 
 export const MARVELS_DEN = 'https://marvels-den.randymcfarland1227.workers.dev/';
@@ -83,29 +85,63 @@ export const LOG_DEFS: LogDef[] = [
     note: 'Go through Income & Venture Lab.',
     questions: ['Which active pursuits moved this week?', 'What is the next step for each one?'],
   },
+  // Jan 2 2027 (Randy: "I want each of these logs to have like a structured, prompted … question answer"): the three
+  // monthly reviews that only opened somewhere else now have their own rounds here. Their TickTick tasks hold no
+  // questions (Goal Review: a Sep 5 note; Music Month: the doc link; Marvel: a link to his August review), so these
+  // questions are Claude's, written from what each review is for (Marvel's from the themes of his August review).
   {
     id: 'goal-review',
     title: 'Goal Review',
     every: 'monthly',
     tt: ['Goal Review'],
-    home: { kind: 'elsewhere', label: 'Goals & Effort', space: 'why', saved: [['lifehub-why-tab', 'goals'], ['lifehub-why-goals-pane', 'goals']], why: 'Your goals are reviewed on Goals & Effort, where each goal shows the work attached to it.' },
-    questions: [],
+    home: { kind: 'here' },
+    also: { label: 'Open Goals & Effort', space: 'why', saved: [['lifehub-why-tab', 'goals'], ['lifehub-why-goals-pane', 'goals']] },
+    note: 'A month of your goals: what moved, what stalled, and what changes for next month. Goals & Effort shows the work attached to each goal.',
+    questions: [
+      '## This month',
+      'Which goals moved, and what moved them?',
+      'Which goals stalled, and what got in the way?',
+      '## Next month',
+      'Which goal should change, pause or end? Does any need a new name, date or measure?',
+      'What is the one focus for each active goal next month?',
+    ],
   },
   {
     id: 'music-month',
     title: 'Music Month Review',
     every: 'monthly',
     tt: ['Music Month Review'],
-    home: { kind: 'elsewhere', label: 'your Monthly Music Review doc', urlFrom: 'doc', why: 'You write this one as a month of prose in your Monthly Music Review Google Doc.' },
-    questions: [],
+    home: { kind: 'here' },
+    also: { label: 'Open the Monthly Music Review doc', urlFrom: 'doc', space: 'musichub' },
+    note: 'The month in music. The long version can still go in your Monthly Music Review doc.',
+    questions: [
+      '## This month',
+      'What did I make or finish?',
+      'What did I practice (guitar, vocals, songwriting, Ableton, Serum), and how did it feel?',
+      'What did I learn about my sound?',
+      '## Next month',
+      'What got in the way, and what will I change?',
+      'Which one project or skill do I push next month?',
+    ],
   },
   {
     id: 'marvel-review',
     title: 'Marvel Review',
     every: 'monthly',
     tt: ['Marvel Review'],
-    home: { kind: 'elsewhere', label: 'Marvel’s Den', url: MARVELS_DEN, why: 'Marvel’s reviews live on Marvel’s Den, behind its own sign-in, so they open in their own window.' },
-    questions: [],
+    home: { kind: 'here' },
+    also: { label: 'Open Marvel’s Den', url: MARVELS_DEN },
+    note: 'Marvel’s month. His day-to-day logs stay on Marvel’s Den; this is the look back.',
+    questions: [
+      '## How he is',
+      'How has Marvel been this month: mood, energy and behavior?',
+      'Is he getting enough stimulation and attention? What would add more?',
+      '## Training',
+      'How are walks and impulse control going?',
+      'What is he learning, and what do I teach him next?',
+      '## Care',
+      'Grooming, health, food and supplies: what got done and what is due?',
+    ],
   },
 ];
 
@@ -273,4 +309,10 @@ export function dueText(r: LogRow, today = todayIso()): string {
   if (gap === 0) return 'Due today';
   if (gap === 1) return 'Due tomorrow';
   return `In ${gap} days`;
+}
+
+/** Where a log's extra button goes: the doc in the TickTick task's notes, a site, or a Life Hub page. */
+export function alsoUrl(also: LogAlso | undefined, detail?: string): string | undefined {
+  if (!also) return undefined;
+  return also.url || (also.urlFrom === 'doc' ? docLink(detail) : undefined);
 }

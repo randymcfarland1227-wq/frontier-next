@@ -27,6 +27,7 @@ import { openResearch } from "../../lib/research";
 import { bListMove } from "../../lib/bList";
 import { REFRESH_EVENT } from "../../lib/syncNow";
 import { Icon, type IconName } from "./Icon";
+import { LogChip } from "../components/CompletionLog";
 import "./direction.css";
 import "./header-pops.css";
 import { tint } from "../../lib/themeTint";
@@ -536,7 +537,12 @@ export function HabitsTasksPop({
       rows: list.map((h) => ({
         id: h.id,
         title: h.title,
-        mark: <ReviewDot id={h.id} title={h.title} />,
+        mark: (
+          <>
+            <ReviewDot id={h.id} title={h.title} />
+            {marked[h.id] ? null : <LogChip id={h.id} title={h.title} detail={h.detail} onLeave={onClose} />}
+          </>
+        ),
         check: complete ? () => done(h) : undefined,
         checkLabel: "Check in",
         menu: habitMenu(h, type),

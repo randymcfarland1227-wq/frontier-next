@@ -128,12 +128,12 @@ function HeadPop({
                             r.open?.();
                           }}
                         >
-                          <span>{r.title}{r.mark}</span>
+                          <span className="sk-hp-line"><span className="sk-hp-name">{r.title}</span>{r.mark}</span>
                           {r.note ? <small>{r.note}</small> : null}
                         </button>
                       ) : (
                         <span className="sk-hp-row" title={[r.title, r.note].filter(Boolean).join(" · ")}>
-                          <span>{r.title}{r.mark}</span>
+                          <span className="sk-hp-line"><span className="sk-hp-name">{r.title}</span>{r.mark}</span>
                           {r.note ? <small>{r.note}</small> : null}
                         </span>
                       )}

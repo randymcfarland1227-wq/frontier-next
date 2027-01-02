@@ -730,3 +730,4 @@ and no way to turn a list into one task's subtasks.
 - Habit review marks (lib/habitReview.ts) go to one log each: Marvel habits → Marvel Review, creative → Music Month
   Review, the rest → Personal Check In; "Reviewed in" in the mark pop-out moves one (`reviewLog` on the mark). Each
   log's round shows only its marks; the Logs page lists all of them with their log.
+- Follow-up checks (Jan 2): on a phone a long second button on the Log first card (a doc's name) wraps instead of running off the screen; in the Habits & Tasks pop-out a long habit name now shrinks with "…" so its Log button stays in view; The Magician by day gives that pop-out dark ink (its names were white on white).

@@ -1,0 +1,57 @@
+Aurora Holiday photos (aurora-day.webp, aurora-night.webp, aurora-mask.png)
+Based on "Cappella Passo Falzarego Sass Stria.jpg" by Wolfgang Moroder, Wikimedia Commons, CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Cappella_Passo_Falzarego_Sass_Stria.jpg
+Edited: chapel, hut and cross removed, right edge extended, sky cut out, night grade. These edited files are shared under CC BY-SA 3.0.
+
+Art Deco 1927 photos (deco-night.webp, deco-noon.webp)
+deco-night.webp: based on "Chrysler building by night.JPG" by Kligon5, Wikimedia Commons, CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Chrysler_building_by_night.JPG
+Edited: black-and-gold colour grade, light bloom, top edge faded into the sky. This edited file is shared under CC BY-SA 3.0.
+deco-noon.webp: based on "NYC skyline-14619.jpg" (Pixabay, PublicDomainPictures), Wikimedia Commons, CC0 1.0
+https://commons.wikimedia.org/wiki/File:NYC_skyline-14619.jpg
+Edited: dusk sky replaced with a clear blue one, daylight grade, enlarged.
+
+Mission liftoff photos (liftoff-*.webp)
+All are NASA photographs, public domain (works of the US Government, NASA media usage guidelines). NASA logos,
+insignia and mission patches are not used.
+liftoff-night.webp: Apollo 4 Saturn V on Pad 39A at night, 9 Nov 1967, NASA S67-50531
+liftoff-day.webp: Apollo 11 liftoff, 16 Jul 1969, NASA KSC-69PC-393
+liftoff-mocr.webp: Mission Operations Control Room, Houston, 24 Jul 1969, NASA S69-40301
+liftoff-tv-pad.webp, liftoff-tv-liftoff.webp: crops of the two photos above
+liftoff-tv-earthrise.webp: Earthrise, Apollo 8, 24 Dec 1968, NASA AS08-14-2383
+liftoff-tv-flightplan.webp, liftoff-flightplan-lines.webp: from a page of the Apollo 11 Flight Plan (NASA, public domain scan)
+liftoff-fly-csm.webp: Apollo 9 command and service module, Mar 1969, NASA AS09-24-3652
+liftoff-fly-lm.webp: Apollo 11 lunar module Eagle, 20 Jul 1969, NASA AS11-44-6581
+liftoff-fly-gemini.webp: Gemini VII, Dec 1965, NASA S65-63189
+liftoff-fly-eva.webp: Ed White, first American spacewalk, Gemini IV, 3 Jun 1965, NASA S65-34635
+liftoff-fly-moon.webp, liftoff-moon.webp: the Moon from Apollo 11, Jul 1969, NASA AS11-44-6667
+liftoff-fly-earth.webp: Earth from Apollo 11, Jul 1969, NASA AS11-36-5355
+liftoff-fly-heli.webp: Navy recovery helicopter 66, 1969, NASA S69-20621
+liftoff-fly-chutes.webp, liftoff-home.webp: Apollo 14 under its parachutes, 9 Feb 1971, NASA S71-18753
+The liftoff-fly files are cut out of their photos; the helicopter's blades, the tether and the contrails are drawn.
+The radio calls in the header are from the Apollo 11 air-to-ground transcript (Apollo Flight Journal).
+Edited: night grade (blue hour), edges widened, crops for the dashboard screens.
+
+The Magician photos (magician-night.webp, magician-day.webp)
+magician-night.webp: based on Edmund Dulac's 1908 illustration for Shakespeare's The Tempest (Prospero, "We are such stuff as dreams are made on"), public domain, scan via Standard Ebooks
+https://standardebooks.org/images/artworks/871.jpg
+Edited: cropped, deep violet night grade; publisher stamp and scan edges removed, cleaned of grain and sharpened (2026-12-30).
+magician-day.webp: based on "The White Garden at Sissinghurst Castle Garden" (geograph.org.uk 2464869), Wikimedia Commons, CC BY-SA 2.0
+https://commons.wikimedia.org/wiki/File:The_White_Garden_at_Sissinghurst_Castle_Garden_-_geograph.org.uk_-_2464869.jpg
+Edited: cropped and resized from the full 4000x3000 original (2026-12-30). This edited file is shared under CC BY-SA 2.0.
+Card colours and ∞ mark: the Magician of the 1909 Rider-Waite-Smith tarot by Pamela Colman Smith, public domain.
+
+The Sword in the Stone photos (camelot-morning.webp, camelot-land.webp, camelot-night.webp, camelot-stone.webp, camelot-block.webp, camelot-sword.webp)
+camelot-morning.webp: based on "Tintagel Sunset 3 (2760004684).jpg" by Tony Hisgett, Wikimedia Commons, CC BY 2.0
+https://commons.wikimedia.org/wiki/File:Tintagel_Sunset_3_(2760004684).jpg
+Edited: cropped, resized, daylight grade, headland relit as green turf. camelot-land.webp is the same photo's headland and sea, cut below the horizon, used under the night sky.
+camelot-night.webp and camelot-stone.webp: based on "Yosemite cliff under stars (Unsplash).jpg", Wikimedia Commons, CC0 1.0
+https://commons.wikimedia.org/wiki/File:Yosemite_cliff_under_stars_(Unsplash).jpg
+Edited: cropped and resized; the stone is a piece of the granite cut out with a soft top edge. camelot-block.webp is a squared block cut from the same granite ("a great stone four square", Malory).
+camelot-sword.webp (and app/sticker/camelot/*.webp): Sword, about 1400 to 1430, The Metropolitan Museum of Art, Open Access, CC0 1.0 (image DP146428)
+Edited: cut out, turned upright, edges cleaned.
+The Plough (Arthur's Wain) in the dashboard is drawn from the real positions of its seven stars.
+magician-card.webp (the whole card, on the Dashboard table, crossing the sky and standing behind other pages): from the full-size scan "The Magician (Rider-Waite Smith tarot deck).png", Wikimedia Commons, public domain; cropped to the picture inside the border (2026-12-30)
+https://commons.wikimedia.org/wiki/File:The_Magician_(Rider-Waite_Smith_tarot_deck).png
+magician-fly-wand.webp, magician-fly-cup.webp, magician-fly-sword.webp, magician-fly-pentacle.webp: the four tools on his table, cut from the Aces of Wands, Cups, Swords and Pentacles, Rider-Waite-Smith tarot (1910 printing), Wikimedia Commons ("RWS Tarot 1910 - Wands 01 (Ace).png" and the matching Cups, Swords, Pentacles files), public domain; paper removed, the hand under the pentacle filled from the disc itself
+magician-lemn.webp, magician-wand.webp, magician-fly-rose.webp, magician-fly-rose-2.webp: ∞, wand and two roses of his arbour, cut from Pamela Colman Smith's The Magician, Rider-Waite-Smith tarot (1909), public domain

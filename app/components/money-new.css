@@ -68,6 +68,18 @@
   .sk-app .mnx-tab { align-items: center; padding: 6px 4px 8px; }
   .sk-app .mnx-tab-f { font-size: 10.5px; padding: 2px 5px; }
 }
+/* phones: each tab takes the width its amount needs, and a long one wraps ("$1,608.68 short"), so no figure is cut off */
+@media (max-width: 520px) {
+  .sk-app .mnx-tabs { grid-template-columns: repeat(5, minmax(min-content, auto)); }
+  .sk-app .mnx-tabbar .mnx-tabs > button.mnx-tab[role="tab"] { padding-inline: 2px; } /* outranks the compact-tabs padding */
+  .sk-app .mnx-tab .mnx-tab-l { font-size: 13px; }
+  .sk-app .mnx-tab-f { white-space: normal; text-align: center; line-height: 1.15; border-radius: 9px; padding: 2px 4px; }
+}
+@media (max-width: 350px) {
+  .sk-app .mnx-tabs { gap: 1px; padding: 2px; }
+  .sk-app .mnx-tab .mnx-tab-l { font-size: 11.5px; }
+  .sk-app .mnx-tab .mnx-tab-f { font-size: 9.5px; padding: 2px; }
+}
 
 /* The sub-tab strip: solid glass (not see-through), attached under the tabs. */
 .sk-app {

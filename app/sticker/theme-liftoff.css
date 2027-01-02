@@ -1162,6 +1162,14 @@ html[data-pack="liftoff"] .sk-app .sk-ghead .sk-ghead-meta.sk-ghead-meta { max-w
   html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hu-top { flex-wrap: wrap; }
   html[data-pack="liftoff"] .frontier-shell .sk-app .sk-hu-hl { flex: 1 1 calc(100% - 90px); }
 }
+@media (max-width: 520px) {
+  html[data-pack="liftoff"] .frontier-shell .sk-app .mnx-tabs > .mnx-tab { padding-inline: 1px !important; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app .mnx-tabs .mnx-tab-f { font-size: 10.5px !important; letter-spacing: 0 !important; line-height: 1.15 !important; }
+}
+@media (max-width: 350px) {
+  html[data-pack="liftoff"] .frontier-shell .sk-app .mnx-tabs .mnx-tab-l { font-size: 10.5px !important; }
+  html[data-pack="liftoff"] .frontier-shell .sk-app .mnx-tabs .mnx-tab-f { font-size: 9px !important; padding-inline: 1px !important; }
+}
 /* the footer and the backup note sit on the photo: they get a plate */
 html[data-pack="liftoff"] .frontier-shell[data-color-mode="dark"] .sk-app :is(.home-footer, .ldp) { background: #070d22f2 !important; border-radius: 4px; padding-inline: 12px; }
 html[data-pack="liftoff"] .frontier-shell:not([data-color-mode="dark"]) .sk-app :is(.home-footer, .ldp) { background: #f4f9fff5 !important; border-radius: 4px; padding-inline: 12px; }

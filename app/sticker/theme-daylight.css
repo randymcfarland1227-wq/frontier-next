@@ -330,3 +330,7 @@ html[data-pack="magician"][data-theme="light"] .sk-app .sk-hp-pop .sk-hp-row > s
 html[data-pack="magician"][data-theme="light"] .sk-app .sk-hp-pop :is(.sk-dir-title, .sk-dir-title .sk-icon, .sk-dir-colhead, .sk-dir-empty, .sk-hp-more, .sk-hp-empty) { color: var(--day-ink, #2b1550); }
 html[data-pack="magician"][data-theme="light"] .sk-app .sk-hp-pop .sk-dir-sum { color: var(--day-ink-2, #54407a); }
 html[data-pack="magician"][data-theme="light"] .sk-app .sk-hp-pop .sk-hp-foot { color: var(--day-ink, #2b1550); background: var(--day-key, #ffffff); border-color: var(--day-line, #c9930f66); }
+/* Art Deco on a phone: the summary lines sat straight on the city photo */
+@media (max-width: 760px) {
+  html[data-pack="deco"][data-theme="light"]:not([data-pack="classic"]) .frontier-shell .sk-app.sk-app .mnx-answer { width: max-content; max-width: 100%; margin-inline: 0; padding: 6px 12px; border-radius: 10px; background: #fffdf6f0; box-shadow: 0 0 0 1px #cfbea480; }
+}

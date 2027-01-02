@@ -310,6 +310,9 @@ html[data-pack]:is([data-pack="magician"], [data-pack="camelot"], [data-pack="de
   /* the bill pop-out, and the same spots on the other pages */
   & .sk-btn.is-prominent { background: linear-gradient(180deg, #0f7a4a, #0a6138) !important; color: #ffffff !important; opacity: 1; text-shadow: none !important; }
   & .sk-btn.is-prominent > span { color: inherit !important; }
+  & .sk-btn.is-prominent:disabled { color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; }
+  /* Forecast: these sit on tinted week bars and green rows, so they need a deeper colour than the lists */
+  & :is(.mfc-left.is-pos, .mfc-left.is-pos small, .mfc-net.is-pos, .mfc-paid, .mfc-line.is-paidout :is(b, span), .mfc-line.is-paid :is(b, .mfc-name)) { color: #0a4f2d !important; -webkit-text-fill-color: currentColor; opacity: 1 !important; }
   & .finance-drawer :is(.finance-name-title h3, .bill-level > label, .finance-priority-help > summary) { color: var(--day-ink) !important; -webkit-text-fill-color: currentColor; text-shadow: none !important; }
   & .map-shelf { background: #ffffffe0 !important; border-radius: 10px; padding: 10px 12px; }
   & .map-shelf :is(.map-shelf-title, a, span, small) { color: var(--day-ink) !important; }

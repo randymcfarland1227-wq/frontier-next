@@ -99,6 +99,9 @@ html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk
 html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi :is(.sk-navl, .sk-navs) {
   font-family: var(--ml-font-body) !important; font-weight: 500 !important; letter-spacing: .01em !important; font-size: 14px !important; color: var(--ml-ink) !important;
 }
+/* the narrow sidebar: small names under the icons, so whole words fit */
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi { padding: 5px 1px 4px !important; min-height: 0 !important; gap: 2px !important; }
+html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app[data-side="slim"] .sk-side .sk-navi :is(.sk-navl, .sk-navs) { font-size: 10px !important; line-height: 1.15 !important; letter-spacing: 0 !important; }
 html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi:not([aria-current="page"]):hover { background: color-mix(in srgb, var(--ml-key, var(--ml-here)) 12%, transparent) !important; }
 html[data-pack="liftoff"]:not([data-pack="classic"]) .frontier-shell .sk-app .sk-side .sk-navi[aria-current="page"] {
   background: color-mix(in srgb, var(--ml-key, var(--ml-here)) 20%, transparent) !important;
